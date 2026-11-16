@@ -18,6 +18,7 @@ nav_order: 1
 - `aiven_grafana`: the v3 state upgrader is removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 - `aiven_grafana`: when you plan with `-refresh=false`, run `terraform apply -refresh-only` once after upgrading, then plan again. Applying a plan made from the state SDKv2 wrote, without a refresh, can power on a stopped service or fail during the update.
 - `aiven_grafana`: `cloud_name = ""` fails at plan time. Remove `cloud_name` or set it to `null`, the service keeps its cloud.
+- `aiven_grafana`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 
 ### Improved
 
@@ -25,12 +26,18 @@ nav_order: 1
   * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`, unless they have only the default networks, `0.0.0.0/0` and `::/0`, which the API keeps. SDKv2 cleared them too. A field removed from an `ip_filter_object`, e.g., `description`, is planned as known after apply, and the update clears it, as in SDKv2. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
   * When the configuration doesn't have a user config block SDKv2 stored, e.g., `grafana_user_config` or its `public_access` block, the first plan after the upgrade shows an in-place change that removes it. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply after a refresh: when nothing else changes, the provider updates only the state and doesn't update the service.
   * An empty string is null in the state, except `project_vpc_id` and `disk_space`, which keep the `""` of the configuration or the SDKv2 state, and a `tag` value, which keeps `""`.
+- `aiven_grafana`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. Changes:
+  * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
+  * The first plan after the upgrade might show an in-place change that removes the user config blocks SDKv2 stored but the configuration doesn't have, e.g., `grafana_user_config` or its `public_access` block. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply: when nothing else changes, the provider updates only the state and doesn't call the API.
+  * An empty string is null in the state, except `project_vpc_id` and `disk_space`, which keep the `""` of the configuration or the SDKv2 state.
   * Setting only `maintenance_window_dow` or `maintenance_window_time` sends it, and the API keeps the other value. SDKv2 sent neither.
   * A disk resized outside Terraform shows as a `disk_space` change when the configuration sets `disk_space`. SDKv2 set the size back without showing the change.
   * The user config options are validated at plan time, e.g., their lengths and patterns.
   * The connection blocks, e.g., `grafana`, are read-only.
   * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets, which SDKv2 always did for this resource. The credentials, e.g., `service_password` and the password in `service_uri`, are redacted. The resource keeps the value of a secret user config option, e.g., `grafana_user_config.smtp_server.password`, that it set or read before, and doesn't detect a change made outside Terraform. The data source returns the redacted value.
   * A create that fails while waiting for the service, e.g., on a timeout, keeps the service in the state as tainted, and the next apply replaces it. To keep the service, check that it's running, run `terraform untaint` on the resource, and plan again.
+  * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets and stores the redacted values.
+  * Remove the deprecated options the API spec no longer has: `pg_user_config.pg_qualstats`. A configuration that sets them fails validation, so remove them before upgrading.
   * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.
 
 ### Fixed
