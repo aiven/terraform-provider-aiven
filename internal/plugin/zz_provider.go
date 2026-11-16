@@ -53,6 +53,7 @@ import (
 	kafkatopiclisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopiclist/tf"
 	kafkausertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkauser/tf"
 	mirrormakerreplicationflowtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mirrormakerreplicationflow/tf"
+	mysqltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysql/tf"
 	mysqldatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase/tf"
 	mysqlusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser/tf"
 	opensearchsecuritypluginconfigtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig/tf"
@@ -128,6 +129,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_kafka_topic":                         terraform.NewLazyResource(kafkatopictf.ResourceOptions),
 		"aiven_kafka_user":                          terraform.NewLazyResource(kafkausertf.ResourceOptions),
 		"aiven_mirrormaker_replication_flow":        terraform.NewLazyResource(mirrormakerreplicationflowtf.ResourceOptions),
+		"aiven_mysql":                               terraform.NewLazyResource(mysqltf.ResourceOptions),
 		"aiven_mysql_database":                      terraform.NewLazyResource(mysqldatabasetf.ResourceOptions),
 		"aiven_mysql_user":                          terraform.NewLazyResource(mysqlusertf.ResourceOptions),
 		"aiven_opensearch_security_plugin_config":   terraform.NewLazyResource(opensearchsecuritypluginconfigtf.ResourceOptions),
@@ -188,6 +190,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_kafka_topic_list":                    terraform.NewLazyDataSource(kafkatopiclisttf.DataSourceOptions),
 		"aiven_kafka_user":                          terraform.NewLazyDataSource(kafkausertf.DataSourceOptions),
 		"aiven_mirrormaker_replication_flow":        terraform.NewLazyDataSource(mirrormakerreplicationflowtf.DataSourceOptions),
+		"aiven_mysql":                               terraform.NewLazyDataSource(mysqltf.DataSourceOptions),
 		"aiven_mysql_database":                      terraform.NewLazyDataSource(mysqldatabasetf.DataSourceOptions),
 		"aiven_mysql_user":                          terraform.NewLazyDataSource(mysqlusertf.DataSourceOptions),
 		"aiven_opensearch_security_plugin_config":   terraform.NewLazyDataSource(opensearchsecuritypluginconfigtf.DataSourceOptions),
