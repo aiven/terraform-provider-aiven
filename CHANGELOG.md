@@ -27,6 +27,7 @@ nav_order: 1
 - `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 - `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 - `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
+- `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_opensearch`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 
 ### Improved
 
@@ -47,6 +48,7 @@ nav_order: 1
 - `aiven_clickhouse`, `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. Changes:
 - `aiven_clickhouse`, `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. Changes:
 - `aiven_clickhouse`, `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. Changes:
+- `aiven_clickhouse`, `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_opensearch`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. Changes:
   * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
   * The first plan after the upgrade might show an in-place change that removes the user config blocks SDKv2 stored but the configuration doesn't have, e.g., `grafana_user_config` or its `public_access` block. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply: when nothing else changes, the provider updates only the state and doesn't call the API.
   * An empty string is null in the state, except `project_vpc_id` and `disk_space`, which keep the `""` of the configuration or the SDKv2 state.
@@ -59,8 +61,8 @@ nav_order: 1
   * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets and stores the redacted values.
   * Changing `aiven_kafka` field `default_acl` after the creation shows an in-place change that updates only the state, not the ACLs.
   * Removing the deprecated `aiven_kafka` field `karapace` shows an in-place change, which doesn't change the service. SDKv2 ignored the removal, so the first plan after the upgrade can show it too.
-  * Remove the deprecated options the API spec no longer has: `additional_backup_regions` of `aiven_clickhouse`, `aiven_flink`, `aiven_kafka`, `aiven_kafka_connect` and `aiven_kafka_mirrormaker`, `pg_user_config.pg_qualstats` and `kafka_user_config.tiered_storage.local_cache`. A configuration that sets them fails validation, so remove them before upgrading.
-  * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.
+  * Remove the deprecated options the API spec no longer has: `additional_backup_regions` of `aiven_clickhouse`, `aiven_flink`, `aiven_kafka`, `aiven_kafka_connect` and `aiven_kafka_mirrormaker`, `pg_user_config.pg_qualstats`, `opensearch_user_config.opensearch.auth_failure_listeners.ip_rate_limiting` and `kafka_user_config.tiered_storage.local_cache`. A configuration that sets them fails validation, so remove them before upgrading.
+  * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled`, `grafana_user_config.dashboard_scenes_enabled` and `opensearch_user_config.max_index_count`.
 
 ### Fixed
 
