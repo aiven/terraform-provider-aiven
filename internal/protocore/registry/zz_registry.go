@@ -33,6 +33,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafka"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl"
@@ -127,6 +128,8 @@ func Resources() []*protocore.Resource {
 		governanceaccess.Resource,
 		grafana.Resource,
 		grafana.DataSource,
+		kafka.Resource,
+		kafka.DataSource,
 		kafkaacl.Resource,
 		kafkaacl.DataSource,
 		kafkaconnectcustompluginfile.Resource,
