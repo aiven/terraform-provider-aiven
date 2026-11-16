@@ -18,6 +18,7 @@ nav_order: 1
 - `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
 - `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
 - `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
+- `aiven_grafana`: the v3 state upgrader is removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 
 ### Improved
 
@@ -27,6 +28,15 @@ nav_order: 1
 - Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
 - `aiven_kafka_connect_custom_plugin_file` resource field `plugin_classes.plugin_class_type` (enum): add `converter`, `header_converter` and `predicate`
 - `aiven_service_integration` resource and data source field `integration_type` (enum): add `context_catalog_postgresql`
+- `aiven_grafana`: migrate the resource and data source to the Plugin Framework. Changes:
+  * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
+  * The first plan after the upgrade might show an in-place change that removes the user config blocks SDKv2 stored but the configuration doesn't have, e.g., `grafana_user_config` or its `public_access` block. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply: when nothing else changes, the provider updates only the state and doesn't call the API.
+  * An empty string is null in the state, except `project_vpc_id` and `disk_space`, which keep the `""` of the configuration or the SDKv2 state.
+  * Setting only `maintenance_window_dow` or `maintenance_window_time` sends it, and the API keeps the other value. SDKv2 sent neither.
+  * The user config options are validated at plan time, e.g., their lengths and patterns.
+  * The connection blocks, e.g., `grafana`, are read-only.
+  * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets and stores the redacted values.
+  * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.
 
 ### Fixed
 
