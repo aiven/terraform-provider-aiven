@@ -83,6 +83,7 @@ import (
 	serviceplantf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplan/tf"
 	serviceplanlisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplanlist/tf"
 	staticiptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip/tf"
+	thanostf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/thanos/tf"
 	transitgatewayvpcattachmenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment/tf"
 	upgradesteptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep/tf"
 	valkeyusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser/tf"
@@ -152,6 +153,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_service_integration":                 terraform.NewLazyResource(serviceintegrationtf.ResourceOptions),
 		"aiven_service_integration_endpoint":        terraform.NewLazyResource(serviceintegrationendpointtf.ResourceOptions),
 		"aiven_static_ip":                           terraform.NewLazyResource(staticiptf.ResourceOptions),
+		"aiven_thanos":                              terraform.NewLazyResource(thanostf.ResourceOptions),
 		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyResource(transitgatewayvpcattachmenttf.ResourceOptions),
 		"aiven_upgrade_step":                        terraform.NewLazyResource(upgradesteptf.ResourceOptions),
 		"aiven_valkey_user":                         terraform.NewLazyResource(valkeyusertf.ResourceOptions),
@@ -219,6 +221,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_service_list":                        terraform.NewLazyDataSource(servicelisttf.DataSourceOptions),
 		"aiven_service_plan":                        terraform.NewLazyDataSource(serviceplantf.DataSourceOptions),
 		"aiven_service_plan_list":                   terraform.NewLazyDataSource(serviceplanlisttf.DataSourceOptions),
+		"aiven_thanos":                              terraform.NewLazyDataSource(thanostf.DataSourceOptions),
 		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyDataSource(transitgatewayvpcattachmenttf.DataSourceOptions),
 		"aiven_valkey_user":                         terraform.NewLazyDataSource(valkeyusertf.DataSourceOptions),
 	}
