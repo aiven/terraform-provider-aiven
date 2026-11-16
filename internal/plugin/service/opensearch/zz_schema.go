@@ -288,6 +288,366 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Description: "Serve the web frontend using a custom CNAME pointing to the Aiven DNS name. When you set a custom domain for a service deployed in a VPC, the service certificate is only created for the `public-*` hostname and the custom domain. Example: `grafana.example.org`.",
 							Type:        protocore.SchemaTypeString,
 						},
+						"custom_keystores": &protocore.Schema{
+							Computed:    true,
+							Description: "Allow to register custom keystores in OpenSearch.",
+							Items: &protocore.Schema{
+								Computed: true,
+								Properties: map[string]*protocore.Schema{
+									"name": &protocore.Schema{
+										Computed: true,
+										Type:     protocore.SchemaTypeString,
+									},
+									"settings": &protocore.Schema{
+										Computed: true,
+										IsObject: true,
+										Items: &protocore.Schema{
+											Computed: true,
+											Properties: map[string]*protocore.Schema{
+												"access_key": &protocore.Schema{
+													Computed:    true,
+													Description: "AWS Access key.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"account": &protocore.Schema{
+													Computed:    true,
+													Description: "Account name.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"credentials": &protocore.Schema{
+													Computed:    true,
+													Description: "Google service account credentials map.",
+													IsObject:    true,
+													Items: &protocore.Schema{
+														Computed: true,
+														Properties: map[string]*protocore.Schema{
+															"auth_provider_x509_cert_url": &protocore.Schema{
+																Computed:    true,
+																Description: "The certificate service of Google. Example: `https://www.googleapis.com/oauth2/v1/certs`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"auth_uri": &protocore.Schema{
+																Computed:    true,
+																Description: "The authentication endpoint of Google. Example: `https://accounts.google.com/o/oauth2/auth`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_email": &protocore.Schema{
+																Computed:    true,
+																Description: "Email of the service account. Example: `my-service-account@some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Numeric client id for this service account. Example: `103654484443722885992`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_x509_cert_url": &protocore.Schema{
+																Computed:    true,
+																Description: "Certificate URL for your service account. Example: `https://www.googleapis.com/robot/v1/metadata/x509/my-service-account%40some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_access_id": &protocore.Schema{
+																Computed:    true,
+																Description: "The access ID for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_secret": &protocore.Schema{
+																Computed:    true,
+																Description: "The secret key for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key": &protocore.Schema{
+																Computed:    true,
+																Description: "PEM-encoded private key. Example: `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Hexadecimal ID number of your private key. Example: `5fdeb02a11ddf081930ac3ac60bf376a0aef8fad`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"project_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Gcloud project id. Example: `some-my-project`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"token_uri": &protocore.Schema{
+																Computed:    true,
+																Description: "The token lease endpoint of Google. Example: `https://accounts.google.com/o/oauth2/token`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"type": &protocore.Schema{
+																Computed:    true,
+																Description: "Always `service_account` for credentials created in Gcloud console or CLI. Example: `service_account`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"universe_domain": &protocore.Schema{
+																Computed:    true,
+																Description: "The universe domain. The default universe domain is `googleapis.com`. Example: `{\"universe_domain\": \"googleapis.com\", ...`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+														},
+														Type: protocore.SchemaTypeObject,
+													},
+													Sensitive: true,
+													Type:      protocore.SchemaTypeList,
+												},
+												"key": &protocore.Schema{
+													Computed:    true,
+													Description: "Azure account secret key. One of key or `sas_token` should be specified.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"sas_token": &protocore.Schema{
+													Computed:    true,
+													Description: "A shared access signatures (SAS) token. One of key or `sas_token` should be specified.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"secret_key": &protocore.Schema{
+													Computed:    true,
+													Description: "AWS secret key.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+											},
+											Type: protocore.SchemaTypeObject,
+										},
+										Type: protocore.SchemaTypeList,
+									},
+									"type": &protocore.Schema{
+										Computed:    true,
+										Description: "The possible values are `azure`, `gcs` and `s3`.",
+										Type:        protocore.SchemaTypeString,
+									},
+								},
+								Type: protocore.SchemaTypeObject,
+							},
+							Type: protocore.SchemaTypeList,
+						},
+						"custom_repos": &protocore.Schema{
+							Computed:    true,
+							Description: "Allow to register object storage repositories in OpenSearch.",
+							Items: &protocore.Schema{
+								Computed: true,
+								Properties: map[string]*protocore.Schema{
+									"name": &protocore.Schema{
+										Computed: true,
+										Type:     protocore.SchemaTypeString,
+									},
+									"settings": &protocore.Schema{
+										Computed: true,
+										IsObject: true,
+										Items: &protocore.Schema{
+											Computed: true,
+											Properties: map[string]*protocore.Schema{
+												"access_key": &protocore.Schema{
+													Computed:    true,
+													Description: "AWS Access key.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"account": &protocore.Schema{
+													Computed:    true,
+													Description: "Account name.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"base_path": &protocore.Schema{
+													Computed:    true,
+													Description: "The path to the repository data within its container. The value of this setting should not start or end with a /.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"bucket": &protocore.Schema{
+													Computed:    true,
+													Description: "Google Cloud Storage or S3 bucket name.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"chunk_size": &protocore.Schema{
+													Computed:    true,
+													Description: "Big files can be broken down into chunks during snapshotting if needed. Should be the same as for the 3rd party repository.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"compress": &protocore.Schema{
+													Computed:    true,
+													Description: "When set to true metadata files are stored in compressed format.",
+													Type:        protocore.SchemaTypeBool,
+												},
+												"container": &protocore.Schema{
+													Computed:    true,
+													Description: "Azure container name.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"credentials": &protocore.Schema{
+													Computed:    true,
+													Description: "Google service account credentials map.",
+													IsObject:    true,
+													Items: &protocore.Schema{
+														Computed: true,
+														Properties: map[string]*protocore.Schema{
+															"auth_provider_x509_cert_url": &protocore.Schema{
+																Computed:    true,
+																Description: "The certificate service of Google. Example: `https://www.googleapis.com/oauth2/v1/certs`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"auth_uri": &protocore.Schema{
+																Computed:    true,
+																Description: "The authentication endpoint of Google. Example: `https://accounts.google.com/o/oauth2/auth`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_email": &protocore.Schema{
+																Computed:    true,
+																Description: "Email of the service account. Example: `my-service-account@some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Numeric client id for this service account. Example: `103654484443722885992`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_x509_cert_url": &protocore.Schema{
+																Computed:    true,
+																Description: "Certificate URL for your service account. Example: `https://www.googleapis.com/robot/v1/metadata/x509/my-service-account%40some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_access_id": &protocore.Schema{
+																Computed:    true,
+																Description: "The access ID for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_secret": &protocore.Schema{
+																Computed:    true,
+																Description: "The secret key for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key": &protocore.Schema{
+																Computed:    true,
+																Description: "PEM-encoded private key. Example: `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Hexadecimal ID number of your private key. Example: `5fdeb02a11ddf081930ac3ac60bf376a0aef8fad`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"project_id": &protocore.Schema{
+																Computed:    true,
+																Description: "Gcloud project id. Example: `some-my-project`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"token_uri": &protocore.Schema{
+																Computed:    true,
+																Description: "The token lease endpoint of Google. Example: `https://accounts.google.com/o/oauth2/token`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"type": &protocore.Schema{
+																Computed:    true,
+																Description: "Always `service_account` for credentials created in Gcloud console or CLI. Example: `service_account`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"universe_domain": &protocore.Schema{
+																Computed:    true,
+																Description: "The universe domain. The default universe domain is `googleapis.com`. Example: `{\"universe_domain\": \"googleapis.com\", ...`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+														},
+														Type: protocore.SchemaTypeObject,
+													},
+													Sensitive: true,
+													Type:      protocore.SchemaTypeList,
+												},
+												"endpoint": &protocore.Schema{
+													Computed:    true,
+													Description: "The S3 service endpoint to connect to. If you are using an S3-compatible service then you should set this to the service’s endpoint.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"endpoint_suffix": &protocore.Schema{
+													Computed:    true,
+													Description: "Defines the DNS suffix for Azure Storage endpoints.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"key": &protocore.Schema{
+													Computed:    true,
+													Description: "Azure account secret key. One of key or `sas_token` should be specified.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"max_restore_bytes_per_sec": &protocore.Schema{
+													Computed:    true,
+													Description: "Throttles the restore rate per node. Defaults to unlimited. Note that if the recovery settings for managed services are set, this value is overridden by the recovery settings. Value should be a byte size with unit, e.g. 40mb, 100kb, 1gb.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"max_snapshot_bytes_per_sec": &protocore.Schema{
+													Computed:    true,
+													Description: "Throttles the snapshot rate per node. Defaults to 40mb. Note that if the recovery settings for managed services are set, this value is overridden by the recovery settings. Value should be a byte size with unit, e.g. 40mb, 100kb, 1gb.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"readonly": &protocore.Schema{
+													Computed:    true,
+													Description: "Whether the repository is read-only. The default value is `false`.",
+													Type:        protocore.SchemaTypeBool,
+												},
+												"region": &protocore.Schema{
+													Computed:    true,
+													Description: "S3 region.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"sas_token": &protocore.Schema{
+													Computed:    true,
+													Description: "A shared access signatures (SAS) token. One of key or `sas_token` should be specified.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"secret_key": &protocore.Schema{
+													Computed:    true,
+													Description: "AWS secret key.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"server_side_encryption": &protocore.Schema{
+													Computed:    true,
+													Description: "When set to true files are encrypted on server side.",
+													Type:        protocore.SchemaTypeBool,
+												},
+											},
+											Type: protocore.SchemaTypeObject,
+										},
+										Type: protocore.SchemaTypeList,
+									},
+									"type": &protocore.Schema{
+										Computed:    true,
+										Description: "The possible values are `azure`, `gcs` and `s3`.",
+										Type:        protocore.SchemaTypeString,
+									},
+								},
+								Type: protocore.SchemaTypeObject,
+							},
+							Type: protocore.SchemaTypeList,
+						},
 						"disable_replication_factor_adjustment": &protocore.Schema{
 							Computed:    true,
 							Description: "Disable automatic replication factor adjustment for multi-node services. By default, Aiven ensures all indexes are replicated at least to two nodes. Note: Due to potential data loss in case of losing a service node, this setting can not be activated unless specifically allowed for the project.",
@@ -2297,6 +2657,326 @@ func resourceSchemaInternal() *protocore.Schema {
 							Computed:    true,
 							Description: "Serve the web frontend using a custom CNAME pointing to the Aiven DNS name. When you set a custom domain for a service deployed in a VPC, the service certificate is only created for the `public-*` hostname and the custom domain. Maximum length: `255`. Example: `grafana.example.org`.",
 							Type:        protocore.SchemaTypeString,
+						},
+						"custom_keystores": &protocore.Schema{
+							Computed:    true,
+							Description: "Allow to register custom keystores in OpenSearch.",
+							Items: &protocore.Schema{
+								Computed: true,
+								Properties: map[string]*protocore.Schema{
+									"name": &protocore.Schema{
+										Description: "Must match pattern: `^[^\\r\\n]*$`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
+									},
+									"settings": &protocore.Schema{
+										IsObject: true,
+										Items: &protocore.Schema{
+											Properties: map[string]*protocore.Schema{
+												"access_key": &protocore.Schema{
+													Description: "AWS Access key. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"account": &protocore.Schema{
+													Description: "Account name. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"credentials": &protocore.Schema{
+													Description: "Google service account credentials map.",
+													IsObject:    true,
+													Items: &protocore.Schema{
+														Properties: map[string]*protocore.Schema{
+															"auth_provider_x509_cert_url": &protocore.Schema{
+																Description: "The certificate service of Google. Example: `https://www.googleapis.com/oauth2/v1/certs`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"auth_uri": &protocore.Schema{
+																Description: "The authentication endpoint of Google. Example: `https://accounts.google.com/o/oauth2/auth`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_email": &protocore.Schema{
+																Description: "Email of the service account. Example: `my-service-account@some-my-project.iam.gserviceaccount.com`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_id": &protocore.Schema{
+																Description: "Numeric client id for this service account. Example: `103654484443722885992`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_x509_cert_url": &protocore.Schema{
+																Description: "Certificate URL for your service account. Example: `https://www.googleapis.com/robot/v1/metadata/x509/my-service-account%40some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_access_id": &protocore.Schema{
+																Description: "The access ID for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_secret": &protocore.Schema{
+																Description: "The secret key for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key": &protocore.Schema{
+																Description: "PEM-encoded private key. Example: `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key_id": &protocore.Schema{
+																Description: "Hexadecimal ID number of your private key. Example: `5fdeb02a11ddf081930ac3ac60bf376a0aef8fad`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"project_id": &protocore.Schema{
+																Description: "Gcloud project id. Example: `some-my-project`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"token_uri": &protocore.Schema{
+																Description: "The token lease endpoint of Google. Example: `https://accounts.google.com/o/oauth2/token`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"type": &protocore.Schema{
+																Description: "Always `service_account` for credentials created in Gcloud console or CLI. Example: `service_account`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"universe_domain": &protocore.Schema{
+																Description: "The universe domain. The default universe domain is `googleapis.com`. Example: `{\"universe_domain\": \"googleapis.com\", ...`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+														},
+														Type: protocore.SchemaTypeObject,
+													},
+													Sensitive: true,
+													Type:      protocore.SchemaTypeList,
+												},
+												"key": &protocore.Schema{
+													Description: "Azure account secret key. One of key or `sas_token` should be specified. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"sas_token": &protocore.Schema{
+													Description: "A shared access signatures (SAS) token. One of key or `sas_token` should be specified. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"secret_key": &protocore.Schema{
+													Description: "AWS secret key. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+											},
+											Required: true,
+											Type:     protocore.SchemaTypeObject,
+										},
+										Type: protocore.SchemaTypeList,
+									},
+									"type": &protocore.Schema{
+										Description: "The possible values are `azure`, `gcs` and `s3`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
+									},
+								},
+								Type: protocore.SchemaTypeObject,
+							},
+							Type: protocore.SchemaTypeList,
+						},
+						"custom_repos": &protocore.Schema{
+							Computed:    true,
+							Description: "Allow to register object storage repositories in OpenSearch.",
+							Items: &protocore.Schema{
+								Computed: true,
+								Properties: map[string]*protocore.Schema{
+									"name": &protocore.Schema{
+										Description: "Must match pattern: `^[^\\r\\n]*$`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
+									},
+									"settings": &protocore.Schema{
+										IsObject: true,
+										Items: &protocore.Schema{
+											Properties: map[string]*protocore.Schema{
+												"access_key": &protocore.Schema{
+													Description: "AWS Access key. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"account": &protocore.Schema{
+													Description: "Account name. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"base_path": &protocore.Schema{
+													Description: "The path to the repository data within its container. The value of this setting should not start or end with a /. Must match pattern: `^[^\\r\\n]*$`.",
+													Required:    true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"bucket": &protocore.Schema{
+													Description: "Google Cloud Storage or S3 bucket name. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"chunk_size": &protocore.Schema{
+													Description: "Big files can be broken down into chunks during snapshotting if needed. Should be the same as for the 3rd party repository. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"compress": &protocore.Schema{
+													Description: "When set to true metadata files are stored in compressed format.",
+													Type:        protocore.SchemaTypeBool,
+												},
+												"container": &protocore.Schema{
+													Description: "Azure container name. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"credentials": &protocore.Schema{
+													Description: "Google service account credentials map.",
+													IsObject:    true,
+													Items: &protocore.Schema{
+														Properties: map[string]*protocore.Schema{
+															"auth_provider_x509_cert_url": &protocore.Schema{
+																Description: "The certificate service of Google. Example: `https://www.googleapis.com/oauth2/v1/certs`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"auth_uri": &protocore.Schema{
+																Description: "The authentication endpoint of Google. Example: `https://accounts.google.com/o/oauth2/auth`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_email": &protocore.Schema{
+																Description: "Email of the service account. Example: `my-service-account@some-my-project.iam.gserviceaccount.com`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_id": &protocore.Schema{
+																Description: "Numeric client id for this service account. Example: `103654484443722885992`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"client_x509_cert_url": &protocore.Schema{
+																Description: "Certificate URL for your service account. Example: `https://www.googleapis.com/robot/v1/metadata/x509/my-service-account%40some-my-project.iam.gserviceaccount.com`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_access_id": &protocore.Schema{
+																Description: "The access ID for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"hmac_secret": &protocore.Schema{
+																Description: "The secret key for HMAC authentication with Google Cloud Storage.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key": &protocore.Schema{
+																Description: "PEM-encoded private key. Example: `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"private_key_id": &protocore.Schema{
+																Description: "Hexadecimal ID number of your private key. Example: `5fdeb02a11ddf081930ac3ac60bf376a0aef8fad`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"project_id": &protocore.Schema{
+																Description: "Gcloud project id. Example: `some-my-project`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"token_uri": &protocore.Schema{
+																Description: "The token lease endpoint of Google. Example: `https://accounts.google.com/o/oauth2/token`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"type": &protocore.Schema{
+																Description: "Always `service_account` for credentials created in Gcloud console or CLI. Example: `service_account`.",
+																Required:    true,
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+															"universe_domain": &protocore.Schema{
+																Description: "The universe domain. The default universe domain is `googleapis.com`. Example: `{\"universe_domain\": \"googleapis.com\", ...`.",
+																Sensitive:   true,
+																Type:        protocore.SchemaTypeString,
+															},
+														},
+														Type: protocore.SchemaTypeObject,
+													},
+													Sensitive: true,
+													Type:      protocore.SchemaTypeList,
+												},
+												"endpoint": &protocore.Schema{
+													Description: "The S3 service endpoint to connect to. If you are using an S3-compatible service then you should set this to the service’s endpoint. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"endpoint_suffix": &protocore.Schema{
+													Description: "Defines the DNS suffix for Azure Storage endpoints. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"key": &protocore.Schema{
+													Description: "Azure account secret key. One of key or `sas_token` should be specified. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"max_restore_bytes_per_sec": &protocore.Schema{
+													Description: "Throttles the restore rate per node. Defaults to unlimited. Note that if the recovery settings for managed services are set, this value is overridden by the recovery settings. Value should be a byte size with unit, e.g. 40mb, 100kb, 1gb. Must match pattern: `^\\d+\\s*(?:[bB]|[kKmMgGtTpP][bB])$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"max_snapshot_bytes_per_sec": &protocore.Schema{
+													Description: "Throttles the snapshot rate per node. Defaults to 40mb. Note that if the recovery settings for managed services are set, this value is overridden by the recovery settings. Value should be a byte size with unit, e.g. 40mb, 100kb, 1gb. Must match pattern: `^\\d+\\s*(?:[bB]|[kKmMgGtTpP][bB])$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"readonly": &protocore.Schema{
+													Default:     false,
+													Description: "Whether the repository is read-only. The default value is `false`.",
+													Type:        protocore.SchemaTypeBool,
+												},
+												"region": &protocore.Schema{
+													Description: "S3 region. Must match pattern: `^[^\\r\\n]*$`.",
+													Type:        protocore.SchemaTypeString,
+												},
+												"sas_token": &protocore.Schema{
+													Description: "A shared access signatures (SAS) token. One of key or `sas_token` should be specified. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"secret_key": &protocore.Schema{
+													Description: "AWS secret key. Must match pattern: `^[^\\r\\n]*$`.",
+													Sensitive:   true,
+													Type:        protocore.SchemaTypeString,
+												},
+												"server_side_encryption": &protocore.Schema{
+													Description: "When set to true files are encrypted on server side.",
+													Type:        protocore.SchemaTypeBool,
+												},
+											},
+											Required: true,
+											Type:     protocore.SchemaTypeObject,
+										},
+										Type: protocore.SchemaTypeList,
+									},
+									"type": &protocore.Schema{
+										Description: "The possible values are `azure`, `gcs` and `s3`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
+									},
+								},
+								Type: protocore.SchemaTypeObject,
+							},
+							Type: protocore.SchemaTypeList,
 						},
 						"disable_replication_factor_adjustment": &protocore.Schema{
 							Computed:    true,
