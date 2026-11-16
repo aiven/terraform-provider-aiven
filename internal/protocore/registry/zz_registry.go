@@ -84,6 +84,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/thanos"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkey"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -220,6 +221,8 @@ func Resources() []*protocore.Resource {
 		transitgatewayvpcattachment.Resource,
 		transitgatewayvpcattachment.DataSource,
 		upgradestep.Resource,
+		valkey.Resource,
+		valkey.DataSource,
 		valkeyuser.Resource,
 		valkeyuser.DataSource,
 	}
