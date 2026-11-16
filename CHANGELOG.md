@@ -29,6 +29,10 @@ nav_order: 1
 - `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 - `aiven_flink`, `aiven_grafana`, `aiven_kafka`, `aiven_kafka_connect`, `aiven_kafka_mirrormaker`, `aiven_mysql`, `aiven_opensearch`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 
+### New
+
+- `aiven_opensearch` fields `opensearch_user_config.custom_keystores` and `opensearch_user_config.custom_repos`: their `settings` block validates at plan time that its attributes match one object-storage type.
+
 ### Improved
 
 - `aiven_kafka_schema`: migrate the resource and data source to the Plugin Framework. When `schema` differs from the state only in formatting, e.g., a heredoc, the first plan after upgrading has an in-place update that changes the state only. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. `schema_type` is read from the API, so it's set after an import and in the data source, and removing it keeps the current type instead of replacing the resource with an `AVRO` one. A `compatibility_level` removed outside Terraform shows as a change. Operations fail early when the Kafka service is powered off. The compatibility error names the subject and the version it was checked against. [#200](https://github.com/aiven/terraform-provider-aiven/issues/200)
