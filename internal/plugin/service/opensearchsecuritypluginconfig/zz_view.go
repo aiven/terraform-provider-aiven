@@ -18,7 +18,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateCondition{},
+	RefreshState:        &adapter.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"opensearch"},
 	Schema:              resourceSchema,

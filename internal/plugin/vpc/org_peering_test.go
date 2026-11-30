@@ -17,7 +17,7 @@ func TestPendingPeerWarning(t *testing.T) {
 		}))
 
 		var got diag.Diagnostics
-		ctx, drainWarnings := adapter.WithWarnings(t.Context(), &got)
+		ctx := adapter.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 			"state_info": map[string]any{
@@ -25,7 +25,6 @@ func TestPendingPeerWarning(t *testing.T) {
 				"type":    "action_required",
 			},
 		})
-		drainWarnings()
 
 		require.NoError(t, err)
 		require.Equal(t, 1, got.WarningsCount())
@@ -40,11 +39,10 @@ func TestPendingPeerWarning(t *testing.T) {
 		d := newPendingPeerWarningResourceData(t, adapter.WithTestState(map[string]any{"id": ""}))
 
 		var got diag.Diagnostics
-		ctx, drainWarnings := adapter.WithWarnings(t.Context(), &got)
+		ctx := adapter.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 		})
-		drainWarnings()
 
 		require.NoError(t, err)
 		require.Zero(t, got.WarningsCount())
@@ -58,11 +56,10 @@ func TestPendingPeerWarning(t *testing.T) {
 		)
 
 		var got diag.Diagnostics
-		ctx, drainWarnings := adapter.WithWarnings(t.Context(), &got)
+		ctx := adapter.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 		})
-		drainWarnings()
 
 		require.NoError(t, err)
 		require.Zero(t, got.WarningsCount())
@@ -74,11 +71,10 @@ func TestPendingPeerWarning(t *testing.T) {
 		}))
 
 		var got diag.Diagnostics
-		ctx, drainWarnings := adapter.WithWarnings(t.Context(), &got)
+		ctx := adapter.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypeActive,
 		})
-		drainWarnings()
 
 		require.NoError(t, err)
 		require.Zero(t, got.WarningsCount())

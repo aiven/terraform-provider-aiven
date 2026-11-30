@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -396,7 +397,7 @@ func TestGenConflictOptions(t *testing.T) {
 	t.Parallel()
 
 	unpaged := func(def *Definition) {
-		def.Resource = &SchemaMeta{AlreadyExists: AlreadyExistsCheck}
+		def.Resource = &SchemaMeta{AlreadyExists: AlreadyExistsConflict}
 		def.Operations[0].Pagination = nil
 		def.Operations[0].ResultKey = "databases"
 	}
@@ -447,6 +448,24 @@ func TestGenConflictOptions(t *testing.T) {
 			wantErr: "requires a read operation with resultListLookupKeys",
 		},
 		{
+			name:    "key is not an identity field",
+			setup:   func(def *Definition) { def.Operations[0].ResultListLookupKeys = map[string]string{"Owner": "owner"} },
+			wantErr: `"owner" must be a required identity field`,
+		},
+		{
+			name:    "key is an optional identity field",
+			setup:   func(def *Definition) { def.IdentityFieldsOptional = []string{"database_name"} },
+			wantErr: `"database_name" must be a required identity field`,
+		},
+		{
+			name: "updatable identity",
+			setup: func(def *Definition) {
+				def.IdentityFields = []string{"database_name"}
+				def.Operations = append(def.Operations, &Operation{ID: "ServiceDatabaseUpdate", Type: OperationUpdate})
+			},
+			wantErr: "requires an identity that Update can't change",
+		},
+		{
 			name:    "no lookup keys",
 			setup:   func(def *Definition) { def.Operations[0].ResultListLookupKeys = nil },
 			wantErr: "requires a read operation with resultListLookupKeys",
@@ -474,7 +493,15 @@ func TestGenConflictOptions(t *testing.T) {
 			t.Parallel()
 			def := pagedDefinition()
 			tc.setup(def)
-			got, err := genConflictOptions(def, &Item{})
+			var updatable AppearsIn
+			if slices.ContainsFunc(def.Operations, func(op *Operation) bool { return op.Type == OperationUpdate }) {
+				updatable = def.Operations.AppearsInID("ServiceDatabaseUpdate", OperationUpdate, RequestBody)
+			}
+			item := &Item{Properties: map[string]*Item{
+				"database_name": {Name: "database_name", IDAttribute: true, AppearsIn: updatable},
+				"owner":         {Name: "owner"},
+			}}
+			got, err := genConflictOptions(def, item)
 			if tc.wantErr != "" {
 				require.ErrorContains(t, err, tc.wantErr)
 				return

@@ -24,7 +24,7 @@ func NewResource() resource.Resource {
 		IdentityFields: []string{"id"},
 		Schema:         resourceSchema,
 		SchemaInternal: resourceSchemaInternal(),
-		RefreshState:   &adapter.RefreshStateCondition{},
+		RefreshState:   &adapter.RefreshStateOptions{},
 		Read:           readOrganization,
 		Create:         createOrganization,
 		Update:         updateOrganization,

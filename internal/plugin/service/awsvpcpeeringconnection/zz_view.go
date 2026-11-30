@@ -14,7 +14,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields: []string{"project", "project_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),

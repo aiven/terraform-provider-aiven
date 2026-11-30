@@ -230,7 +230,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	t.Run("refreshState true enables refresh without conditions", func(t *testing.T) {
 		code, err := genNewResource(resourceType, newDef(SchemaMeta{RefreshState: &RefreshState{}}), newItem(nil), false)
 		require.NoError(t, err)
-		require.Contains(t, renderCode(t, code), "&adapter.RefreshStateCondition{}")
+		require.Contains(t, renderCode(t, code), "&adapter.RefreshStateOptions{}")
 	})
 
 	t.Run("generates desired and failed values", func(t *testing.T) {
@@ -252,7 +252,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		}), item, false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
-		require.Contains(t, got, "&adapter.RefreshStateCondition{")
+		require.Contains(t, got, "&adapter.RefreshStateOptions{")
 		require.Contains(t, got, `Attribute: "state"`)
 		require.Contains(t, got, "Desired:")
 		require.Contains(t, got, `[]string{"ACTIVE", "PENDING_PEER"}`)
@@ -447,7 +447,15 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 
 		code, err := genNewResource(resourceType, def, stringItem(), false)
 		require.NoError(t, err)
-		require.Contains(t, renderCode(t, code), `RefreshStateDelay: adapter.MustParseDuration("15s")`)
+		require.Regexp(t, `Delay:\s+adapter.MustParseDuration\("15s"\)`, renderCode(t, code))
+	})
+
+	t.Run("emits alreadyExists", func(t *testing.T) {
+		code, err := genNewResource(resourceType, &Definition{
+			Resource: &SchemaMeta{RefreshState: &RefreshState{}, AlreadyExists: AlreadyExistsAdopt},
+		}, stringItem(), false)
+		require.NoError(t, err)
+		require.Regexp(t, `AlreadyExists:\s+adapter.AlreadyExistsAdopt`, renderCode(t, code))
 	})
 
 	t.Run("rejects alreadyExists without refreshState", func(t *testing.T) {
@@ -464,7 +472,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 				AlreadyExists: AlreadyExists("yes"),
 			},
 		}, stringItem(), false)
-		require.EqualError(t, err, `alreadyExists must be "adopt" or "check", got "yes"`)
+		require.EqualError(t, err, `alreadyExists must be "adopt" or "conflict", got "yes"`)
 	})
 }
 

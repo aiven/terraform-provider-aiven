@@ -206,11 +206,10 @@ func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
 		connection := testConnection()
 		connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
 		var diagnostics diag.Diagnostics
-		ctx, drain := adapter.WithWarnings(t.Context(), &diagnostics)
+		ctx := adapter.WithWarnings(t.Context(), &diagnostics)
 		client.EXPECT().VpcGet(ctx, "aiven-project", "aiven-vpc").
 			Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 		require.NoError(t, ResourceOptions.Read(ctx, client, d))
-		drain()
 		require.Equal(t, testID, d.ID())
 		require.Equal(t, 1, diagnostics.WarningsCount())
 	})
@@ -224,11 +223,10 @@ func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
 		connection := testConnection()
 		connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
 		var diagnostics diag.Diagnostics
-		ctx, drain := adapter.WithWarnings(t.Context(), &diagnostics)
+		ctx := adapter.WithWarnings(t.Context(), &diagnostics)
 		client.EXPECT().VpcGet(ctx, "aiven-project", "aiven-vpc").
 			Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 		require.NoError(t, DataSourceOptions.Read(ctx, client, d))
-		drain()
 		require.Equal(t, testID, d.ID())
 		require.Empty(t, diagnostics)
 	})

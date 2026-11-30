@@ -23,7 +23,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	},
 	IdentityFields: []string{"organization_id", "organization_vpc_id"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"ACTIVE"},
 	},

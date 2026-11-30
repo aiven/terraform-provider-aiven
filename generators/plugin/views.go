@@ -177,11 +177,6 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			return nil, errors.New("refreshState.failed requires refreshState.desired")
 		}
 
-		switch res.AlreadyExists {
-		case "", AlreadyExistsAdopt, AlreadyExistsCheck:
-		default:
-			return nil, fmt.Errorf("alreadyExists must be %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsCheck, res.AlreadyExists)
-		}
 		if res.AlreadyExists != "" && res.RefreshState == nil {
 			return nil, errors.New("alreadyExists requires refreshState")
 		}
@@ -234,13 +229,12 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 				}
 			}
 
-			values["RefreshState"] = jen.Op("&").
-				Qual(adapterPackage, "RefreshStateCondition").
-				Values(fields)
-
 			if refresh.Delay != 0 {
-				values["RefreshStateDelay"] = jen.Qual(adapterPackage, "MustParseDuration").Call(jen.Lit(refresh.Delay.String()))
+				fields[jen.Id("Delay")] = jen.Qual(adapterPackage, "MustParseDuration").Call(jen.Lit(refresh.Delay.String()))
 			}
+			values["RefreshState"] = jen.Op("&").
+				Qual(adapterPackage, "RefreshStateOptions").
+				Values(fields)
 		}
 
 		if res.DeleteState != nil {
@@ -259,16 +253,19 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			values["RemoveMissing"] = jen.True()
 		}
 
-		if res.AlreadyExists != "" {
-			values["IgnoreAlreadyExists"] = jen.True()
-		}
-
-		if res.AlreadyExists == AlreadyExistsCheck {
+		switch res.AlreadyExists {
+		case "":
+		case AlreadyExistsAdopt:
+			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsAdopt")
+		case AlreadyExistsConflict:
 			v, err := genConflictOptions(def, item)
 			if err != nil {
-				return nil, fmt.Errorf("alreadyExists: check: %w", err)
+				return nil, fmt.Errorf("alreadyExists: conflict: %w", err)
 			}
+			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsConflict")
 			values["Conflict"] = v
+		default:
+			return nil, fmt.Errorf("alreadyExists must be %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, res.AlreadyExists)
 		}
 
 		if def.Resource.TerminationProtection {
@@ -717,10 +714,10 @@ func pagedOperation(def *Definition) (*Operation, error) {
 }
 
 // listOperation returns the read that pageView and pageMatch wrap: the paginated one, else, for
-// alreadyExists: check, the only read with resultListLookupKeys, which is a single page.
+// alreadyExists: conflict, the only read with resultListLookupKeys, which is a single page.
 func listOperation(def *Definition) (*Operation, error) {
 	found, err := pagedOperation(def)
-	if err != nil || found != nil || def.Resource == nil || def.Resource.AlreadyExists != AlreadyExistsCheck {
+	if err != nil || found != nil || def.Resource == nil || def.Resource.AlreadyExists != AlreadyExistsConflict {
 		return found, err
 	}
 	for _, op := range def.Operations {
@@ -751,6 +748,16 @@ func genConflictOptions(def *Definition, item *Item) (jen.Code, error) {
 
 	keys := lo.Map(sortedKeys(op.ResultListLookupKeys), func(k string, _ int) string { return op.ResultListLookupKeys[k] })
 	parent := lo.Map(pathFields(def, item, op), func(v *Item, _ int) string { return v.Name })
+	// The keys are claimed on Create and released on Delete, so they must not change in between.
+	ids := identityFieldNames(item)
+	for _, name := range slices.Concat(parent, keys) {
+		if !slices.Contains(ids, name) || slices.Contains(def.IdentityFieldsOptional, name) {
+			return nil, fmt.Errorf("%q must be a required identity field", name)
+		}
+	}
+	if identityFieldsMutable(def, item) {
+		return nil, errors.New("requires an identity that Update can't change")
+	}
 	return jen.Op("&").Qual(adapterPackage, "ConflictOptions").Values(jen.Dict{
 		jen.Id("Parent"): stringSliceLiteral(parent),
 		jen.Id("Keys"):   stringSliceLiteral(keys),

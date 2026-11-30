@@ -11,26 +11,17 @@ import (
 func TestWithWarnings(t *testing.T) {
 	t.Parallel()
 
-	t.Run("nil target is no-op", func(t *testing.T) {
-		ctx, drainWarnings := WithWarnings(t.Context(), nil)
-
-		require.NotPanics(t, func() {
-			AddWarning(ctx, "summary", "detail")
-			AddAttributeWarning(ctx, path.Root("name"), "attr summary", "attr detail")
-			AddWarnings(ctx, diag.NewWarningDiagnostic("summary", "detail"))
-			drainWarnings()
-		})
+	t.Run("no collector is a no-op", func(t *testing.T) {
+		require.NotPanics(t, func() { AddWarning(t.Context(), "summary", "detail") })
 	})
 
-	t.Run("drains collected warnings", func(t *testing.T) {
+	t.Run("appends warnings to the target", func(t *testing.T) {
 		var target diag.Diagnostics
 
-		ctx, drainWarnings := WithWarnings(t.Context(), &target)
+		ctx := WithWarnings(t.Context(), &target)
 		AddWarning(ctx, "summary", "detail")
 		AddAttributeWarning(ctx, path.Root("name"), "attr summary", "attr detail")
-		AddWarnings(ctx, diag.NewWarningDiagnostic("raw summary", "detail"))
-
-		drainWarnings()
+		AddWarnings(ctx, diag.NewWarningDiagnostic("raw summary", "detail"), diag.NewErrorDiagnostic("error", "detail"))
 
 		require.Equal(t, 3, target.WarningsCount())
 		require.True(t, target.Contains(diag.NewWarningDiagnostic("summary", "detail")))

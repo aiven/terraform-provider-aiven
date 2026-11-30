@@ -9,30 +9,16 @@ import (
 )
 
 type warningCollector struct {
-	mu    sync.Mutex
-	diags diag.Diagnostics
+	mu     sync.Mutex
+	target *diag.Diagnostics
 }
 
 type warningCollectorKey struct{}
 
-// WithWarnings installs a request-scoped warning collector and returns a function that appends
-// the collected warnings to target. The returned function must be called after the operation.
-// If target is nil, the context is returned unchanged and the function is a no-op.
-func WithWarnings(ctx context.Context, target *diag.Diagnostics) (context.Context, func()) {
-	if target == nil {
-		return ctx, func() {}
-	}
-
-	collector := &warningCollector{}
-	ctx = context.WithValue(ctx, warningCollectorKey{}, collector)
-
-	return ctx, func() {
-		collector.mu.Lock()
-		defer collector.mu.Unlock()
-
-		target.Append(collector.diags...)
-		collector.diags = nil
-	}
+// WithWarnings returns ctx with a request-scoped collector that appends warnings to target.
+// Goroutines that add warnings must finish before target is read.
+func WithWarnings(ctx context.Context, target *diag.Diagnostics) context.Context {
+	return context.WithValue(ctx, warningCollectorKey{}, &warningCollector{target: target})
 }
 
 // AddWarning appends a warning diagnostic to the request-scoped collector stored in ctx.
@@ -58,5 +44,5 @@ func AddWarnings(ctx context.Context, in ...diag.Diagnostic) {
 	collector.mu.Lock()
 	defer collector.mu.Unlock()
 
-	collector.diags.Append(diag.Diagnostics(in).Warnings()...)
+	collector.target.Append(diag.Diagnostics(in).Warnings()...)
 }

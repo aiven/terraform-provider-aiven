@@ -15,17 +15,17 @@ import (
 const typeName = "aiven_byoc_aws_provision"
 
 var ResourceOptions = adapter.ResourceOptions{
-	Beta:   true,
-	Create: createView,
-	Delete: deleteView,
+	AlreadyExists: adapter.AlreadyExistsAdopt,
+	Beta:          true,
+	Create:        createView,
+	Delete:        deleteView,
 	DeleteState: &adapter.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"deleted"},
 	},
-	IdentityFields:      []string{"organization_id", "custom_cloud_environment_id"},
-	IgnoreAlreadyExists: true,
-	Read:                readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
+	Read:           readView,
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},

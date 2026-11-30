@@ -20,7 +20,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields:      []string{"project", "service_name", "application_id", "application_version_id"},
 	ModifyPlan:          modifyPlan,
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateCondition{},
+	RefreshState:        &adapter.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
 	Schema:              resourceSchema,

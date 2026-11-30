@@ -33,7 +33,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	ResourceOptions.RefreshState.Check = pluginvpc.PeeringCreateStateCheck
 	ResourceOptions.ImportState = importState
 	DataSourceOptions.Read = datasourceReadView
 }

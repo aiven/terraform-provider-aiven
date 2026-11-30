@@ -19,7 +19,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateCondition{},
+	RefreshState:        &adapter.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
 	Schema:              resourceSchema,

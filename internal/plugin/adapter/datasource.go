@@ -47,6 +47,9 @@ type DataSourceOptions struct {
 }
 
 func NewDataSource(options DataSourceOptions) datasource.DataSource {
+	if options.Read == nil {
+		panic(fmt.Sprintf("%s: Read is required", options.TypeName))
+	}
 	return &datasourceAdapter{
 		datasource: options,
 	}
@@ -131,8 +134,7 @@ func (a *datasourceAdapter) Read(
 	}
 	defer cancel()
 
-	ctx, drainWarnings := WithWarnings(ctx, diags)
-	defer drainWarnings()
+	ctx = WithWarnings(ctx, diags)
 
 	read := a.datasource.Read
 	if len(a.datasource.RequireServiceReady) > 0 {
@@ -185,8 +187,7 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 	}
 	defer cancel()
 
-	ctx, drainWarnings := WithWarnings(ctx, diags)
-	defer drainWarnings()
+	ctx = WithWarnings(ctx, diags)
 
 	err = a.datasource.ValidateConfig(ctx, a.client, d)
 	if err != nil {

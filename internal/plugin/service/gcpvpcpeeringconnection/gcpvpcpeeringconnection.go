@@ -12,7 +12,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	ResourceOptions.RefreshState.Check = pluginvpc.PeeringCreateStateCheck
 	ResourceOptions.ImportState = pluginvpc.ImportProjectPeering("gcp_project_id", "peer_vpc")
 	DataSourceOptions.Read = datasourceReadView
 }

@@ -332,9 +332,8 @@ func TestReadViewAddsPendingPeerWarning(t *testing.T) {
 	))
 
 	var diagnostics diag.Diagnostics
-	ctx, drainWarnings := adapter.WithWarnings(t.Context(), &diagnostics)
+	ctx := adapter.WithWarnings(t.Context(), &diagnostics)
 	require.NoError(t, readView(ctx, client, d))
-	drainWarnings()
 
 	require.Equal(t, 1, diagnostics.WarningsCount())
 	require.True(t, diagnostics.Contains(diag.NewWarningDiagnostic(

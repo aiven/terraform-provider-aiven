@@ -50,6 +50,7 @@ func TestDataSourceAdapterOptionalIDFields(t *testing.T) {
 	})
 	t.Run("ValidateConfig uses the same ID rules", func(t *testing.T) {
 		opts := options
+		opts.Read = func(context.Context, avngen.Client, ResourceData) error { return nil }
 		opts.ValidateConfig = func(_ context.Context, _ avngen.Client, d ResourceData) error {
 			return d.Flatten(map[string]any{"name": "connection"})
 		}
@@ -57,5 +58,10 @@ func TestDataSourceAdapterOptionalIDFields(t *testing.T) {
 		var rsp datasource.ValidateConfigResponse
 		a.ValidateConfig(t.Context(), datasource.ValidateConfigRequest{Config: config}, &rsp)
 		require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)
+	})
+	t.Run("requires Read", func(t *testing.T) {
+		require.PanicsWithValue(t, "aiven_test: Read is required", func() {
+			NewDataSource(DataSourceOptions{TypeName: "aiven_test"})
+		})
 	})
 }

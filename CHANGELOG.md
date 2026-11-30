@@ -13,6 +13,18 @@ nav_order: 1
 
 ## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
+### Action required
+
+- `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
+
+### Improved
+
+- Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
+
+### Fixed
+
+- `aiven_byoc_aws_provision`: a failed or timed-out create no longer taints the resource, whose replacement deleted the custom cloud environment. After a timeout, the next apply resumes waiting.
+
 ## [4.67.0] - 2026-11-27
 
 ### Action required

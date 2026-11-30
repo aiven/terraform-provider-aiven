@@ -12,7 +12,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields: []string{"project", "service_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),

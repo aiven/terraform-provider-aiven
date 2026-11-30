@@ -20,7 +20,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields:  []string{"organization_id", "project_id"},
 	MutableIdentity: true,
 	Read:            readView,
-	RefreshState:    &adapter.RefreshStateCondition{},
+	RefreshState:    &adapter.RefreshStateOptions{},
 	Schema:          resourceSchema,
 	SchemaInternal:  resourceSchemaInternal(),
 	TypeName:        typeName,

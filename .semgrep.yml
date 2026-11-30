@@ -36,6 +36,33 @@ rules:
     Each schema field should have a description
   severity: ERROR
 
+# Keeps API error checks of the Plugin Framework adapter in one file:
+- id: adapter-api-errors
+  languages: [go]
+  paths:
+    include:
+    - "/internal/plugin/adapter/*.go"
+    exclude:
+    - "/internal/plugin/adapter/errors.go"
+    - "*_test.go"
+  pattern-either:
+  - pattern: avngen.Error{...}
+  - pattern: var $X avngen.Error
+  - pattern: $X.(avngen.Error)
+  - patterns:
+    - pattern: avngen.$F
+    - metavariable-regex:
+        metavariable: $F
+        regex: ^Is
+  - patterns:
+    - pattern: http.$S
+    - metavariable-regex:
+        metavariable: $S
+        regex: ^Status
+  message: |
+    Check API errors in internal/plugin/adapter/errors.go, e.g., isConflict, and use those helpers here.
+  severity: ERROR
+
 # Rules to enforce using acctest helpers instead of direct environment variable access:
 - id: direct-env-var-access-in-tests
   languages: [go]

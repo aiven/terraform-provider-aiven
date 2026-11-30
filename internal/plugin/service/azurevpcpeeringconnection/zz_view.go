@@ -14,7 +14,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields: []string{"project", "project_vpc_id", "azure_subscription_id", "vnet_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),

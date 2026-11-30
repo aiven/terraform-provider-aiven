@@ -10,7 +10,6 @@ import (
 )
 
 func init() {
-	ResourceOptions.Update = updateView
 	ResourceOptions.Delete = deleteView
 }
 

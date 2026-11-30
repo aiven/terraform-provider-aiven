@@ -24,7 +24,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields: []string{"project", "integration_id"},
 	ModifyPlan:     adapter.RequireUserConfig("integration_type", "kafka_logs"),
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "active",
 		Desired:   []string{"true"},
 	},

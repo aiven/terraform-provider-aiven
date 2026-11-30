@@ -215,17 +215,21 @@ until the operation timeout.
 
 `stateAttribute` names a **top-level** computed-only attribute; the generator rejects anything else.
 When the value to wait for lives elsewhere — nested in a collection, spread over several attributes,
-or derived — keep `refreshState: true` and set `ResourceOptions.RefreshStateCheck` in `init()`. It
+or derived — keep `refreshState: true` and set `ResourceOptions.RefreshState.Check` in `init()`. It
 runs after each Read of the post-Create/Update refresh only (never during plain Read,
 import, or a data source read), and its error decides what happens next:
 `adapter.ErrRefreshStateFailed` stops the refresh, and any other error means "not converged yet" and
 is retried with the same backoff as a transient Read error.
 
+Each sentinel error works only in its own hook: `Read` during the refresh and `RefreshState.Check`
+return `ErrRefreshStateDesired` or `ErrRefreshStateFailed`, `Update` returns `ErrNoChanges`, and
+`Delete` returns `ErrDeleteStateFailed`. Anywhere else it's a plain error.
+
 ```go
 // The status lives inside a nested collection, out of reach of the declarative condition.
 // Do not index with Get("file_info.0.file_status"): Get panics when the list is still empty.
 func init() {
-    ResourceOptions.RefreshStateCheck = fileIsReady
+    ResourceOptions.RefreshState.Check = fileIsReady
 }
 
 func fileIsReady(d adapter.ResourceData) error {
@@ -245,7 +249,7 @@ func fileIsReady(d adapter.ResourceData) error {
 }
 ```
 
-Prefer the declarative form: reach for `RefreshStateCheck` only when the condition cannot be
+Prefer the declarative form: reach for `RefreshState.Check` only when the condition cannot be
 expressed as desired/failed values of one top-level attribute. See
 `internal/plugin/service/flinkjarapplicationversion/jarversion.go` and `internal/plugin/serviceuser` for
 reference implementations.
@@ -599,16 +603,16 @@ var ResourceOptions = adapter.ResourceOptions{
     Delete:         deleteView,
     IdentityFields: []string{"project", "service_name", "resource_name"},
     Read:           readView,
-    RefreshState: &adapter.RefreshStateCondition{
+    RefreshState: &adapter.RefreshStateOptions{
         Attribute: "state",
-        Desired: []string{"ACTIVE", "PENDING_PEER"},
-        Failed:  []string{"ERROR", "DELETED"},
+        Delay:     adapter.MustParseDuration("15s"),
+        Desired:   []string{"ACTIVE", "PENDING_PEER"},
+        Failed:    []string{"ERROR", "DELETED"},
     },
-    RefreshStateDelay: adapter.MustParseDuration("15s"),
-    RemoveMissing:     true,
-    Schema:            resourceSchema,
-    SchemaInternal:    resourceSchemaInternal(),
-    TypeName:          typeName,
+    RemoveMissing:  true,
+    Schema:         resourceSchema,
+    SchemaInternal: resourceSchemaInternal(),
+    TypeName:       typeName,
 }
 
 var DataSourceOptions = adapter.DataSourceOptions{
@@ -637,7 +641,8 @@ Beyond basic CRUD, `ResourceOptions` supports:
 - `ImportState` — overrides string-ID import, for example to normalize legacy IDs before Read
 - `IdentityFieldsOptional` — generated from top-level `identityFieldsOptional` in the definition YAML
 - `MutableIdentity` — inferred when an identity field is sent in the Update request body
-- `RefreshStateCheck` — post-Create/Update convergence check that `refreshState` can't express (see [Resource Configuration](#resource-configuration))
+- `RefreshState.Check` — post-Create/Update convergence check that `refreshState` can't express (see [Resource Configuration](#resource-configuration))
+- `AlreadyExists` — generated from `alreadyExists: adopt` / `alreadyExists: conflict`; `Conflict` holds the conflict mode's data (see [Paginated list reads](#paginated-list-reads))
 
 ## ResourceData Interface
 
@@ -855,16 +860,23 @@ Set `pagination` on the read op (see Operations Configuration). The generator em
 The spec doesn't say which service types an endpoint paginates. `ServiceDatabaseList` paginates
 PostgreSQL only, `maxItems` included, so `aiven_mysql_database` sets no `pagination`.
 
-Set `resource.alreadyExists: check` to fail Create when the resource exists, in the API or as
-another resource with the same keys in the same run. The adapter lists the scope with `pageView`
-once and matches it with `pageMatch`, where the scope is the read op's path parameters and the
-keys are its `resultListLookupKeys`. The read is the paginated one, else the only read with
-`resultListLookupKeys`, which `pageView` fetches as a single page; it needs `resultKey` to name
-the item type. Delete releases the keys. The API might create the resource and still fail, so the
-client's retry gets 409: `alreadyExists: check` sets `IgnoreAlreadyExists` so that 409 counts as
-success. A resource that existed before Create is not adopted: the check fails first. Requires
-`refreshState`. Use `alreadyExists: adopt` to adopt an existing resource on 409 without the
-conflict check.
+Set `resource.alreadyExists: conflict` to fail Create when the resource exists, in the API or as
+another resource with the same keys in the same run. The generator emits `ResourceOptions.Conflict`,
+which lists the scope with `pageView` once and matches it with `pageMatch`, where the scope is the
+read op's path parameters and the keys are its `resultListLookupKeys`. The read is the paginated
+one, else the only read with `resultListLookupKeys`, which `pageView` fetches as a single page; it
+needs `resultKey` to name the item type. The scope and keys must be required identity fields that
+Update can't change. Delete releases the keys. The API might create the resource and still fail, so
+the client's retry gets a 409 "already exists", which counts as success; other 409s fail. A resource
+in the listing is not adopted. The listing is cached, so one created by someone else after it also
+returns that 409: a successful refresh adopts it, and a later destroy deletes it. A failed refresh
+after the 409 saves no state, since replacing a tainted resource would delete it. Requires
+`refreshState`.
+
+Use `alreadyExists: adopt`, emitted as `AlreadyExists: adapter.AlreadyExistsAdopt`, for an
+idempotent Create: it adopts an existing resource on any 409, and a failed Create or refresh leaves
+no state, so the next apply runs Create again instead of replacing a tainted resource. A 409 returns
+no ID, so Read must find the resource by identity fields from the configuration.
 Tests that delete a resource outside Terraform call `adapter.ForgetConflict`.
 
 **Reference**: `definitions/aiven_pg_database.yml`, and `definitions/aiven_mysql_database.yml` for an
@@ -1073,7 +1085,7 @@ Search the codebase for similar patterns:
 | `organizationalunit` | Alt data source lookup via `datasourceLookup` read op, expand/flatten for parent ID |
 | `service_integration_endpoint` | `oneOf` user config split by `userConfigDiscriminator`, `queryParams`, Read wrapped in `init()` |
 | `service_integration` | `userConfigDiscriminator`, renamed path parameter, Create/Update waiters wrapped in `init()` |
-| `flinkjarapplicationversion` | Attributes the API doesn't have, `modifyPlan` computing a checksum that drives replacement, `RefreshStateCheck`, custom create that uploads a file |
+| `flinkjarapplicationversion` | Attributes the API doesn't have, `modifyPlan` computing a checksum that drives replacement, `RefreshState.Check`, custom create that uploads a file |
 
 ## Testing Requirements
 

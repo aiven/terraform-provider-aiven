@@ -19,7 +19,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	DeleteState:    &adapter.DeleteStateOptions{},
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},

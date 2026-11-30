@@ -20,7 +20,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "static_ip_address_id"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"created"},
 	},

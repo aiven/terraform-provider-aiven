@@ -46,6 +46,7 @@ type ResourceData interface {
 	Expand(out any, modifiers ...MapModifier) error
 	Flatten(in any, modifiers ...MapModifier) error
 	tfValue() tftypes.Value
+	setIDFromFields() error
 	requiresReplaceKeys() []string
 	isUnknown(key string) bool
 	hasPlan() bool
@@ -622,7 +623,11 @@ func (d *resourceData) Flatten(in any, modifiers ...MapModifier) error {
 	d.pruneResourceComputedObjectBlocks(state, norm)
 	d.pruneUnsetEmptyCollections(state, norm)
 	maps.Copy(state, norm)
+	return d.setIDFromFields()
+}
 
+// setIDFromFields sets the ID from the identity fields, leaving out unset optional ones.
+func (d *resourceData) setIDFromFields() error {
 	id := make([]string, 0, len(d.idFields))
 	for i, name := range d.idFields {
 		v, ok := d.GetOk(name)
@@ -638,7 +643,6 @@ func (d *resourceData) Flatten(in any, modifiers ...MapModifier) error {
 		}
 		id = append(id, v.(string))
 	}
-
 	return d.SetID(id...)
 }
 
@@ -883,6 +887,20 @@ func WithPlan(plan tfsdk.Plan) ResourceDataOpt {
 			return fmt.Errorf("failed to decode plan: %w", err)
 		}
 		d.plan = planMap
+		return nil
+	}
+}
+
+// WithPrivate uses the response's private state. A nil one isn't stored: the interface would be non-nil.
+func WithPrivate[T interface {
+	comparable
+	privateState
+}](private T) ResourceDataOpt {
+	return func(d *resourceData) error {
+		var zero T
+		if private != zero {
+			d.private = private
+		}
 		return nil
 	}
 }

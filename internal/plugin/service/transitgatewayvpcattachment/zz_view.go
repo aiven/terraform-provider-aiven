@@ -14,7 +14,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields:         []string{"project", "project_vpc_id", "peer_cloud_account", "peer_vpc", "peer_region"},
 	IdentityFieldsOptional: []string{"peer_region"},
 	Read:                   readView,
-	RefreshState:           &adapter.RefreshStateCondition{},
+	RefreshState:           &adapter.RefreshStateOptions{},
 	RemoveMissing:          true,
 	Schema:                 resourceSchema,
 	SchemaInternal:         resourceSchemaInternal(),

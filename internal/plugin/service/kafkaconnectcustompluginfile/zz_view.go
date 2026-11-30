@@ -21,7 +21,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	IdentityFields: []string{"organization_id", "plugin_file_id"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),

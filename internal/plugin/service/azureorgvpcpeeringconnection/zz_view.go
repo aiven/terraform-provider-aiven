@@ -24,16 +24,16 @@ var ResourceOptions = adapter.ResourceOptions{
 	},
 	IdentityFields: []string{"organization_id", "organization_vpc_id", "azure_subscription_id", "vnet_name", "peer_resource_group"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateCondition{
+	RefreshState: &adapter.RefreshStateOptions{
 		Attribute: "state",
+		Delay:     adapter.MustParseDuration("1s"),
 		Desired:   []string{"ACTIVE", "PENDING_PEER"},
 		Failed:    []string{"DELETED", "DELETED_BY_PEER", "DELETING", "ERROR", "INVALID_SPECIFICATION", "REJECTED_BY_PEER"},
 	},
-	RefreshStateDelay: adapter.MustParseDuration("1s"),
-	RemoveMissing:     true,
-	Schema:            resourceSchema,
-	SchemaInternal:    resourceSchemaInternal(),
-	TypeName:          typeName,
+	RemoveMissing:  true,
+	Schema:         resourceSchema,
+	SchemaInternal: resourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
 var DataSourceOptions = adapter.DataSourceOptions{

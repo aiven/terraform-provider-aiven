@@ -13,7 +13,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	ResourceOptions.RefreshState.Check = pluginvpc.PeeringCreateStateCheck
 	ResourceOptions.ImportState = pluginvpc.ImportProjectPeering("azure_subscription_id", "vnet_name")
 	DataSourceOptions.Read = datasourceReadView
 }

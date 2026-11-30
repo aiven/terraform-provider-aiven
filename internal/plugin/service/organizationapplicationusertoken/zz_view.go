@@ -20,7 +20,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "user_id", "token_prefix"},
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,

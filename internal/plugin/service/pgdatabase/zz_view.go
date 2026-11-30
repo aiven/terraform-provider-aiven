@@ -16,6 +16,7 @@ import (
 const typeName = "aiven_pg_database"
 
 var ResourceOptions = adapter.ResourceOptions{
+	AlreadyExists: adapter.AlreadyExistsConflict,
 	Conflict: &adapter.ConflictOptions{
 		Keys:   []string{"database_name"},
 		Load:   adapter.ConflictList(pageView, pageMatch),
@@ -25,9 +26,8 @@ var ResourceOptions = adapter.ResourceOptions{
 	Delete:                deleteView,
 	DeleteState:           &adapter.DeleteStateOptions{},
 	IdentityFields:        []string{"project", "service_name", "database_name"},
-	IgnoreAlreadyExists:   true,
 	Read:                  readView,
-	RefreshState:          &adapter.RefreshStateCondition{},
+	RefreshState:          &adapter.RefreshStateOptions{},
 	RemoveMissing:         true,
 	RequireServiceReady:   []string{"pg"},
 	Schema:                resourceSchema,

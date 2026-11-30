@@ -19,7 +19,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Create:         createView,
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateCondition{},
+	RefreshState:   &adapter.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),
