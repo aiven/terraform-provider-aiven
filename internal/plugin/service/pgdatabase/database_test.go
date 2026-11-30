@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -204,6 +205,13 @@ func TestAccAivenPGDatabase(t *testing.T) {
 					PreConfig: func() {
 						err := client.ServiceDatabaseDelete(t.Context(), projectName, serviceName, dbName)
 						require.NoError(t, err)
+						// Deletes are asynchronous: the listing can show the database for a while.
+						require.Eventually(t, func() bool {
+							list, err := client.ServiceDatabaseList(t.Context(), projectName, serviceName)
+							return err == nil && !slices.ContainsFunc(list.Databases, func(db service.DatabaseOut) bool {
+								return db.DatabaseName == dbName
+							})
+						}, 2*time.Minute, 5*time.Second)
 						// The provider caches the initial list of databases per service.
 						// Clear it to mimic a fresh provider process after an out-of-band delete.
 						adapter.ForgetConflict("aiven_pg_database", []string{projectName, serviceName}, dbName)

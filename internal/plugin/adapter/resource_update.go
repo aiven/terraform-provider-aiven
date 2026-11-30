@@ -61,7 +61,11 @@ func (a *resourceAdapter) Update(
 	}
 
 	if a.resource.RefreshState != nil {
+		// Terraform keeps the prior state if a failed refresh returns none, though the API applied the update.
+		// Checkpoint before the refresh: a failed Read may leave partial data in d.
+		checkpoint := d.tfValue()
 		if err := a.refreshState(ctx, d); err != nil {
+			rsp.State.Raw = checkpoint
 			diags.AddError("failed to refresh state", err.Error())
 			return
 		}

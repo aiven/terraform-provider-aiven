@@ -2,6 +2,7 @@ package pguser
 
 import (
 	"context"
+	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
 
@@ -10,7 +11,17 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshState.Check = serviceuser.PasswordIsReady
+	// Retries the post-apply Read while it returns the previous `pg_allow_replication`.
+	ResourceOptions.RefreshState.Check = func(d adapter.ResourceData) error {
+		if err := serviceuser.PasswordIsReady(d); err != nil {
+			return err
+		}
+		want, ok := d.GetConfigOk("pg_allow_replication")
+		if got := d.Get("pg_allow_replication"); ok && got != want {
+			return fmt.Errorf("`pg_allow_replication` is %v, want %v", got, want)
+		}
+		return nil
+	}
 }
 
 func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {

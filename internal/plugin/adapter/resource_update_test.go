@@ -2,6 +2,7 @@ package adapter
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -100,6 +101,58 @@ func TestResourceAdapterUpdateWithoutChanges(t *testing.T) {
 			require.True(t, tt.want.Equal(rsp.State.Raw), rsp.State.Raw.String())
 		})
 	}
+}
+
+// A failed refresh saves the updated values, not the prior state or a partial Read.
+func TestResourceAdapterUpdateRefreshFails(t *testing.T) {
+	schema := &Schema{
+		Type: SchemaTypeObject,
+		Properties: map[string]*Schema{
+			"id":     {Type: SchemaTypeString, Computed: true},
+			"name":   {Type: SchemaTypeString},
+			"active": {Type: SchemaTypeString, Computed: true},
+			"timeouts": {
+				Type:       SchemaTypeObject,
+				Properties: map[string]*Schema{"update": {Type: SchemaTypeString}},
+			},
+		},
+	}
+	plan, err := toTFValue(schema, map[string]any{"id": "example", "name": "bar"})
+	require.NoError(t, err)
+	state, err := toTFValue(schema, map[string]any{"id": "example", "name": "foo", "active": "true"})
+	require.NoError(t, err)
+
+	a := &resourceAdapter{
+		resource: ResourceOptions{
+			SchemaInternal: schema,
+			RefreshState:   &RefreshStateOptions{},
+			Update: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+				var req struct {
+					Name string `json:"name"`
+				}
+				return d.Expand(&req)
+			},
+			Read: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+				if err := d.Set("name", "foo"); err != nil {
+					return err
+				}
+				return errors.New("read failed")
+			},
+		},
+	}
+	req := resource.UpdateRequest{
+		Plan:   tfsdk.Plan{Raw: plan},
+		State:  tfsdk.State{Raw: state},
+		Config: tfsdk.Config{Raw: plan},
+	}
+	rsp := resource.UpdateResponse{State: tfsdk.State{Raw: tftypes.NewValue(plan.Type(), nil)}}
+
+	a.Update(t.Context(), req, &rsp)
+
+	require.True(t, rsp.Diagnostics.HasError())
+	got, err := fromTFValue(schema, rsp.State.Raw, false)
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"id": "example", "name": "bar"}, got)
 }
 
 // Like the aiven_organization_permission permissions: the plan has unknown timestamps on a timeouts change.
