@@ -211,7 +211,7 @@ retrying transient 404/403 errors. To also wait for an attribute value, set `sta
 `refreshState` block with `desired` and optional `failed` instead — desired already includes that
 exists retry. Values within each list use OR semantics. A desired value completes the refresh, and
 any failed value stops it immediately. Values in neither list are treated as pending and retried
-until the operation timeout.
+until the operation timeout. If the refresh after Update fails, the state keeps the updated values.
 
 `stateAttribute` names a **top-level** computed-only attribute; the generator rejects anything else.
 When the value to wait for lives elsewhere — nested in a collection, spread over several attributes,

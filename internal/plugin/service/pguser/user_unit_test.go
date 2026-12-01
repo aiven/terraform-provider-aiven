@@ -87,3 +87,52 @@ func TestUpdateView(t *testing.T) {
 		require.NoError(t, ResourceOptions.Update(ctx, client, d))
 	})
 }
+
+func TestRefreshStateCheck(t *testing.T) {
+	cases := []struct {
+		name   string
+		config map[string]any
+		read   map[string]any
+		ok     bool
+	}{
+		{
+			name:   "matches the config",
+			config: map[string]any{"pg_allow_replication": false},
+			read:   map[string]any{"password": "secret", "pg_allow_replication": false},
+			ok:     true,
+		},
+		{
+			name:   "previous value",
+			config: map[string]any{"pg_allow_replication": false},
+			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
+		},
+		{
+			name:   "not configured",
+			config: map[string]any{},
+			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
+			ok:     true,
+		},
+		{
+			name:   "no password",
+			config: map[string]any{"pg_allow_replication": true},
+			read:   map[string]any{"pg_allow_replication": true},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d, err := adapter.NewResourceData(
+				resourceSchemaInternal(),
+				ResourceOptions.IdentityFields,
+				adapter.WithTestConfig(tc.config),
+				adapter.WithTestPlan(tc.read),
+			)
+			require.NoError(t, err)
+			err = ResourceOptions.RefreshState.Check(d)
+			if tc.ok {
+				require.NoError(t, err)
+			} else {
+				require.Error(t, err)
+			}
+		})
+	}
+}
