@@ -161,6 +161,11 @@ const (
 	// releases its keys, see ConflictOptions. A 409 "already exists" from Create then comes from the
 	// client retrying a Create the API applied, so it counts as created; other 409s fail.
 	AlreadyExistsConflict
+
+	// AlreadyExistsUpsert is for a Create the API applies to an existing entity, e.g. a schema
+	// registration: its 409s fail, and a failed Create or post-Create refresh leaves no state, so a
+	// replacement of the tainted resource can't delete the entity's history.
+	AlreadyExistsUpsert
 )
 
 // NewResource panics on invalid options: they are static, so `task generate` catches it when it loads the schema.
@@ -444,6 +449,7 @@ func (a *resourceAdapter) ModifyPlan(
 		WithPlan(req.Plan),
 		WithState(req.State),
 		WithConfig(req.Config),
+		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to modify plan", err.Error())

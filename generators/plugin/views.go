@@ -264,8 +264,10 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			}
 			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsConflict")
 			values["Conflict"] = v
+		case AlreadyExistsUpsert:
+			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsUpsert")
 		default:
-			return nil, fmt.Errorf("alreadyExists must be %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, res.AlreadyExists)
+			return nil, fmt.Errorf("alreadyExists must be %q, %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, AlreadyExistsUpsert, res.AlreadyExists)
 		}
 
 		if def.Resource.TerminationProtection {

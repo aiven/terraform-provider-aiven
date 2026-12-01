@@ -115,7 +115,7 @@ properties:
           Set to true to remove the resource from the state if it's missing (i.e., if Read() returns an avngen.IsNotFound error).
           Useful for resources that Aiven may automatically delete, such as users or databases when a service has been turned off and then on again.
       alreadyExists:
-        enum: [adopt, conflict]
+        enum: [adopt, conflict, upsert]
         $comment: |
           What Create does when the resource exists. Omit it to fail on 409 Conflict. Requires `refreshState`,
           so the state is populated by the subsequent Read.
@@ -128,6 +128,8 @@ properties:
           `resultListLookupKeys` match the items, the same way `readView` finds the resource.
           It's the paginated read, else the only read with `resultListLookupKeys` and `resultKey`.
           Then a 409 "already exists" means the client retried a request the API applied, so it's treated as success.
+          `upsert` is for a Create the API applies to an existing entity, e.g. a schema registration: its 409s fail,
+          and a failed Create or refresh leaves no state, so a replacement can't delete the entity's history.
       disableExample:
         type: boolean
         $comment: |

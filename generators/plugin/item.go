@@ -276,6 +276,7 @@ type AlreadyExists string
 const (
 	AlreadyExistsAdopt    AlreadyExists = "adopt"
 	AlreadyExistsConflict AlreadyExists = "conflict"
+	AlreadyExistsUpsert   AlreadyExists = "upsert"
 )
 
 type Definition struct {

@@ -19,6 +19,7 @@ nav_order: 1
 
 ### Improved
 
+- `aiven_kafka_schema`: migrate the resource and data source to the Plugin Framework. When `schema` differs from the state only in formatting, e.g., a heredoc, the first plan after upgrading has an in-place update that changes the state only. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. The compatibility error names the subject and the version it was checked against. `schema_type` is read from the API, so it's set after an import and in the data source, and removing it keeps the current type instead of replacing the resource with an `AVRO` one. For a subject imported by an earlier version, a configured `schema_type` that differs from the subject's type fails the plan instead of replacing the subject. A `compatibility_level` removed outside Terraform shows as a change. Operations fail early when the Kafka service is powered off.
 - Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
 
 ### Fixed
