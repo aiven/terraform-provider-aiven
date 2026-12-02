@@ -162,6 +162,11 @@ func (d *resourceData) requiresReplaceKeys() []string {
 	return d.requiresReplace
 }
 
+// IsPlanUnknown reports whether a top-level plan value is unknown before Get applies its fallbacks.
+func IsPlanUnknown(d ResourceData, key string) bool {
+	return d.isUnknown(key)
+}
+
 // isUnknown tells if the planned value is unknown until apply, e.g., a dynamic block over an unknown list.
 // Get returns a zero value for it, see WithPreservePlanValues.
 func (d *resourceData) isUnknown(key string) bool {

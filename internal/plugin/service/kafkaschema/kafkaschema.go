@@ -13,15 +13,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"text/scanner"
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
 	"github.com/hamba/avro/v2"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
 
@@ -32,6 +34,15 @@ import (
 
 func init() {
 	DataSourceOptions.Read = readDataSource
+	// The generator currently treats an explicit minimum of zero as unset.
+	ResourceOptions.Schema = func(ctx context.Context) schema.Schema {
+		s := resourceSchema(ctx)
+		attrs := s.Blocks["references"].(schema.SetNestedBlock).NestedObject.Attributes
+		version := attrs["version"].(schema.Int64Attribute)
+		version.Validators = append(version.Validators, int64validator.AtLeast(0))
+		attrs["version"] = version
+		return s
+	}
 }
 
 const (
@@ -40,11 +51,8 @@ const (
 	registeredKey = "registered_version"
 	// sdkImportKey marks a state whose type SDKv2 never read, so the configured type may be wrong.
 	sdkImportKey = "sdk_import_without_type"
-)
-
-var (
-	whitespaceRegExp       = regexp.MustCompile(`\s+`)
-	punctuationSpaceRegExp = regexp.MustCompile(`\s*([^\w\s])\s*`)
+	// Terraform passes this private plan value to the Create half of a replacement.
+	replacementSourceKey = "replacement_source"
 )
 
 // equalSchemas reports whether the schemas are the same JSON, or the same Protobuf up to formatting.
@@ -53,14 +61,27 @@ func equalSchemas(a, b string) bool {
 	if json.Unmarshal([]byte(a), &objA) == nil && json.Unmarshal([]byte(b), &objB) == nil {
 		return reflect.DeepEqual(objA, objB)
 	}
-	return normalizeProtobuf(a) == normalizeProtobuf(b)
+	left, right := protobufScanner(a), protobufScanner(b)
+	for {
+		token := left.Scan()
+		if token != right.Scan() || left.TokenText() != right.TokenText() {
+			return false
+		}
+		if token == scanner.EOF {
+			return true
+		}
+	}
 }
 
-// normalizeProtobuf collapses whitespace and removes it around punctuation, so formatting
-// doesn't matter but "string f" and "stringf" differ.
-func normalizeProtobuf(s string) string {
-	s = whitespaceRegExp.ReplaceAllString(strings.TrimSpace(s), " ")
-	return punctuationSpaceRegExp.ReplaceAllString(s, "$1")
+// Compare token text so that whitespace inside a string or the end of a line comment stays significant.
+func protobufScanner(source string) *scanner.Scanner {
+	var s scanner.Scanner
+	s.Init(strings.NewReader(strings.ReplaceAll(source, "\r\n", "\n")))
+	s.Mode &^= scanner.SkipComments
+	// Protobuf also allows single-quoted strings. The scanner returns their full text
+	// even when Go's character-literal validation would reject them.
+	s.Error = func(*scanner.Scanner, string) {}
+	return &s
 }
 
 // expandReferences returns the references sorted, so sets compare regardless of order.
@@ -81,7 +102,6 @@ func expandReferences(v any) ([]kafkaschemaregistry.ReferenceIn, error) {
 
 // schemaChanged reports whether the plan needs a new schema version.
 // A schema that differs from the state only in formatting is stored without an API call.
-// Reference values unknown at plan time are zero, so they never equal the state.
 func schemaChanged(d adapter.ResourceData) (bool, error) {
 	stateSchema, _ := d.GetStateOk("schema")
 	if !equalSchemas(stateSchema.(string), d.Get("schema").(string)) {
@@ -106,11 +126,11 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err := putCompatibility(ctx, client, d); err != nil {
 		return err
 	}
-	return d.SetID(
+	return d.Set("id", schemautil.BuildResourceID(
 		d.Get("project").(string),
 		d.Get("service_name").(string),
 		d.Get("subject_name").(string),
-	)
+	))
 }
 
 // updateView may register a version and then fail. Terraform keeps the prior state, and the next apply
@@ -335,6 +355,9 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 		}
 		if !bytes.Equal(registered, registeredVersion(s)) && !equalSchemas(d.Get("schema").(string), s.Schema) {
 			values["schema"] = s.Schema
+			if err := d.SetPrivate(ctx, registeredKey, nil); err != nil {
+				return err
+			}
 		}
 
 		// A Read after Create or Update has a config, and an import has no version.
@@ -351,12 +374,17 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 		values["schema"] = s.Schema
 	}
 
+	// SDKv2 string imports kept the spelling supplied by the user.
+	if d.ID() == "" {
+		values["id"] = schemautil.BuildResourceID(project, serviceName, subjectName)
+	}
+
 	for k, v := range values {
 		if err := d.Set(k, v); err != nil {
 			return err
 		}
 	}
-	return d.SetID(project, serviceName, subjectName)
+	return nil
 }
 
 // deleteView soft deletes the subject. A subject with references is hard deleted too,
@@ -368,7 +396,8 @@ func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	subjectName := d.Get("subject_name").(string)
 
 	enabled, err := schemaRegistryEnabled(ctx, client, project, serviceName)
-	if err != nil || !enabled {
+	// A 404 for the parent can be transient. Let the subject endpoints confirm deletion.
+	if !enabled && !avngen.IsNotFound(err) {
 		return err
 	}
 
@@ -420,12 +449,19 @@ func hasAnyVersionReferences(ctx context.Context, client avngen.Client, project,
 	return false, nil
 }
 
-// modifyPlan replaces the resource for a new type, otherwise validates the schema and checks it's
-// compatible with the current version.
+type subjectVersion struct {
+	Project, Service, Subject string
+	Version                   int
+	SchemaHash                [sha256.Size]byte
+}
+
+// modifyPlan validates schema edits and replacements before Terraform can delete the old subject.
 func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
 	// A new type is rarely compatible with the current version, and updateView registers a new
 	// version only for a schema change. An empty state is an SDKv2 import, which never read the type.
-	if old, _ := d.GetStateOk("schema_type"); old != "" && d.HasChange("schema_type") {
+	oldType, _ := d.GetStateOk("schema_type")
+	replaceType := oldType != "" && d.HasChange("schema_type")
+	if replaceType {
 		sdkImport, err := d.GetPrivate(ctx, sdkImportKey)
 		if err != nil {
 			return err
@@ -434,21 +470,46 @@ func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 			return fmt.Errorf(
 				"subject %q was imported by a provider version that ignored `schema_type`, and its type is %s. "+
 					"Set `schema_type` to %[2]s or remove it. To replace the subject, run `terraform apply -refresh-only` and plan again",
-				d.Get("subject_name"), old,
+				d.Get("subject_name"), oldType,
 			)
 		}
 		d.RequiresReplace("schema_type")
-		return nil
-	}
-
-	schemaPayload := d.Get("schema").(string)
-	if schemaPayload == "" {
-		// Unknown until apply, and so is the version.
-		return nil
 	}
 
 	stateVersion, hasVersion := d.GetStateOk("version")
+	var source subjectVersion
 	if hasVersion {
+		source = subjectVersion{
+			Project: d.GetState("project").(string), Service: d.GetState("service_name").(string),
+			Subject: d.GetState("subject_name").(string), Version: stateVersion.(int),
+		}
+		if replaceType || d.HasChange("project") || d.HasChange("service_name") || d.HasChange("subject_name") {
+			// Terraform drops prior state and lifts ignore_changes when it replans a replacement.
+			// Validate the actual Create inputs on that pass.
+			source.SchemaHash = sha256.Sum256([]byte(d.GetState("schema").(string)))
+			pending, err := json.Marshal(source)
+			if err != nil {
+				return err
+			}
+			return d.SetPrivate(ctx, replacementSourceKey, pending)
+		}
+	} else {
+		pending, err := d.GetPrivate(ctx, replacementSourceKey)
+		if err != nil {
+			return err
+		}
+		if len(pending) > 0 {
+			if err := json.Unmarshal(pending, &source); err != nil {
+				return fmt.Errorf("read source of schema replacement: %w", err)
+			}
+			if err := d.SetPrivate(ctx, replacementSourceKey, nil); err != nil {
+				return err
+			}
+		}
+	}
+
+	inputsKnown := !adapter.IsPlanUnknown(d, "schema") && !adapter.IsPlanUnknown(d, "references")
+	if hasVersion && inputsKnown {
 		changed, err := schemaChanged(d)
 		if err != nil {
 			return err
@@ -459,28 +520,59 @@ func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 		}
 	}
 
+	return validateSchemaPlan(ctx, client, d, source, hasVersion, inputsKnown)
+}
+
+func validateSchemaPlan(ctx context.Context, client avngen.Client, d adapter.ResourceData, source subjectVersion, updating, inputsKnown bool) error {
 	// The API can't check the compatibility of a schema with references,
 	// and avro.Parse can't resolve the types they refer to.
-	if refs, _ := d.Get("references").([]any); len(refs) > 0 {
-		return nil
-	}
-
+	refs := d.Get("references").([]any)
+	checkPayload := inputsKnown && len(refs) == 0
+	schemaPayload := d.Get("schema").(string)
 	// Unknown on create without a configured type, which the API defaults to AVRO.
 	schemaType := cmp.Or(kafkaschemaregistry.SchemaType(d.Get("schema_type").(string)), kafkaschemaregistry.SchemaTypeAvro)
-	if schemaType == kafkaschemaregistry.SchemaTypeAvro {
+	if checkPayload && schemaType == kafkaschemaregistry.SchemaTypeAvro {
 		if _, err := avro.Parse(schemaPayload); err != nil {
 			return fmt.Errorf("schema validation error: %w", err)
 		}
 	}
 
-	if !hasVersion {
+	if source.Version == 0 {
 		return nil
+	}
+
+	if !updating {
+		for _, field := range []string{"references", "schema", "project", "service_name", "subject_name"} {
+			if adapter.IsPlanUnknown(d, field) && (field != "schema" || len(refs) == 0) {
+				return fmt.Errorf("%s must be known before replacing subject %q. Apply its dependencies first and plan again", field, source.Subject)
+			}
+		}
 	}
 
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	subjectName := d.Get("subject_name").(string)
-	version := stateVersion.(int)
+	version := source.Version
+	requireCompatible := true
+	var destinationVersions []int
+	if project != source.Project || serviceName != source.Service || subjectName != source.Subject {
+		versions, err := replacementDestinationVersions(ctx, client, project, serviceName, subjectName)
+		if err != nil {
+			return err
+		}
+		if len(versions) > 0 {
+			destinationVersions = versions
+			version = slices.Max(versions)
+		} else {
+			// A free destination has no policy of its own. Check schema validity at the source.
+			requireCompatible = false
+			project, serviceName, subjectName = source.Project, source.Service, source.Subject
+		}
+	}
+
+	if !checkPayload {
+		return nil
+	}
 	r, err := client.ServiceSchemaRegistryCompatibility(
 		ctx,
 		project,
@@ -497,13 +589,19 @@ func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 		if checkErr != nil {
 			return fmt.Errorf("unable to check schema registry status: %w", checkErr)
 		}
-		if !enabled {
+		if !enabled && updating {
 			return nil
 		}
 		return fmt.Errorf("unable to check schema validity: %w", err)
 	}
 
-	if !r.IsCompatible {
+	if requireCompatible && !r.IsCompatible {
+		if len(destinationVersions) > 1 {
+			found, err := hasRegisteredSchema(ctx, client, d, schemaType, destinationVersions, source)
+			if err != nil || found {
+				return err
+			}
+		}
 		return fmt.Errorf(
 			"subject %q: schema is not compatible with previous version %d: %s",
 			subjectName,
@@ -512,4 +610,54 @@ func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 		)
 	}
 	return nil
+}
+
+func replacementDestinationVersions(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) ([]int, error) {
+	versions, err := client.ServiceSchemaRegistrySubjectVersionsGet(ctx, project, serviceName, subjectName)
+	if err != nil && !avngen.IsNotFound(err) {
+		return nil, fmt.Errorf("unable to read versions of destination subject %q: %w", subjectName, err)
+	}
+	if len(versions) > 0 {
+		return versions, nil
+	}
+	// A 404 can also mean a missing registry or an existing subject whose versions are not yet visible.
+	subjects, err := client.ServiceSchemaRegistrySubjects(ctx, project, serviceName)
+	if err != nil {
+		return nil, fmt.Errorf("unable to read destination registry %q in project %q: %w", serviceName, project, err)
+	}
+	if slices.Contains(subjects, subjectName) {
+		return nil, fmt.Errorf("versions of destination subject %q are not yet visible, retry the plan", subjectName)
+	}
+	return nil, nil
+}
+
+// Registration reuses a schema already in the destination history even if it is
+// incompatible with the latest version. Only a rejected move needs this lookup.
+func hasRegisteredSchema(ctx context.Context, client avngen.Client, d adapter.ResourceData, kind kafkaschemaregistry.SchemaType, versions []int, source subjectVersion) (bool, error) {
+	project, serviceName := d.Get("project").(string), d.Get("service_name").(string)
+	subjectName, payload := d.Get("subject_name").(string), d.Get("schema").(string)
+	rendered := payload
+	// Within one registry, an unchanged source gives us its actual registered spelling.
+	if source.Project == project && source.Service == serviceName && source.SchemaHash == sha256.Sum256([]byte(payload)) {
+		registered, err := client.ServiceSchemaRegistrySubjectVersionGet(ctx, project, serviceName, source.Subject, source.Version)
+		if err != nil && !avngen.IsNotFound(err) {
+			return false, err
+		}
+		if err == nil && len(registered.References) == 0 && cmp.Or(registered.SchemaType, kafkaschemaregistry.SchemaTypeAvro) == kind {
+			rendered = registered.Schema
+		}
+	}
+	for _, v := range versions {
+		s, err := client.ServiceSchemaRegistrySubjectVersionGet(ctx, project, serviceName, subjectName, v)
+		if avngen.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return false, err
+		}
+		if len(s.References) == 0 && cmp.Or(s.SchemaType, kafkaschemaregistry.SchemaTypeAvro) == kind && (s.Schema == payload || s.Schema == rendered) {
+			return true, nil
+		}
+	}
+	return false, nil
 }

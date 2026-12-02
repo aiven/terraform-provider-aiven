@@ -121,6 +121,18 @@ func TestEqualSchemas(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "protobuf preserves spaces and comment markers inside strings",
+			a:    `option java_package = "a//b: c";`,
+			b:    `option java_package = "a//b:c";`,
+			want: false,
+		},
+		{
+			name: "protobuf keeps line endings interchangeable inside comments",
+			a:    "// Orders\r\nmessage M { string f = 1; }",
+			b:    "// Orders\nmessage M { string f = 1; }",
+			want: true,
+		},
+		{
 			name: "protobuf different content",
 			a:    "syntax = proto3;\nmessage M { string f = 1; }",
 			b:    "syntax = proto3;\nmessage M { int32 f = 1; }",
@@ -188,6 +200,24 @@ func TestModifyPlan(t *testing.T) {
 			state["references"] = refsState
 		}
 		return plan, state
+	}
+
+	// Terraform passes private data, but no prior state, to the replacement Create plan.
+	checkReplacementPlan := func(t *testing.T, client avngen.Client, d adapter.ResourceData, plan map[string]any) error {
+		t.Helper()
+		pending, err := d.GetPrivate(ctx, replacementSourceKey)
+		require.NoError(t, err)
+		require.NotEmpty(t, pending)
+		create := maps.Clone(plan)
+		delete(create, "id")
+		delete(create, "version")
+		next := newModifyPlanData(t, create, nil)
+		require.NoError(t, next.SetPrivate(ctx, replacementSourceKey, pending))
+		planErr := modifyPlan(ctx, client, next)
+		pending, err = next.GetPrivate(ctx, replacementSourceKey)
+		require.NoError(t, err)
+		require.Empty(t, pending)
+		return planErr
 	}
 
 	t.Run("formatting only unchanged version", func(t *testing.T) {
@@ -269,20 +299,74 @@ func TestModifyPlan(t *testing.T) {
 		)
 	})
 
-	t.Run("empty schema skipped", func(t *testing.T) {
+	t.Run("move to a free subject validates the payload against the source", func(t *testing.T) {
+		t.Parallel()
+		plan, state := existing(`{"type":"int"}`, schemaA, nil, nil)
+		plan["subject_name"] = "new-subject"
+		client := avngen.NewMockClient(t)
+		client.EXPECT().ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "new-subject").
+			Return(nil, avngen.Error{Status: http.StatusNotFound}).Once()
+		client.EXPECT().ServiceSchemaRegistrySubjects(mock.Anything, proj, svc).Return([]string{subj}, nil).Once()
+		client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, mock.Anything).
+			Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
+		d := newModifyPlanData(t, plan, state)
+		require.NoError(t, modifyPlan(ctx, client, d))
+		require.NoError(t, checkReplacementPlan(t, client, d, plan))
+		require.Empty(t, d.Get("version"))
+	})
+
+	t.Run("move reuses an older version at the destination", func(t *testing.T) {
+		t.Parallel()
+		plan, state := existing(schemaA, schemaA, nil, nil)
+		plan["subject_name"] = "destination"
+		client := avngen.NewMockClient(t)
+		api := client.EXPECT()
+		api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "destination").Return([]int{1, 4}, nil).Once()
+		api.ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, "destination", 4, mock.Anything).
+			Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
+		// The registry renders the same payload differently from the configuration.
+		registered := &kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: schemaB, SchemaType: kafkaschemaregistry.SchemaTypeAvro}
+		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).Return(registered, nil).Once()
+		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, "destination", 1).Return(registered, nil).Once()
+		d := newModifyPlanData(t, plan, state)
+		require.NoError(t, modifyPlan(ctx, client, d))
+		require.NoError(t, checkReplacementPlan(t, client, d, plan))
+		require.Empty(t, d.Get("version"))
+	})
+
+	t.Run("known empty Avro schema is invalid", func(t *testing.T) {
 		t.Parallel()
 		plan, state := existing("", schemaA, nil, nil)
+		d := newModifyPlanData(t, plan, state)
+		require.ErrorContains(t, modifyPlan(ctx, nil, d), "schema validation error")
+	})
+
+	t.Run("unknown schema defers validation", func(t *testing.T) {
+		t.Parallel()
+		plan, state := existing("", schemaA, nil, nil)
+		plan["schema"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
 		d := newModifyPlanData(t, plan, state)
 		require.NoError(t, modifyPlan(ctx, nil, d))
 		require.Equal(t, 0, d.Get("version"))
 	})
 
+	t.Run("unknown payload with references can be registered", func(t *testing.T) {
+		refs := []any{map[string]any{"name": "a", "subject": "s", "version": 1}}
+		plan, state := existing("", schemaA, refs, nil)
+		plan["schema"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+		plan["schema_type"] = "JSON"
+		d := newModifyPlanData(t, plan, state)
+		require.NoError(t, modifyPlan(ctx, nil, d))
+		require.NoError(t, checkReplacementPlan(t, nil, d, plan))
+	})
+
 	for _, tc := range []struct {
 		name, planType, stateType string
 		sdkImport, replace        bool
-		wantErr                   string
+		wantErr, replacementErr   string
 	}{
 		{name: "configured type change replaces", planType: "AVRO", stateType: "PROTOBUF", replace: true},
+		{name: "incompatible type change preserves the subject", planType: "AVRO", stateType: "PROTOBUF", replace: true, replacementErr: "schema is not compatible"},
 		{name: "SDKv2 import without a type stays", planType: "PROTOBUF", stateType: ""},
 		{name: "first type change of an SDKv2 import fails", planType: "AVRO", stateType: "PROTOBUF", sdkImport: true, wantErr: "refresh-only"},
 	} {
@@ -294,13 +378,27 @@ func TestModifyPlan(t *testing.T) {
 			if tc.sdkImport {
 				require.NoError(t, d.SetPrivate(ctx, sdkImportKey, []byte("true")))
 			}
-			err := modifyPlan(ctx, nil, d)
+			client := avngen.NewMockClient(t)
+			if tc.replace {
+				client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, &kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
+					Schema: schemaA, SchemaType: kafkaschemaregistry.SchemaTypeAvro,
+				}).Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: tc.replacementErr == ""}, nil).Once()
+			}
+			err := modifyPlan(ctx, client, d)
 			if tc.wantErr != "" {
 				require.ErrorContains(t, err, tc.wantErr)
 				return
 			}
 			require.NoError(t, err)
 			require.Equal(t, tc.replace, slices.Contains(adapter.RequiresReplaceKeys(d), "schema_type"))
+			if tc.replace {
+				err := checkReplacementPlan(t, client, d, plan)
+				if tc.replacementErr != "" {
+					require.ErrorContains(t, err, tc.replacementErr)
+				} else {
+					require.NoError(t, err)
+				}
+			}
 		})
 	}
 }
@@ -437,7 +535,8 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 	const (
 		project     = "test-project-kafkaschema-readview"
 		serviceName = "test-service-kafkaschema-readview"
-		subjectName = "subj"
+		subjectName = "orders/v1"
+		importID    = project + "/" + serviceName + "/" + subjectName
 	)
 	ctx := context.Background()
 	mockClient := avngen.NewMockClient(t)
@@ -464,7 +563,7 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
 		adapter.WithTestState(map[string]any{
-			"id":           fmt.Sprintf("%s/%s/%s", project, serviceName, subjectName),
+			"id":           importID,
 			"project":      project,
 			"service_name": serviceName,
 			"subject_name": subjectName,
@@ -475,6 +574,7 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, readView(ctx, mockClient, d))
 	require.Equal(t, stateSchema, d.Get("schema"))
+	require.Equal(t, importID, d.ID())
 	require.Equal(t, "AVRO", d.Get("schema_type"))
 	require.Empty(t, d.Get("compatibility_level"))
 	require.Empty(t, d.Get("references"))
@@ -490,6 +590,8 @@ func TestReadView_registeredVersion(t *testing.T) {
 	registered := &kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{
 		Id: 7, Version: 3, Schema: rendered, SchemaType: kafkaschemaregistry.SchemaTypeProtobuf,
 	}
+	stale := *registered
+	stale.Schema = configured
 	for _, tc := range []struct {
 		name       string
 		registered []byte
@@ -499,6 +601,7 @@ func TestReadView_registeredVersion(t *testing.T) {
 	}{
 		{name: "keeps the configured schema of the registered version", registered: registeredVersion(registered), stateType: "PROTOBUF", wantSchema: configured},
 		{name: "reads a schema registered elsewhere", stateType: "PROTOBUF", wantSchema: rendered},
+		{name: "forgets the previous registration when refresh replaces the text", registered: registeredVersion(&stale), stateType: "PROTOBUF", wantSchema: rendered},
 		{name: "marks an SDKv2 state without a type", registered: registeredVersion(registered), wantSchema: configured, sdkImport: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -535,6 +638,11 @@ func TestReadView_registeredVersion(t *testing.T) {
 			require.NoError(t, d.SetPrivate(ctx, registeredKey, tc.registered))
 			require.NoError(t, readView(ctx, client, d))
 			require.Equal(t, tc.wantSchema, d.Get("schema"))
+			if tc.wantSchema == rendered {
+				marker, err := d.GetPrivate(ctx, registeredKey)
+				require.NoError(t, err)
+				require.Empty(t, marker)
+			}
 			require.Equal(t, "PROTOBUF", d.Get("schema_type"))
 			sdkImport, err := d.GetPrivate(ctx, sdkImportKey)
 			require.NoError(t, err)

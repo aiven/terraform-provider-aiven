@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
@@ -270,7 +271,7 @@ func TestAccAivenKafkaSchema(t *testing.T) {
 					// An omitted type keeps the state, so a schema change doesn't replace the resource.
 					Config: strings.NewReplacer(
 						`schema_type  = "PROTOBUF"`, "",
-						"int32 test = 5;", "int32 test = 5;\n      string name = 6;",
+						"// Optional name: string name = 6;", "// Optional name:\n      string name = 6;",
 					).Replace(config),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{
@@ -278,12 +279,144 @@ func TestAccAivenKafkaSchema(t *testing.T) {
 						},
 					},
 					Check: resource.ComposeTestCheckFunc(
+						resource.TestMatchResourceAttr("data.aiven_kafka_schema.schema2", "schema", regexp.MustCompile(`(?m)^\s*string\s+name\s*=\s*6;`)),
+						resource.TestCheckResourceAttr("data.aiven_kafka_schema.schema2", "version", "2"),
 						resource.TestCheckResourceAttr(resourceName2, "schema_type", "PROTOBUF"),
 						resource.TestCheckResourceAttr(resourceName2, "version", "2"),
 					),
 				},
 			},
 		})
+	})
+
+	testSteps := func(t *testing.T, steps ...resource.TestStep) {
+		t.Helper()
+		resource.ParallelTest(t, resource.TestCase{
+			PreCheck: func() {
+				acc.TestAccPreCheck(t)
+				require.NoError(t, <-serviceIsReady)
+			},
+			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
+			Steps:                    steps,
+		})
+	}
+	schemaBlock := func(name, subject, schema, attributes string) string {
+		return fmt.Sprintf(`
+resource "aiven_kafka_schema" %q {
+  project      = %q
+  service_name = %q
+  subject_name = %q
+  schema       = %q
+  %s
+}
+`, name, projectName, serviceName, subject, schema, attributes)
+	}
+	checkVersions := func(t *testing.T, subject string, expected ...int) {
+		t.Helper()
+		client, err := acc.GetTestGenAivenClient()
+		require.NoError(t, err)
+		versions, err := client.ServiceSchemaRegistrySubjectVersionsGet(t.Context(), projectName, serviceName, subject)
+		require.NoError(t, err)
+		require.ElementsMatch(t, expected, versions, "versions of %s", subject)
+	}
+
+	t.Run("replacement_invalid_json", func(t *testing.T) {
+		source, ref := acc.RandName("source"), acc.RandName("ref")
+		reference := schemaBlock("ref", ref, `{"type":"record","name":"Ref","fields":[]}`, "")
+		const attrs = `compatibility_level = "NONE"
+  depends_on = [aiven_kafka_schema.ref]`
+		// A reference in an older version makes deletion of this subject permanent.
+		first := reference + schemaBlock("source", source, `{"type":"record","name":"Original","fields":[{"name":"ref","type":"Ref"}]}`, attrs+`
+  references {
+    name    = "Ref"
+    subject = aiven_kafka_schema.ref.subject_name
+    version = aiven_kafka_schema.ref.version
+  }`)
+		current := reference + schemaBlock("source", source, `{"type":"string"}`, attrs)
+		const badJSON = `{"type":"strng"}`
+		invalid := reference + schemaBlock("source", source, badJSON, attrs+"\n  schema_type = \"JSON\"")
+		const computed = `
+resource "terraform_data" "input" {
+  input = "resolved-at-apply"
+}
+`
+		unknownName := strings.Replace(invalid, fmt.Sprintf("subject_name = %q", source), "subject_name = terraform_data.input.output", 1) + computed
+		unknownSchema := strings.Replace(invalid, fmt.Sprintf("%q", badJSON), "terraform_data.input.output", 1) + computed
+		invalidSchema := regexp.MustCompile(`(?i)(invalid.*schema|schema.*(invalid|validity|validation))`)
+		testSteps(t,
+			resource.TestStep{Config: first, Check: resource.TestCheckResourceAttr("aiven_kafka_schema.source", "version", "1")},
+			resource.TestStep{Config: current, Check: resource.TestCheckResourceAttr("aiven_kafka_schema.source", "version", "2")},
+			resource.TestStep{Config: invalid, PlanOnly: true, ExpectError: invalidSchema},
+			resource.TestStep{Config: unknownName, PlanOnly: true, ExpectError: regexp.MustCompile("subject_name must be known")},
+			resource.TestStep{Config: unknownSchema, PlanOnly: true, ExpectError: regexp.MustCompile("schema must be known")},
+			resource.TestStep{
+				Config: reference + schemaBlock("source", source+"-renamed", "", attrs), PlanOnly: true,
+				ExpectError: regexp.MustCompile("schema validation error"),
+			},
+			resource.TestStep{Config: current, PlanOnly: true, PreConfig: func() { checkVersions(t, source, 1, 2) }},
+		)
+	})
+
+	t.Run("replacement_occupied_subject", func(t *testing.T) {
+		source, target := acc.RandName("source"), acc.RandName("target")
+		const policy = `compatibility_level = "BACKWARD"`
+		destination := schemaBlock("target", target, `{"type":"int"}`, policy)
+		config := func(subject string) string {
+			return destination + schemaBlock("source", subject, `{"type":"string"}`, policy)
+		}
+		testSteps(t,
+			resource.TestStep{Config: config(source)},
+			resource.TestStep{
+				Config:   destination + schemaBlock("source", source, `{"type":"object"}`, policy+"\n  schema_type = \"JSON\""),
+				PlanOnly: true, ExpectError: regexp.MustCompile(`(?i)(not compatible|incompatible)`),
+			},
+			resource.TestStep{
+				Config: config(target), PlanOnly: true, ExpectNonEmptyPlan: true,
+				ExpectError: regexp.MustCompile(`(?i)(not compatible|incompatible)`),
+			},
+			resource.TestStep{Config: config(source), PlanOnly: true, PreConfig: func() {
+				checkVersions(t, source, 1)
+				checkVersions(t, target, 1)
+			}},
+			resource.TestStep{Config: config(source + "-free"), Check: resource.TestCheckResourceAttr("aiven_kafka_schema.source", "version", "1")},
+		)
+	})
+
+	t.Run("first_dynamic_reference", func(t *testing.T) {
+		source, ref := acc.RandName("source"), acc.RandName("ref")
+		reference := schemaBlock("ref", ref, `{"type":"record","name":"Ref","fields":[]}`, "")
+		config := func(attributes string) string {
+			return reference + schemaBlock("source", source, `{"type":"record","name":"Order","fields":[]}`, attributes)
+		}
+		const addr = "aiven_kafka_schema.source"
+		const dynamicRef = `dynamic "references" {
+    for_each = toset(terraform_data.names.output)
+    content {
+      name    = "Ref"
+      subject = references.value
+      version = aiven_kafka_schema.ref.version
+    }
+  }`
+		testSteps(t,
+			resource.TestStep{Config: config(""), Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(addr, "version", "1"),
+				resource.TestCheckResourceAttr(addr, "references.#", "0"),
+			)},
+			resource.TestStep{
+				Config: config(dynamicRef) + `
+resource "terraform_data" "names" { input = [aiven_kafka_schema.ref.subject_name] }
+`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectUnknownValue(addr, tfjsonpath.New("version")),
+				}},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "version", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs(addr, "references.*", map[string]string{
+						"name": "Ref", "subject": ref, "version": "1",
+					}),
+				),
+			},
+		)
 	})
 
 	t.Run("references", func(t *testing.T) {
@@ -848,6 +981,7 @@ resource "aiven_kafka_schema" "bar" {
 
     message Example {
       int32 test = 5;
+      // Optional name: string name = 6;
     }
   EOT
 }
