@@ -42,8 +42,8 @@ func (a *resourceAdapter) Create(
 	}
 
 	// Terraform saves the state returned with an error as tainted, which keeps a created resource
-	// manageable. Adopting resources save none, so the next apply adopts the resource again.
-	keep := mode != AlreadyExistsAdopt
+	// manageable. Adopting and upserting resources save none, so the next apply runs Create again.
+	keep := mode != AlreadyExistsAdopt && mode != AlreadyExistsUpsert
 	err = a.resource.Create(ctx, a.client, d)
 	switch {
 	case mode == AlreadyExistsAdopt && isConflict(err):

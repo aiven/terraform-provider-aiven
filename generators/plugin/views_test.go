@@ -472,7 +472,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 				AlreadyExists: AlreadyExists("yes"),
 			},
 		}, stringItem(), false)
-		require.EqualError(t, err, `alreadyExists must be "adopt" or "conflict", got "yes"`)
+		require.EqualError(t, err, `alreadyExists must be "adopt", "conflict" or "upsert", got "yes"`)
 	})
 }
 
