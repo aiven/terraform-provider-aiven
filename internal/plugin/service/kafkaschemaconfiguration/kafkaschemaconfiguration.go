@@ -14,6 +14,10 @@ import (
 
 var errRegistryDisabled = errors.New("schema registry is disabled")
 
+func init() {
+	ResourceOptions.Update = putCompatibilityLevel
+}
+
 // registryEnabled reads the service, not the cached readiness check: the registry may have been
 // enabled earlier in the same apply.
 func registryEnabled(ctx context.Context, client avngen.Client, d adapter.ResourceData) (bool, error) {
@@ -25,7 +29,7 @@ func registryEnabled(ctx context.Context, client avngen.Client, d adapter.Resour
 }
 
 func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	// Without a level, Create makes no API call, and Read would poll a disabled registry until the timeout.
+	// Without a level, Create skips the PUT. Check here before Read starts polling a disabled registry.
 	enabled, err := registryEnabled(ctx, client, d)
 	if err != nil {
 		return err
@@ -33,8 +37,8 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if !enabled {
 		return errRegistryDisabled
 	}
-	if err := putCompatibilityLevel(ctx, client, d); err != nil {
-		return err
+	if d.Get("compatibility_level") != "" {
+		return putCompatibilityLevel(ctx, client, d)
 	}
 	return d.SetID(
 		d.Get("project").(string),
@@ -42,11 +46,12 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	return putCompatibilityLevel(ctx, client, d)
-}
-
 func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+	// PUT confirms the level on the primary. A GET during the same apply can read a lagging replica.
+	if d.HasPlan() && d.Get("compatibility_level") != "" {
+		return nil
+	}
+
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 
@@ -76,21 +81,20 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 }
 
 func putCompatibilityLevel(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+	id := d.ID()
 	level := d.Get("compatibility_level").(string)
-	if level == "" {
-		return nil
+	// The generated view replaces the planned level with the value confirmed by the PUT.
+	if err := updateView(ctx, client, d); err != nil {
+		return err
 	}
-	project := d.Get("project").(string)
-	serviceName := d.Get("service_name").(string)
-	_, err := client.ServiceSchemaRegistryGlobalConfigPut(
-		ctx,
-		project,
-		serviceName,
-		&kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn{
-			Compatibility: kafkaschemaregistry.CompatibilityType(level),
-		},
-	)
-	return err
+	if confirmed := d.Get("compatibility_level"); confirmed != level {
+		return fmt.Errorf("schema registry returned compatibility level %q after setting %q", confirmed, level)
+	}
+	// Flatten rebuilds the ID. An SDK import may have used a different spelling.
+	if id != "" && d.ID() != id {
+		return d.SetID(id)
+	}
+	return nil
 }
 
 // deleteView resets the global compatibility level to BACKWARD. The API has no delete endpoint.

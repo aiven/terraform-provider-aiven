@@ -3,6 +3,8 @@ resource:
   description: >-
     The Kafka Schema Configuration resource allows the creation and management of Aiven Kafka Schema Configurations.
   refreshState: true
+  # Retry a failed initial read with Create, since Delete resets the global policy to BACKWARD.
+  alreadyExists: upsert
   removeMissing: true
   # The generated example's `aiven_kafka` has no `schema_registry`, which the configuration needs.
   disableExample: true
@@ -22,7 +24,7 @@ operations:
     disableView: true
   - id: ServiceSchemaRegistryGlobalConfigPut
     type: update
-    disableView: true
+    resultToKey: compatibility
   # The API can't delete the global config, so deleteView resets it to BACKWARD.
   - id: ServiceSchemaRegistryGlobalConfigPut
     type: delete

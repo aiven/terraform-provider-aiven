@@ -31,6 +31,7 @@ type ResourceData interface {
 	GetStateOk(key string) (any, bool)
 	GetPrivate(ctx context.Context, key string) ([]byte, error)
 	SetPrivate(ctx context.Context, key string, value []byte) error
+	HasPlan() bool
 	HasChange(key string) bool
 	HasChangeHoisted(object string) bool
 	UserConfigChanges(name string) []string
@@ -49,7 +50,6 @@ type ResourceData interface {
 	setIDFromFields() error
 	requiresReplaceKeys() []string
 	isUnknown(key string) bool
-	hasPlan() bool
 }
 
 type resourceData struct {
@@ -174,8 +174,9 @@ func (d *resourceData) isUnknown(key string) bool {
 	return ok && !v.IsKnown()
 }
 
-// hasPlan is false on Read.
-func (d *resourceData) hasPlan() bool {
+// HasPlan reports whether the operation has a Terraform plan. A post-Create or
+// post-Update Read shares that plan. Standalone resource and data source reads have none.
+func (d *resourceData) HasPlan() bool {
 	return d.plan != nil
 }
 

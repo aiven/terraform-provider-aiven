@@ -3,11 +3,19 @@
 
 package kafkaschemaconfiguration
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import (
+	"context"
+
+	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
+
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+)
 
 const typeName = "aiven_kafka_schema_configuration"
 
 var ResourceOptions = adapter.ResourceOptions{
+	AlreadyExists:       adapter.AlreadyExistsUpsert,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name"},
@@ -28,4 +36,17 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	Schema:              datasourceSchema,
 	SchemaInternal:      datasourceSchemaInternal(),
 	TypeName:            typeName,
+}
+
+func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+	req := new(kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn)
+	err := d.Expand(req, adapter.RenameFields(map[string]string{"compatibility_level": "compatibility"}))
+	if err != nil {
+		return err
+	}
+	rsp, err := client.ServiceSchemaRegistryGlobalConfigPut(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
+	if err != nil {
+		return err
+	}
+	return d.Flatten(&map[string]any{"compatibility": rsp}, adapter.RenameFields(map[string]string{"compatibility": "compatibility_level"}))
 }

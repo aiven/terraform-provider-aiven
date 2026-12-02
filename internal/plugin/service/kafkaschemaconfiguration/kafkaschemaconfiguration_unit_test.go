@@ -2,6 +2,7 @@ package kafkaschemaconfiguration
 
 import (
 	"context"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -49,6 +50,51 @@ func TestCreateView_withLevel(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, createView(ctx, mockClient, d))
 	require.Equal(t, project+"/"+serviceName, d.ID())
+}
+
+func TestUpdate_confirmedLevel(t *testing.T) {
+	t.Parallel()
+
+	const project, serviceName = "test-project", "test-service"
+	const importedID = project + "/test%2Dservice"
+	state := map[string]any{
+		"id":                  importedID,
+		"project":             project,
+		"service_name":        serviceName,
+		"compatibility_level": "BACKWARD",
+	}
+
+	t.Run("preserves SDK import ID", func(t *testing.T) {
+		ctx := t.Context()
+		client := avngen.NewMockClient(t)
+		client.EXPECT().ServiceSchemaRegistryGlobalConfigPut(ctx, project, serviceName,
+			&kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn{Compatibility: kafkaschemaregistry.CompatibilityTypeFull},
+		).Return(kafkaschemaregistry.CompatibilityTypeFull, nil).Once()
+
+		plan := maps.Clone(state)
+		plan["compatibility_level"] = string(kafkaschemaregistry.CompatibilityTypeFull)
+		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestState(state), adapter.WithTestPlan(plan))
+		require.NoError(t, err)
+		err = ResourceOptions.Update(ctx, client, d)
+		require.NoError(t, err)
+		require.Equal(t, importedID, d.ID())
+	})
+
+	t.Run("rejects a different level returned by PUT", func(t *testing.T) {
+		ctx := t.Context()
+		client := avngen.NewMockClient(t)
+		client.EXPECT().ServiceSchemaRegistryGlobalConfigPut(ctx, project, serviceName,
+			&kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn{Compatibility: kafkaschemaregistry.CompatibilityTypeFull},
+		).Return(kafkaschemaregistry.CompatibilityTypeForward, nil).Once()
+
+		plan := maps.Clone(state)
+		plan["compatibility_level"] = string(kafkaschemaregistry.CompatibilityTypeFull)
+		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestState(state), adapter.WithTestPlan(plan))
+		require.NoError(t, err)
+		err = ResourceOptions.Update(ctx, client, d)
+		require.ErrorContains(t, err, string(kafkaschemaregistry.CompatibilityTypeFull))
+		require.ErrorContains(t, err, string(kafkaschemaregistry.CompatibilityTypeForward))
+	})
 }
 
 func TestCreateView_withoutLevel(t *testing.T) {

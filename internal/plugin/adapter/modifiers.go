@@ -315,7 +315,7 @@ func FlattenUserConfig(discriminator string) MapModifier {
 
 		config = flattenOptions(sch.Items, config)
 		if d.IsResource() {
-			if v, ok := keepSetValues(sch, config, d.Get(name), !d.hasPlan()); ok {
+			if v, ok := keepSetValues(sch, config, d.Get(name), !d.HasPlan()); ok {
 				dto[name] = v
 			}
 			return nil
