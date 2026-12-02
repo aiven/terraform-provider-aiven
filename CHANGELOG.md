@@ -16,7 +16,6 @@ nav_order: 1
 ### Action required
 
 - `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
-- `aiven_kafka_schema` moves require a reachable destination registry during planning. If the same apply would enable that registry, enable it first and then plan the move.
 - `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
 
 ### Improved

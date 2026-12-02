@@ -347,8 +347,9 @@ resource "terraform_data" "input" {
 			resource.TestStep{Config: first, Check: resource.TestCheckResourceAttr("aiven_kafka_schema.source", "version", "1")},
 			resource.TestStep{Config: current, Check: resource.TestCheckResourceAttr("aiven_kafka_schema.source", "version", "2")},
 			resource.TestStep{Config: invalid, PlanOnly: true, ExpectError: invalidSchema},
-			resource.TestStep{Config: unknownName, PlanOnly: true, ExpectError: regexp.MustCompile("subject_name must be known")},
-			resource.TestStep{Config: unknownSchema, PlanOnly: true, ExpectError: regexp.MustCompile("schema must be known")},
+			// Unknown inputs leave the check to the API on apply.
+			resource.TestStep{Config: unknownName, PlanOnly: true, ExpectNonEmptyPlan: true},
+			resource.TestStep{Config: unknownSchema, PlanOnly: true, ExpectNonEmptyPlan: true},
 			resource.TestStep{
 				Config: reference + schemaBlock("source", source+"-renamed", "", attrs), PlanOnly: true,
 				ExpectError: regexp.MustCompile("schema validation error"),

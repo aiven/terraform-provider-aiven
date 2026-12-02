@@ -126,6 +126,11 @@ func TestKafkaSchemaReplacementPlan(t *testing.T) {
 	missing := avngen.Error{Status: http.StatusNotFound}
 	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, "missing-kafka", subject).Return(nil, missing).Maybe()
 	api.ServiceSchemaRegistrySubjects(mock.Anything, lifecycleProject, "missing-kafka").Return(nil, missing).Maybe()
+	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, "disabled-kafka", subject).Return(nil, missing).Maybe()
+	api.ServiceSchemaRegistrySubjects(mock.Anything, lifecycleProject, "disabled-kafka").Return(nil, avngen.Error{Status: http.StatusBadRequest}).Maybe()
+	api.ServiceGet(mock.Anything, lifecycleProject, "disabled-kafka").Return(&service.ServiceGetOut{
+		ServiceType: "kafka", State: service.ServiceStateTypeRunning, UserConfig: map[string]any{"schema_registry": false},
+	}, nil).Maybe()
 	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, destination, subject).Return(nil, missing).Maybe()
 	api.ServiceSchemaRegistrySubjects(mock.Anything, lifecycleProject, destination).Return([]string{occupied}, nil).Maybe()
 	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, destination, occupied).Return([]int{1}, nil).Maybe()
@@ -135,9 +140,13 @@ func TestKafkaSchemaReplacementPlan(t *testing.T) {
 		Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}, nil).Maybe()
 
 	original := lifecycleConfig(source, subject, "")
-	steps := []resource.TestStep{{Config: original}}
+	steps := []resource.TestStep{
+		{Config: original},
+		// The destination service or registry may be created or enabled in the same apply.
+		{Config: lifecycleConfig("missing-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
+		{Config: lifecycleConfig("disabled-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
+	}
 	for _, tc := range []struct{ service, subject, extra, diagnostic string }{
-		{"missing-kafka", subject, "", "destination.*missing-kafka"},
 		// Terraform lifts ignore_changes when it plans the Create half of the replacement.
 		{destination, occupied, "lifecycle { ignore_changes = [subject_name] }", `subject "payments".*not compatible`},
 		{source, "renamed", `references {

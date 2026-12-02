@@ -278,8 +278,8 @@ func readDataSource(ctx context.Context, client avngen.Client, d adapter.Resourc
 	return err
 }
 
-// schemaRegistryEnabled reads the service, not the cached readiness check: the registry may have
-// been enabled earlier in the same apply.
+// schemaRegistryEnabled calls ServiceGet on every use. It can't use the cached readiness check:
+// the registry may have been enabled or disabled earlier in the same apply.
 func schemaRegistryEnabled(ctx context.Context, client avngen.Client, project, serviceName string) (bool, error) {
 	svc, err := client.ServiceGet(ctx, project, serviceName)
 	if err != nil {
@@ -537,16 +537,12 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d adapter.Res
 		}
 	}
 
-	if source.Version == 0 {
+	idUnknown := slices.ContainsFunc([]string{"project", "service_name", "subject_name"}, func(k string) bool {
+		return adapter.IsPlanUnknown(d, k)
+	})
+	// Leave plain creates, unknown inputs and references to the API on apply, like SDKv2.
+	if source.Version == 0 || !checkPayload || idUnknown {
 		return nil
-	}
-
-	if !updating {
-		for _, field := range []string{"references", "schema", "project", "service_name", "subject_name"} {
-			if adapter.IsPlanUnknown(d, field) && (field != "schema" || len(refs) == 0) {
-				return fmt.Errorf("%s must be known before replacing subject %q. Apply its dependencies first and plan again", field, source.Subject)
-			}
-		}
 	}
 
 	project := d.Get("project").(string)
@@ -570,9 +566,6 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d adapter.Res
 		}
 	}
 
-	if !checkPayload {
-		return nil
-	}
 	r, err := client.ServiceSchemaRegistryCompatibility(
 		ctx,
 		project,
@@ -623,6 +616,13 @@ func replacementDestinationVersions(ctx context.Context, client avngen.Client, p
 	// A 404 can also mean a missing registry or an existing subject whose versions are not yet visible.
 	subjects, err := client.ServiceSchemaRegistrySubjects(ctx, project, serviceName)
 	if err != nil {
+		// The service or its registry may be created or enabled later in the same apply.
+		if avngen.IsNotFound(err) {
+			return nil, nil
+		}
+		if enabled, checkErr := schemaRegistryEnabled(ctx, client, project, serviceName); checkErr == nil && !enabled {
+			return nil, nil
+		}
 		return nil, fmt.Errorf("unable to read destination registry %q in project %q: %w", serviceName, project, err)
 	}
 	if slices.Contains(subjects, subjectName) {
