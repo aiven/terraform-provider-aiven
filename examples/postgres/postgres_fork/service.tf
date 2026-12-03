@@ -9,7 +9,7 @@ resource "aiven_pg" "original_postgres_service" {
 # Forked PostgreSQL service
 resource "aiven_pg" "postgres_fork" {
   project      = var.aiven_project
-  cloud_name   = "eu-central-1"
+  cloud_name   = var.pg_fork_cloud_name
   plan         = "startup-8"
   service_name = var.pg_fork_name
   pg_user_config {
