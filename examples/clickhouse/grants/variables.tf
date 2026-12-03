@@ -22,6 +22,12 @@ variable "plan" {
   default     = "startup-16"
 }
 
+variable "clickhouse_service_name" {
+  description = "Name of the ClickHouse service"
+  type        = string
+  default     = "clickhouse-grants-doc"
+}
+
 variable "databases" {
   description = "List of databases to create in ClickHouse service"
   type        = list(string)

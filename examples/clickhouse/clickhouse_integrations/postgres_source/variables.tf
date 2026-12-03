@@ -8,7 +8,14 @@ variable "aiven_project" {
   type        = string
 }
 
-variable "aiven_organization" {
-  description = "Aiven organization name"
+variable "clickhouse_service_name" {
+  description = "Name of the ClickHouse service"
   type        = string
+  default     = "clickhouse-gcp-us"
+}
+
+variable "postgres_service_name" {
+  description = "Name of the PostgreSQL service"
+  type        = string
+  default     = "postgres-gcp-us"
 }

@@ -13,3 +13,9 @@ variable "kafka_service_name" {
   type        = string
   default     = "example-kafka-service-with-tiered-storage"
 }
+
+variable "kafka_topic_name" {
+  description = "Name of the Kafka topic"
+  type        = string
+  default     = "sample-topic-with-tiered-storage"
+}

@@ -1,13 +1,13 @@
 # Create an ETL user
 resource "aiven_clickhouse_user" "etl" {
-  project      = aiven_project.clickhouse_kafka_source.project
+  project      = data.aiven_project.clickhouse_kafka_source.project
   service_name = aiven_clickhouse.clickhouse.service_name
   username     = "etl"
 }
 
 # Create a role named writer
 resource "aiven_clickhouse_role" "writer" {
-  project      = aiven_project.clickhouse_kafka_source.project
+  project      = data.aiven_project.clickhouse_kafka_source.project
   service_name = aiven_clickhouse.clickhouse.service_name
   role         = "writer"
 }
@@ -43,14 +43,14 @@ resource "aiven_clickhouse_grant" "etl_user" {
 
 # Create an analyst
 resource "aiven_clickhouse_user" "analyst" {
-  project      = aiven_project.clickhouse_kafka_source.project
+  project      = data.aiven_project.clickhouse_kafka_source.project
   service_name = aiven_clickhouse.clickhouse.service_name
   username     = "analyst"
 }
 
 # Create a role named reader role
 resource "aiven_clickhouse_role" "reader" {
-  project      = aiven_project.clickhouse_kafka_source.project
+  project      = data.aiven_project.clickhouse_kafka_source.project
   service_name = aiven_clickhouse.clickhouse.service_name
   role         = "reader"
 }

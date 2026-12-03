@@ -48,8 +48,18 @@ variable "global_privileges_list" {
   type        = list(string)
   default = [
     # Cluster management
-    "SHOW",              # View cluster information
-    "ACCESS MANAGEMENT", # Manage users and roles
+    "SHOW", # View cluster information
+
+    # User and role management. ACCESS MANAGEMENT also includes
+    # ALLOW SQL SECURITY NONE and IMPERSONATE, which avnadmin cannot grant.
+    "CREATE USER",
+    "ALTER USER",
+    "DROP USER",
+    "CREATE ROLE",
+    "ALTER ROLE",
+    "DROP ROLE",
+    "ROLE ADMIN",
+    "SHOW ACCESS",
 
     # Temporary operations
     "CREATE TEMPORARY TABLE", # Create temporary tables
