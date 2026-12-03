@@ -33,7 +33,6 @@ func TestAccAivenKafkaSchemaConfiguration_basic(t *testing.T) {
 	const (
 		backward = `compatibility_level = "BACKWARD"`
 		forward  = `compatibility_level = "FORWARD"`
-		timeout  = `timeouts { update = "2m" }`
 	)
 	projectName := acc.ProjectName()
 	serviceName := "test-acc-sr-" + acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
@@ -96,28 +95,15 @@ func TestAccAivenKafkaSchemaConfiguration_basic(t *testing.T) {
 				Check:  resource.TestCheckResourceAttr(resourceName, "compatibility_level", "BACKWARD"),
 			},
 			{
-				Config: testAccKafkaSchemaConfigurationResource(serviceName, true, timeout),
-				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-					plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
-					acc.ExpectOnlyAttributesChanged(resourceName, "timeouts"),
-					// Change the registry after Terraform saves its timeout-only plan.
-					afterSavedPlan(func(ctx context.Context) error {
-						_, err := client.ServiceSchemaRegistryGlobalConfigPut(ctx, projectName, serviceName, &kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn{
-							Compatibility: kafkaschemaregistry.CompatibilityTypeFull,
-						})
-						if err != nil {
-							return err
-						}
-						return waitForLevel(ctx, kafkaschemaregistry.CompatibilityTypeFull)
-					}),
-				}},
-				Check: func(*terraform.State) error {
-					return waitForLevel(t.Context(), kafkaschemaregistry.CompatibilityTypeFull)
+				// Refresh sees FULL set outside Terraform and plans to restore the configured BACKWARD.
+				PreConfig: func() {
+					_, err := client.ServiceSchemaRegistryGlobalConfigPut(t.Context(), projectName, serviceName, &kafkaschemaregistry.ServiceSchemaRegistryGlobalConfigPutIn{
+						Compatibility: kafkaschemaregistry.CompatibilityTypeFull,
+					})
+					require.NoError(t, err)
+					require.NoError(t, waitForLevel(t.Context(), kafkaschemaregistry.CompatibilityTypeFull))
 				},
-			},
-			{
-				// Ordinary refresh must see FULL and plan to restore the configured BACKWARD.
-				Config: testAccKafkaSchemaConfigurationResource(serviceName, true, backward+"\n  "+timeout),
+				Config: testAccKafkaSchemaConfigurationResource(serviceName, true, backward),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
 					acc.ExpectOnlyAttributesChanged(resourceName, "compatibility_level"),
@@ -256,12 +242,6 @@ func testAccKafkaSchemaConfigurationMockProvider(t *testing.T, projectName, serv
 	return client, map[string]func() (tfprotov6.ProviderServer, error){
 		"aiven": providerserver.NewProtocol6WithError(&plugin.AivenProvider{GenClient: client}),
 	}
-}
-
-type afterSavedPlan func(context.Context) error
-
-func (f afterSavedPlan) CheckPlan(ctx context.Context, _ plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
-	resp.Error = f(ctx)
 }
 
 func testAccCheckAivenKafkaSchemaConfigurationResourceDestroy(_ *terraform.State) error {

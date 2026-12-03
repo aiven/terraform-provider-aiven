@@ -24,7 +24,7 @@ operations:
     disableView: true
   - id: ServiceSchemaRegistryGlobalConfigPut
     type: update
-    resultToKey: compatibility
+    disableView: true
   # The API can't delete the global config, so deleteView resets it to BACKWARD.
   - id: ServiceSchemaRegistryGlobalConfigPut
     type: delete
