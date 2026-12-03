@@ -1,10 +1,10 @@
 resource "aiven_kafka_connector" "kafka-pg-source" {
   project        = var.project_name
   service_name   = aiven_kafka_connect.connect.service_name
-  connector_name = "pg-to-kafka"
+  connector_name = var.kafka_connector_name
 
   config = {
-    "name"                        = "pg-to-kafka"
+    "name"                        = var.kafka_connector_name
     "connector.class"             = "io.debezium.connector.postgresql.PostgresConnector"
     "snapshot.mode"               = "initial"
     "database.hostname"           = sensitive(aiven_pg.postgres.service_host)

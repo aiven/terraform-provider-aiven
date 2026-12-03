@@ -1,9 +1,9 @@
 # Kafka service on GCP eu-west
 resource "aiven_kafka" "kafka" {
-  project                 = aiven_project.clickhouse_kafka_source.project
+  project                 = data.aiven_project.clickhouse_kafka_source.project
   cloud_name              = "google-europe-west1"
   plan                    = "business-4"
-  service_name            = "kafka-gcp-eu"
+  service_name            = var.kafka_service_name
   maintenance_window_dow  = "monday"
   maintenance_window_time = "10:00:00"
 
@@ -19,7 +19,7 @@ resource "aiven_kafka" "kafka" {
 
 # Kafka topic used to ingest edge measurements from the IoT devices fleet
 resource "aiven_kafka_topic" "edge_measurements" {
-  project                = aiven_project.clickhouse_kafka_source.project
+  project                = data.aiven_project.clickhouse_kafka_source.project
   service_name           = aiven_kafka.kafka.service_name
   topic_name             = "edge-measurements"
   partitions             = 50

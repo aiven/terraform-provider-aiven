@@ -8,7 +8,7 @@ resource "aiven_pg" "external_postgres" {
 
 resource "aiven_service_integration_endpoint" "external_postgres" {
   project       = var.aiven_project_name
-  endpoint_name = "external-postgresql"
+  endpoint_name = var.external_postgres_endpoint_name
   endpoint_type = "external_postgresql"
 
   external_postgresql {

@@ -15,6 +15,7 @@ type PostgresCRDRTestSuite struct {
 }
 
 func TestPostgresCRDRTestSuite(t *testing.T) {
+	t.Parallel()
 	suite.Run(t, new(PostgresCRDRTestSuite))
 }
 
@@ -41,19 +42,19 @@ func (s *PostgresCRDRTestSuite) TestPostgresCRDR() {
 	ctx := context.Background()
 
 	primary, err := s.client.Services.Get(ctx, s.config.Project, primaryName)
-	s.NoError(err)
+	s.Require().NoError(err)
 	s.Equal("pg", primary.Type)
 	s.Equal("startup-4", primary.Plan)
 	s.Equal("google-europe-west1", primary.CloudName)
 
 	recovery, err := s.client.Services.Get(ctx, s.config.Project, recoveryName)
-	s.NoError(err)
+	s.Require().NoError(err)
 	s.Equal("pg", recovery.Type)
 	s.Equal("startup-4", recovery.Plan)
 	s.Equal("google-europe-west4", recovery.CloudName)
 
 	integrations, err := s.client.ServiceIntegrations.List(ctx, s.config.Project, primaryName)
-	s.NoError(err)
+	s.Require().NoError(err)
 
 	found := 0
 	for _, i := range integrations {

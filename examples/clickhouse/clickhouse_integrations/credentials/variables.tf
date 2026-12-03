@@ -29,6 +29,30 @@ variable "external_postgres_service_name" {
   type        = string
 }
 
+variable "external_clickhouse_endpoint_name" {
+  description = "Name of the external ClickHouse integration endpoint"
+  type        = string
+  default     = "external-clickhouse"
+}
+
+variable "external_mysql_endpoint_name" {
+  description = "Name of the external MySQL integration endpoint"
+  type        = string
+  default     = "external-mysql"
+}
+
+variable "external_postgres_endpoint_name" {
+  description = "Name of the external Postgres integration endpoint"
+  type        = string
+  default     = "external-postgresql"
+}
+
+variable "s3_endpoint_name" {
+  description = "Name of the S3 integration endpoint"
+  type        = string
+  default     = "s3-bucket"
+}
+
 variable "s3_bucket_access_key" {
   default = "AKIAIOSFODNN7EXAMPLE"
   type    = string

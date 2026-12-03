@@ -17,7 +17,7 @@ resource "aiven_clickhouse" "foo" {
   project                 = var.aiven_project
   cloud_name              = var.cloud
   plan                    = var.plan
-  service_name            = "clickhouse-grants-doc"
+  service_name            = var.clickhouse_service_name
   maintenance_window_dow  = "monday"
   maintenance_window_time = "10:00:00"
 }

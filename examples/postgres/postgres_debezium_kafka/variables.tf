@@ -25,3 +25,9 @@ variable "kafka_connect_service_name" {
   type        = string
   default     = "demo-kafka-connect"
 }
+
+variable "kafka_connector_name" {
+  description = "Name of the Kafka connector"
+  type        = string
+  default     = "pg-to-kafka"
+}
