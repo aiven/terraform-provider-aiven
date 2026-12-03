@@ -39,9 +39,12 @@ schema:
   consumer_byte_rate:
     # The SDK had integer byte rates.
     type: integer
+    computed: false
     atLeastOneOf: [consumer_byte_rate, producer_byte_rate, request_percentage]
   producer_byte_rate:
     type: integer
+    computed: false
     atLeastOneOf: [consumer_byte_rate, producer_byte_rate, request_percentage]
   request_percentage:
+    computed: false
     atLeastOneOf: [consumer_byte_rate, producer_byte_rate, request_percentage]

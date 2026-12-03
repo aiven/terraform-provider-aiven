@@ -12,8 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -32,10 +30,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{stringvalidator.LengthAtMost(255), stringvalidator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("client_id"), path.MatchRelative().AtParent().AtName("user"))},
 			},
 			"consumer_byte_rate": schema.Int64Attribute{
-				Computed:            true,
 				MarkdownDescription: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
 				Optional:            true,
-				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 				Validators:          []validator.Int64{int64validator.AtMost(1073741824), int64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"id": schema.StringAttribute{
@@ -43,10 +39,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Resource ID composed as: `project/service_name/client_id/user`.",
 			},
 			"producer_byte_rate": schema.Int64Attribute{
-				Computed:            true,
 				MarkdownDescription: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
 				Optional:            true,
-				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 				Validators:          []validator.Int64{int64validator.AtMost(1073741824), int64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"project": schema.StringAttribute{
@@ -55,10 +49,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Required:            true,
 			},
 			"request_percentage": schema.Float64Attribute{
-				Computed:            true,
 				MarkdownDescription: "Sets the maximum percentage of CPU time that a client group can use on request handler I/O and network threads per broker within a quota window. Exceeding this limit triggers throttling. The quota, expressed as a percentage, also indicates the total allowable CPU usage for the client groups sharing the quota. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `100`.",
 				Optional:            true,
-				PlanModifiers:       []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
 				Validators:          []validator.Float64{float64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"service_name": schema.StringAttribute{
@@ -80,25 +72,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
-			"client_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"consumer_byte_rate": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeInt,
-			},
+			"client_id":          &adapter.Schema{Type: adapter.SchemaTypeString},
+			"consumer_byte_rate": &adapter.Schema{Type: adapter.SchemaTypeInt},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"producer_byte_rate": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeInt,
-			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"request_percentage": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeFloat,
-			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"producer_byte_rate": &adapter.Schema{Type: adapter.SchemaTypeInt},
+			"project":            &adapter.Schema{Type: adapter.SchemaTypeString},
+			"request_percentage": &adapter.Schema{Type: adapter.SchemaTypeFloat},
+			"service_name":       &adapter.Schema{Type: adapter.SchemaTypeString},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

@@ -11,24 +11,31 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 var errRatesNotUpdated = errors.New("the API returns the previous quota rates")
 
 func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	if err := upsert(ctx, client, d); err != nil {
-		return err
+	return upsert(ctx, client, d)
+}
+
+func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+	// E.g., only the timeouts have changed.
+	if !d.HasChange("consumer_byte_rate") && !d.HasChange("producer_byte_rate") && !d.HasChange("request_percentage") {
+		return adapter.ErrNoChanges
 	}
-	return d.SetID(
+	return upsert(ctx, client, d)
+}
+
+// setID keeps the SDK format: escaped parts, an unset client_id or user is an empty one.
+func setID(d adapter.ResourceData) error {
+	return d.Set("id", schemautil.BuildResourceID(
 		d.Get("project").(string),
 		d.Get("service_name").(string),
 		d.Get("client_id").(string),
 		d.Get("user").(string),
-	)
-}
-
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	return upsert(ctx, client, d)
+	))
 }
 
 // upsert creates or replaces the quota, then waits until Describe returns the new rates.
@@ -56,6 +63,11 @@ func upsert(ctx context.Context, client avngen.Client, d adapter.ResourceData) e
 		return err
 	}
 
+	// The API has accepted the quota: a failed wait must keep it in the state.
+	if err := setID(d); err != nil {
+		return err
+	}
+
 	params := quotaParams(d, kafka.ServiceKafkaQuotaDescribeUser, kafka.ServiceKafkaQuotaDescribeClientId)
 	return retry.Do(
 		func() error {
@@ -63,9 +75,9 @@ func upsert(ctx context.Context, client avngen.Client, d adapter.ResourceData) e
 			if err != nil {
 				return err
 			}
-			if lo.FromPtr(rsp.ConsumerByteRate) != lo.FromPtr(req.ConsumerByteRate) ||
-				lo.FromPtr(rsp.ProducerByteRate) != lo.FromPtr(req.ProducerByteRate) ||
-				lo.FromPtr(rsp.RequestPercentage) != lo.FromPtr(req.RequestPercentage) {
+			if !sameRate(req.ConsumerByteRate, rsp.ConsumerByteRate) ||
+				!sameRate(req.ProducerByteRate, rsp.ProducerByteRate) ||
+				!sameRate(req.RequestPercentage, rsp.RequestPercentage) {
 				return errRatesNotUpdated
 			}
 			return nil
@@ -80,6 +92,15 @@ func upsert(ctx context.Context, client avngen.Client, d adapter.ResourceData) e
 			return avngen.IsNotFound(err) || errors.Is(err, errRatesNotUpdated)
 		}),
 	)
+}
+
+// sameRate compares the rate sent with the rate the API returns.
+// A rate that wasn't sent must be unset, e.g., a zero rate removed from the configuration.
+func sameRate(want, got *float64) bool {
+	if want == nil {
+		return got == nil
+	}
+	return *want == lo.FromPtr(got)
 }
 
 // quotaParams selects the quota by user and client ID, either of which can be empty.
@@ -123,7 +144,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 			return err
 		}
 	}
-	return nil
+	return setID(d)
 }
 
 func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {

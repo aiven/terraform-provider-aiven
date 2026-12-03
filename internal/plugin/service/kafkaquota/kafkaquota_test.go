@@ -6,11 +6,13 @@ import (
 	"regexp"
 	"testing"
 
+	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafka"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
@@ -117,9 +119,43 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 						},
 					},
 					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, clientID, user)),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "3000"),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate", "3000"),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "10"),
+					),
+				},
+				{
+					// Removes a rate: the limit is lifted, the other rates are kept.
+					Config: testAccKafkaQuotaNoProducerConfig(projectName, serviceName, user, clientID, 3000, 10),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(fmt.Sprintf("%s.full", kafkaQuotaResource), plancheck.ResourceActionUpdate),
+							acc.ExpectOnlyAttributesChanged(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate"),
+						},
+					},
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, clientID, user)),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "3000"),
+						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate"),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "10"),
+						testAccCheckKafkaQuotaRates(fmt.Sprintf("%s.full", kafkaQuotaResource), lo.ToPtr(3000.0), nil, lo.ToPtr(10.0)),
+					),
+				},
+				{
+					// Removes a rate and changes another one in the same update.
+					Config: testAccKafkaQuotaPercentageOnlyConfig(projectName, serviceName, user, clientID, 20),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(fmt.Sprintf("%s.full", kafkaQuotaResource), plancheck.ResourceActionUpdate),
+							acc.ExpectOnlyAttributesChanged(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "request_percentage"),
+						},
+					},
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate"),
+						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate"),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "20"),
+						testAccCheckKafkaQuotaRates(fmt.Sprintf("%s.full", kafkaQuotaResource), nil, nil, lo.ToPtr(20.0)),
 					),
 				},
 				{
@@ -168,6 +204,24 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.client", kafkaQuotaResource), "user"),
 					),
 				},
+				{
+					// PROJECT/SERVICE_NAME/CLIENT_ID/USER
+					ResourceName:      fmt.Sprintf("%s.new_full", kafkaQuotaResource),
+					ImportState:       true,
+					ImportStateVerify: true,
+				},
+				{
+					// PROJECT/SERVICE_NAME//USER
+					ResourceName:      fmt.Sprintf("%s.user", kafkaQuotaResource),
+					ImportState:       true,
+					ImportStateVerify: true,
+				},
+				{
+					// PROJECT/SERVICE_NAME/CLIENT_ID/
+					ResourceName:      fmt.Sprintf("%s.client", kafkaQuotaResource),
+					ImportState:       true,
+					ImportStateVerify: true,
+				},
 			},
 		})
 	})
@@ -197,6 +251,31 @@ resource "%s" "full" {
   request_percentage = 10
 }
 `, kafkaQuotaResource, project, service)
+}
+
+func testAccKafkaQuotaNoProducerConfig(project, service, user, clientID string, consumer int, pct float64) string {
+	return fmt.Sprintf(`
+resource "%s" "full" {
+  project            = %q
+  service_name       = %q
+  user               = %q
+  client_id          = %q
+  consumer_byte_rate = %d
+  request_percentage = %g
+}
+`, kafkaQuotaResource, project, service, user, clientID, consumer, pct)
+}
+
+func testAccKafkaQuotaPercentageOnlyConfig(project, service, user, clientID string, pct float64) string {
+	return fmt.Sprintf(`
+resource "%s" "full" {
+  project            = %q
+  service_name       = %q
+  user               = %q
+  client_id          = %q
+  request_percentage = %g
+}
+`, kafkaQuotaResource, project, service, user, clientID, pct)
 }
 
 func testAccKafkaQuotaConsumerOnlyConfig(project, service, user, clientID string, consumer int) string {
@@ -283,20 +362,7 @@ func testAccCheckAivenKafkaQuotaDestroy(s *terraform.State) error {
 			continue
 		}
 
-		p, sn, cID, u, err := schemautil.SplitResourceID4(rs.Primary.ID)
-		if err != nil {
-			return fmt.Errorf("error splitting resource ID: %w", err)
-		}
-
-		var params [][2]string
-		if u != "" {
-			params = append(params, kafka.ServiceKafkaQuotaDescribeUser(u))
-		}
-		if cID != "" {
-			params = append(params, kafka.ServiceKafkaQuotaDescribeClientId(cID))
-		}
-
-		_, err = c.ServiceKafkaQuotaDescribe(ctx, p, sn, params...)
+		_, err = testAccDescribeKafkaQuota(ctx, c, rs.Primary.ID)
 		if err != nil {
 			if !common.IsCritical(err) {
 				continue
@@ -308,4 +374,60 @@ func testAccCheckAivenKafkaQuotaDestroy(s *terraform.State) error {
 	}
 
 	return nil
+}
+
+func testAccDescribeKafkaQuota(ctx context.Context, c avngen.Client, id string) (*kafka.ServiceKafkaQuotaDescribeOut, error) {
+	p, sn, cID, u, err := schemautil.SplitResourceID4(id)
+	if err != nil {
+		return nil, fmt.Errorf("error splitting resource ID: %w", err)
+	}
+
+	var params [][2]string
+	if u != "" {
+		params = append(params, kafka.ServiceKafkaQuotaDescribeUser(u))
+	}
+	if cID != "" {
+		params = append(params, kafka.ServiceKafkaQuotaDescribeClientId(cID))
+	}
+	return c.ServiceKafkaQuotaDescribe(ctx, p, sn, params...)
+}
+
+// testAccCheckKafkaQuotaRates checks the rates the API returns: nil is a rate that isn't set.
+func testAccCheckKafkaQuotaRates(name string, consumer, producer, pct *float64) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("resource %q not found in the state", name)
+		}
+
+		c, err := acc.GetTestGenAivenClient()
+		if err != nil {
+			return fmt.Errorf("failed to instantiate GenAiven client: %w", err)
+		}
+
+		rsp, err := testAccDescribeKafkaQuota(context.Background(), c, rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+
+		rates := map[string][2]*float64{
+			"consumer_byte_rate": {consumer, rsp.ConsumerByteRate},
+			"producer_byte_rate": {producer, rsp.ProducerByteRate},
+			"request_percentage": {pct, rsp.RequestPercentage},
+		}
+		for k, v := range rates {
+			want, got := v[0], v[1]
+			if (want == nil) != (got == nil) || lo.FromPtr(want) != lo.FromPtr(got) {
+				return fmt.Errorf("kafka quota %q: %s is %s, want %s", rs.Primary.ID, k, fmtRate(got), fmtRate(want))
+			}
+		}
+		return nil
+	}
+}
+
+func fmtRate(v *float64) string {
+	if v == nil {
+		return "not set"
+	}
+	return fmt.Sprintf("%g", *v)
 }
