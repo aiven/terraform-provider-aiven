@@ -1,0 +1,290 @@
+package serviceutil
+
+import (
+	"context"
+	"testing"
+
+	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/project"
+	"github.com/aiven/go-client-codegen/handler/service"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+)
+
+// With AIVEN_INCLUDE_SECRETS=false the API returns a secret redacted: the resource keeps the value it has,
+// so a configured secret doesn't differ from the plan after the apply, nor on the next plan.
+func TestKeepSecrets(t *testing.T) {
+	sch := &adapter.Schema{
+		Type: adapter.SchemaTypeObject,
+		Properties: map[string]*adapter.Schema{
+			"grafana_user_config": {
+				Type:     adapter.SchemaTypeList,
+				IsObject: true,
+				Items: &adapter.Schema{
+					Type: adapter.SchemaTypeObject,
+					Properties: map[string]*adapter.Schema{
+						"smtp_server": {
+							Type:     adapter.SchemaTypeList,
+							IsObject: true,
+							Items: &adapter.Schema{
+								Type: adapter.SchemaTypeObject,
+								Properties: map[string]*adapter.Schema{
+									"host":     {Type: adapter.SchemaTypeString},
+									"password": {Type: adapter.SchemaTypeString},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+	smtp := func(password string) map[string]any {
+		options := map[string]any{"host": "foo"}
+		if password != "" {
+			options["password"] = password
+		}
+		return map[string]any{"grafana_user_config": []any{map[string]any{"smtp_server": []any{options}}}}
+	}
+
+	cases := []struct {
+		name string
+		env  string
+		opts []adapter.ResourceDataOpt
+		want string
+	}{
+		{
+			name: "create or update response",
+			env:  "false",
+			opts: []adapter.ResourceDataOpt{adapter.WithTestPlan(smtp("new")), adapter.WithTestState(smtp("old"))},
+			want: "new",
+		},
+		{
+			name: "read",
+			env:  "false",
+			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old"))},
+			want: "old",
+		},
+		{
+			// E.g., an import: the plan that sets the secret shows the change
+			name: "no known value",
+			env:  "false",
+			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp(""))},
+			want: redacted,
+		},
+		{
+			name: "data source",
+			env:  "false",
+			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old")), adapter.WithIsDataSource()},
+			want: redacted,
+		},
+		{
+			// checkRedactedCreds fails the read
+			name: "secrets are read",
+			env:  "true",
+			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old"))},
+			want: redacted,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv(common.IncludeSecretsEnv, c.env)
+			d, err := adapter.NewResourceData(sch, nil, c.opts...)
+			require.NoError(t, err)
+
+			// The response has a block as an object
+			options := map[string]any{"host": "foo", "password": redacted}
+			dto := map[string]any{"grafana_user_config": map[string]any{"smtp_server": options}}
+			Service{Type: "grafana"}.keepSecrets(d, dto)
+			assert.Equal(t, map[string]any{"host": "foo", "password": c.want}, options)
+		})
+	}
+}
+
+// A user config or a disk change keeps the URIs-only connection block known, as it keeps service_uri:
+// an unknown block replaces the resources that depend on its values.
+func TestResetComputed(t *testing.T) {
+	list := func(items *adapter.Schema) *adapter.Schema {
+		return &adapter.Schema{Type: adapter.SchemaTypeList, Computed: true, Items: items}
+	}
+	object := func(properties map[string]*adapter.Schema) *adapter.Schema {
+		return &adapter.Schema{Type: adapter.SchemaTypeObject, Properties: properties}
+	}
+	str := func() *adapter.Schema { return &adapter.Schema{Type: adapter.SchemaTypeString, Computed: true} }
+	sch := object(map[string]*adapter.Schema{
+		"id":                    str(),
+		"cloud_name":            str(),
+		"project_vpc_id":        str(),
+		"plan":                  str(),
+		"additional_disk_space": str(),
+		"service_uri":           str(),
+		"components":            list(str()),
+		"grafana":               list(object(map[string]*adapter.Schema{"uris": list(str())})),
+		"grafana_user_config": {
+			Type:     adapter.SchemaTypeList,
+			IsObject: true,
+			Items: object(map[string]*adapter.Schema{
+				"allow_embedding": {Type: adapter.SchemaTypeBool},
+				"public_access": {
+					Type:     adapter.SchemaTypeList,
+					IsObject: true,
+					Items:    object(map[string]*adapter.Schema{"grafana": {Type: adapter.SchemaTypeBool}}),
+				},
+			}),
+		},
+	})
+
+	access := map[string]any{"public_access": []any{map[string]any{"grafana": true}}}
+	cases := []struct {
+		name    string
+		option  map[string]any
+		disk    string
+		unknown []string
+		known   []string
+	}{
+		{
+			name:    "option",
+			option:  map[string]any{"allow_embedding": true},
+			unknown: []string{"components"},
+			known:   []string{"grafana", "service_uri"},
+		},
+		{
+			name:    "access option",
+			option:  access,
+			unknown: []string{"components", "grafana", "service_uri"},
+		},
+		{
+			name:    "disk",
+			option:  map[string]any{},
+			disk:    "10GiB",
+			unknown: []string{"components"},
+			known:   []string{"grafana", "service_uri"},
+		},
+		{
+			name:    "disk and access option",
+			option:  access,
+			disk:    "10GiB",
+			unknown: []string{"components", "grafana", "service_uri"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			values := func(option map[string]any) map[string]any {
+				return map[string]any{
+					"id":                  "project/name",
+					"cloud_name":          "google-europe-west1",
+					"plan":                "startup-1",
+					"service_uri":         "https://example.com",
+					"components":          []any{"grafana"},
+					"grafana":             []any{map[string]any{"uris": []any{"https://example.com"}}},
+					"grafana_user_config": []any{option},
+				}
+			}
+
+			plan, config := values(c.option), map[string]any{"grafana_user_config": []any{c.option}}
+			if c.disk != "" {
+				plan["additional_disk_space"], config["additional_disk_space"] = c.disk, c.disk
+			}
+			d, err := adapter.NewResourceData(
+				sch,
+				nil,
+				adapter.WithPreservePlanValues(),
+				adapter.WithTestPlan(plan),
+				adapter.WithTestState(values(map[string]any{})),
+				adapter.WithTestConfig(config),
+			)
+			require.NoError(t, err)
+
+			noop := func(context.Context, avngen.Client, adapter.ResourceData) error { return nil }
+			computed := []string{"service_uri", "components", "grafana"}
+			require.NoError(t, Service{Type: "grafana"}.resetComputed(noop, computed)(t.Context(), nil, d))
+
+			// SetUnknown writes to the plan given to WithTestPlan
+			isUnknown := func(k string) bool {
+				v, ok := plan[k].(tftypes.Value)
+				return ok && !v.IsKnown()
+			}
+			for _, k := range c.unknown {
+				assert.True(t, isUnknown(k), "%s must be unknown", k)
+			}
+			for _, k := range c.known {
+				assert.False(t, isUnknown(k), "%s must stay known", k)
+			}
+		})
+	}
+}
+
+// SDKv2 failed to store the user config of another service type, e.g., on an import of a pg as a grafana.
+func TestFlattenModifierServiceType(t *testing.T) {
+	str := &adapter.Schema{Type: adapter.SchemaTypeString}
+	sch := &adapter.Schema{
+		Type:       adapter.SchemaTypeObject,
+		Properties: map[string]*adapter.Schema{"id": str, "project": str, "service_name": str},
+	}
+	state := map[string]any{"project": "my-project", "service_name": "my-pg"}
+	d, err := adapter.NewResourceData(sch, []string{"project", "service_name"}, adapter.WithTestState(state))
+	require.NoError(t, err)
+
+	// The mock fails on a request: the modifier must return before it reads the disk and the static IPs
+	client := avngen.NewMockClient(t)
+	dto := map[string]any{"service_name": "my-pg", "service_type": "pg"}
+	err = Service{Type: "grafana"}.FlattenModifier(t.Context(), client)(d, dto)
+	require.ErrorIs(t, err, schemautil.ErrServiceTypeMismatch)
+	require.ErrorContains(t, err, `service my-project/my-pg is of type "pg", expected "grafana"`)
+	assert.Empty(t, d.ID())
+}
+
+// A disk resized outside Terraform must show as a disk_space change: the update sends the configured size,
+// and a plan without the change would promise the old disk_space_used.
+func TestFlattenDiskSpace(t *testing.T) {
+	str := &adapter.Schema{Type: adapter.SchemaTypeString}
+	sch := &adapter.Schema{
+		Type: adapter.SchemaTypeObject,
+		Properties: map[string]*adapter.Schema{
+			"project":               str,
+			"disk_space":            str,
+			"additional_disk_space": str,
+		},
+	}
+
+	cases := []struct {
+		name       string
+		diskSpace  string
+		disk       int
+		autoscaler bool
+		want       any
+	}{
+		{name: "same size", diskSpace: "90G", disk: 92160},
+		{name: "resized", diskSpace: "90G", disk: 102400, want: "100GiB"},
+		{name: "resized by the autoscaler", diskSpace: "90G", disk: 102400, autoscaler: true},
+		{name: "no disk", diskSpace: "90G"},
+		{name: "not set", disk: 102400},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			state := map[string]any{"project": "my-project", "disk_space": c.diskSpace}
+			d, err := adapter.NewResourceData(sch, nil, adapter.WithTestState(state))
+			require.NoError(t, err)
+
+			client := avngen.NewMockClient(t)
+			client.EXPECT().
+				ProjectServicePlanSpecsGet(mock.Anything, "my-project", "grafana", "startup-1").
+				Return(&project.ProjectServicePlanSpecsGetOut{DiskSpaceMb: 81920}, nil)
+
+			rsp := &service.ServiceGetOut{Plan: "startup-1", DiskSpaceMb: &c.disk}
+			if c.autoscaler {
+				rsp.ServiceIntegrations = []service.ServiceIntegrationOut{{IntegrationType: service.IntegrationTypeAutoscaler}}
+			}
+
+			dto := make(map[string]any)
+			require.NoError(t, Service{Type: "grafana"}.flattenDisk(t.Context(), client, d, dto, rsp))
+			assert.Equal(t, c.want, dto["disk_space"])
+		})
+	}
+}

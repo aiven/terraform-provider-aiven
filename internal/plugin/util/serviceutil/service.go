@@ -30,7 +30,8 @@ func (s Service) userConfig() string {
 	return s.Type + "_user_config"
 }
 
-// Wrap adds the steps around the generated operations, see resetComputed, waitCreate, waitUpdate, waitDelete and checkRedactedCreds.
+// Wrap adds the steps around the generated operations, see resetComputed, waitCreate, waitUpdate, waitDelete
+// and checkRedactedCreds.
 func (s Service) Wrap(r *adapter.ResourceOptions, ds *adapter.DataSourceOptions) {
 	r.ModifyPlan = s.resetComputed(r.ModifyPlan, computedOnly(r))
 	r.Create = waitCreate(r.Create)
@@ -83,12 +84,12 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 			keys = slices.Clone(computed)
 		case resized:
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
-				return slices.Contains(endpoints, k)
+				return slices.Contains(endpoints, k) || k == s.Type && s.urisOnly()
 			})
 		case userConfig:
 			// E.g., kafka_rest adds a component and rest_uri
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
-				return k != "components" && k != s.Type
+				return k != "components" && (k != s.Type || s.urisOnly())
 			})
 			return d.SetUnknown(keys...)
 		default:
@@ -101,6 +102,12 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 		}
 		return d.SetUnknown(keys...)
 	}
+}
+
+// urisOnly reports whether the connection block has the service URIs only.
+// Like service_uri, they change with the access options, not with the disk or the rest of the user config.
+func (s Service) urisOnly() bool {
+	return s.Type == "grafana"
 }
 
 // waitCreate waits for the service and sets the tags.
