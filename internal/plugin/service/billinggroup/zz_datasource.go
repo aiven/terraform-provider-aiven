@@ -69,7 +69,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"country_code": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Two letter country code for billing country.",
+				MarkdownDescription: "Two letter ISO country code.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,

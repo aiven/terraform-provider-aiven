@@ -41,7 +41,7 @@ resource "aiven_kafka_connect_custom_plugin_file" "example" {
     description       = "example description"
     doc_url           = "foo"
     plugin_class      = "foo"
-    plugin_class_type = "sink"
+    plugin_class_type = "converter"
     title             = "foo"
     updated_at        = "2021-01-01T00:00:00Z"
     updated_by        = "foo"
@@ -112,8 +112,8 @@ Read-Only:
 - `created_by` (String) Email address of the user who created this entity.
 - `description` (String) Optional user-provided description of the plugin class.
 - `doc_url` (String) URL to the plugin class documentation.
-- `plugin_class` (String) Fully qualified connector class name. Immutable after creation.
-- `plugin_class_type` (String) Type of plugin class: source, sink, transformation. The possible values are `sink`, `source` and `transformation`.
+- `plugin_class` (String) Fully qualified plugin class name. Immutable after creation.
+- `plugin_class_type` (String) Type of plugin class: source, sink, transformation, predicate, converter, `header_converter`. The possible values are `converter`, `header_converter`, `predicate`, `sink`, `source` and `transformation`.
 - `title` (String) Human-readable plugin class title.
 - `updated_at` (String) Last update timestamp in ISO 8601 format, always in UTC.
 - `updated_by` (String) Email address of the user who last updated this entity.

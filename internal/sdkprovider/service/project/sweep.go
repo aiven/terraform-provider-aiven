@@ -35,14 +35,6 @@ func init() {
 		},
 	})
 
-	sweep.AddTestSweepers("aiven_billing_group", &resource.Sweeper{
-		Name: "aiven_billing_group",
-		F:    sweepBillingGroups(ctx),
-		Dependencies: []string{
-			"aiven_project",
-		},
-	})
-
 	sweep.AddTestSweepers("aiven_project_user", &resource.Sweeper{
 		Name: "aiven_project_user",
 		F: func(_ string) error {
@@ -127,48 +119,6 @@ func sweepProjects(ctx context.Context) func(region string) error {
 					}
 
 					return fmt.Errorf("error destroying project %s during sweep: %w", project.Name, err)
-				}
-			}
-		}
-
-		return nil
-	}
-}
-
-func sweepBillingGroups(ctx context.Context) func(region string) error {
-	return func(_ string) error {
-		client, err := sweep.SharedClient()
-		if err != nil {
-			return err
-		}
-
-		billingGroups, err := client.BillingGroup.ListAll(ctx)
-		if err != nil {
-			// BillingGroup.ListAll was deprecated on 22 Jun 2026 and now returns 410 Gone.
-			// Nothing to sweep via this endpoint anymore, so skip gracefully. New billing
-			// groups live under /organization/{id}/billing-groups; add a dedicated
-			// aiven_organization_billing_group sweeper when one is needed.
-			var e aiven.Error
-			if errors.As(err, &e) && e.Status == http.StatusGone {
-				return nil
-			}
-			return fmt.Errorf("error retrieving a list of billing groups : %w", err)
-		}
-
-		for _, billingGroup := range billingGroups {
-			if strings.Contains(billingGroup.BillingGroupName, "test-") {
-				if err := client.BillingGroup.Delete(ctx, billingGroup.Id); err != nil {
-					// billing group not found
-					var e aiven.Error
-					if errors.As(err, &e) && e.Status == 404 {
-						continue
-					}
-
-					return fmt.Errorf(
-						"error destroying billing group %s during sweep: %w",
-						billingGroup.BillingGroupName,
-						err,
-					)
 				}
 			}
 		}

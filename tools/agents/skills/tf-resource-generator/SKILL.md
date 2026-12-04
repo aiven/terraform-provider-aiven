@@ -1,6 +1,6 @@
 ---
 name: tf-resource-generator
-description: Generate new Terraform resources and data sources from YAML definitions and OpenAPI specs. Use when adding resources, creating YAML definitions, working with the Plugin Framework generator, or when the user asks about code generation.
+description: Generate new Terraform resources and data sources from YAML definitions and OpenAPI specs. Use when adding resources, creating YAML definitions, working with the Plugin Framework generator, when the API deprecates creating or updating a resource, or when the user asks about code generation.
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, Agent, AskUserQuestion
 ---
 
@@ -587,6 +587,9 @@ Choosing the target:
    Keep literal examples, or use `disableExample: true` with a hand-written example for a complete configuration.
 6. **Look up what exists before the apply.** Reference the data source with `ref: data.<type>.<attribute>`
    when the object is never created next to the resource: `organization_id` → `data.aiven_organization.id`.
+7. **Reference the single ID attribute.** A composite `id` fails a field that takes one ID:
+   `aiven_organization_billing_group.id` is `ORG_ID/BILLING_GROUP_ID`, so a `billing_group_id` field
+   references `aiven_organization_billing_group.billing_group_id`. The same applies to examples in guides.
 
 How the example is assembled:
 
@@ -878,6 +881,71 @@ func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 ```
 
 **Reference**: See `internal/plugin/service/flinkapplicationdeployment/deployment.go` and `internal/plugin/service/pguser/user.go`.
+
+### API-deprecated create and update
+
+Some resources are deprecated by the API: it no longer creates or updates them, but still serves
+Get and Delete. The spec drops the create and update request bodies, and the codegen client drops
+the `<Op>In` structs. The generated create and update views then fail to compile. The resource
+keeps read and delete for existing state. Import may break: fields the API doesn't return are empty
+after an import, so the next plan has an update that fails. That's acceptable, because users
+migrate by removing the resource from the state.
+
+The schema must not change. A changed flag fails existing configurations at plan time, and a
+changed type fails to decode existing state. Keep every attribute, its type (set or list, element
+type) and its required, optional, computed and use-state-for-unknown flags. Drop force-new: a
+replacement deletes the resource, and then Create fails.
+
+1. Keep the `create` and `update` operations with `disableView: true` and their `resultKey`.
+   Without `resultKey`, the generator adds the response wrapper to the schema as a nested attribute.
+2. Return an error from hand-written `createView` and `updateView`:
+   ```go
+   var errReadOnly = errors.New(
+       "aiven_billing_group can't be created or updated: use aiven_organization_billing_group instead",
+   )
+
+   func createView(context.Context, avngen.Client, adapter.ResourceData) error {
+       return errReadOnly
+   }
+
+   func updateView(context.Context, avngen.Client, adapter.ResourceData) error {
+       return errReadOnly
+   }
+   ```
+3. Declare the fields the request bodies defined in `schema:` with the bare minimum: `type` for
+   fields missing from the response, `required` or `optional`, and `computed: false` or
+   `useStateForUnknown` where the old schema had them. Skip `forceNew` and validators like `format`
+   and `maxLength`: nothing is sent to the API. The response has no examples, so the generated
+   example uses placeholders like `"foo"`. Set `example` where a validator from the response rejects
+   the placeholder, e.g. `example: FI` for a `country_code` limited to two characters.
+4. Remove `expandModifier` and the helpers only it calls. Keep the read and flatten modifiers that
+   keep old state compatible, e.g. one that turns an SDK `""` into null. Any diff runs Update, which
+   now fails the apply.
+5. Don't patch the OpenAPI spec or change the adapter. `NewResource` panics without `Create`, and a
+   nil `Update` saves the plan without calling the API.
+6. Compare the flags and nesting with the schema on `main`. Both diffs may only remove
+   `RequiresReplace`:
+   ```bash
+   flags() { sed -n "/^func $2Schema(/,/^func $2SchemaInternal/p" "$1" |
+     rg -o '^\s*"[a-z0-9_]+": schema\.\w+|ElementType:\s+\S+|(Computed|Optional|Required):\s+true|RequiresReplace|UseStateForUnknown'; }
+   base=$(git merge-base origin/main HEAD)
+   pkg=internal/plugin/service/billinggroup
+   diff <(git show "$base:$pkg/zz_resource.go" | flags /dev/stdin resource) <(flags $pkg/zz_resource.go resource)
+   diff <(git show "$base:$pkg/zz_datasource.go" | flags /dev/stdin datasource) <(flags $pkg/zz_datasource.go datasource)
+   ```
+7. Set the resource `description` to what it still does, e.g. "Reads and deletes existing
+   ...", and add "This resource can't be created or updated" to its `deprecationMessage`.
+8. Delete the acceptance tests that create the resource. Move tests of other resources that create
+   it to the replacement resource. Remove sweepers and code paths that call the deprecated endpoints.
+   Point examples in `templates/guides/` that reference the resource to the replacement, using its
+   single ID attribute (see Field References).
+9. Under `### Action required` in `CHANGELOG.md`, say that the API deprecated the resource, and give
+   the migration steps. Removing the resource from the configuration before the state deletes it:
+   ```markdown
+   - `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
+   ```
+
+**Reference**: `definitions/aiven_billing_group.yml` and `internal/plugin/service/billinggroup/billinggroup.go`.
 
 ### Paginated list reads
 

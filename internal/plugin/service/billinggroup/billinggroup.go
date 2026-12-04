@@ -2,12 +2,12 @@ package billinggroup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func readModifier(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
@@ -26,13 +26,16 @@ func readModifier(ctx context.Context, client avngen.Client, d adapter.ResourceD
 	return nil
 }
 
-func expandModifier(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return adapter.ComposeMapModifiers(
-		getFullCardID(ctx, client),
-		expandParentID(ctx, client),
-		ExpandEmails("billing_contact_emails"),
-		ExpandEmails("billing_emails"),
-	)
+var errReadOnly = errors.New(
+	"aiven_billing_group can't be created or updated: use aiven_organization_billing_group instead",
+)
+
+func createView(context.Context, avngen.Client, adapter.ResourceData) error {
+	return errReadOnly
+}
+
+func updateView(context.Context, avngen.Client, adapter.ResourceData) error {
+	return errReadOnly
 }
 
 func ExpandEmails(path string) adapter.MapModifier {
@@ -52,10 +55,9 @@ func ExpandEmails(path string) adapter.MapModifier {
 	}
 }
 
-func flattenModifier(ctx context.Context, client avngen.Client) adapter.MapModifier {
+func flattenModifier(context.Context, avngen.Client) adapter.MapModifier {
 	return adapter.ComposeMapModifiers(
 		flattenCardID,
-		flattenParentID(ctx, client),
 		FlattenEmails("billing_contact_emails"),
 		FlattenEmails("billing_emails"),
 	)
@@ -78,48 +80,6 @@ func FlattenEmails(path string) adapter.MapModifier {
 	}
 }
 
-// getFullCardID turns "last number" card ID into full card ID
-func getFullCardID(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
-		cardID := d.Get("card_id").(string)
-		if cardID == "" {
-			return nil
-		}
-
-		//nolint:staticcheck // linter ignore: intended for backwards compatibility
-		list, err := client.UserCreditCardsList(ctx)
-		if err != nil {
-			return fmt.Errorf("cannot get credit cards list: %w", err)
-		}
-
-		for _, card := range list {
-			if card.CardId == cardID || card.Last4 == cardID {
-				dto["card_id"] = card.CardId
-				return nil
-			}
-		}
-
-		return fmt.Errorf("cannot get card id for %s", cardID)
-	}
-}
-
-// expandParentID if parent_id is an OrganizationID, converts it to AccountID for the API request.account_id field.
-func expandParentID(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
-		pID := d.Get("parent_id").(string)
-		if pID == "" {
-			return nil
-		}
-
-		parentID, err := schemautil.ConvertOrganizationToAccountID(ctx, pID, client)
-		if err != nil {
-			return err
-		}
-		dto["account_id"] = parentID
-		return nil
-	}
-}
-
 // flattenCardID
 // Converts empty string to null for backward compatibility.
 // SDK provider stored card_id="" in state, but Plugin Framework treats "" and null differently
@@ -129,33 +89,4 @@ func flattenCardID(d adapter.ResourceData, dto map[string]any) error {
 		return d.Set("card_id", nil)
 	}
 	return nil
-}
-
-// flattenParentID preserves parent_id format in the state: either OrganizationID or AccountID.
-// Copies the logic from util.determineMixedOrganizationConstraintIDToStore
-func flattenParentID(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
-		parentID := d.Get("parent_id").(string)
-		if parentID == "" {
-			return nil
-		}
-
-		if schemautil.IsOrganizationID(parentID) {
-			accountID, ok := dto["account_id"].(string)
-			if !ok {
-				return nil
-			}
-
-			a, err := client.AccountGet(ctx, accountID)
-			if err != nil {
-				return err
-			}
-
-			if a.OrganizationId != "" {
-				dto["parent_id"] = a.OrganizationId
-			}
-		}
-
-		return nil
-	}
 }

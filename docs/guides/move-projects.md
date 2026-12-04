@@ -35,7 +35,7 @@ resource "aiven_organization_project" "example_project" {
   project_id       = "example-project"
   organization_id  = data.aiven_organization.main.id
   parent_id        = data.aiven_organization.main.id
-  billing_group_id = aiven_billing_group.main.id
+  billing_group_id = aiven_organization_billing_group.main.billing_group_id
 }
 ```
 

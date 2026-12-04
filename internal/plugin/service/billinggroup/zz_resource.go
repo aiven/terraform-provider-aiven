@@ -16,7 +16,6 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -65,9 +64,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"card_id": schema.StringAttribute{
-				MarkdownDescription: "Credit card ID. Maximum length: `64`.",
+				MarkdownDescription: "Credit card ID.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"city": schema.StringAttribute{
 				Computed:            true,
@@ -82,14 +80,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{stringvalidator.LengthAtMost(83)},
 			},
 			"copy_from_billing_group": schema.StringAttribute{
-				MarkdownDescription: "Billing group ID. Must be a valid UUID. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Billing group ID.",
 				Optional:            true,
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"country_code": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Two letter country code for billing country. Maximum length: `2`.",
+				MarkdownDescription: "Two letter ISO country code. Maximum length: `2`.",
 				Optional:            true,
 				Validators:          []validator.String{stringvalidator.LengthAtMost(2)},
 			},
@@ -125,8 +121,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},
-		DeprecationMessage:  "Use `aiven_organization_billing_group` instead. This resource will be removed in the next major release.",
-		MarkdownDescription: "Creates and manages [billing groups](https://aiven.io/docs/platform/concepts/billing-groups) and assigns them to projects.",
+		DeprecationMessage:  "Use `aiven_organization_billing_group` instead. This resource can't be created or updated, and will be removed in the next major release.",
+		MarkdownDescription: "Reads and deletes existing [billing groups](https://aiven.io/docs/platform/concepts/billing-groups).",
 	}
 }
 func resourceSchemaInternal() *adapter.Schema {
@@ -137,13 +133,20 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:     adapter.SchemaTypeString,
 			},
 			"address_lines": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+				Items: &adapter.Schema{
+					Computed: true,
+					Type:     adapter.SchemaTypeString,
+				},
+				Type: adapter.SchemaTypeSet,
 			},
 			"billing_contact_emails": &adapter.Schema{
 				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{Type: adapter.SchemaTypeString}},
-					Type:       adapter.SchemaTypeString,
+					Computed: true,
+					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+						Computed: true,
+						Type:     adapter.SchemaTypeString,
+					}},
+					Type: adapter.SchemaTypeString,
 				},
 				Type: adapter.SchemaTypeSet,
 			},
@@ -153,8 +156,12 @@ func resourceSchemaInternal() *adapter.Schema {
 			},
 			"billing_emails": &adapter.Schema{
 				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{Type: adapter.SchemaTypeString}},
-					Type:       adapter.SchemaTypeString,
+					Computed: true,
+					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+						Computed: true,
+						Type:     adapter.SchemaTypeString,
+					}},
+					Type: adapter.SchemaTypeString,
 				},
 				Type: adapter.SchemaTypeSet,
 			},
@@ -173,10 +180,7 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"copy_from_billing_group": &adapter.Schema{
-				Type:           adapter.SchemaTypeString,
-				ZeroNotAllowed: true,
-			},
+			"copy_from_billing_group": &adapter.Schema{Type: adapter.SchemaTypeString},
 			"country_code": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,

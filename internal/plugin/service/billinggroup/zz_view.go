@@ -7,7 +7,6 @@ import (
 	"context"
 
 	avngen "github.com/aiven/go-client-codegen"
-	"github.com/aiven/go-client-codegen/handler/billinggroup"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 )
@@ -33,38 +32,12 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	req := new(billinggroup.BillingGroupCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"name": "billing_group_name"}))
-	if err != nil {
-		return err
-	}
-	rsp, err := client.BillingGroupCreate(ctx, req)
-	if err != nil {
-		return err
-	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"billing_group_name": "name"}), flattenModifier(ctx, client))
-}
-
 func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
 	err := readModifier(ctx, client, d)
 	if err != nil {
 		return err
 	}
 	rsp, err := client.BillingGroupGet(ctx, d.Get("billing_group_id").(string))
-	if err != nil {
-		return err
-	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"billing_group_name": "name"}), flattenModifier(ctx, client))
-}
-
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	req := new(billinggroup.BillingGroupUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"name": "billing_group_name"}))
-	if err != nil {
-		return err
-	}
-	rsp, err := client.BillingGroupUpdate(ctx, d.Get("billing_group_id").(string), req)
 	if err != nil {
 		return err
 	}

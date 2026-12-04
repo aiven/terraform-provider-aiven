@@ -17,6 +17,7 @@ nav_order: 1
 
 - `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
 - `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
+- `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
 
 ### Improved
 
@@ -24,6 +25,8 @@ nav_order: 1
 - `aiven_kafka_schema_configuration`: migrate the resource and data source to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. The data source no longer has the never-set `subject_name`, `schema`, `schema_type`, `version` and `references` attributes. Creating the resource without `compatibility_level` keeps the service's current level. Operations fail early when the Kafka service is powered off, and create fails when the schema registry is disabled.
 - `aiven_kafka_quota`: migrate to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Create, read, and update fail early when the Kafka service is powered off. Removing `consumer_byte_rate`, `producer_byte_rate` or `request_percentage` from the configuration, while another one stays, removes that limit instead of sending `0`. The API, not the plan, rejects negative rates and a `request_percentage` above 100.
 - Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
+- `aiven_kafka_connect_custom_plugin_file` resource field `plugin_classes.plugin_class_type` (enum): add `converter`, `header_converter` and `predicate`
+- `aiven_service_integration` resource and data source field `integration_type` (enum): add `context_catalog_postgresql`
 
 ### Fixed
 
