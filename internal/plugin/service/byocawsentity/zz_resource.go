@@ -221,12 +221,21 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"cloud_provider": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"cloud_region":   &adapter.Schema{Type: adapter.SchemaTypeString},
+			"cloud_provider": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"cloud_region": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"contact_emails": &adapter.Schema{
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
-						"email":     &adapter.Schema{Type: adapter.SchemaTypeString},
+						"email": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"real_name": &adapter.Schema{Type: adapter.SchemaTypeString},
 						"role":      &adapter.Schema{Type: adapter.SchemaTypeString},
 					},
@@ -240,14 +249,26 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"deployment_model": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"display_name":     &adapter.Schema{Type: adapter.SchemaTypeString},
+			"deployment_model": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"display_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"reserved_cidr":   &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"reserved_cidr": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"tags": &adapter.Schema{
 				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
 				Type:  adapter.SchemaTypeMap,

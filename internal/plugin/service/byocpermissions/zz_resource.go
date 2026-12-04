@@ -58,18 +58,32 @@ func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
 			"accounts": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+				Items: &adapter.Schema{
+					Required: true,
+					Type:     adapter.SchemaTypeString,
+				},
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
-			"custom_cloud_environment_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"custom_cloud_environment_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"projects": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+				Items: &adapter.Schema{
+					Required: true,
+					Type:     adapter.SchemaTypeString,
+				},
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{

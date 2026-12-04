@@ -173,7 +173,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeBool,
 			},
-			"enable": &adapter.Schema{Type: adapter.SchemaTypeBool},
+			"enable": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeBool,
+			},
 			"exactly_once_delivery_enabled": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeBool,
@@ -194,7 +197,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"replication_factor": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeInt,
@@ -204,8 +210,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"service_name":   &adapter.Schema{Type: adapter.SchemaTypeString},
-			"source_cluster": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"source_cluster": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"sync_group_offsets_enabled": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeBool,
@@ -215,7 +227,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"target_cluster": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"target_cluster": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

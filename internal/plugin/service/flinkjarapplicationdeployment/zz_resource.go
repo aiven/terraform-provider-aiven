@@ -128,7 +128,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
-			"application_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"application_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"created_at": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
@@ -178,12 +181,18 @@ func resourceSchemaInternal() *adapter.Schema {
 				},
 				Type: adapter.SchemaTypeSet,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"restart_enabled": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeBool,
 			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"starting_savepoint": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeString,
@@ -204,6 +213,7 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type: adapter.SchemaTypeObject,
 			},
 			"version_id": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
