@@ -4,7 +4,7 @@ resource "aiven_grafana" "example" {
   plan         = "startup-1"
 
   // OPTIONAL FIELDS
-  additional_disk_space   = "30GiB"
+  additional_disk_space   = "1GiB"
   cloud_name              = "google-europe-west1"
   maintenance_window_dow  = "monday"
   maintenance_window_time = "10:00:00"

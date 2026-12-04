@@ -11,6 +11,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/samber/lo"
 
+	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
@@ -34,10 +35,18 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) adap
 			return err
 		}
 
+		// An import or a data source can name a service of another type, e.g., a pg
+		project, name := d.Get("project").(string), d.Get("service_name").(string)
+		if rsp.ServiceType != s.Type {
+			const msg = "%w: service %s/%s is of type %q, expected %q"
+			return fmt.Errorf(msg, schemautil.ErrServiceTypeMismatch, project, name, rsp.ServiceType, s.Type)
+		}
+
+		s.keepSecrets(d, dto)
+
 		// A create that fails below keeps the service in the state as tainted
-		project := d.Get("project").(string)
 		if d.IsResource() && d.IsNewResource() {
-			if err := d.SetID(project, d.Get("service_name").(string)); err != nil {
+			if err := d.SetID(project, name); err != nil {
 				return err
 			}
 		}
@@ -149,6 +158,46 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) adap
 		}
 		return nil
 	}
+}
+
+// redacted is the value the API returns instead of a secret.
+const redacted = "<redacted>"
+
+// keepSecrets keeps the secret user config options of a resource when the reads don't request secrets.
+// The API returns them redacted, so the state keeps the value the resource set or read before.
+// A change made outside Terraform isn't detected. A data source returns the redacted value.
+func (s Service) keepSecrets(d adapter.ResourceData, dto map[string]any) {
+	if d.IsResource() && !common.ReadSecrets() {
+		keepRedacted(dto[s.userConfig()], d.Get(s.userConfig()))
+	}
+}
+
+// keepRedacted replaces the redacted values of the response with the known ones.
+// A block is an object in the response and a list of one object in the plan and the state.
+func keepRedacted(rsp, known any) any {
+	if list, ok := known.([]any); ok && len(list) == 1 {
+		if _, ok := rsp.(map[string]any); ok {
+			known = list[0]
+		}
+	}
+
+	switch v := rsp.(type) {
+	case string:
+		if k, _ := known.(string); v == redacted && k != "" {
+			return k
+		}
+	case map[string]any:
+		k, _ := known.(map[string]any)
+		for key, item := range v {
+			v[key] = keepRedacted(item, k[key])
+		}
+	case []any:
+		k, _ := known.([]any)
+		for i := range min(len(v), len(k)) {
+			v[i] = keepRedacted(v[i], k[i])
+		}
+	}
+	return rsp
 }
 
 // bootstrapIntegrations the integration types that can be set on creation only

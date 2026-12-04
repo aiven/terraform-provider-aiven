@@ -110,6 +110,12 @@ func (s Service) flattenDisk(ctx context.Context, client avngen.Client, d adapte
 	if toMB(additional) != toMB(d.Get("additional_disk_space").(string)) {
 		dto["additional_disk_space"] = additional
 	}
+
+	// A disk resized outside Terraform shows as a change, so the update that sets it back recomputes disk_space_used.
+	// With an autoscaler the update doesn't send disk_space, a plan without specs has no disk.
+	if v := d.Get("disk_space").(string); v != "" && disk > 0 && toMB(v) != disk && !hasAutoscaler(rsp) {
+		dto["disk_space"] = toSize(disk)
+	}
 	return nil
 }
 
