@@ -3,7 +3,7 @@ data "aiven_grafana" "example" {
   service_name = "my-grafana"
 
   /* COMPUTED FIELDS
-  additional_disk_space = "30GiB"
+  additional_disk_space = "1GiB"
   cloud_name            = "google-europe-west1"
   components {
     privatelink_connection_id   = "foo"

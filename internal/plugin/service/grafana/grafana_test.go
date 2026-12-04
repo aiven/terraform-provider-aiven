@@ -9,7 +9,10 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
@@ -970,6 +973,74 @@ resource "aiven_grafana" "foo" {
 			},
 		},
 	})
+}
+
+// TestAccAivenGrafana_backwardCompat upgrades the services the published provider created, and applies the plan.
+// The step isn't PlanOnly: it fails when the apply fails, or the plan after it isn't empty.
+func TestAccAivenGrafana_backwardCompat(t *testing.T) {
+	const full, bare = "aiven_grafana.full", "aiven_grafana.bare"
+	name := acc.RandName("grafana")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acc.TestAccPreCheck(t) },
+		CheckDestroy: acc.TestAccCheckAivenServiceResourceDestroy,
+		Steps: acc.BackwardCompatibilitySteps(t, acc.BackwardCompatConfig{
+			// The last release with the SDKv2 resource: a later one stores no user config for "bare" to drop
+			OldProviderVersion: "4.67.0",
+			TFConfig:           testAccGrafanaBackwardCompatConfig(name),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				// The configured options, the empty tag value, etc. don't change
+				plancheck.ExpectResourceAction(full, plancheck.ResourceActionNoop),
+				// Drops the user config SDKv2 stored, the hosts and credentials stay known
+				plancheck.ExpectResourceAction(bare, plancheck.ResourceActionUpdate),
+				plancheck.ExpectKnownValue(bare, tfjsonpath.New("service_host"), knownvalue.NotNull()),
+				plancheck.ExpectKnownValue(bare, tfjsonpath.New("service_uri"), knownvalue.NotNull()),
+			}},
+			Checks: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(full, "tag.#", "2"),
+				resource.TestCheckTypeSetElemNestedAttrs(full, "tag.*", map[string]string{"key": "empty", "value": ""}),
+				resource.TestCheckResourceAttr(full, "grafana_user_config.0.public_access.0.grafana", "true"),
+				resource.TestCheckResourceAttr(bare, "state", "RUNNING"),
+			),
+		}),
+	})
+}
+
+func testAccGrafanaBackwardCompatConfig(name string) string {
+	return fmt.Sprintf(`
+resource "aiven_grafana" "full" {
+  project                 = %[1]q
+  cloud_name              = "google-europe-west1"
+  plan                    = "startup-1"
+  service_name            = "%[2]s-full"
+  maintenance_window_dow  = "monday"
+  maintenance_window_time = "10:00:00"
+
+  tag {
+    key   = "test"
+    value = "val"
+  }
+
+  tag {
+    key   = "empty"
+    value = ""
+  }
+
+  grafana_user_config {
+    alerting_enabled = true
+
+    public_access {
+      grafana = true
+    }
+  }
+}
+
+resource "aiven_grafana" "bare" {
+  project      = %[1]q
+  cloud_name   = "google-europe-west1"
+  plan         = "startup-1"
+  service_name = "%[2]s-bare"
+}`, acc.ProjectName(), name)
 }
 
 func TestAccAivenGrafana_WriteOnlyPassword(t *testing.T) {
