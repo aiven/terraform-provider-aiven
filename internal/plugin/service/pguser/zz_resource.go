@@ -128,8 +128,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				HoistedFrom: "access_control",
 				Type:        adapter.SchemaTypeBool,
 			},
-			"project":      &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
@@ -144,7 +150,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"username": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"username": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 		},
 		Type: adapter.SchemaTypeObject,
 	}

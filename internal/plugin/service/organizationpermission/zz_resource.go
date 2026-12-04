@@ -84,7 +84,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"permissions": &adapter.Schema{
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
@@ -93,22 +96,40 @@ func resourceSchemaInternal() *adapter.Schema {
 							Type:     adapter.SchemaTypeString,
 						},
 						"permissions": &adapter.Schema{
-							Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-							Type:  adapter.SchemaTypeSet,
+							Items: &adapter.Schema{
+								Required: true,
+								Type:     adapter.SchemaTypeString,
+							},
+							Required: true,
+							Type:     adapter.SchemaTypeSet,
 						},
-						"principal_id":   &adapter.Schema{Type: adapter.SchemaTypeString},
-						"principal_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"principal_id": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"principal_type": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"update_time": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Required: true,
+					Type:     adapter.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeSet,
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
-			"resource_id":   &adapter.Schema{Type: adapter.SchemaTypeString},
-			"resource_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"resource_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"resource_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create": &adapter.Schema{Type: adapter.SchemaTypeString},

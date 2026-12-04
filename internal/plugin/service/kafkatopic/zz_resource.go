@@ -436,19 +436,28 @@ func resourceSchemaInternal() *adapter.Schema {
 				ZeroNotAllowed: true,
 			},
 			"partitions": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"replication": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"tag": &adapter.Schema{
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
 						"key": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -477,6 +486,7 @@ func resourceSchemaInternal() *adapter.Schema {
 				ZeroNotAllowed: true,
 			},
 			"topic_name": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},

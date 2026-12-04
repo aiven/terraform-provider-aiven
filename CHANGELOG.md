@@ -44,6 +44,7 @@ nav_order: 1
 - Plugin Framework resources: an update that fails while waiting for the new state saves the updated values, instead of keeping the previous ones in the state, though the API applied the update.
 - `aiven_pg_user`: an apply that changes `pg_allow_replication` waits for the API to report the new value, instead of failing when it briefly reports the previous one.
 - `aiven_byoc_aws_provision`: a failed or timed-out create no longer taints the resource, whose replacement deleted the custom cloud environment. After a timeout, the next apply resumes waiting.
+- Plugin Framework resources: a required string set to `""` is stored as `""`, instead of null, which failed the apply.
 
 ## [4.67.0] - 2026-11-27
 

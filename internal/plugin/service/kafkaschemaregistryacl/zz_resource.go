@@ -73,13 +73,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"permission": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"project":    &adapter.Schema{Type: adapter.SchemaTypeString},
+			"permission": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"resource": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
@@ -91,6 +101,7 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type: adapter.SchemaTypeObject,
 			},
 			"username": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
