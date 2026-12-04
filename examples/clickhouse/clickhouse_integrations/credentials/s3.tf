@@ -2,7 +2,7 @@
 # eg. CSV, Parquet, ORC, JSON, Avro
 resource "aiven_service_integration_endpoint" "s3_bucket" {
   project       = var.aiven_project_name
-  endpoint_name = "s3-bucket"
+  endpoint_name = var.s3_endpoint_name
   endpoint_type = "external_aws_s3"
 
   external_aws_s3_user_config {

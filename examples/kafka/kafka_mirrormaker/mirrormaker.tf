@@ -1,8 +1,8 @@
 resource "aiven_kafka_mirrormaker" "mm" {
-  project      = aiven_project.kafka-mm-project1.project
+  project      = var.aiven_project
   cloud_name   = "google-europe-west1"
   plan         = "startup-4"
-  service_name = "mm"
+  service_name = var.mirrormaker_service_name
 
   kafka_mirrormaker_user_config {
     ip_filter_string = ["0.0.0.0/0"]
@@ -16,29 +16,29 @@ resource "aiven_kafka_mirrormaker" "mm" {
 }
 
 resource "aiven_service_integration" "i1" {
-  project                  = aiven_project.kafka-mm-project1.project
+  project                  = var.aiven_project
   integration_type         = "kafka_mirrormaker"
   source_service_name      = aiven_kafka.source.service_name
   destination_service_name = aiven_kafka_mirrormaker.mm.service_name
 
   kafka_mirrormaker_user_config {
-    cluster_alias = "source"
+    cluster_alias = aiven_kafka.source.service_name
   }
 }
 
 resource "aiven_service_integration" "i2" {
-  project                  = aiven_project.kafka-mm-project1.project
+  project                  = var.aiven_project
   integration_type         = "kafka_mirrormaker"
   source_service_name      = aiven_kafka.target.service_name
   destination_service_name = aiven_kafka_mirrormaker.mm.service_name
 
   kafka_mirrormaker_user_config {
-    cluster_alias = "target"
+    cluster_alias = aiven_kafka.target.service_name
   }
 }
 
 resource "aiven_mirrormaker_replication_flow" "f1" {
-  project        = aiven_project.kafka-mm-project1.project
+  project        = var.aiven_project
   service_name   = aiven_kafka_mirrormaker.mm.service_name
   source_cluster = aiven_kafka.source.service_name
   target_cluster = aiven_kafka.target.service_name

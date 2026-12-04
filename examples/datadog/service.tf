@@ -1,10 +1,10 @@
 data "aiven_project" "project" {
-  project = "datadog-project"
+  project = var.aiven_project_name
 }
 
 resource "aiven_service_integration_endpoint" "datadog" {
   project       = data.aiven_project.project.project
-  endpoint_name = "Datadog"
+  endpoint_name = var.datadog_endpoint_name
   endpoint_type = "datadog"
 
   datadog_user_config {
@@ -23,7 +23,7 @@ resource "aiven_kafka" "service" {
   project      = data.aiven_project.project.project
   cloud_name   = "google-europe-west1"
   plan         = "business-4"
-  service_name = "kafka"
+  service_name = var.kafka_service_name
 }
 
 resource "aiven_service_integration" "service-integration" {

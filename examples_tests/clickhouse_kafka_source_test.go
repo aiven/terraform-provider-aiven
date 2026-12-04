@@ -1,0 +1,67 @@
+//go:build all || examples
+
+package examples
+
+import (
+	"context"
+	"testing"
+
+	"github.com/gruntwork-io/terratest/modules/terraform"
+	"github.com/stretchr/testify/suite"
+)
+
+type ClickHouseKafkaSourceTestSuite struct {
+	BaseTestSuite
+}
+
+func TestClickHouseKafkaSourceTestSuite(t *testing.T) {
+	suite.Run(t, new(ClickHouseKafkaSourceTestSuite))
+}
+
+func (s *ClickHouseKafkaSourceTestSuite) TestClickHouseKafkaSource() {
+	// Given
+	withPrefix := examplesRandPrefix()
+	clickhouseServiceName := withPrefix("clickhouse")
+	kafkaServiceName := withPrefix("kafka")
+	opts := s.withDefaults(&terraform.Options{
+		TerraformDir: "../examples/clickhouse/clickhouse_integrations/kafka_source",
+		Vars: map[string]interface{}{
+			"aiven_api_token":         s.config.Token,
+			"aiven_project":           s.config.Project,
+			"clickhouse_service_name": clickhouseServiceName,
+			"kafka_service_name":      kafkaServiceName,
+		},
+	})
+
+	// When
+	defer terraform.Destroy(s.T(), opts)
+	terraform.InitAndApply(s.T(), opts)
+
+	// Then
+	ctx := context.Background()
+
+	clickhouse, err := s.client.Services.Get(ctx, s.config.Project, clickhouseServiceName)
+	s.NoError(err)
+	s.Equal("clickhouse", clickhouse.Type)
+	s.Equal("startup-16", clickhouse.Plan)
+	s.Equal("google-europe-west1", clickhouse.CloudName)
+
+	kafka, err := s.client.Services.Get(ctx, s.config.Project, kafkaServiceName)
+	s.NoError(err)
+	s.Equal("kafka", kafka.Type)
+	s.Equal("business-4", kafka.Plan)
+	s.Equal("google-europe-west1", kafka.CloudName)
+
+	integrations, err := s.client.ServiceIntegrations.List(ctx, s.config.Project, kafkaServiceName)
+	s.NoError(err)
+
+	found := 0
+	for _, integration := range integrations {
+		if integration.IntegrationType == "clickhouse_kafka" &&
+			integration.DestinationService != nil &&
+			*integration.DestinationService == clickhouseServiceName {
+			found++
+		}
+	}
+	s.Equal(1, found)
+}

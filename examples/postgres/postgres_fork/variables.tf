@@ -19,3 +19,9 @@ variable "pg_fork_name" {
   type        = string
   default     = "example-forked-postgres"
 }
+
+variable "pg_fork_cloud_name" {
+  description = "Cloud region for the forked PostgreSQL service"
+  type        = string
+  default     = "aws-eu-central-1"
+}

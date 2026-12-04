@@ -5,7 +5,7 @@ resource "aiven_kafka_mirrormaker" "mm" {
   project      = var.aiven_api_project
   cloud_name   = "aws-us-east-1"
   plan         = "startup-4"
-  service_name = "mm"
+  service_name = var.mirrormaker_service_name
 
   kafka_mirrormaker_user_config {
     ip_filter_string = ["0.0.0.0/0"]
