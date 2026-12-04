@@ -2,37 +2,37 @@
 page_title: "aiven_billing_group Resource - terraform-provider-aiven"
 subcategory: ""
 description: |-
-  Creates and manages billing groups https://aiven.io/docs/platform/concepts/billing-groups and assigns them to projects. This resource is deprecated. Use aiven_organization_billing_group instead. This resource will be removed in the next major release.
+  Reads and deletes existing billing groups https://aiven.io/docs/platform/concepts/billing-groups. This resource is deprecated. Use aiven_organization_billing_group instead. This resource can't be created or updated, and will be removed in the next major release.
 ---
 
 # aiven_billing_group (Resource)
 
-Creates and manages [billing groups](https://aiven.io/docs/platform/concepts/billing-groups) and assigns them to projects.
+Reads and deletes existing [billing groups](https://aiven.io/docs/platform/concepts/billing-groups).
 
 ~> **This resource is deprecated**
-Use `aiven_organization_billing_group` instead. This resource will be removed in the next major release.
+Use `aiven_organization_billing_group` instead. This resource can't be created or updated, and will be removed in the next major release.
 
 ## Example Usage
 
 ```terraform
 resource "aiven_billing_group" "example" {
   parent_id = "foo"
-  name      = "my billing group"
+  name      = "foo"
 
   // OPTIONAL FIELDS
-  card_id                 = "9330c086-8781-11e5-89ff-5404a64abfef"
-  vat_id                  = "FI27957435"
-  address_lines           = ["Main Street 1"]
+  card_id                 = "foo"
+  vat_id                  = "foo"
+  address_lines           = ["foo"]
   billing_contact_emails  = ["jane@example.com"]
-  billing_currency        = "USD"
+  billing_currency        = "AUD"
   billing_emails          = ["test@example.com"]
-  billing_extra_text      = "Purchase order: PO100018"
-  city                    = "Helsinki"
-  company                 = "My Company"
-  copy_from_billing_group = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
+  billing_extra_text      = "foo"
+  city                    = "foo"
+  company                 = "foo"
+  copy_from_billing_group = "foo"
   country_code            = "FI"
   state                   = "foo"
-  zip_code                = "01234"
+  zip_code                = "foo"
 
   /* COMPUTED FIELDS
   billing_group_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
@@ -55,11 +55,11 @@ resource "aiven_billing_group" "example" {
 - `billing_currency` (String) Billing currency. The possible values are `AUD`, `CAD`, `CHF`, `DKK`, `EUR`, `GBP`, `JPY`, `NOK`, `NZD`, `SEK`, `SGD` and `USD`.
 - `billing_emails` (Set of String) List of project billing email addresses.
 - `billing_extra_text` (String) Extra text to be included in all project invoices, e.g. purchase order or cost center number. Maximum length: `1000`.
-- `card_id` (String) Credit card ID. Maximum length: `64`.
+- `card_id` (String) Credit card ID.
 - `city` (String) Address city. Maximum length: `50`.
 - `company` (String) Name of a company. Maximum length: `83`.
-- `copy_from_billing_group` (String) Billing group ID. Must be a valid UUID. Changing this property forces recreation of the resource.
-- `country_code` (String) Two letter country code for billing country. Maximum length: `2`.
+- `copy_from_billing_group` (String) Billing group ID.
+- `country_code` (String) Two letter ISO country code. Maximum length: `2`.
 - `state` (String) Address state or province. Maximum length: `30`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `vat_id` (String) EU VAT Identification Number. Maximum length: `64`.

@@ -24,7 +24,7 @@ resource "aiven_kafka_connect_custom_plugin_file" "example" {
     description       = "example description"
     doc_url           = "foo"
     plugin_class      = "foo"
-    plugin_class_type = "sink"
+    plugin_class_type = "converter"
     title             = "foo"
     updated_at        = "2021-01-01T00:00:00Z"
     updated_by        = "foo"

@@ -136,13 +136,13 @@ address for a billing group. You can get the IDs of your organization's addresse
 5. To remove the deprecated resource from Terraform's control, use `terraform state rm`. Preview the changes first using the `-dry-run` flag:
 
       ```bash
-      terraform state rm -dry-run $(terraform state list | grep '^aiven_billing_group\.')
+      terraform state rm -dry-run $(terraform state list | grep -E '^(module\.[^.]+\.)*aiven_billing_group\.')
       ```
 
 6. After verifying the previewed changes, apply the changes by removing the `-dry-run` flag:
 
       ```bash
-      terraform state rm $(terraform state list | grep '^aiven_billing_group\.')
+      terraform state rm $(terraform state list | grep -E '^(module\.[^.]+\.)*aiven_billing_group\.')
       ```
 
 7. Remove the deprecated `aiven_billing_group` resources from your configuration.
@@ -305,13 +305,13 @@ resource "aiven_project" "example" {
 5. To remove the deprecated resource from Terraform's control, use `terraform state rm`. Preview the changes first using the `-dry-run` flag:
 
       ```bash
-      terraform state rm -dry-run $(terraform state list | grep '^aiven_project\.')
+      terraform state rm -dry-run $(terraform state list | grep -E '^(module\.[^.]+\.)*aiven_project\.')
       ```
 
 6. After verifying the previewed changes, apply the changes by removing the `-dry-run` flag:
 
       ```bash
-      terraform state rm $(terraform state list | grep '^aiven_project\.')
+      terraform state rm $(terraform state list | grep -E '^(module\.[^.]+\.)*aiven_project\.')
       ```
 
 6. Remove the `aiven_project` resources from your configuration.

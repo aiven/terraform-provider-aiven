@@ -1,12 +1,11 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
-  description: Creates and manages [billing groups](https://aiven.io/docs/platform/concepts/billing-groups) and assigns them to projects.
-  deprecationMessage: Use `aiven_organization_billing_group` instead. This resource will be removed in the next major release.
+  description: Reads and deletes existing [billing groups](https://aiven.io/docs/platform/concepts/billing-groups).
+  deprecationMessage: Use `aiven_organization_billing_group` instead. This resource can't be created or updated, and will be removed in the next major release.
 datasource:
   description: Gets information about a billing group.
   deprecationMessage: Use `aiven_organization_billing_group` instead. This data source will be removed in the next major release.
 clientHandler: billinggroup
-expandModifier: true
 flattenModifier: true
 readModifier: true
 legacyTimeouts: true
@@ -14,11 +13,13 @@ operations:
   - id: BillingGroupCreate
     type: create
     resultKey: billing_group
+    disableView: true
   - id: BillingGroupDelete
     type: delete
   - id: BillingGroupUpdate
     type: update
     resultKey: billing_group
+    disableView: true
   - id: BillingGroupGet
     type: read
     resultKey: billing_group
@@ -42,30 +43,57 @@ schema:
   billing_group_id:
     format: uuid
     description: The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id). To set up proper dependencies please refer to this variable as a reference.
-  copy_from_billing_group:
-    format: uuid
-  account_id:
-    computed: true
-    deprecationMessage: Use `parent_id` instead. This field will be removed in the next major release.
+  name:
+    required: true
   parent_id:
     type: string
     required: true
     description: Link a billing group to an existing organization by using its ID.
+  account_id:
+    optional: true
+    deprecationMessage: Use `parent_id` instead. This field will be removed in the next major release.
   address_lines:
+    optional: true
+    computed: false
     description: Address lines 1 and 2. For example, street, PO box, or building.
   billing_contact_emails:
+    optional: true
+    computed: false
     items:
       type: string
       example: jane@example.com
+  billing_currency:
+    optional: true
+    useStateForUnknown: true
   billing_emails:
+    optional: true
+    computed: false
     items:
       type: string
       example: test@example.com
-  country_code:
-    computed: true
-  company:
-    computed: true
+  billing_extra_text:
+    optional: true
+    computed: false
+  card_id:
+    type: string
+    optional: true
+    description: Credit card ID.
   city:
-    computed: true
+    optional: true
+  company:
+    optional: true
+  copy_from_billing_group:
+    type: string
+    optional: true
+    description: Billing group ID.
+  country_code:
+    optional: true
+    example: FI
+  state:
+    optional: true
+    computed: false
   vat_id:
-    computed: true
+    optional: true
+  zip_code:
+    optional: true
+    computed: false

@@ -1,21 +1,21 @@
 resource "aiven_billing_group" "example" {
   parent_id = "foo"
-  name      = "my billing group"
+  name      = "foo"
 
   // OPTIONAL FIELDS
-  card_id                 = "9330c086-8781-11e5-89ff-5404a64abfef"
-  vat_id                  = "FI27957435"
-  address_lines           = ["Main Street 1"]
+  card_id                 = "foo"
+  vat_id                  = "foo"
+  address_lines           = ["foo"]
   billing_contact_emails  = ["jane@example.com"]
-  billing_currency        = "USD"
+  billing_currency        = "AUD"
   billing_emails          = ["test@example.com"]
-  billing_extra_text      = "Purchase order: PO100018"
-  city                    = "Helsinki"
-  company                 = "My Company"
-  copy_from_billing_group = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
+  billing_extra_text      = "foo"
+  city                    = "foo"
+  company                 = "foo"
+  copy_from_billing_group = "foo"
   country_code            = "FI"
   state                   = "foo"
-  zip_code                = "01234"
+  zip_code                = "foo"
 
   /* COMPUTED FIELDS
   billing_group_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/aiven/aiven-go-client/v2"
@@ -178,47 +177,9 @@ func resourceProjectCreate(ctx context.Context, d *schema.ResourceData, m any) d
 		return diag.FromErr(err)
 	}
 
-	if _, ok := d.GetOk("billing_group"); !ok {
-		// if billing_group is not set but copy_from_project is not empty,
-		// copy billing group from source project
-		if sourceProject, ok := d.GetOk("copy_from_project"); ok {
-			dia := resourceProjectCopyBillingGroupFromProject(ctx, client, sourceProject.(string), d)
-			if dia.HasError() {
-				diag.FromErr(err)
-			}
-		}
-	}
-
 	d.SetId(projectName)
 
 	return resourceProjectRead(ctx, d, m)
-}
-
-func resourceProjectCopyBillingGroupFromProject(
-	ctx context.Context,
-	client *aiven.Client,
-	sourceProjectName string,
-	d *schema.ResourceData,
-) diag.Diagnostics {
-	list, err := client.BillingGroup.ListAll(ctx)
-	if err != nil {
-		return diag.FromErr(err)
-	}
-
-	for _, bg := range list {
-		projects, err := client.BillingGroup.GetProjects(ctx, bg.Id)
-		if err != nil {
-			return diag.FromErr(err)
-		}
-
-		if slices.Contains(projects, sourceProjectName) {
-			log.Printf("[DEBUG] Source project `%s` has billing group `%s`", sourceProjectName, bg.Id)
-			return resourceProjectAssignToBillingGroup(ctx, sourceProjectName, bg.Id, client, d)
-		}
-	}
-
-	log.Printf("[DEBUG] Source project `%s` is not associated to any billing group", sourceProjectName)
-	return nil
 }
 
 func resourceProjectAssignToBillingGroup(

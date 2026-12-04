@@ -89,11 +89,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					},
 					"plugin_class": schema.StringAttribute{
 						Computed:            true,
-						MarkdownDescription: "Fully qualified connector class name. Immutable after creation.",
+						MarkdownDescription: "Fully qualified plugin class name. Immutable after creation.",
 					},
 					"plugin_class_type": schema.StringAttribute{
 						Computed:            true,
-						MarkdownDescription: "Type of plugin class: source, sink, transformation. The possible values are `sink`, `source` and `transformation`.",
+						MarkdownDescription: "Type of plugin class: source, sink, transformation, predicate, converter, `header_converter`. The possible values are `converter`, `header_converter`, `predicate`, `sink`, `source` and `transformation`.",
 					},
 					"title": schema.StringAttribute{
 						Computed:            true,
