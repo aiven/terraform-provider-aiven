@@ -66,8 +66,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"project":      &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"state": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,

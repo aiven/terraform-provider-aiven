@@ -44,6 +44,8 @@ schema:
   user_ip_address:
     # The API accepts only IPv4, but the published schema omits the format.
     format: ipv4
+    # The read returns null until the connection is approved
+    nullable: true
     description: |
       Frontend IP address of the consumer forwarding rule.
       Changing this address on an approved connection fails during apply.

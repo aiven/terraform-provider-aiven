@@ -75,15 +75,30 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"destination_project_name": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"destination_service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"destination_project_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"destination_service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id":     &adapter.Schema{Type: adapter.SchemaTypeString},
-			"source_project_name": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"source_service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"source_project_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"source_service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"step_id": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeString,

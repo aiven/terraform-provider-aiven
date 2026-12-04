@@ -93,6 +93,7 @@ func resourceSchemaInternal() *adapter.Schema {
 				ZeroNotAllowed: true,
 			},
 			"billing_group_id": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -104,14 +105,29 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"parent_id":       &adapter.Schema{Type: adapter.SchemaTypeString},
-			"project_id":      &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"parent_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"project_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"tag": &adapter.Schema{
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
-						"key":   &adapter.Schema{Type: adapter.SchemaTypeString},
-						"value": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"value": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},

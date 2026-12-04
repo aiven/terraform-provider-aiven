@@ -78,8 +78,12 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"aws_iam_role_arn": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"aws_iam_role_arn": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"custom_cloud_environment_id": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -95,7 +99,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"state": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,

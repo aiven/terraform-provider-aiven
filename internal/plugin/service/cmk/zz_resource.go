@@ -79,7 +79,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"cmk_provider": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"cmk_provider": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"created_at": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
@@ -92,8 +95,12 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"resource": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},

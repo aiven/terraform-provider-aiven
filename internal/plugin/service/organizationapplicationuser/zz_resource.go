@@ -79,8 +79,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeBool,
 			},
-			"name":            &adapter.Schema{Type: adapter.SchemaTypeString},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create": &adapter.Schema{Type: adapter.SchemaTypeString},

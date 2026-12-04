@@ -87,12 +87,18 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"gcp_project_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"gcp_project_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"peer_vpc": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"peer_vpc": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"project": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,

@@ -606,7 +606,10 @@ definitions:
           `ipv4-cidr` when such a field also has `maxLength: 18`.
       nullable:
         type: boolean
-        $comment: Set to true if this attribute can be null. It can't be both nullable and optional.
+        $comment: |
+          Set to true if the API can return null for this attribute, also when the OpenAPI spec doesn't say so.
+          The client decodes a null string as "": a required string that isn't nullable keeps "" in the state,
+          a nullable one gets null. It can't be both nullable and optional.
       optional:
         type: boolean
         $comment: Set to true if this attribute is optional

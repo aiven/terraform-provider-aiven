@@ -297,6 +297,33 @@ func TestNormalizeAnyPreservesEmptyMapStringValues(t *testing.T) {
 	}, got)
 }
 
+// A required string set to "" in the configuration must be "" in the state, e.g., a tag value.
+func TestNormalizeStateValueRequiredEmptyString(t *testing.T) {
+	t.Parallel()
+
+	sch := &Schema{
+		Type: SchemaTypeSet,
+		Items: &Schema{
+			Type: SchemaTypeObject,
+			Properties: map[string]*Schema{
+				"key":      {Type: SchemaTypeString},
+				"value":    {Type: SchemaTypeString, Required: true},
+				"nullable": {Type: SchemaTypeString, Required: true, Nullable: true},
+			},
+		},
+	}
+
+	got, err := normalizeStateValue("tag", sch, []any{
+		map[string]any{"key": "", "value": "", "nullable": ""},
+		map[string]any{"key": "env", "value": "prod", "nullable": "foo"},
+	}, false)
+	require.NoError(t, err)
+	require.Equal(t, []any{
+		map[string]any{"key": nil, "value": "", "nullable": nil},
+		map[string]any{"key": "env", "value": "prod", "nullable": "foo"},
+	}, got)
+}
+
 func TestResourceDataKeepsEmptyUserConfigStrings(t *testing.T) {
 	t.Parallel()
 
