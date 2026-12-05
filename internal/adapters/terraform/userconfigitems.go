@@ -38,6 +38,7 @@ import (
 //	| ip_filter*: remove another list                      | [], a block: dropped      | ip_filter: []       | cleared    |
 //	| Item: remove a field, e.g., description = "office"   | unknown                   | the item without it | cleared    |
 //	| Item: remove a field the state has unset, e.g., ""   | no diff                   | the state value     | kept       |
+//	| Item: remove a non-computed field, e.g., a variant's | null                      | the item without it | cleared    |
 //	| Item: a nested list or object loses a field          | unknown                   | the item without it | cleared    |
 //	| Item: remove a nested block                          | the state drops it        | the item without it | cleared    |
 //	| Item: unknown field                                  | unknown                   | the resolved value  | that value |
@@ -54,6 +55,7 @@ import (
 // IPFilterPlanModifier and keepConfigured. "Remote" is what the API keeps.
 // SDKv2 stored zero, i.e., "", 0, false or [], or the API default, see protocore.Schema.Default, for an unset field of an item:
 // the plan keeps it to avoid a diff, and an update sends it, which the API may reject, e.g., 0 below a minimum.
+// A removed non-computed field is null, as Terraform requires.
 // Any other removed field is unknown, not null: the API might set a default.
 // A list item gets the state at its index. A set item gets the first state item with its known configured scalars,
 // preferably without a removed field other than an unset one; nested collections don't count. With an unknown scalar, it might get
@@ -149,13 +151,15 @@ func planItem(ctx context.Context, config, state attr.Value, sch *protocore.Sche
 				_, block = b.ElementType(ctx).(basetypes.ObjectTypable)
 			}
 
+			p := sch.Properties[k]
 			switch {
 			case !v.IsNull():
 				var d diag.Diagnostics
-				attrs[k], d = planItem(ctx, v, st, sch.Properties[k])
+				attrs[k], d = planItem(ctx, v, st, p)
 				diags.Append(d...)
 			case st == nil || st.IsNull() || block:
-			case isUnset(sch.Properties[k], st):
+			case p == nil || !p.Computed:
+			case isUnset(p, st):
 				attrs[k] = st
 			default:
 				attrs[k] = unknownOf(ctx, v)
