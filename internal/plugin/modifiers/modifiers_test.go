@@ -347,6 +347,25 @@ func TestFlattenUserConfig(t *testing.T) {
 		assert.NotContains(t, dto, "datadog_user_config")
 	})
 
+	t.Run("resource drops default ip_filter", func(t *testing.T) {
+		t.Parallel()
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
+			"endpoint_type":       "rsyslog",
+			"rsyslog_user_config": []any{map[string]any{"server": "syslog.example.com"}},
+		}))
+		require.NoError(t, err)
+
+		dto := map[string]any{
+			"endpoint_type": "rsyslog",
+			"user_config": map[string]any{
+				"server":    "syslog.example.com",
+				"ip_filter": []any{"0.0.0.0/0", "::/0"},
+			},
+		}
+		require.NoError(t, mod(d, dto))
+		require.Equal(t, map[string]any{"server": "syslog.example.com"}, dto["rsyslog_user_config"])
+	})
+
 	t.Run("data source fills each ip_filter option", func(t *testing.T) {
 		t.Parallel()
 		dto := map[string]any{

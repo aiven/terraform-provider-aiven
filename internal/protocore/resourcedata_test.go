@@ -595,10 +595,11 @@ func TestUserConfigChanges(t *testing.T) {
 	userBlock := &Schema{
 		Type: SchemaTypeObject,
 		Properties: map[string]*Schema{
-			"backup_hour": {Type: SchemaTypeInt},
-			"pg_version":  {Type: SchemaTypeString},
-			"ip_filter":   {Type: SchemaTypeSet, Items: &Schema{Type: SchemaTypeString}},
-			"dns":         {Type: SchemaTypeList, Items: &Schema{Type: SchemaTypeString}},
+			"allow_embedding": {Type: SchemaTypeBool},
+			"backup_hour":     {Type: SchemaTypeInt},
+			"pg_version":      {Type: SchemaTypeString},
+			"ip_filter":       {Type: SchemaTypeSet, Items: &Schema{Type: SchemaTypeString}},
+			"dns":             {Type: SchemaTypeList, Items: &Schema{Type: SchemaTypeString}},
 			"rules": {
 				Type: SchemaTypeList,
 				Items: &Schema{
@@ -635,6 +636,17 @@ func TestUserConfigChanges(t *testing.T) {
 					Type: SchemaTypeObject,
 					Properties: map[string]*Schema{
 						"max_failover_replication_time_lag": {Type: SchemaTypeInt},
+					},
+				},
+			},
+			"public_access": {
+				Type:     SchemaTypeList,
+				IsObject: true,
+				Items: &Schema{
+					Type: SchemaTypeObject,
+					Properties: map[string]*Schema{
+						"grafana":    {Type: SchemaTypeBool},
+						"prometheus": {Type: SchemaTypeBool},
 					},
 				},
 			},
@@ -705,6 +717,58 @@ func TestUserConfigChanges(t *testing.T) {
 				}},
 			},
 			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"pg_version": "16"}}},
+		},
+		{
+			name: "explicit zero scalars match state",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{
+					"allow_embedding": false,
+					"backup_hour":     0,
+				}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{
+				"allow_embedding": false,
+				"backup_hour":     0,
+			}}},
+		},
+		{
+			name: "configured default ip_filter added",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{
+					"backup_hour": 16,
+					"ip_filter":   []any{"0.0.0.0/0", "::/0"},
+				}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"backup_hour": 16}}},
+			want:  []string{"ip_filter"},
+		},
+		{
+			name: "nested object field removed is not a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{
+					"public_access": []any{map[string]any{"grafana": true}},
+				}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{
+				"public_access": []any{map[string]any{"grafana": true, "prometheus": true}},
+			}}},
+		},
+		{
+			name: "set item description change is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter_object": []any{map[string]any{
+					"network":     "10.0.0.0/8",
+					"description": "new",
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "10.0.0.0/8", "description": "old"},
+			}}}},
+			want: []string{"ip_filter_object"},
 		},
 		{
 			// The API replaces a list, so sending the item without the field clears it
