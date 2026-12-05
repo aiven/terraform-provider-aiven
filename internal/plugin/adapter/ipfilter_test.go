@@ -171,6 +171,40 @@ func TestIsDefaultIPFilter(t *testing.T) {
 	}
 }
 
+func TestClearsIPFilter(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name                string
+		option              string
+		plan, config, state map[string]any
+		want                bool
+	}{
+		{
+			name:   "cleared non-default filter",
+			option: "ip_filter",
+			plan:   map[string]any{"ip_filter": []any{}},
+			config: map[string]any{},
+			state:  map[string]any{"ip_filter": []any{"10.0.0.0/8"}},
+			want:   true,
+		},
+		{
+			name:   "removed default filter is not cleared",
+			option: "ip_filter",
+			plan:   map[string]any{"ip_filter": []any{}},
+			config: map[string]any{},
+			state:  map[string]any{"ip_filter": []any{"0.0.0.0/0", "::/0"}},
+			want:   false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.want, clearsIPFilter(tc.option, tc.plan, tc.config, tc.state))
+		})
+	}
+}
+
 func TestCheckIPFilterPurge(t *testing.T) {
 	cases := []struct {
 		name    string
