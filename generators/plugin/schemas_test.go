@@ -200,11 +200,53 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	code, err := genSchema(def, resourceType, root)
 	require.NoError(t, err)
 	got := renderCode(t, code)
-	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier()"), got)
+	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "), got)
+	require.Contains(t, got, `adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "foo_user_config", "object", "in_object")`)
 
 	code, err = genSchema(def, datasourceType, root)
 	require.NoError(t, err)
 	require.NotContains(t, renderCode(t, code), "UserConfigItemsPlanModifier")
+}
+
+// SDKv2 stored the API default of an unset list item field: the internal schema has it, see adapter.isUnsetValue.
+func TestGenSchemaInternalAddsUserConfigItemDefault(t *testing.T) {
+	field := func(name string, value any) *Item {
+		return &Item{Name: name, Type: SchemaTypeString, Optional: true, Computed: true, DocDefault: value}
+	}
+	userConfig := &Item{
+		Name:           "foo_user_config",
+		Type:           SchemaTypeObject,
+		UserConfigType: "foo",
+		Optional:       true,
+		Computed:       true,
+		Properties: map[string]*Item{
+			"option": field("option", "top"),
+			"tables": {
+				Name:     "tables",
+				Type:     SchemaTypeArrayOrdered,
+				Optional: true,
+				Computed: true,
+				Items: &Item{
+					Name:     "tables",
+					Type:     SchemaTypeObject,
+					Optional: true,
+					Computed: true,
+					Properties: map[string]*Item{
+						"mode":  field("mode", "earliest"),
+						"empty": field("empty", ""),
+					},
+				},
+			},
+		},
+	}
+	root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"foo_user_config": userConfig}}
+	setParents(root, nil)
+
+	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	got := renderCode(t, code)
+	require.Equal(t, 1, strings.Count(got, "Default:"), got)
+	require.Contains(t, got, `"earliest"`)
 }
 
 // A configurable object stays a block, and keeps the singleton validator.
@@ -414,4 +456,67 @@ func TestGenSchemaAddsUUIDValidatorForUUIDFormat(t *testing.T) {
 	require.NotContains(t, got, "length")
 	require.Contains(t, got, `"Tenant ID. Must be a valid UUID."`)
 	require.Contains(t, got, `"App ID in UUID4 form."`)
+}
+
+func TestGenSchemaRendersVariantValidators(t *testing.T) {
+	t.Parallel()
+
+	settings := func(anyVariant bool, computed bool) *Item {
+		opt := !computed
+		settings := &Item{
+			Name:       "settings",
+			Type:       SchemaTypeObject,
+			Optional:   opt,
+			Computed:   computed,
+			AnyVariant: anyVariant,
+			Variants: []*Variant{
+				{Title: "Variant 1", Attributes: []string{"account"}, Required: []string{"account"}},
+				{Title: "Variant 2", Attributes: []string{"bucket"}},
+			},
+			Properties: map[string]*Item{
+				"account": {Name: "account", Type: SchemaTypeString, Optional: opt, Computed: computed},
+				"bucket":  {Name: "bucket", Type: SchemaTypeString, Optional: opt, Computed: computed},
+			},
+		}
+		repo := &Item{
+			Name:       "repo",
+			Type:       SchemaTypeObject,
+			Optional:   opt,
+			Computed:   computed,
+			Properties: map[string]*Item{"settings": settings},
+		}
+		settings.Parent = repo
+		for _, p := range settings.Properties {
+			p.Parent = settings
+		}
+		repo.Parent = &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"repo": repo}}
+		return repo
+	}
+
+	t.Run("resource ExactlyOneVariant", func(t *testing.T) {
+		repo := settings(false, false)
+		got := genResourceSchemaCode(t, rootWithObject(repo.Properties["settings"]))
+		require.Contains(t, got, `validators.ExactlyOneVariant(validators.Variant{`)
+		require.Contains(t, got, "Required:")
+		require.Contains(t, got, "Title:")
+		require.Contains(t, got, "Variant 1")
+		require.Contains(t, got, `Attributes: []string{"bucket"}`)
+		require.NotRegexp(t, `Attributes:\s*\[\]string\{"bucket"\},\s*Required:`, got)
+	})
+
+	t.Run("resource AtLeastOneVariant", func(t *testing.T) {
+		got := genResourceSchemaCode(t, rootWithObject(settings(true, false).Properties["settings"]))
+		require.Contains(t, got, "validators.AtLeastOneVariant(")
+	})
+
+	t.Run("datasource omits validators", func(t *testing.T) {
+		repo := settings(false, true)
+		root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"repo": repo}}
+		repo.Parent = root
+		code, err := genSchema(&Definition{Datasource: &SchemaMeta{}}, datasourceType, root)
+		require.NoError(t, err)
+		got := renderCode(t, code)
+		require.NotContains(t, got, "ExactlyOneVariant")
+		require.NotContains(t, got, "AtLeastOneVariant")
+	})
 }

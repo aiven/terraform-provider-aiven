@@ -68,4 +68,22 @@ type Schema struct {
 	// CreateOnly fields are sent on create only, e.g., the admin_password option.
 	// Changing a root one updates only the state, e.g., default_acl.
 	CreateOnly bool
+
+	// Default is the API default of a user config option in a list item, which the API returns and SDKv2 stored
+	// for unset, e.g., "earliest" for auto_offset_reset, see isUnsetValue.
+	Default any
+}
+
+func (s *Schema) property(name string) *Schema {
+	if s == nil {
+		return nil
+	}
+	return s.Properties[name]
+}
+
+func (s *Schema) items() *Schema {
+	if s == nil {
+		return nil
+	}
+	return s.Items
 }

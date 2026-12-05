@@ -465,7 +465,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
-							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_user_config", "ip_filter_object")},
 							Validators:    []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"kafka": schema.ListNestedBlock{
@@ -1139,7 +1139,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[^\\r\\n]*$"), "must match pattern \"^[^\\\\r\\\\n]*$\"")},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_user_config", "kafka_connect_plugin_versions")},
 						},
 						"kafka_connect_secret_providers": schema.ListNestedBlock{
 							MarkdownDescription: "Configure external secret providers in order to reference external secrets in connector configuration. Currently Hashicorp Vault (provider: vault, `auth_method`: token) and AWS Secrets Manager (provider: aws, `auth_method`: credentials) are supported. Secrets can be referenced in connector config with `${<provider_name>:<secret_path>:<key_name>}`.",
@@ -1260,7 +1260,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 							},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_user_config", "kafka_connect_secret_providers")},
 						},
 						"kafka_diskless": schema.ListNestedBlock{
 							MarkdownDescription: "When omitted on a new Inkless service, Diskless is enabled by default if the plan, project, cloud, Kafka version and node quota allow it. Set `enabled` explicitly to override.",

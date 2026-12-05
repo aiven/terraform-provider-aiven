@@ -359,7 +359,7 @@ func (d *resourceData) UserConfigChanges(name string) []string {
 }
 
 // configured tells if cfg sets a value that differs from state, see UserConfigChanges.
-// In a list item, a removed field is a change too, unless the state has a zero value:
+// In a list item, a removed field is a change too, unless the state has it unset, see isUnsetValue:
 // the update replaces the list, see UserConfigItemsPlanModifier.
 func configured(sch *Schema, cfg, state any, inItem bool) bool {
 	if sch == nil {
@@ -369,7 +369,7 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 	switch c := cfg.(type) {
 	case tftypes.Value:
 		// A null or an unknown placeholder
-		return !c.IsKnown() || c.IsNull() && inItem && !isZeroValue(state)
+		return !c.IsKnown() || c.IsNull() && inItem && !isUnsetValue(sch, state)
 	case map[string]any:
 		st, _ := state.(map[string]any)
 		for k, v := range c {
@@ -422,6 +422,40 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 		return false
 	}
 	return !cmp.Equal(cfg, state)
+}
+
+// isUnsetValue tells if the state value of a list item field is unset: zero, or the API default of the option.
+// SDKv2 stored both for an unset field, as the API returns the defaults.
+func isUnsetValue(sch *Schema, v any) bool {
+	if isZeroValue(v) {
+		return true
+	}
+	if sch == nil || sch.Default == nil {
+		return false
+	}
+	return cmp.Equal(scalarValue(v), scalarValue(sch.Default))
+}
+
+// scalarValue returns a scalar as a string, bool or float64, e.g., the state value or the default of an option.
+func scalarValue(v any) any {
+	switch x := v.(type) {
+	case basetypes.StringValue:
+		return x.ValueString()
+	case basetypes.BoolValue:
+		return x.ValueBool()
+	case basetypes.Int64Value:
+		return float64(x.ValueInt64())
+	case basetypes.Float64Value:
+		return x.ValueFloat64()
+	case basetypes.NumberValue:
+		f, _ := x.ValueBigFloat().Float64()
+		return f
+	case int:
+		return float64(x)
+	case int64:
+		return float64(x)
+	}
+	return v
 }
 
 // isZeroValue tells if the state value is unset: nil, an empty list or map, or "", 0 or false, which SDKv2 stored for unset.

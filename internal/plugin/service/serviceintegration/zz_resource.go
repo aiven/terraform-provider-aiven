@@ -127,7 +127,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Required:            true,
 						Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 					}}},
-					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "clickhouse_credentials_user_config", "grants")},
 					Validators:    []validator.List{listvalidator.SizeBetween(1, 64)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -349,7 +349,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							},
 						},
 					},
-					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "clickhouse_kafka_user_config", "tables")},
 					Validators:    []validator.List{listvalidator.SizeAtMost(400)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -372,7 +372,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Validators:          []validator.String{stringvalidator.LengthBetween(1, 63)},
 						},
 					}},
-					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "clickhouse_postgresql_user_config", "databases")},
 					Validators:    []validator.List{listvalidator.SizeAtMost(10)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -493,7 +493,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.List{listvalidator.SizeAtMost(8)},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "datadog_user_config", "datadog_pg_relations")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"datadog_tags": schema.ListNestedBlock{
@@ -511,7 +511,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "datadog_user_config", "datadog_tags")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"opensearch": schema.ListNestedBlock{
@@ -587,7 +587,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
-						PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+						PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "external_aws_cloudwatch_metrics_user_config", "dropped_metrics")},
 						Validators:    []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 					"extra_metrics": schema.ListNestedBlock{
@@ -604,7 +604,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
-						PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+						PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "external_aws_cloudwatch_metrics_user_config", "extra_metrics")},
 						Validators:    []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 				}},
@@ -1168,6 +1168,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							Properties: map[string]*adapter.Schema{
 								"auto_offset_reset": &adapter.Schema{
 									Computed: true,
+									Default:  "earliest",
 									Type:     adapter.SchemaTypeString,
 								},
 								"auto_offset_reset_by_duration_ms": &adapter.Schema{
@@ -1196,20 +1197,24 @@ func resourceSchemaInternal() *adapter.Schema {
 									ZeroNotAllowed: true,
 								},
 								"data_format": &adapter.Schema{
+									Default:  "JSONEachRow",
 									Required: true,
 									Type:     adapter.SchemaTypeString,
 								},
 								"date_time_input_format": &adapter.Schema{
 									Computed: true,
+									Default:  "basic",
 									Type:     adapter.SchemaTypeString,
 								},
 								"group_name": &adapter.Schema{
+									Default:        "clickhouse",
 									Required:       true,
 									Type:           adapter.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
 								"handle_error_mode": &adapter.Schema{
 									Computed: true,
+									Default:  "default",
 									Type:     adapter.SchemaTypeString,
 								},
 								"materialized_view": &adapter.Schema{
@@ -1220,11 +1225,13 @@ func resourceSchemaInternal() *adapter.Schema {
 										Properties: map[string]*adapter.Schema{
 											"database_name": &adapter.Schema{
 												Computed:       true,
+												Default:        "default",
 												Type:           adapter.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"engine": &adapter.Schema{
 												Computed: true,
+												Default:  "MergeTree",
 												Type:     adapter.SchemaTypeString,
 											},
 											"engine_params": &adapter.Schema{
@@ -1277,6 +1284,7 @@ func resourceSchemaInternal() *adapter.Schema {
 								},
 								"max_rows_per_message": &adapter.Schema{
 									Computed:       true,
+									Default:        1.0,
 									Type:           adapter.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
@@ -1287,6 +1295,7 @@ func resourceSchemaInternal() *adapter.Schema {
 								},
 								"num_consumers": &adapter.Schema{
 									Computed:       true,
+									Default:        1.0,
 									Type:           adapter.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
@@ -1300,35 +1309,43 @@ func resourceSchemaInternal() *adapter.Schema {
 								},
 								"producer_batch_num_messages": &adapter.Schema{
 									Computed:       true,
+									Default:        10000.0,
 									Type:           adapter.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"producer_batch_size": &adapter.Schema{
 									Computed: true,
+									Default:  1e+06,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"producer_compression_codec": &adapter.Schema{
 									Computed: true,
+									Default:  "none",
 									Type:     adapter.SchemaTypeString,
 								},
 								"producer_compression_level": &adapter.Schema{
 									Computed: true,
+									Default:  -1.0,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"producer_linger_ms": &adapter.Schema{
 									Computed: true,
+									Default:  5.0,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_kbytes": &adapter.Schema{
 									Computed: true,
+									Default:  1.048576e+06,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_messages": &adapter.Schema{
 									Computed: true,
+									Default:  100000.0,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"producer_request_required_acks": &adapter.Schema{
 									Computed: true,
+									Default:  -1.0,
 									Type:     adapter.SchemaTypeInt,
 								},
 								"skip_broken_messages": &adapter.Schema{
@@ -1375,11 +1392,13 @@ func resourceSchemaInternal() *adapter.Schema {
 							Properties: map[string]*adapter.Schema{
 								"database": &adapter.Schema{
 									Computed:       true,
+									Default:        "defaultdb",
 									Type:           adapter.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
 								"schema": &adapter.Schema{
 									Computed:       true,
+									Default:        "public",
 									Type:           adapter.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},

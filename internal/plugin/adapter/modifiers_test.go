@@ -156,6 +156,25 @@ func TestKeepConfigured(t *testing.T) {
 			want:   map[string]any{"ip_filter_object": []any{}},
 		},
 		{
+			name: "configured ip_filter_object sends description",
+			plan: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+			config: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+			state: map[string]any{"ip_filter_string": networks},
+			want: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+		},
+		{
 			name:   "ip_filter_object replaced with ip_filter_string isn't sent",
 			plan:   map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
 			config: map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
@@ -424,6 +443,25 @@ func TestFlattenUserConfig(t *testing.T) {
 		dto := map[string]any{"endpoint_type": "datadog"}
 		require.NoError(t, mod(dataSource, dto))
 		assert.NotContains(t, dto, "datadog_user_config")
+	})
+
+	t.Run("resource drops default ip_filter", func(t *testing.T) {
+		t.Parallel()
+		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+			"endpoint_type":       "rsyslog",
+			"rsyslog_user_config": []any{map[string]any{"server": "syslog.example.com"}},
+		}))
+		require.NoError(t, err)
+
+		dto := map[string]any{
+			"endpoint_type": "rsyslog",
+			"user_config": map[string]any{
+				"server":    "syslog.example.com",
+				"ip_filter": []any{"0.0.0.0/0", "::/0"},
+			},
+		}
+		require.NoError(t, mod(d, dto))
+		require.Equal(t, map[string]any{"server": "syslog.example.com"}, dto["rsyslog_user_config"])
 	})
 
 	t.Run("data source fills each ip_filter option", func(t *testing.T) {
