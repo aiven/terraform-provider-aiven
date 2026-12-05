@@ -263,6 +263,20 @@ func isUserConfigSet(item *Item) bool {
 	return item.Parent.UserConfigType != "" && item.JSONName == "ip_filter"
 }
 
+// isUserConfigItems tells if the item is an outermost user config list or set of objects,
+// see adapter.UserConfigItemsPlanModifier.
+func isUserConfigItems(item *Item) bool {
+	if !item.InUserConfig() || !item.IsArray() || !item.Items.IsObject() {
+		return false
+	}
+	for p := item.Parent; p != nil && p.UserConfigType == ""; p = p.Parent {
+		if p.IsArray() {
+			return false
+		}
+	}
+	return true
+}
+
 // isLegacyUserConfigName tells if SDKv2 names the option with "__dot__" instead of "_" for dots.
 func isLegacyUserConfigName(name string) bool {
 	return strings.HasPrefix(name, "pg_partman_bgw") || strings.HasPrefix(name, "pg_stat_")
