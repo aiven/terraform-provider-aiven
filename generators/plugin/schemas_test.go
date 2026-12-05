@@ -161,6 +161,52 @@ func TestGenSchemaInternalMarksUserConfig(t *testing.T) {
 	}
 }
 
+// The outermost user config lists of objects get the items modifier, a list in a list item doesn't: the outer one plans it.
+func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
+	objects := func(name string, props map[string]*Item) *Item {
+		return &Item{
+			Name:     name,
+			Type:     SchemaTypeArrayOrdered,
+			Optional: true,
+			Computed: true,
+			Items:    &Item{Name: name, Type: SchemaTypeObject, Optional: true, Computed: true, Properties: props},
+		}
+	}
+	field := func(name string) map[string]*Item {
+		return map[string]*Item{name: {Name: name, Type: SchemaTypeString, Optional: true, Computed: true}}
+	}
+	userConfig := &Item{
+		Name:           "foo_user_config",
+		Type:           SchemaTypeObject,
+		UserConfigType: "foo",
+		Optional:       true,
+		Computed:       true,
+		Properties: map[string]*Item{
+			"top": objects("top", field("a")),
+			"object": {
+				Name:       "object",
+				Type:       SchemaTypeObject,
+				Optional:   true,
+				Computed:   true,
+				Properties: map[string]*Item{"in_object": objects("in_object", field("b"))},
+			},
+			"outer": objects("outer", map[string]*Item{"in_item": objects("in_item", field("c"))}),
+		},
+	}
+	root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"foo_user_config": userConfig}}
+	setParents(root, nil)
+
+	def := &Definition{Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}}
+	code, err := genSchema(def, resourceType, root)
+	require.NoError(t, err)
+	got := renderCode(t, code)
+	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier()"), got)
+
+	code, err = genSchema(def, datasourceType, root)
+	require.NoError(t, err)
+	require.NotContains(t, renderCode(t, code), "UserConfigItemsPlanModifier")
+}
+
 // A configurable object stays a block, and keeps the singleton validator.
 func TestGenSchemaAddsSingletonValidatorForOptionalObjectBlocks(t *testing.T) {
 	got := genResourceSchemaCode(t, rootWithObject(&Item{

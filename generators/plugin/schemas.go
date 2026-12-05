@@ -196,6 +196,11 @@ func genSetNestedBlock(def *Definition, entity entityType, item *Item) (jen.Code
 		t = "ListNestedBlock"
 	}
 
+	if entity.isResource() && isUserConfigItems(item) {
+		values["PlanModifiers"] = jen.Index().Qual(entity.Import(planmodifierPackageFmt), item.TFType()).
+			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call())
+	}
+
 	// Blocks can't be sensitive, their attributes are (see recalcDeep)
 	delete(values, "Sensitive")
 	values["NestedObject"] = jen.Qual(pkg, "NestedBlockObject").Values(nested)
