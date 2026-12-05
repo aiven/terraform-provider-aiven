@@ -74,7 +74,6 @@ func Provider(version string) (*schema.Provider, error) {
 
 			// kafka
 			"aiven_kafka_connector":   kafka.DatasourceKafkaConnector(),
-			"aiven_kafka_connect":     kafka.DatasourceKafkaConnect(),
 			"aiven_kafka_mirrormaker": kafka.DatasourceKafkaMirrormaker(),
 
 			// clickhouse
@@ -121,7 +120,6 @@ func Provider(version string) (*schema.Provider, error) {
 
 			// kafka
 			"aiven_kafka_connector":   kafka.ResourceKafkaConnector(),
-			"aiven_kafka_connect":     kafka.ResourceKafkaConnect(),
 			"aiven_kafka_mirrormaker": kafka.ResourceKafkaMirrormaker(),
 
 			// clickhouse

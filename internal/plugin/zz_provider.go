@@ -41,6 +41,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafka"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnect"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota"
@@ -115,6 +116,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_grafana":                             adapter.NewLazyResource(grafana.ResourceOptions),
 		"aiven_kafka":                               adapter.NewLazyResource(kafka.ResourceOptions),
 		"aiven_kafka_acl":                           adapter.NewLazyResource(kafkaacl.ResourceOptions),
+		"aiven_kafka_connect":                       adapter.NewLazyResource(kafkaconnect.ResourceOptions),
 		"aiven_kafka_connect_custom_plugin_file":    adapter.NewLazyResource(kafkaconnectcustompluginfile.ResourceOptions),
 		"aiven_kafka_native_acl":                    adapter.NewLazyResource(kafkanativeacl.ResourceOptions),
 		"aiven_kafka_quota":                         adapter.NewLazyResource(kafkaquota.ResourceOptions),
@@ -175,6 +177,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_grafana":                             adapter.NewLazyDataSource(grafana.DataSourceOptions),
 		"aiven_kafka":                               adapter.NewLazyDataSource(kafka.DataSourceOptions),
 		"aiven_kafka_acl":                           adapter.NewLazyDataSource(kafkaacl.DataSourceOptions),
+		"aiven_kafka_connect":                       adapter.NewLazyDataSource(kafkaconnect.DataSourceOptions),
 		"aiven_kafka_schema":                        adapter.NewLazyDataSource(kafkaschema.DataSourceOptions),
 		"aiven_kafka_schema_configuration":          adapter.NewLazyDataSource(kafkaschemaconfiguration.DataSourceOptions),
 		"aiven_kafka_schema_registry_acl":           adapter.NewLazyDataSource(kafkaschemaregistryacl.DataSourceOptions),
