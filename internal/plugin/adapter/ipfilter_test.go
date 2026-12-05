@@ -152,13 +152,15 @@ func TestIsDefaultIPFilter(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		cidrs []string
+		cidrs []any
 		want  bool
 	}{
-		{cidrs: []string{"0.0.0.0/0"}, want: true},
-		{cidrs: []string{"::/0", "0.0.0.0/0"}, want: true},
-		{cidrs: []string{"10.0.0.0/8"}, want: false},
-		{cidrs: []string{}, want: false},
+		{cidrs: []any{"0.0.0.0/0"}, want: true},
+		{cidrs: []any{"::/0", "0.0.0.0/0"}, want: true},
+		{cidrs: []any{map[string]any{"network": "::/0"}, map[string]any{"network": "0.0.0.0/0"}}, want: true},
+		{cidrs: []any{map[string]any{"network": "10.0.0.0/8"}}, want: false},
+		{cidrs: []any{"10.0.0.0/8"}, want: false},
+		{cidrs: []any{}, want: false},
 		{cidrs: nil, want: false},
 	}
 	for _, tc := range cases {

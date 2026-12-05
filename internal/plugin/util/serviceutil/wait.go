@@ -107,17 +107,7 @@ func grafanaReady(s *service.ServiceGetOut) bool {
 	}
 
 	if v, ok := s.UserConfig["ip_filter"]; ok {
-		list, _ := v.([]any)
-		cidrs := make([]string, len(list))
-		for i, f := range list {
-			// Either "0.0.0.0/0" or {"network": "0.0.0.0/0"}
-			if m, ok := f.(map[string]any); ok {
-				f = m["network"]
-			}
-			cidrs[i], _ = f.(string)
-		}
-
-		if !adapter.IsDefaultIPFilter(cidrs) {
+		if list, _ := v.([]any); !adapter.IsDefaultIPFilter(list) {
 			return true
 		}
 	}
