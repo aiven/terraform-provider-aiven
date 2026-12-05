@@ -313,7 +313,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthBetween(1, 32), stringvalidator.RegexMatches(regexp.MustCompile("(?i)^(latest|v?(?:(?:(?P<epoch>[0-9]+)!)?(?P<release>[0-9]+(?:\\.[0-9]+)*)(?P<pre>[-_\\.]?(?P<pre_l>alpha|a|beta|b|preview|pre|c|rc)[-_\\.]?(?P<pre_n>[0-9]+)?)?(?P<post>(?:-(?P<post_n1>[0-9]+))|(?:[-_\\.]?(?P<post_l>post|rev|r)[-_\\.]?(?P<post_n2>[0-9]+)?))?(?P<dev>[-_\\.]?(?P<dev_l>dev)[-_\\.]?(?P<dev_n>[0-9]+)?)?)(?:\\+(?P<local>[a-z0-9]+(?:[-_\\.][a-z0-9]+)*))?)$"), "must match pattern \"(?i)^(latest|v?(?:(?:(?P<epoch>[0-9]+)!)?(?P<release>[0-9]+(?:\\\\.[0-9]+)*)(?P<pre>[-_\\\\.]?(?P<pre_l>alpha|a|beta|b|preview|pre|c|rc)[-_\\\\.]?(?P<pre_n>[0-9]+)?)?(?P<post>(?:-(?P<post_n1>[0-9]+))|(?:[-_\\\\.]?(?P<post_l>post|rev|r)[-_\\\\.]?(?P<post_n2>[0-9]+)?))?(?P<dev>[-_\\\\.]?(?P<dev_l>dev)[-_\\\\.]?(?P<dev_n>[0-9]+)?)?)(?:\\\\+(?P<local>[a-z0-9]+(?:[-_\\\\.][a-z0-9]+)*))?)$\"")},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_connect_user_config", "custom_plugins")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(10)},
 						},
 						"ip_filter_object": schema.SetNestedBlock{
@@ -331,7 +331,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
-							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_connect_user_config", "ip_filter_object")},
 							Validators:    []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"kafka_connect": schema.ListNestedBlock{
@@ -472,7 +472,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[^\\r\\n]*$"), "must match pattern \"^[^\\\\r\\\\n]*$\"")},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_connect_user_config", "plugin_versions")},
 						},
 						"private_access": schema.ListNestedBlock{
 							MarkdownDescription: "Allow access to selected service ports from private networks.",
@@ -653,7 +653,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 							},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_connect_user_config", "secret_providers")},
 						},
 					},
 				},

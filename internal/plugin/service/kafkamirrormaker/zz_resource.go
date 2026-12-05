@@ -307,7 +307,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
-							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "kafka_mirrormaker_user_config", "ip_filter_object")},
 							Validators:    []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"kafka_mirrormaker": schema.ListNestedBlock{

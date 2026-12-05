@@ -281,6 +281,16 @@ func isUserConfigItems(item *Item) bool {
 	return true
 }
 
+// inUserConfigItem tells if the item is a field of a user config list item: SDKv2 stored its API default for unset.
+func inUserConfigItem(item *Item) bool {
+	for p := item.Parent; p != nil && p.UserConfigType == ""; p = p.Parent {
+		if isUserConfigItems(p) {
+			return true
+		}
+	}
+	return false
+}
+
 // isLegacyUserConfigName tells if SDKv2 names the option with "__dot__" instead of "_" for dots.
 func isLegacyUserConfigName(name string) bool {
 	return strings.HasPrefix(name, "pg_partman_bgw") || strings.HasPrefix(name, "pg_stat_")

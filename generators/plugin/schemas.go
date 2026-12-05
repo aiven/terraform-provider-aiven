@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
 
 	"github.com/dave/jennifer/jen"
 	"github.com/samber/lo"
@@ -198,8 +200,12 @@ func genSetNestedBlock(def *Definition, entity entityType, item *Item) (jen.Code
 	}
 
 	if entity.isResource() && isUserConfigItems(item) {
+		args := []jen.Code{jen.Id(fmt.Sprintf(schemaInternalFmt, entity))}
+		for _, k := range strings.Split(item.Path(), "/") {
+			args = append(args, jen.Lit(k))
+		}
 		values["PlanModifiers"] = jen.Index().Qual(entity.Import(planmodifierPackageFmt), item.TFType()).
-			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call())
+			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call(args...))
 	}
 
 	// Blocks can't be sensitive, their attributes are (see recalcDeep)
@@ -414,6 +420,16 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 
 	if entity.isResource() && item.CreateOnly {
 		params[jen.Id("CreateOnly")] = jen.True()
+	}
+
+	// A zero is unset anyway, see adapter.isUnsetValue
+	if entity.isResource() && inUserConfigItem(item) {
+		switch v := item.DocDefault.(type) {
+		case string, bool, int, int64, float64:
+			if !reflect.ValueOf(v).IsZero() {
+				params[jen.Id("Default")] = jen.Lit(v)
+			}
+		}
 	}
 
 	s := jen.Op("&").Qual(adapterPackage, "Schema")

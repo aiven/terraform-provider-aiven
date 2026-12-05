@@ -609,7 +609,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators: []validator.List{listvalidator.IsRequired(), listvalidator.SizeAtMost(1)},
 								}},
 							},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "opensearch_user_config", "custom_keystores")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(10)},
 						},
 						"custom_repos": schema.ListNestedBlock{
@@ -804,7 +804,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators: []validator.List{listvalidator.IsRequired(), listvalidator.SizeAtMost(1)},
 								}},
 							},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "opensearch_user_config", "custom_repos")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(10)},
 						},
 						"gcs_migration": schema.ListNestedBlock{
@@ -904,7 +904,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.OneOf("alphabetical", "creation_date")},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "opensearch_user_config", "index_patterns")},
 							Validators:    []validator.List{listvalidator.SizeAtMost(512)},
 						},
 						"index_rollup": schema.ListNestedBlock{
@@ -987,7 +987,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
-							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.Set{adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "opensearch_user_config", "ip_filter_object")},
 							Validators:    []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"jwt": schema.ListNestedBlock{
@@ -2862,6 +2862,7 @@ func resourceSchemaInternal() *adapter.Schema {
 									},
 									"sorting_algorithm": &adapter.Schema{
 										Computed: true,
+										Default:  "creation_date",
 										Type:     adapter.SchemaTypeString,
 									},
 								},

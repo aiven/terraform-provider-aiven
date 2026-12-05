@@ -200,11 +200,53 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	code, err := genSchema(def, resourceType, root)
 	require.NoError(t, err)
 	got := renderCode(t, code)
-	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier()"), got)
+	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "), got)
+	require.Contains(t, got, `adapter.UserConfigItemsPlanModifier(resourceSchemaInternal, "foo_user_config", "object", "in_object")`)
 
 	code, err = genSchema(def, datasourceType, root)
 	require.NoError(t, err)
 	require.NotContains(t, renderCode(t, code), "UserConfigItemsPlanModifier")
+}
+
+// SDKv2 stored the API default of an unset list item field: the internal schema has it, see adapter.isUnsetValue.
+func TestGenSchemaInternalAddsUserConfigItemDefault(t *testing.T) {
+	field := func(name string, value any) *Item {
+		return &Item{Name: name, Type: SchemaTypeString, Optional: true, Computed: true, DocDefault: value}
+	}
+	userConfig := &Item{
+		Name:           "foo_user_config",
+		Type:           SchemaTypeObject,
+		UserConfigType: "foo",
+		Optional:       true,
+		Computed:       true,
+		Properties: map[string]*Item{
+			"option": field("option", "top"),
+			"tables": {
+				Name:     "tables",
+				Type:     SchemaTypeArrayOrdered,
+				Optional: true,
+				Computed: true,
+				Items: &Item{
+					Name:     "tables",
+					Type:     SchemaTypeObject,
+					Optional: true,
+					Computed: true,
+					Properties: map[string]*Item{
+						"mode":  field("mode", "earliest"),
+						"empty": field("empty", ""),
+					},
+				},
+			},
+		},
+	}
+	root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"foo_user_config": userConfig}}
+	setParents(root, nil)
+
+	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	got := renderCode(t, code)
+	require.Equal(t, 1, strings.Count(got, "Default:"), got)
+	require.Contains(t, got, `"earliest"`)
 }
 
 // A configurable object stays a block, and keeps the singleton validator.

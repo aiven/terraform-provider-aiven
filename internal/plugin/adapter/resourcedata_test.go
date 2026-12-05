@@ -1088,6 +1088,7 @@ func TestUserConfigChanges(t *testing.T) {
 						"port":    {Type: SchemaTypeInt},
 						"enabled": {Type: SchemaTypeBool},
 						"match": {
+						"proto":   {Type: SchemaTypeString, Default: "tcp"},
 							Type:     SchemaTypeList,
 							IsObject: true,
 							Items: &Schema{
@@ -1333,6 +1334,19 @@ func TestUserConfigChanges(t *testing.T) {
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"dns": []any{"a", "b"}}},
 			},
+		{
+			name: "list item without the field matches the API default SDKv2 stored",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name":  "a",
+					"proto": tftypes.NewValue(tftypes.String, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "proto": "tcp"},
+			}}}},
+		},
 			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"dns": []any{"b", "a"}}}},
 			want:  []string{"dns"},
 		},

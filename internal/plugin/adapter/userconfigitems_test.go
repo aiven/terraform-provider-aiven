@@ -27,6 +27,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		"tags":        types.ListType{ElemType: types.StringType},
 		"options":     types.ObjectType{AttrTypes: ruleType.AttrTypes},
 		"rule":        types.ListType{ElemType: ruleType},
+		"key":         types.StringType,
 	}}
 
 	// item returns an item with the given attributes, the others are null
@@ -57,6 +58,27 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		return m
 	}
 
+	// The item fields are computed, but key, with the API defaults, see isUnsetValue
+	schema := func() *Schema {
+		return &Schema{Items: &Schema{Properties: map[string]*Schema{
+			"network":     {Computed: true},
+			"description": {Computed: true, Default: "any"},
+			"port":        {Computed: true, Default: 443},
+			"enabled":     {Computed: true},
+			"ratio":       {Computed: true},
+			"tags":        {Computed: true},
+			"options": {Computed: true, Properties: map[string]*Schema{
+				"name":  {Computed: true},
+				"value": {Computed: true},
+			}},
+			"rule": {Computed: true, Items: &Schema{Properties: map[string]*Schema{
+				"name":  {Computed: true},
+				"value": {Computed: true, Default: "v"},
+			}}},
+			"key": {},
+		}}}
+	}
+
 	cases := []struct {
 		name     string
 		config   []attr.Value
@@ -75,6 +97,12 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			config: []attr.Value{item(with(office, "description", types.StringNull()))},
 			state:  []attr.Value{item(office)},
 			want:   []attr.Value{item(with(office, "description", types.StringUnknown()))},
+		},
+		{
+			name:   "removed non-computed field is null",
+			config: []attr.Value{item(office)},
+			state:  []attr.Value{item(with(office, "key", types.StringValue("secret")))},
+			want:   []attr.Value{item(office)},
 		},
 		{
 			name:   "removed field keeps the zero state values SDKv2 stored",
@@ -111,6 +139,32 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 				"enabled": types.BoolUnknown(),
 				"tags":    types.ListUnknown(types.StringType),
 			})},
+		},
+		{
+			name:   "removed field keeps the API default SDKv2 stored",
+			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
+			state: []attr.Value{item(map[string]attr.Value{
+				"network":     types.StringValue("10.0.0.0/8"),
+				"description": types.StringValue("any"),
+				"port":        types.Int64Value(443),
+			})},
+			want: []attr.Value{item(map[string]attr.Value{
+				"network":     types.StringValue("10.0.0.0/8"),
+				"description": types.StringValue("any"),
+				"port":        types.Int64Value(443),
+			})},
+		},
+		{
+			name: "nested list item keeps the API default SDKv2 stored",
+			config: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringNull()),
+			})))},
+			state: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringValue("v")),
+			})))},
+			want: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringValue("v")),
+			})))},
 		},
 		{
 			name: "nested object loses a field",
@@ -263,7 +317,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 				config := types.ListValueMust(itemType, tc.config)
 				req := planmodifier.ListRequest{ConfigValue: config, PlanValue: config, StateValue: state}
 				rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
-				UserConfigItemsPlanModifier().PlanModifyList(ctx, req, rsp)
+				UserConfigItemsPlanModifier(schema).PlanModifyList(ctx, req, rsp)
 				require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
 				require.Equal(t, types.ListValueMust(itemType, tc.want), rsp.PlanValue)
 			})
@@ -277,7 +331,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 				config := types.SetValueMust(itemType, tc.config)
 				req := planmodifier.SetRequest{ConfigValue: config, PlanValue: config, StateValue: state}
 				rsp := &planmodifier.SetResponse{PlanValue: req.PlanValue}
-				UserConfigItemsPlanModifier().PlanModifySet(ctx, req, rsp)
+				UserConfigItemsPlanModifier(schema).PlanModifySet(ctx, req, rsp)
 				require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
 				require.ElementsMatch(t, tc.want, rsp.PlanValue.Elements())
 			})
@@ -289,7 +343,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		for _, config := range []types.Set{types.SetNull(itemType), types.SetUnknown(itemType)} {
 			req := planmodifier.SetRequest{ConfigValue: config, PlanValue: set, StateValue: set}
 			rsp := &planmodifier.SetResponse{PlanValue: req.PlanValue}
-			UserConfigItemsPlanModifier().PlanModifySet(ctx, req, rsp)
+			UserConfigItemsPlanModifier(schema).PlanModifySet(ctx, req, rsp)
 			require.Equal(t, set, rsp.PlanValue)
 		}
 
@@ -297,7 +351,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		for _, config := range []types.List{types.ListNull(itemType), types.ListUnknown(itemType)} {
 			req := planmodifier.ListRequest{ConfigValue: config, PlanValue: list, StateValue: list}
 			rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
-			UserConfigItemsPlanModifier().PlanModifyList(ctx, req, rsp)
+			UserConfigItemsPlanModifier(schema).PlanModifyList(ctx, req, rsp)
 			require.Equal(t, list, rsp.PlanValue)
 		}
 	})
@@ -341,4 +395,17 @@ func TestIsZeroValue(t *testing.T) {
 	for _, v := range nonZero {
 		require.False(t, isZeroValue(v), "%#v", v)
 	}
+}
+
+func TestIsUnsetValue(t *testing.T) {
+	port := &Schema{Default: 443}
+	require.True(t, isUnsetValue(port, types.Int64Value(443)))
+	require.True(t, isUnsetValue(port, float64(443)))
+	require.True(t, isUnsetValue(port, types.Int64Value(0)))
+	require.False(t, isUnsetValue(port, types.Int64Value(80)))
+	require.False(t, isUnsetValue(port, types.Int64Null()))
+	require.False(t, isUnsetValue(nil, "earliest"))
+	require.True(t, isUnsetValue(&Schema{Default: "earliest"}, "earliest"))
+	require.True(t, isUnsetValue(&Schema{Default: 0.5}, types.Float64Value(0.5)))
+	require.True(t, isUnsetValue(&Schema{Default: true}, types.BoolValue(true)))
 }
