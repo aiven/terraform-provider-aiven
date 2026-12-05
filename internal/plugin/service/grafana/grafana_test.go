@@ -9,11 +9,14 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
-	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/userconfig/converters"
 )
 
 func TestAccAiven_grafana(t *testing.T) {
@@ -45,10 +48,11 @@ func TestAccAiven_grafana(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "maintenance_window_time", "10:00:00"),
 					resource.TestCheckResourceAttr(resourceName, "state", "RUNNING"),
 					resource.TestCheckResourceAttr(resourceName, "termination_protection", "false"),
-					// Gets default IP filter list from the API
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#", "2"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.0", "0.0.0.0/0"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.1", "::/0"),
+					// The API sets the default IP filter list, the resource keeps the configured options only
+					resource.TestCheckNoResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.#", "2"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.0", "0.0.0.0/0"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.1", "::/0"),
 				),
 			},
 			{
@@ -132,12 +136,12 @@ func TestAccAiven_grafana(t *testing.T) {
 }
 
 func TestAccAiven_grafana_user_config(t *testing.T) {
-	// Parallel tests share os env, can't isolate this one
-	os.Setenv(converters.AllowIPFilterPurge, "1")
+	// Not parallel: the env var would leak into the parallel tests, which must fail without it
+	t.Setenv(adapter.AllowIPFilterPurge, "1")
 
 	resourceName := "aiven_grafana.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
-	resource.ParallelTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
 		CheckDestroy:             acc.TestAccCheckAivenServiceResourceDestroy,
@@ -148,7 +152,9 @@ func TestAccAiven_grafana_user_config(t *testing.T) {
 					acc.TestAccCheckAivenServiceCommonAttributes("data.aiven_grafana.common"),
 					testAccCheckAivenServiceGrafanaAttributes("data.aiven_grafana.common"),
 					resource.TestCheckResourceAttr(resourceName, "service_name", fmt.Sprintf("test-acc-sr-%s", rName)),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#", "2"),
+					// The API sets the default IP filter list, the resource keeps the configured options only
+					resource.TestCheckNoResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.#", "2"),
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.alerting_enabled", "true"),
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.public_access.0.grafana", "true"),
 				),
@@ -229,7 +235,9 @@ data "aiven_grafana" "common" {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#", "0"),
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.alerting_enabled", "true"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.public_access.0.grafana", "false"),
+					// Removing public_access keeps the API value
+					resource.TestCheckNoResourceAttr(resourceName, "grafana_user_config.0.public_access.#"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.public_access.0.grafana", "false"),
 				),
 			},
 			{
@@ -265,7 +273,7 @@ data "aiven_grafana" "common" {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#", "2"),
 					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.alerting_enabled", "true"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.public_access.0.grafana", "false"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.public_access.0.grafana", "false"),
 				),
 			},
 			{
@@ -295,9 +303,13 @@ data "aiven_grafana" "common" {
   depends_on = [aiven_grafana.bar]
 }`, acc.ProjectName(), rName),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.ip_filter.#", "0"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.alerting_enabled", "true"),
-					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.0.public_access.0.grafana", "false"),
+					// Removing the block sends nothing, the API keeps the options
+					resource.TestCheckResourceAttr(resourceName, "grafana_user_config.#", "0"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.#", "2"),
+					resource.TestCheckTypeSetElemAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.*", "10.13.37.0/24"),
+					resource.TestCheckTypeSetElemAttr("data.aiven_grafana.common", "grafana_user_config.0.ip_filter.*", "127.0.0.1/32"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.alerting_enabled", "true"),
+					resource.TestCheckResourceAttr("data.aiven_grafana.common", "grafana_user_config.0.public_access.0.grafana", "false"),
 				),
 			},
 		},
@@ -581,14 +593,14 @@ data "aiven_grafana" "common" {
 }
 
 func TestAccAiven_grafana_user_config_ip_filter_object(t *testing.T) {
-	// Parallel tests share os env, can't isolate this one
-	os.Setenv(converters.AllowIPFilterPurge, "1")
+	// Not parallel: the env var would leak into the parallel tests, which must fail without it
+	t.Setenv(adapter.AllowIPFilterPurge, "1")
 
 	resourceName := "aiven_grafana.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
 	ipCount := "grafana_user_config.0.ip_filter_object.#"
 	ipValue := "grafana_user_config.0.ip_filter_object.*"
-	resource.ParallelTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
 		CheckDestroy:             acc.TestAccCheckAivenServiceResourceDestroy,
@@ -669,10 +681,32 @@ func TestAccAiven_grafana_user_config_ip_filter_object(t *testing.T) {
 				),
 			},
 			{
+				// Removing every entry clears the IP filter, which requires the env var
+				PreConfig:   func() { os.Unsetenv(adapter.AllowIPFilterPurge) },
+				Config:      testAccAivenGrafanaUserConfigIPFilterObject(rName, `[]`),
+				ExpectError: regexp.MustCompile(`ip_filter list is empty, but AIVEN_ALLOW_IP_FILTER_PURGE is not set`),
+			},
+			{
 				// Removes entries
-				Config: testAccAivenGrafanaUserConfigIPFilterObject(rName, `[]`),
+				PreConfig: func() { t.Setenv(adapter.AllowIPFilterPurge, "1") },
+				Config:    testAccAivenGrafanaUserConfigIPFilterObject(rName, `[]`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, ipCount, "0"),
+					func(s *terraform.State) error {
+						client, err := acc.GetTestGenAivenClient()
+						if err != nil {
+							return err
+						}
+						attrs := s.RootModule().Resources[resourceName].Primary.Attributes
+						rsp, err := client.ServiceGet(context.Background(), attrs["project"], attrs["service_name"])
+						if err != nil {
+							return err
+						}
+						if v, _ := rsp.UserConfig["ip_filter"].([]any); len(v) > 0 {
+							return fmt.Errorf("expected the API to clear ip_filter, got %v", v)
+						}
+						return nil
+					},
 				),
 			},
 		},
@@ -738,7 +772,7 @@ func TestAccAiven_grafana_and_default_vpc(t *testing.T) {
 					// Grafana
 					resource.TestCheckResourceAttr(grafanaResource, "project", project),
 					resource.TestCheckResourceAttr(grafanaResource, "cloud_name", cloudName),
-					resource.TestCheckResourceAttr(grafanaResource, "project_vpc_id", ""),
+					resource.TestCheckNoResourceAttr(grafanaResource, "project_vpc_id"),
 
 					// Proves the remote state
 					func(_ *terraform.State) error {
@@ -849,7 +883,7 @@ resource "aiven_grafana" "foo" {
 							return fmt.Errorf("expected service %q to not have a project VPC ID", serviceName)
 						}
 
-						return resource.TestCheckResourceAttr(resourceName, "project_vpc_id", "")(s)
+						return resource.TestCheckNoResourceAttr(resourceName, "project_vpc_id")(s)
 					},
 				),
 			},
@@ -939,6 +973,74 @@ resource "aiven_grafana" "foo" {
 			},
 		},
 	})
+}
+
+// TestAccAivenGrafana_backwardCompat upgrades the services the published provider created, and applies the plan.
+// The step isn't PlanOnly: it fails when the apply fails, or the plan after it isn't empty.
+func TestAccAivenGrafana_backwardCompat(t *testing.T) {
+	const full, bare = "aiven_grafana.full", "aiven_grafana.bare"
+	name := acc.RandName("grafana")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acc.TestAccPreCheck(t) },
+		CheckDestroy: acc.TestAccCheckAivenServiceResourceDestroy,
+		Steps: acc.BackwardCompatibilitySteps(t, acc.BackwardCompatConfig{
+			// The last release with the SDKv2 resource: a later one stores no user config for "bare" to drop
+			OldProviderVersion: "4.67.0",
+			TFConfig:           testAccGrafanaBackwardCompatConfig(name),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				// The configured options, the empty tag value, etc. don't change
+				plancheck.ExpectResourceAction(full, plancheck.ResourceActionNoop),
+				// Drops the user config SDKv2 stored, the hosts and credentials stay known
+				plancheck.ExpectResourceAction(bare, plancheck.ResourceActionUpdate),
+				plancheck.ExpectKnownValue(bare, tfjsonpath.New("service_host"), knownvalue.NotNull()),
+				plancheck.ExpectKnownValue(bare, tfjsonpath.New("service_uri"), knownvalue.NotNull()),
+			}},
+			Checks: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(full, "tag.#", "2"),
+				resource.TestCheckTypeSetElemNestedAttrs(full, "tag.*", map[string]string{"key": "empty", "value": ""}),
+				resource.TestCheckResourceAttr(full, "grafana_user_config.0.public_access.0.grafana", "true"),
+				resource.TestCheckResourceAttr(bare, "state", "RUNNING"),
+			),
+		}),
+	})
+}
+
+func testAccGrafanaBackwardCompatConfig(name string) string {
+	return fmt.Sprintf(`
+resource "aiven_grafana" "full" {
+  project                 = %[1]q
+  cloud_name              = "google-europe-west1"
+  plan                    = "startup-1"
+  service_name            = "%[2]s-full"
+  maintenance_window_dow  = "monday"
+  maintenance_window_time = "10:00:00"
+
+  tag {
+    key   = "test"
+    value = "val"
+  }
+
+  tag {
+    key   = "empty"
+    value = ""
+  }
+
+  grafana_user_config {
+    alerting_enabled = true
+
+    public_access {
+      grafana = true
+    }
+  }
+}
+
+resource "aiven_grafana" "bare" {
+  project      = %[1]q
+  cloud_name   = "google-europe-west1"
+  plan         = "startup-1"
+  service_name = "%[2]s-bare"
+}`, acc.ProjectName(), name)
 }
 
 func TestAccAivenGrafana_WriteOnlyPassword(t *testing.T) {

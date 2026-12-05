@@ -83,16 +83,34 @@ func resourceSchema(ctx context.Context) schema.Schema {
 func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
-			"azure_subscription_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"azure_subscription_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id":      &adapter.Schema{Type: adapter.SchemaTypeString},
-			"organization_vpc_id":  &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_azure_app_id":    &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_azure_tenant_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_resource_group":  &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"organization_vpc_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"peer_azure_app_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"peer_azure_tenant_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"peer_resource_group": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"peering_connection_id": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeString,
@@ -112,7 +130,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				},
 				Type: adapter.SchemaTypeObject,
 			},
-			"vnet_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"vnet_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 		},
 		Type: adapter.SchemaTypeObject,
 	}

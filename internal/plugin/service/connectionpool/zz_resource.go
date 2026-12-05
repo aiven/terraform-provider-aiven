@@ -88,7 +88,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"database_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"database_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
@@ -97,14 +100,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"pool_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"pool_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"pool_size": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"project":      &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

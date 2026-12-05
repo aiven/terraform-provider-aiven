@@ -97,9 +97,15 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"peer_cloud_account": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_region":        &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_vpc":           &adapter.Schema{Type: adapter.SchemaTypeString},
+			"peer_cloud_account": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"peer_region": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"peer_vpc": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"peering_connection_id": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeString,

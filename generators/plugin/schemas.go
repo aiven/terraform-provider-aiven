@@ -196,6 +196,11 @@ func genSetNestedBlock(def *Definition, entity entityType, item *Item) (jen.Code
 		t = "ListNestedBlock"
 	}
 
+	if entity.isResource() && isUserConfigItems(item) {
+		values["PlanModifiers"] = jen.Index().Qual(entity.Import(planmodifierPackageFmt), item.TFType()).
+			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call())
+	}
+
 	// Blocks can't be sensitive, their attributes are (see recalcDeep)
 	delete(values, "Sensitive")
 	values["NestedObject"] = jen.Qual(pkg, "NestedBlockObject").Values(nested)
@@ -347,6 +352,13 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 
 	if entity.isResource() && max(item.Minimum, item.MinItems, item.MinLength) > 0 {
 		params[jen.Id("ZeroNotAllowed")] = jen.True()
+	}
+
+	if entity.isResource() && item.IsRequired(def, entity) {
+		params[jen.Id("Required")] = jen.True()
+		if item.Nullable {
+			params[jen.Id("Nullable")] = jen.True()
+		}
 	}
 
 	properties := make(jen.Dict)

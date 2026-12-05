@@ -297,6 +297,33 @@ func TestNormalizeAnyPreservesEmptyMapStringValues(t *testing.T) {
 	}, got)
 }
 
+// A required string set to "" in the configuration must be "" in the state, e.g., a tag value.
+func TestNormalizeStateValueRequiredEmptyString(t *testing.T) {
+	t.Parallel()
+
+	sch := &Schema{
+		Type: SchemaTypeSet,
+		Items: &Schema{
+			Type: SchemaTypeObject,
+			Properties: map[string]*Schema{
+				"key":      {Type: SchemaTypeString},
+				"value":    {Type: SchemaTypeString, Required: true},
+				"nullable": {Type: SchemaTypeString, Required: true, Nullable: true},
+			},
+		},
+	}
+
+	got, err := normalizeStateValue("tag", sch, []any{
+		map[string]any{"key": "", "value": "", "nullable": ""},
+		map[string]any{"key": "env", "value": "prod", "nullable": "foo"},
+	}, false)
+	require.NoError(t, err)
+	require.Equal(t, []any{
+		map[string]any{"key": nil, "value": "", "nullable": nil},
+		map[string]any{"key": "env", "value": "prod", "nullable": "foo"},
+	}, got)
+}
+
 func TestResourceDataKeepsEmptyUserConfigStrings(t *testing.T) {
 	t.Parallel()
 
@@ -1051,6 +1078,36 @@ func TestUserConfigChanges(t *testing.T) {
 			"backup_hour": {Type: SchemaTypeInt},
 			"pg_version":  {Type: SchemaTypeString},
 			"ip_filter":   {Type: SchemaTypeSet, Items: &Schema{Type: SchemaTypeString}},
+			"dns":         {Type: SchemaTypeList, Items: &Schema{Type: SchemaTypeString}},
+			"rules": {
+				Type: SchemaTypeList,
+				Items: &Schema{
+					Type: SchemaTypeObject,
+					Properties: map[string]*Schema{
+						"name":    {Type: SchemaTypeString, Required: true},
+						"port":    {Type: SchemaTypeInt},
+						"enabled": {Type: SchemaTypeBool},
+						"match": {
+							Type:     SchemaTypeList,
+							IsObject: true,
+							Items: &Schema{
+								Type:       SchemaTypeObject,
+								Properties: map[string]*Schema{"header": {Type: SchemaTypeString}},
+							},
+						},
+					},
+				},
+			},
+			"ip_filter_object": {
+				Type: SchemaTypeSet,
+				Items: &Schema{
+					Type: SchemaTypeObject,
+					Properties: map[string]*Schema{
+						"network":     {Type: SchemaTypeString, Required: true},
+						"description": {Type: SchemaTypeString},
+					},
+				},
+			},
 			"pglookout": {
 				Type:     SchemaTypeList,
 				IsObject: true,
@@ -1128,6 +1185,202 @@ func TestUserConfigChanges(t *testing.T) {
 				}},
 			},
 			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"pg_version": "16"}}},
+		},
+		{
+			// The API replaces a list, so sending the item without the field clears it
+			name: "set item field removed is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter_object": []any{map[string]any{
+					"network":     "10.0.0.0/8",
+					"description": tftypes.NewValue(tftypes.String, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "10.0.0.0/8", "description": "office"},
+			}}}},
+			want: []string{"ip_filter_object"},
+		},
+		{
+			name: "set item without the field matches state",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter_object": []any{map[string]any{
+					"network":     "10.0.0.0/8",
+					"description": tftypes.NewValue(tftypes.String, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "10.0.0.0/8"},
+			}}}},
+		},
+		{
+			name: "set items in another order match state",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+					map[string]any{"network": "10.0.0.0/8", "description": "office"},
+					map[string]any{"network": "172.16.0.0/12", "description": tftypes.NewValue(tftypes.String, nil)},
+				}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "172.16.0.0/12", "description": ""},
+				map[string]any{"network": "10.0.0.0/8", "description": "office"},
+			}}}},
+		},
+		{
+			name: "set item without the field matches the empty string SDKv2 stored",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter_object": []any{map[string]any{
+					"network":     "10.0.0.0/8",
+					"description": tftypes.NewValue(tftypes.String, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "10.0.0.0/8", "description": ""},
+			}}}},
+		},
+		{
+			name: "list item field removed is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name": "a",
+					"port": tftypes.NewValue(tftypes.Number, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "port": 80},
+			}}}},
+			want: []string{"rules"},
+		},
+		{
+			name: "list item without the fields matches the 0 and false SDKv2 stored",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name":    "a",
+					"port":    tftypes.NewValue(tftypes.Number, nil),
+					"enabled": tftypes.NewValue(tftypes.Bool, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "port": 0, "enabled": false},
+			}}}},
+		},
+		{
+			name: "list item unknown field is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name": "a",
+					"port": tftypes.NewValue(tftypes.Number, tftypes.UnknownValue),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "port": 80},
+			}}}},
+			want: []string{"rules"},
+		},
+		{
+			// Unlike a top-level object block, an object in a list item is replaced
+			name: "nested object in a list item loses a field",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name":  "a",
+					"match": []any{map[string]any{"header": tftypes.NewValue(tftypes.String, nil)}},
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "match": []any{map[string]any{"header": "x"}}},
+			}}}},
+			want: []string{"rules"},
+		},
+		{
+			name: "nested block removed from a list item is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name":  "a",
+					"match": tftypes.NewValue(tftypes.List{ElementType: tftypes.Object{}}, nil),
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "match": []any{map[string]any{"header": "x"}}},
+			}}}},
+			want: []string{"rules"},
+		},
+		{
+			name: "list items in another order are a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{
+					map[string]any{"name": "a"},
+					map[string]any{"name": "b"},
+				}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "b"},
+				map[string]any{"name": "a"},
+			}}}},
+			want: []string{"rules"},
+		},
+		{
+			name: "list of scalars in another order is a change",
+			config: map[string]any{
+				"id":              "svc",
+				"foo_user_config": []any{map[string]any{"dns": []any{"a", "b"}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"dns": []any{"b", "a"}}}},
+			want:  []string{"dns"},
+		},
+		{
+			name: "set of scalars in another order is not a change",
+			config: map[string]any{
+				"id":              "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter": []any{"10.0.0.0/8", "0.0.0.0/0"}}},
+			},
+			state: map[string]any{
+				"id":              "svc",
+				"foo_user_config": []any{map[string]any{"ip_filter": []any{"0.0.0.0/0", "10.0.0.0/8"}}},
+			},
+		},
+		{
+			name: "removed list of scalars is not a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{
+					"dns": tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, nil),
+				}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"dns": []any{"a"}}}},
+		},
+		{
+			name: "removed list of objects is not a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{
+					"rules": tftypes.NewValue(tftypes.List{ElementType: tftypes.Object{}}, nil),
+				}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "port": 80},
+			}}}},
+		},
+		{
+			name: "configured bool true to false is a change",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{
+					map[string]any{"name": "a", "enabled": false},
+				}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "enabled": true},
+			}}}},
+			want: []string{"rules"},
 		},
 		{
 			name: "configured set differs",
@@ -1226,6 +1479,24 @@ func TestUserConfigChanges(t *testing.T) {
 			config: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{}}},
 			state:  map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter": []any{"10.0.0.0/8"}}}},
 			want:   []string{"ip_filter"},
+		},
+		{
+			name:   "removed ip_filter_object is a change",
+			plan:   map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{}}},
+			config: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{}}},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "10.0.0.0/8"},
+			}}}},
+			want: []string{"ip_filter_object"},
+		},
+		{
+			name:   "removed default ip_filter_object is not a change",
+			plan:   map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{}}},
+			config: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{}}},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"ip_filter_object": []any{
+				map[string]any{"network": "0.0.0.0/0"},
+				map[string]any{"network": "::/0"},
+			}}}},
 		},
 		{
 			name: "removed nested block is not a change",

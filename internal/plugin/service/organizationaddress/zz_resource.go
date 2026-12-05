@@ -90,12 +90,22 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:     adapter.SchemaTypeString,
 			},
 			"address_lines": &adapter.Schema{
-				Items:          &adapter.Schema{Type: adapter.SchemaTypeString},
+				Items: &adapter.Schema{
+					Required: true,
+					Type:     adapter.SchemaTypeString,
+				},
+				Required:       true,
 				Type:           adapter.SchemaTypeList,
 				ZeroNotAllowed: true,
 			},
-			"city":         &adapter.Schema{Type: adapter.SchemaTypeString},
-			"country_code": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"city": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"country_code": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"create_time": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
@@ -105,11 +115,15 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:     adapter.SchemaTypeString,
 			},
 			"name": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"state":           &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"state": &adapter.Schema{Type: adapter.SchemaTypeString},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create": &adapter.Schema{Type: adapter.SchemaTypeString},

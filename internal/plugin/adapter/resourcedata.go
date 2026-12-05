@@ -13,8 +13,10 @@ import (
 	"strings"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/samber/lo"
 
@@ -330,6 +332,7 @@ func (d *resourceData) HasChange(key string) bool {
 // UserConfigChanges returns the options of a user config block that an update sends with a value the state doesn't have,
 // e.g., ["public_access"]: the configured ones, and an IP filter cleared, see keepConfigured.
 // A removed option is no change: the update doesn't send it, and the API keeps the value.
+// Except in a list item: the update replaces the list, see UserConfigItemsPlanModifier.
 func (d *resourceData) UserConfigChanges(name string) []string {
 	sch := d.schema.Properties[name]
 	plan := firstObject(d.plan[name])
@@ -338,9 +341,10 @@ func (d *resourceData) UserConfigChanges(name string) []string {
 	}
 
 	config, state := firstObject(d.configRaw[name]), firstObject(d.state[name])
+	const inItem = false
 	var changed []string
 	for k, v := range config {
-		if configured(v, state[k]) {
+		if configured(sch.Items.Properties[k], v, state[k], inItem) {
 			changed = append(changed, k)
 		}
 	}
@@ -355,38 +359,113 @@ func (d *resourceData) UserConfigChanges(name string) []string {
 }
 
 // configured tells if cfg sets a value that differs from state, see UserConfigChanges.
-func configured(cfg, state any) bool {
+// In a list item, a removed field is a change too, unless the state has a zero value:
+// the update replaces the list, see UserConfigItemsPlanModifier.
+func configured(sch *Schema, cfg, state any, inItem bool) bool {
+	if sch == nil {
+		sch = new(Schema)
+	}
+
 	switch c := cfg.(type) {
 	case tftypes.Value:
 		// A null or an unknown placeholder
-		return !c.IsKnown()
+		return !c.IsKnown() || c.IsNull() && inItem && !isZeroValue(state)
 	case map[string]any:
 		st, _ := state.(map[string]any)
 		for k, v := range c {
-			if configured(v, st[k]) {
+			if configured(sch.Properties[k], v, st[k], inItem) {
 				return true
 			}
 		}
 		return false
 	case []any:
 		if !isObjectList(c) {
-			return !cmp.Equal(withoutNulls(c), state)
+			st, ok := state.([]any)
+			if sch.Type != SchemaTypeSet || !ok || len(st) != len(c) {
+				return !cmp.Equal(withoutNulls(c), state)
+			}
+			for _, v := range c {
+				equal := func(s any) bool {
+					return cmp.Equal(v, s)
+				}
+				if !slices.ContainsFunc(st, equal) {
+					return true
+				}
+			}
+			return false
 		}
 
-		// A block is compared by index, unless the number of blocks changes
+		// An object merges, e.g., public_access, unless it's in a list item
+		changes := func(item, s any) bool {
+			return configured(sch.Items, item, s, inItem || !sch.IsObject)
+		}
+
+		// A set block matches any state block, a list block is compared by index, unless the number of blocks changes
 		st, _ := state.([]any)
 		for i, item := range c {
-			var s any
-			if len(st) == len(c) {
-				s = st[i]
-			}
-			if configured(item, s) {
+			switch {
+			case len(st) != len(c):
+				if changes(item, nil) {
+					return true
+				}
+			case sch.Type == SchemaTypeSet:
+				unchanged := func(s any) bool {
+					return !changes(item, s)
+				}
+				if !slices.ContainsFunc(st, unchanged) {
+					return true
+				}
+			case changes(item, st[i]):
 				return true
 			}
 		}
 		return false
 	}
 	return !cmp.Equal(cfg, state)
+}
+
+// isZeroValue tells if the state value is unset: nil, an empty list or map, or "", 0 or false, which SDKv2 stored for unset.
+// Takes a framework value too, see UserConfigItemsPlanModifier.
+func isZeroValue(v any) bool {
+	if a, ok := v.(attr.Value); ok && (a.IsNull() || a.IsUnknown()) {
+		return false
+	}
+
+	switch x := v.(type) {
+	case nil:
+		return true
+	case basetypes.StringValue:
+		return x.ValueString() == ""
+	case basetypes.BoolValue:
+		return !x.ValueBool()
+	case basetypes.Int64Value:
+		return x.ValueInt64() == 0
+	case basetypes.Float64Value:
+		return x.ValueFloat64() == 0
+	case basetypes.NumberValue:
+		return x.ValueBigFloat().Sign() == 0
+	case basetypes.ListValue:
+		return len(x.Elements()) == 0
+	case basetypes.SetValue:
+		return len(x.Elements()) == 0
+	case basetypes.MapValue:
+		return len(x.Elements()) == 0
+	case map[string]any:
+		return len(x) == 0
+	case string:
+		return x == ""
+	case bool:
+		return !x
+	case int:
+		return x == 0
+	case int64:
+		return x == 0
+	case float64:
+		return x == 0
+	case []any:
+		return len(x) == 0
+	}
+	return false
 }
 
 func isObjectList(list []any) bool {
@@ -1089,7 +1168,7 @@ func normalizeAny(sch *Schema, value any, ignoreUnknownKeys, setFlow, keepEmpty 
 		var err error
 		switch sch.Type {
 		case SchemaTypeString:
-			if str == "" && setFlow && !keepEmpty {
+			if str == "" && setFlow && !keepEmpty && !(sch.Required && !sch.Nullable) {
 				// We don't want to store empty strings in the state
 				return nil, nil
 			}

@@ -79,7 +79,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Validators:          []validator.String{stringvalidator.OneOf("autoscale_cpu_fraction", "autoscale_disk")},
 						},
 					}},
-					Validators: []validator.List{listvalidator.SizeBetween(1, 64), listvalidator.IsRequired()},
+					PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+					Validators:    []validator.List{listvalidator.SizeBetween(1, 64), listvalidator.IsRequired()},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
@@ -150,7 +151,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 							},
 						}},
-						Validators: []validator.List{listvalidator.SizeAtMost(32)},
+						PlanModifiers: []planmodifier.List{adapter.UserConfigItemsPlanModifier()},
+						Validators:    []validator.List{listvalidator.SizeAtMost(32)},
 					}},
 				},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -918,13 +920,19 @@ func resourceSchemaInternal() *adapter.Schema {
 						Items: &adapter.Schema{
 							Properties: map[string]*adapter.Schema{
 								"cap_gb": &adapter.Schema{
+									Required:       true,
 									Type:           adapter.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
-								"type": &adapter.Schema{Type: adapter.SchemaTypeString},
+								"type": &adapter.Schema{
+									Required: true,
+									Type:     adapter.SchemaTypeString,
+								},
 							},
-							Type: adapter.SchemaTypeObject,
+							Required: true,
+							Type:     adapter.SchemaTypeObject,
 						},
+						Required:       true,
 						Type:           adapter.SchemaTypeList,
 						ZeroNotAllowed: true,
 					}},
@@ -940,6 +948,7 @@ func resourceSchemaInternal() *adapter.Schema {
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
 						"datadog_api_key": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -953,6 +962,7 @@ func resourceSchemaInternal() *adapter.Schema {
 										Type:     adapter.SchemaTypeString,
 									},
 									"tag": &adapter.Schema{
+										Required:       true,
 										Type:           adapter.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
@@ -1006,10 +1016,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:     adapter.SchemaTypeString,
 			},
 			"endpoint_name": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"endpoint_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"endpoint_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"external_aws_cloudwatch_logs_user_config": &adapter.Schema{
 				Computed:     true,
 				IsObject:     true,
@@ -1017,14 +1031,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"access_key": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"access_key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"log_group_name": &adapter.Schema{
 							Computed:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"region":     &adapter.Schema{Type: adapter.SchemaTypeString},
-						"secret_key": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"region": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"secret_key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1037,13 +1060,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"access_key": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"access_key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"namespace": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"region":     &adapter.Schema{Type: adapter.SchemaTypeString},
-						"secret_key": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"region": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"secret_key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1056,9 +1089,18 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"access_key_id":     &adapter.Schema{Type: adapter.SchemaTypeString},
-						"secret_access_key": &adapter.Schema{Type: adapter.SchemaTypeString},
-						"url":               &adapter.Schema{Type: adapter.SchemaTypeString},
+						"access_key_id": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"secret_access_key": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"url": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1075,8 +1117,14 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"connection_string": &adapter.Schema{Type: adapter.SchemaTypeString},
-						"container":         &adapter.Schema{Type: adapter.SchemaTypeString},
+						"connection_string": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"container": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1089,13 +1137,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"host":     &adapter.Schema{Type: adapter.SchemaTypeString},
-						"password": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"host": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"password": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"port": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
-						"username": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"username": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1118,6 +1176,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							ZeroNotAllowed: true,
 						},
 						"index_prefix": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1127,6 +1186,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							ZeroNotAllowed: true,
 						},
 						"url": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1143,10 +1203,14 @@ func resourceSchemaInternal() *adapter.Schema {
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
 						"project_id": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"service_account_credentials": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"service_account_credentials": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1159,12 +1223,19 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"log_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"log_id": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"project_id": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"service_account_credentials": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"service_account_credentials": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1178,6 +1249,7 @@ func resourceSchemaInternal() *adapter.Schema {
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
 						"bootstrap_servers": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1195,7 +1267,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"security_protocol": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"security_protocol": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"ssl_ca_cert": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
@@ -1224,9 +1299,16 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"host":     &adapter.Schema{Type: adapter.SchemaTypeString},
-						"password": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"host": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"password": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"port": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
@@ -1238,7 +1320,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"username": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"username": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1296,7 +1381,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"storage_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"storage_type": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1319,6 +1407,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							ZeroNotAllowed: true,
 						},
 						"index_prefix": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1328,6 +1417,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							ZeroNotAllowed: true,
 						},
 						"url": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1347,12 +1437,16 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"host": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"host": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"password": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
 						"port": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
@@ -1372,7 +1466,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"username": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"username": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1411,7 +1508,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Items: &adapter.Schema{
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
-						"authentication": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"authentication": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"basic_auth_password": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
@@ -1420,7 +1520,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
 						},
-						"url": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"url": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
@@ -1467,7 +1570,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							},
 							Type: adapter.SchemaTypeMap,
 						},
-						"compression": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"compression": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"encoding_type": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
@@ -1497,8 +1603,12 @@ func resourceSchemaInternal() *adapter.Schema {
 							},
 							Type: adapter.SchemaTypeMap,
 						},
-						"service_address": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"service_address": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"timeout": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
@@ -1507,7 +1617,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				},
 				Type: adapter.SchemaTypeList,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"prometheus_user_config": &adapter.Schema{
 				Computed:     true,
 				IsObject:     true,
@@ -1549,7 +1662,10 @@ func resourceSchemaInternal() *adapter.Schema {
 							Computed: true,
 							Type:     adapter.SchemaTypeBool,
 						},
-						"format": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"format": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 						"key": &adapter.Schema{
 							Computed: true,
 							Type:     adapter.SchemaTypeString,
@@ -1569,6 +1685,7 @@ func resourceSchemaInternal() *adapter.Schema {
 							Type:     adapter.SchemaTypeBool,
 						},
 						"port": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
@@ -1577,10 +1694,14 @@ func resourceSchemaInternal() *adapter.Schema {
 							Type:     adapter.SchemaTypeString,
 						},
 						"server": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"tls": &adapter.Schema{Type: adapter.SchemaTypeBool},
+						"tls": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeBool,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},

@@ -19,7 +19,8 @@ const AllowIPFilterPurge = "AIVEN_ALLOW_IP_FILTER_PURGE"
 // ipFilterOptions set the same "ip_filter" field of a user config.
 var ipFilterOptions = []string{"ip_filter", "ip_filter_string", "ip_filter_object"}
 
-// clearsIPFilter tells if an update sends "ip_filter": [] for an option the config removes, which the state has.
+// clearsIPFilter tells if an update sends "ip_filter": [] for an option the config removes, which the state has,
+// unless it's a default list, which the API keeps, see IsDefaultIPFilter.
 // The plan has no blocks for removed ip_filter_object, as in SDKv2, and IPFilterPlanModifier clears a removed list.
 func clearsIPFilter(name string, plan, config, state map[string]any) bool {
 	if v, ok := plan[name].(tftypes.Value); ok && !v.IsKnown() {
@@ -27,7 +28,11 @@ func clearsIPFilter(name string, plan, config, state map[string]any) bool {
 	}
 	p, _ := asAnySlice(plan[name])
 	s, _ := asAnySlice(state[name])
-	return slices.Contains(ipFilterOptions, name) && isMapValueUnsetOrEmpty(config, name) && len(p) == 0 && len(s) > 0
+	return slices.Contains(ipFilterOptions, name) &&
+		isMapValueUnsetOrEmpty(config, name) &&
+		len(p) == 0 &&
+		len(s) > 0 &&
+		!IsDefaultIPFilter(s)
 }
 
 // checkIPFilterPurge requires AllowIPFilterPurge to send an empty ip_filter.
@@ -73,10 +78,21 @@ var ipFilterDefaults = [][]string{
 	{"0.0.0.0/0", "::/0"},
 }
 
-// IsDefaultIPFilter tells if the CIDRs are a list the API sets when ip_filter is not sent, in any order.
-func IsDefaultIPFilter(cidrs []string) bool {
-	sorted := slices.Sorted(slices.Values(cidrs))
-	return slices.ContainsFunc(ipFilterDefaults, func(d []string) bool { return slices.Equal(d, sorted) })
+// IsDefaultIPFilter tells if the items are a list the API sets when ip_filter is not sent, in any order.
+// An item is a CIDR or an object with the network, e.g., "0.0.0.0/0" or {"network": "0.0.0.0/0"}.
+func IsDefaultIPFilter(items []any) bool {
+	cidrs := make([]string, len(items))
+	for i, v := range items {
+		if m, ok := asAnyMap(v); ok {
+			v = m["network"]
+		}
+		cidrs[i], _ = v.(string)
+	}
+	slices.Sort(cidrs)
+	equal := func(d []string) bool {
+		return slices.Equal(d, cidrs)
+	}
+	return slices.ContainsFunc(ipFilterDefaults, equal)
 }
 
 // IPFilterPlanModifier plans an IP filter removed from the config as SDKv2 did:
@@ -125,7 +141,7 @@ func (ipFilterPlanModifier) PlanModifySet(ctx context.Context, req planmodifier.
 		}
 	}
 
-	list := make([]string, 0, len(req.StateValue.Elements()))
+	list := make([]any, 0, len(req.StateValue.Elements()))
 	for _, v := range req.StateValue.Elements() {
 		if s, ok := v.(types.String); ok {
 			list = append(list, s.ValueString())

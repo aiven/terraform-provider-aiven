@@ -194,7 +194,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"plugin_classes": &adapter.Schema{
 				Computed:    true,
 				IsAttribute: true,
@@ -260,15 +263,23 @@ func resourceSchemaInternal() *adapter.Schema {
 				ZeroNotAllowed: true,
 			},
 			"plugin_name": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"plugin_version": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"service_type": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"source":       &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"source": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

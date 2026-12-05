@@ -1291,6 +1291,7 @@ func mergeItem(parent, a, b *Item) (*Item, error) {
 	a.OverrideComputed = or(b.OverrideComputed, a.OverrideComputed)
 	a.OverrideOptional = or(b.OverrideOptional, a.OverrideOptional)
 	a.OverrideForceNew = or(b.OverrideForceNew, a.OverrideForceNew)
+	a.OverrideNullable = or(b.OverrideNullable, a.OverrideNullable)
 	a.OverrideUseStateForUnknown = or(b.OverrideUseStateForUnknown, a.OverrideUseStateForUnknown)
 	a.EmptyIsNull = a.EmptyIsNull || b.EmptyIsNull
 	a.CreateOnly = a.CreateOnly || b.CreateOnly
@@ -1370,6 +1371,7 @@ func recalcDeep(def *Definition, item *Item) error {
 
 	item.Sensitive = ptrOrDefault(item.OverrideSensitive, item.Sensitive)
 	item.Computed = ptrOrDefault(item.OverrideComputed, item.Computed)
+	item.Nullable = ptrOrDefault(item.OverrideNullable, item.Nullable)
 
 	// The plan modifier needs Computed to plan "" for a null config
 	if item.EmptyIsNull {
