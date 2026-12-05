@@ -1135,6 +1135,7 @@ func resourceSchemaInternal() *adapter.Schema {
 						Items: &adapter.Schema{
 							Computed: true,
 							Properties: map[string]*adapter.Schema{"user": &adapter.Schema{
+								Required:       true,
 								Type:           adapter.SchemaTypeString,
 								ZeroNotAllowed: true,
 							}},
@@ -1170,25 +1171,33 @@ func resourceSchemaInternal() *adapter.Schema {
 									Items: &adapter.Schema{
 										Properties: map[string]*adapter.Schema{
 											"name": &adapter.Schema{
+												Required:       true,
 												Type:           adapter.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"type": &adapter.Schema{
+												Required:       true,
 												Type:           adapter.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 										},
-										Type: adapter.SchemaTypeObject,
+										Required: true,
+										Type:     adapter.SchemaTypeObject,
 									},
+									Required:       true,
 									Type:           adapter.SchemaTypeList,
 									ZeroNotAllowed: true,
 								},
-								"data_format": &adapter.Schema{Type: adapter.SchemaTypeString},
+								"data_format": &adapter.Schema{
+									Required: true,
+									Type:     adapter.SchemaTypeString,
+								},
 								"date_time_input_format": &adapter.Schema{
 									Computed: true,
 									Type:     adapter.SchemaTypeString,
 								},
 								"group_name": &adapter.Schema{
+									Required:       true,
 									Type:           adapter.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
@@ -1227,9 +1236,11 @@ func resourceSchemaInternal() *adapter.Schema {
 											},
 											"order_by": &adapter.Schema{
 												Items: &adapter.Schema{
+													Required:       true,
 													Type:           adapter.SchemaTypeString,
 													ZeroNotAllowed: true,
 												},
+												Required:       true,
 												Type:           adapter.SchemaTypeList,
 												ZeroNotAllowed: true,
 											},
@@ -1244,6 +1255,7 @@ func resourceSchemaInternal() *adapter.Schema {
 												ZeroNotAllowed: true,
 											},
 											"view_name": &adapter.Schema{
+												Required:       true,
 												Type:           adapter.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
@@ -1262,6 +1274,7 @@ func resourceSchemaInternal() *adapter.Schema {
 									ZeroNotAllowed: true,
 								},
 								"name": &adapter.Schema{
+									Required:       true,
 									Type:           adapter.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
@@ -1322,11 +1335,14 @@ func resourceSchemaInternal() *adapter.Schema {
 								"topics": &adapter.Schema{
 									Items: &adapter.Schema{
 										Properties: map[string]*adapter.Schema{"name": &adapter.Schema{
+											Required:       true,
 											Type:           adapter.SchemaTypeString,
 											ZeroNotAllowed: true,
 										}},
-										Type: adapter.SchemaTypeObject,
+										Required: true,
+										Type:     adapter.SchemaTypeObject,
 									},
+									Required:       true,
 									Type:           adapter.SchemaTypeList,
 									ZeroNotAllowed: true,
 								},
@@ -1439,6 +1455,7 @@ func resourceSchemaInternal() *adapter.Schema {
 										Type:     adapter.SchemaTypeString,
 									},
 									"tag": &adapter.Schema{
+										Required:       true,
 										Type:           adapter.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
@@ -1593,8 +1610,14 @@ func resourceSchemaInternal() *adapter.Schema {
 							Items: &adapter.Schema{
 								Computed: true,
 								Properties: map[string]*adapter.Schema{
-									"field":  &adapter.Schema{Type: adapter.SchemaTypeString},
-									"metric": &adapter.Schema{Type: adapter.SchemaTypeString},
+									"field": &adapter.Schema{
+										Required: true,
+										Type:     adapter.SchemaTypeString,
+									},
+									"metric": &adapter.Schema{
+										Required: true,
+										Type:     adapter.SchemaTypeString,
+									},
 								},
 								Type: adapter.SchemaTypeObject,
 							},
@@ -1605,8 +1628,14 @@ func resourceSchemaInternal() *adapter.Schema {
 							Items: &adapter.Schema{
 								Computed: true,
 								Properties: map[string]*adapter.Schema{
-									"field":  &adapter.Schema{Type: adapter.SchemaTypeString},
-									"metric": &adapter.Schema{Type: adapter.SchemaTypeString},
+									"field": &adapter.Schema{
+										Required: true,
+										Type:     adapter.SchemaTypeString,
+									},
+									"metric": &adapter.Schema{
+										Required: true,
+										Type:     adapter.SchemaTypeString,
+									},
 								},
 								Type: adapter.SchemaTypeObject,
 							},
@@ -1675,7 +1704,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"integration_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"integration_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"kafka_connect_user_config": &adapter.Schema{
 				Computed:     true,
 				IsObject:     true,
@@ -1721,6 +1753,7 @@ func resourceSchemaInternal() *adapter.Schema {
 					Computed: true,
 					Properties: map[string]*adapter.Schema{
 						"kafka_topic": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
@@ -1968,7 +2001,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				},
 				Type: adapter.SchemaTypeList,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"prometheus_user_config": &adapter.Schema{
 				Computed:     true,
 				IsObject:     true,

@@ -349,6 +349,13 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		params[jen.Id("ZeroNotAllowed")] = jen.True()
 	}
 
+	if entity.isResource() && item.IsRequired(def, entity) {
+		params[jen.Id("Required")] = jen.True()
+		if item.Nullable {
+			params[jen.Id("Nullable")] = jen.True()
+		}
+	}
+
 	properties := make(jen.Dict)
 	for k, v := range item.PropertiesByEntity(entity) {
 		prop, err := genSchemaInternal(def, entity, v)

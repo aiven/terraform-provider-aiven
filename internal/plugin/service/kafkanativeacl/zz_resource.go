@@ -104,14 +104,38 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"operation":       &adapter.Schema{Type: adapter.SchemaTypeString},
-			"pattern_type":    &adapter.Schema{Type: adapter.SchemaTypeString},
-			"permission_type": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"principal":       &adapter.Schema{Type: adapter.SchemaTypeString},
-			"project":         &adapter.Schema{Type: adapter.SchemaTypeString},
-			"resource_name":   &adapter.Schema{Type: adapter.SchemaTypeString},
-			"resource_type":   &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_name":    &adapter.Schema{Type: adapter.SchemaTypeString},
+			"operation": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"pattern_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"permission_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"principal": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"resource_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"resource_type": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

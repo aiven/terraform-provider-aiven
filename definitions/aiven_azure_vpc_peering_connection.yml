@@ -116,11 +116,15 @@ schema:
     example: my-resource-group
   peer_azure_app_id:
     required: true
+    # The read returns null while the connection is deleted
+    nullable: true
     format: uuid
     # OpenAPI omits Azure's lowercase UUID restriction.
     pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   peer_azure_tenant_id:
     required: true
+    # The read returns null while the connection is deleted
+    nullable: true
     format: uuid
     # OpenAPI omits Azure's lowercase UUID restriction.
     pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

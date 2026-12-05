@@ -84,8 +84,14 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"project":      &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"state": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
@@ -101,8 +107,12 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type: adapter.SchemaTypeObject,
 			},
 			"user_subscription_ids": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+				Items: &adapter.Schema{
+					Required: true,
+					Type:     adapter.SchemaTypeString,
+				},
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
 		},
 		Type: adapter.SchemaTypeObject,

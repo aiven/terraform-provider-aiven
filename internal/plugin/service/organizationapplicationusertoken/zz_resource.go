@@ -177,7 +177,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:           adapter.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"scopes": &adapter.Schema{
 				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
 				Type:  adapter.SchemaTypeSet,
@@ -195,7 +198,10 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"user_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"user_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 		},
 		Type: adapter.SchemaTypeObject,
 	}

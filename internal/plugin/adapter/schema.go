@@ -48,6 +48,11 @@ type Schema struct {
 	// this flag allows such cases to be ignored.
 	ZeroNotAllowed bool
 
+	// Required fields can't be null in the configuration. Unless Nullable, the API doesn't return null either,
+	// so their "" is kept in the state, e.g., a tag value. The client decodes a null string as "".
+	Required bool
+	Nullable bool
+
 	// IsUserConfig marks a user config block of a resource. The API merges it on update: the options missing
 	// in the request keep their values, so removing its nested blocks changes only the state, see UserConfigChanges.
 	IsUserConfig bool

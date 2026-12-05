@@ -110,26 +110,40 @@ func resourceSchema(ctx context.Context) schema.Schema {
 func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
-			"billing_address_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"billing_address_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"billing_contact_emails": &adapter.Schema{
 				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{Type: adapter.SchemaTypeString}},
-					Type:       adapter.SchemaTypeObject,
+					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+						Required: true,
+						Type:     adapter.SchemaTypeString,
+					}},
+					Required: true,
+					Type:     adapter.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeSet,
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
 			"billing_emails": &adapter.Schema{
 				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{Type: adapter.SchemaTypeString}},
-					Type:       adapter.SchemaTypeObject,
+					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+						Required: true,
+						Type:     adapter.SchemaTypeString,
+					}},
+					Required: true,
+					Type:     adapter.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeSet,
+				Required: true,
+				Type:     adapter.SchemaTypeSet,
 			},
 			"billing_group_id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
 			"billing_group_name": &adapter.Schema{
+				Required:       true,
 				Type:           adapter.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -142,19 +156,32 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"payment_method": &adapter.Schema{
 				IsObject: true,
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
-						"payment_method_id":   &adapter.Schema{Type: adapter.SchemaTypeString},
-						"payment_method_type": &adapter.Schema{Type: adapter.SchemaTypeString},
+						"payment_method_id": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
+						"payment_method_type": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeString,
+						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Required: true,
+					Type:     adapter.SchemaTypeObject,
 				},
 				Type: adapter.SchemaTypeList,
 			},
-			"shipping_address_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"shipping_address_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create": &adapter.Schema{Type: adapter.SchemaTypeString},

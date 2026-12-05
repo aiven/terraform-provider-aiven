@@ -79,9 +79,15 @@ func resourceSchemaInternal() *adapter.Schema {
 				Type:     adapter.SchemaTypeString,
 			},
 			"producer_byte_rate": &adapter.Schema{Type: adapter.SchemaTypeInt},
-			"project":            &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"request_percentage": &adapter.Schema{Type: adapter.SchemaTypeFloat},
-			"service_name":       &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},

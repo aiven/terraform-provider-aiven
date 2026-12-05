@@ -101,31 +101,48 @@ func resourceSchemaInternal() *adapter.Schema {
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"project": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"references": &adapter.Schema{
 				Items: &adapter.Schema{
 					Properties: map[string]*adapter.Schema{
 						"name": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"subject": &adapter.Schema{
+							Required:       true,
 							Type:           adapter.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"version": &adapter.Schema{Type: adapter.SchemaTypeInt},
+						"version": &adapter.Schema{
+							Required: true,
+							Type:     adapter.SchemaTypeInt,
+						},
 					},
 					Type: adapter.SchemaTypeObject,
 				},
 				Type: adapter.SchemaTypeSet,
 			},
-			"schema": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"schema": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"schema_type": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"subject_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"service_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"subject_name": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"timeouts": &adapter.Schema{
 				Properties: map[string]*adapter.Schema{
 					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
