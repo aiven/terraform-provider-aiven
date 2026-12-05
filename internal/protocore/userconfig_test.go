@@ -70,6 +70,25 @@ func TestKeepConfigured(t *testing.T) {
 			want:   map[string]any{"ip_filter_object": []any{}},
 		},
 		{
+			name: "configured ip_filter_object sends description",
+			plan: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+			config: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+			state: map[string]any{"ip_filter_string": networks},
+			want: map[string]any{
+				"ip_filter_object": []any{map[string]any{
+					"network": "10.0.0.0/8", "description": "office",
+				}},
+			},
+		},
+		{
 			name:   "ip_filter_object replaced with ip_filter_string isn't sent",
 			plan:   map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
 			config: map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
