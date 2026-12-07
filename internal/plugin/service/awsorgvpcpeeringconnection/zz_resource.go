@@ -76,19 +76,34 @@ func resourceSchema(ctx context.Context) schema.Schema {
 func resourceSchemaInternal() *adapter.Schema {
 	return &adapter.Schema{
 		Properties: map[string]*adapter.Schema{
-			"aws_account_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"aws_vpc_id":     &adapter.Schema{Type: adapter.SchemaTypeString},
+			"aws_account_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"aws_vpc_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"aws_vpc_peering_connection_id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"aws_vpc_region": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"aws_vpc_region": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"id": &adapter.Schema{
 				Computed: true,
 				Type:     adapter.SchemaTypeString,
 			},
-			"organization_id":     &adapter.Schema{Type: adapter.SchemaTypeString},
-			"organization_vpc_id": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"organization_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
+			"organization_vpc_id": &adapter.Schema{
+				Required: true,
+				Type:     adapter.SchemaTypeString,
+			},
 			"peering_connection_id": &adapter.Schema{
 				Computed:       true,
 				Type:           adapter.SchemaTypeString,

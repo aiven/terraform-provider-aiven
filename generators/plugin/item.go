@@ -467,6 +467,7 @@ type Item struct {
 	OverrideOptional  *bool `yaml:"optional,omitempty"`
 	OverrideSensitive *bool `yaml:"sensitive,omitempty"`
 	OverrideForceNew  *bool `yaml:"forceNew,omitempty"`
+	OverrideNullable  *bool `yaml:"nullable,omitempty"`
 
 	// Overrides what UsesStateForUnknown infers.
 	OverrideUseStateForUnknown *bool `yaml:"useStateForUnknown,omitempty"`

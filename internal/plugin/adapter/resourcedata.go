@@ -1089,7 +1089,7 @@ func normalizeAny(sch *Schema, value any, ignoreUnknownKeys, setFlow, keepEmpty 
 		var err error
 		switch sch.Type {
 		case SchemaTypeString:
-			if str == "" && setFlow && !keepEmpty {
+			if str == "" && setFlow && !keepEmpty && !(sch.Required && !sch.Nullable) {
 				// We don't want to store empty strings in the state
 				return nil, nil
 			}
