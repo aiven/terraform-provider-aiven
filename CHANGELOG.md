@@ -20,6 +20,9 @@ nav_order: 1
 - `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
 - `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
 - `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
+- `aiven_grafana`: the v3 state upgrader is removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
+- `aiven_grafana`: when you plan with `-refresh=false`, run `terraform apply -refresh-only` once after upgrading, then plan again. Applying a plan made from the state SDKv2 wrote, without a refresh, can power on a stopped service or fail during the update.
+- `aiven_grafana`: `cloud_name = ""` fails at plan time. Remove `cloud_name` or set it to `null`, the service keeps its cloud.
 
 ### Improved
 
@@ -29,6 +32,17 @@ nav_order: 1
 - Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
 - `aiven_kafka_connect_custom_plugin_file` resource field `plugin_classes.plugin_class_type` (enum): add `converter`, `header_converter` and `predicate`
 - `aiven_service_integration` resource and data source field `integration_type` (enum): add `context_catalog_postgresql`
+- `aiven_grafana`: migrate the resource and data source to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Changes:
+  * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`, unless they have only the default networks, `0.0.0.0/0` and `::/0`, which the API keeps. SDKv2 cleared them too. A field removed from an `ip_filter_object`, e.g., `description`, is planned as known after apply, and the update clears it, as in SDKv2. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
+  * When the configuration doesn't have a user config block SDKv2 stored, e.g., `grafana_user_config` or its `public_access` block, the first plan after the upgrade shows an in-place change that removes it. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply after a refresh: when nothing else changes, the provider updates only the state and doesn't update the service.
+  * An empty string is null in the state, except `project_vpc_id` and `disk_space`, which keep the `""` of the configuration or the SDKv2 state, and a `tag` value, which keeps `""`.
+  * Setting only `maintenance_window_dow` or `maintenance_window_time` sends it, and the API keeps the other value. SDKv2 sent neither.
+  * A disk resized outside Terraform shows as a `disk_space` change when the configuration sets `disk_space`. SDKv2 set the size back without showing the change.
+  * The user config options are validated at plan time, e.g., their lengths and patterns.
+  * The connection blocks, e.g., `grafana`, are read-only.
+  * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets, which SDKv2 always did for this resource. The credentials, e.g., `service_password` and the password in `service_uri`, are redacted. The resource keeps the value of a secret user config option, e.g., `grafana_user_config.smtp_server.password`, that it set or read before, and doesn't detect a change made outside Terraform. The data source returns the redacted value.
+  * A create that fails while waiting for the service, e.g., on a timeout, keeps the service in the state as tainted, and the next apply replaces it. To keep the service, check that it's running, run `terraform untaint` on the resource, and plan again.
+  * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.
 
 ### Fixed
 
