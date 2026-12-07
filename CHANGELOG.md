@@ -13,6 +13,8 @@ nav_order: 1
 
 ## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
+## [4.68.0] - 2026-12-07
+
 ### Action required
 
 - `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
