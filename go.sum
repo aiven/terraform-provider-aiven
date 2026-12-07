@@ -76,8 +76,8 @@ github.com/agnivade/levenshtein v1.2.2 h1:fI8RgiztYX1Nn5pBHHqQ9EMCCklhrmXqPRIedF
 github.com/agnivade/levenshtein v1.2.2/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
 github.com/aiven/aiven-go-client/v2 v2.44.0 h1:UiWQLsVEsAPpHomNqq8PYVb3EEBVvggNZ9Ymx3GTOBI=
 github.com/aiven/aiven-go-client/v2 v2.44.0/go.mod h1:BBpB3Lb2FFAElQZugsEKDYe8of5v3G3TlEkERDoQ01g=
-github.com/aiven/go-api-schemas v1.239.0 h1:bqRhbCUfh8JWZh7htOJYnDxe+nCZI/iObWrHY1AS+FY=
-github.com/aiven/go-api-schemas v1.239.0/go.mod h1:hTf2egzb5wRd3x5Y17w8XNTmah5acHD8tUZfIcGQniM=
+github.com/aiven/go-api-schemas v1.241.0 h1:axHjZ0SGsf1jmvpd+b6CATij+yYQ+ZCnn11xGrWQXPc=
+github.com/aiven/go-api-schemas v1.241.0/go.mod h1:O0DOfIVL4NOtXXx9wEyfkCKvZ5SlGY4Ites/bnmesfQ=
 github.com/aiven/go-client-codegen v0.245.0 h1:jBYZ64laXzP1ZFOEoQzfsV0Gsfyv9UkJJ412XbkxOzg=
 github.com/aiven/go-client-codegen v0.245.0/go.mod h1:Fl19HyaeXf6cgxrkGh5LKnrtgv5aevNTyjLxHgPyvo0=
 github.com/aiven/go-utils/selproj v0.1.0 h1:ruqLwK4Y4FcMJyt/g9j8QZVDr9vrVO5Y0afM2APzKdE=
@@ -475,8 +475,8 @@ github.com/hashicorp/yamux v0.1.2/go.mod h1:C+zze2n6e/7wshOZep2A70/aQU6QBRWJO/G6
 github.com/hexops/gotextdiff v1.0.3 h1:gitA9+qJrrTCsiCl7+kh75nPqQt1cx4ZkudSTLoUqJM=
 github.com/hexops/gotextdiff v1.0.3/go.mod h1:pSWU5MAI3yDq+fZBTazCSJysOMbxWL1BSow5/V2vxeg=
 github.com/huandu/xstrings v1.3.3/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
-github.com/huandu/xstrings v1.6.3 h1:7997PcI0mYC9uPNBJ7udg/KrdJh1GhJid8f2tzKFHYQ=
-github.com/huandu/xstrings v1.6.3/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
+github.com/huandu/xstrings v1.6.6 h1:9NZ62sRSv8iTy4CmhzzFVRb1GRhzYRWQHEk1vEPYPmY=
+github.com/huandu/xstrings v1.6.6/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
 github.com/ianlancetaylor/demangle v0.0.0-20181102032728-5e5cf60278f6/go.mod h1:aSSvb/t6k1mPoxDqO4vJh6VOCGPwU4O0C2/Eqndh1Sc=
 github.com/imdario/mergo v0.3.11/go.mod h1:jmQim1M+e3UYxmgPu/WyfjB3N3VflVyUjjjwH0dnCYA=
 github.com/imdario/mergo v0.3.15 h1:M8XP7IuFNsqUx6VPK2P9OSmsYsI/YFaGil0uD21V3dM=

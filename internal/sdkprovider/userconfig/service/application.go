@@ -111,6 +111,13 @@ func applicationUserConfig() *schema.Schema {
 										Optional: true,
 										Type:     schema.TypeList,
 									},
+									"scopes": {
+										Description: "Optional. Aiven API scopes of the access token forwarded to the application in the X-Aiven-Access-Token header. When empty or absent, no token is forwarded.",
+										Elem:        &schema.Schema{Type: schema.TypeString},
+										MaxItems:    10,
+										Optional:    true,
+										Type:        schema.TypeList,
+									},
 								}},
 								MaxItems: 1,
 								Optional: true,

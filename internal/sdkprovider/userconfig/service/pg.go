@@ -481,6 +481,17 @@ func pgUserConfig() *schema.Schema {
 				Optional: true,
 				Type:     schema.TypeList,
 			},
+			"pg_cron": {
+				Description: "System-wide settings for the `pg_cron` extension",
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{"max_running_jobs": {
+					Description: "Maximum number of `pg_cron` jobs that can run concurrently. Only applied to services with the granite service architecture; legacy services accept the value but do not apply it. When omitted, PostgreSQL applies the `pg_cron` default for the active scheduler mode. Must not exceed `max_worker_processes` minus one. Changing this parameter causes a service restart. Example: `10`.",
+					Optional:    true,
+					Type:        schema.TypeInt,
+				}}},
+				MaxItems: 1,
+				Optional: true,
+				Type:     schema.TypeList,
+			},
 			"pg_qualstats": {
 				Deprecated:  "This property is deprecated.",
 				Description: "System-wide settings for the `pg_qualstats` extension",

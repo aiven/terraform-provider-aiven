@@ -130,6 +130,7 @@ Read-Only:
 - `migration` (List of Object) (see [below for nested schema](#nestedobjatt--pg_user_config--migration))
 - `node_count` (Number)
 - `pg` (List of Object) (see [below for nested schema](#nestedobjatt--pg_user_config--pg))
+- `pg_cron` (List of Object) (see [below for nested schema](#nestedobjatt--pg_user_config--pg_cron))
 - `pg_qualstats` (List of Object) (see [below for nested schema](#nestedobjatt--pg_user_config--pg_qualstats))
 - `pg_read_replica` (Boolean)
 - `pg_service_to_fork_from` (String)
@@ -243,6 +244,14 @@ Read-Only:
 - `track_io_timing` (String)
 - `wal_sender_timeout` (Number)
 - `wal_writer_delay` (Number)
+
+
+<a id="nestedobjatt--pg_user_config--pg_cron"></a>
+### Nested Schema for `pg_user_config.pg_cron`
+
+Read-Only:
+
+- `max_running_jobs` (Number)
 
 
 <a id="nestedobjatt--pg_user_config--pg_qualstats"></a>

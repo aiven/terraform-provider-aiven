@@ -13,25 +13,14 @@ nav_order: 1
 
 ## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
-## [4.68.0] - 2026-12-07
-
 ### Action required
 
-- `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
-- `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
-- `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
 - `aiven_grafana`: the v3 state upgrader is removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
 - `aiven_grafana`: when you plan with `-refresh=false`, run `terraform apply -refresh-only` once after upgrading, then plan again. Applying a plan made from the state SDKv2 wrote, without a refresh, can power on a stopped service or fail during the update.
 - `aiven_grafana`: `cloud_name = ""` fails at plan time. Remove `cloud_name` or set it to `null`, the service keeps its cloud.
 
 ### Improved
 
-- `aiven_kafka_schema`: migrate the resource and data source to the Plugin Framework. When `schema` differs from the state only in formatting, e.g., a heredoc, the first plan after upgrading has an in-place update that changes the state only. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. `schema_type` is read from the API, so it's set after an import and in the data source, and removing it keeps the current type instead of replacing the resource with an `AVRO` one. A `compatibility_level` removed outside Terraform shows as a change. Operations fail early when the Kafka service is powered off. The compatibility error names the subject and the version it was checked against. [#200](https://github.com/aiven/terraform-provider-aiven/issues/200)
-- `aiven_kafka_schema_configuration`: migrate the resource and data source to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. The data source no longer has the never-set `subject_name`, `schema`, `schema_type`, `version` and `references` attributes. Creating the resource without `compatibility_level` keeps the service's current level. Operations fail early when the Kafka service is powered off, and create fails when the schema registry is disabled.
-- `aiven_kafka_quota`: migrate to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Create, read, and update fail early when the Kafka service is powered off. Removing `consumer_byte_rate`, `producer_byte_rate` or `request_percentage` from the configuration, while another one stays, removes that limit instead of sending `0`. The API, not the plan, rejects negative rates and a `request_percentage` above 100.
-- Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
-- `aiven_kafka_connect_custom_plugin_file` resource field `plugin_classes.plugin_class_type` (enum): add `converter`, `header_converter` and `predicate`
-- `aiven_service_integration` resource and data source field `integration_type` (enum): add `context_catalog_postgresql`
 - `aiven_grafana`: migrate the resource and data source to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Changes:
   * The state has only the user config options in the configuration, not the API defaults. Removing an option keeps the API value, e.g., removing `alerting_enabled = true` keeps `true`. So does removing every block of a list, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`, unless they have only the default networks, `0.0.0.0/0` and `::/0`, which the API keeps. SDKv2 cleared them too. A field removed from an `ip_filter_object`, e.g., `description`, is planned as known after apply, and the update clears it, as in SDKv2. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
   * When the configuration doesn't have a user config block SDKv2 stored, e.g., `grafana_user_config` or its `public_access` block, the first plan after the upgrade shows an in-place change that removes it. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply after a refresh: when nothing else changes, the provider updates only the state and doesn't update the service.
@@ -46,11 +35,40 @@ nav_order: 1
 
 ### Fixed
 
+- Plugin Framework resources: a required string set to `""` is stored as `""`, instead of null, which failed the apply.
+
+### User configurations
+
+- `aiven_mysql.mysql_user_config`
+  * Added `mysql.innodb_change_buffering` (enum): Which changes to secondary indexes InnoDB buffers and applies later: none, inserts, deletes, changes, purges or all. The possible values are `all`, `changes`, `deletes`, `inserts`, `none` and `purges`.
+- `aiven_pg.pg_user_config`
+  * Added `pg_cron`: System-wide settings for the `pg_cron` extension.
+- `aiven_valkey.valkey_user_config`
+  * Changed `valkey_version` (enum): add `9.2`
+
+## [4.68.0] - 2026-12-07
+
+### Action required
+
+- `aiven_kafka_schema` subjects imported with SDKv2: if the upgrade plan reports a type conflict, remove `schema_type` from the configuration or set it to the type reported by the registry.
+- `aiven_byoc_aws_provision`: a create that failed or timed out on an earlier version may have left the resource tainted, and the next apply replaces it, which deletes the custom cloud environment. If the plan replaces it, confirm the environment is healthy and run `terraform untaint` on the resource. Then plan again, and apply only if the plan no longer replaces it.
+- `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).
+
+### Improved
+
+- `aiven_kafka_schema`: migrate the resource and data source to the Plugin Framework. When `schema` differs from the state only in formatting, e.g., a heredoc, the first plan after upgrading has an in-place update that changes the state only. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. `schema_type` is read from the API, so it's set after an import and in the data source, and removing it keeps the current type instead of replacing the resource with an `AVRO` one. A `compatibility_level` removed outside Terraform shows as a change. Operations fail early when the Kafka service is powered off. The compatibility error names the subject and the version it was checked against. [#200](https://github.com/aiven/terraform-provider-aiven/issues/200)
+- `aiven_kafka_schema_configuration`: migrate the resource and data source to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. The data source no longer has the never-set `subject_name`, `schema`, `schema_type`, `version` and `references` attributes. Creating the resource without `compatibility_level` keeps the service's current level. Operations fail early when the Kafka service is powered off, and create fails when the schema registry is disabled.
+- `aiven_kafka_quota`: migrate to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Create, read, and update fail early when the Kafka service is powered off. Removing `consumer_byte_rate`, `producer_byte_rate` or `request_percentage` from the configuration, while another one stays, removes that limit instead of sending `0`. The API, not the plan, rejects negative rates and a `request_percentage` above 100.
+- Plugin Framework resources: a timeout while waiting after a create, update or delete reports the last reason on one line, e.g., `context deadline exceeded: resource is not in the desired state: ...`, instead of a numbered list of errors.
+- `aiven_kafka_connect_custom_plugin_file` resource field `plugin_classes.plugin_class_type` (enum): add `converter`, `header_converter` and `predicate`
+- `aiven_service_integration` resource and data source field `integration_type` (enum): add `context_catalog_postgresql`
+
+### Fixed
+
 - `aiven_kafka_schema` publishes a Protobuf field when a newline moves its declaration out of a `//` comment.
 - Plugin Framework resources: an update that fails while waiting for the new state saves the updated values, instead of keeping the previous ones in the state, though the API applied the update.
 - `aiven_pg_user`: an apply that changes `pg_allow_replication` waits for the API to report the new value, instead of failing when it briefly reports the previous one.
 - `aiven_byoc_aws_provision`: a failed or timed-out create no longer taints the resource, whose replacement deleted the custom cloud environment. After a timeout, the next apply resumes waiting.
-- Plugin Framework resources: a required string set to `""` is stored as `""`, instead of null, which failed the apply.
 
 ## [4.67.0] - 2026-11-27
 
