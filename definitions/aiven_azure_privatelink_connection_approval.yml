@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=.schema.yml
+resource:
+  description: |
+    Approves an Azure Private Link connection to an Aiven service and assigns the IP address of its private endpoint.
+    Creation waits until the connection is `active`. DNS and service configuration updates may still be in progress at that point.
+
+    Set `private_endpoint_id` to the ARM ID of the Azure private endpoint to select the connection to approve.
+    It is required to create the resource, and to approve or activate an imported connection.
+    Resources created with earlier provider versions keep working without it until they are recreated.
+
+    Aiven discovers endpoint changes in the background, so its connection list can lag behind Azure.
+    If you recreate an endpoint under the same name, Aiven can still list the previous connection as `active` when Terraform approves it.
+    If `state` shows `pending-user-approval` afterwards, replace this resource to approve the new endpoint.
+
+    Destroying this resource removes it from Terraform state only. It does not revoke approval or delete the endpoint.
+    To remove one connection, delete its private endpoint in Azure.
+    Deleting the parent `aiven_azure_privatelink` resource disconnects all of its connections.
+  schemaOverride:
+    id:
+      # The SDKv2 format: the connection ID belongs to the identity only. See flattenConnection.
+      description: 'Resource ID composed as: `project/service_name`.'
+  # Keep the hand-written example with the consumer private endpoint.
+  disableExample: true
+  removeMissing: true
+  # Replace the resource when the selected endpoint changes, but not when an SDK upgrade or
+  # a different ARM ID spelling only fills in the same endpoint.
+  modifyPlan: true
+  importExample: |
+    terraform import aiven_azure_privatelink_connection_approval.example PROJECT/SERVICE_NAME
+    # For a service with multiple Private Link connections, run this instead:
+    # terraform import aiven_azure_privatelink_connection_approval.example PROJECT/SERVICE_NAME/PRIVATELINK_CONNECTION_ID
+
+    # Without PRIVATELINK_CONNECTION_ID, the service must have exactly one Private Link connection.
+clientHandler: privatelink
+# The connection ID makes the identity of each approval unique. It is optional for import:
+# SDKv2 imported by PROJECT/SERVICE_NAME, which selects the only connection of the service.
+identityFields: [project, service_name, privatelink_connection_id]
+identityFieldsOptional: [privatelink_connection_id]
+legacyTimeouts: true
+operations:
+  - id: ServicePrivatelinkAzureConnectionApproval
+    type: create
+    disableView: true
+  - id: ServicePrivatelinkAzureConnectionList
+    type: read
+    resultKey: connections
+    disableView: true
+  - id: ServicePrivatelinkAzureConnectionUpdate
+    type: update
+    disableView: true
+# Preserve the endpoint_ip_address name used by the SDK resource.
+remove:
+  - user_ip_address
+schema:
+  project:
+    pattern: '^[a-zA-Z0-9_-]*$'
+    description: The name of the project this resource belongs to.
+  service_name:
+    pattern: '^[a-zA-Z0-9_-]*$'
+    description: The name of the service that this resource belongs to.
+  private_endpoint_id:
+    # A Terraform lookup selector, absent from the API requests.
+    optional: true
+    required: false
+    computed: true
+    # SDKv2 state has no ARM ID, and ARM IDs are case-insensitive: ForceNew would replace
+    # the resource for the same endpoint. modifyPlan requires replacement for a different endpoint.
+    forceNew: false
+    useStateForUnknown: true
+    pattern: '(?i)^/subscriptions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/resourceGroups/[^/[:space:]?#]+/providers/Microsoft\.Network/privateEndpoints/[^/[:space:]?#]+$'
+    description: |
+      ARM resource ID of the Azure private endpoint to approve, e.g., the `id` of your `azurerm_private_endpoint`.
+      Required to create the resource.
+      ARM IDs are case-insensitive. Changing to a different endpoint forces recreation of the resource.
+  endpoint_ip_address:
+    type: string
+    # SDKv2 sent an empty address without it, which the API rejects.
+    required: true
+    # List returns null before the connection has an IP.
+    nullable: true
+    # The API accepts only IPv4, but the published schema omits the format.
+    format: ipv4
+    forceNew: false
+    description: Private IP address of the Azure private endpoint. The connection becomes `active` once it's set.
+  privatelink_connection_id:
+    computed: true
+    required: false
+    forceNew: false
+    useStateForUnknown: true
+    description: The ID of the Private Link connection.
+  state:
+    description: The state of the Private Link connection.

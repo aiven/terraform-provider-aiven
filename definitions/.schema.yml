@@ -48,6 +48,14 @@ properties:
         description: |
           Set to true to enable termination protection validation for this resource.
           The `termination_protection` attribute generated automatically.
+      schemaOverride:
+        type: object
+        additionalProperties:
+          $ref: "#/definitions/Schema"
+        $comment: |
+          Resource-only schema overlay, merged on top of the base schema like
+          `datasource.schemaOverride`. It can also describe the generated `id`,
+          e.g., when the resource keeps an ID that leaves out an optional identity field.
       stateAttribute:
         type: string
         minLength: 1

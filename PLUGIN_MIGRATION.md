@@ -14,7 +14,7 @@
 |   8 | aiven_aws_vpc_peering_connection            | yes    |     2 |
 |   9 | aiven_azure_org_vpc_peering_connection      | yes    |     2 |
 |  10 | aiven_azure_privatelink                     | yes    |     2 |
-|  11 | aiven_azure_privatelink_connection_approval |        |     1 |
+|  11 | aiven_azure_privatelink_connection_approval | yes    |     1 |
 |  12 | aiven_azure_vpc_peering_connection          | yes    |     2 |
 |  13 | aiven_billing_group                         | yes    |     2 |
 |  14 | aiven_byoc_aws_entity                       | yes    |     1 |
@@ -105,6 +105,6 @@
 |  99 | aiven_valkey                                |        |     2 |
 | 100 | aiven_valkey_user                           | yes    |     2 |
 +-----+---------------------------------------------+--------+-------+
-|     | TOTAL MIGRATED 71%                          | 115    |   163 |
+|     | TOTAL MIGRATED 71%                          | 116    |   163 |
 +-----+---------------------------------------------+--------+-------+
 ```
