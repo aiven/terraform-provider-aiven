@@ -498,6 +498,29 @@ resource "terraform_data" "names" { input = [aiven_kafka_schema.ref.subject_name
 		refSubject := acc.RandName("ref") + ".proto"
 		depSubject := acc.RandName("dep")
 
+		// A subject-level policy: destroying aiven_kafka_schema_configuration resets the
+		// service-wide one under the parallel tests.
+		const protobuf = `schema_type = "PROTOBUF"`
+		const dep = protobuf + "\n  compatibility_level = \"NONE\""
+		ref := schemaBlock("ref", refSubject, "syntax = \"proto3\";\n\nmessage OtherRecord {\n  int32 other_id = 1;\n}\n", protobuf)
+		withReference := ref + schemaBlock(
+			"dep",
+			depSubject,
+			fmt.Sprintf("syntax = \"proto3\";\nimport %q;\n\nmessage MyRecord {\n  string f1 = 1;\n  OtherRecord f2 = 2;\n}\n", refSubject),
+			dep+`
+  references {
+    name    = aiven_kafka_schema.ref.subject_name
+    subject = aiven_kafka_schema.ref.subject_name
+    version = aiven_kafka_schema.ref.version
+  }`,
+		)
+		withoutReference := ref + schemaBlock(
+			"dep",
+			depSubject,
+			"syntax = \"proto3\";\n\nmessage MyRecord {\n  string f1 = 1;\n  string f2 = 2;\n}\n",
+			dep+"\n  depends_on = [aiven_kafka_schema.ref]",
+		)
+
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck: func() {
 				acc.TestAccPreCheck(t)
@@ -507,7 +530,7 @@ resource "terraform_data" "names" { input = [aiven_kafka_schema.ref.subject_name
 			CheckDestroy:             testAccCheckAivenKafkaSchemaReferencesDestroy(projectName, serviceName, refSubject),
 			Steps: []resource.TestStep{
 				{
-					Config: testAccKafkaSchemaReferencesResource(projectName, serviceName, refSubject, depSubject),
+					Config: withReference,
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "version", "1"),
 						resource.TestCheckResourceAttr(resourceName, "schema_type", "PROTOBUF"),
@@ -519,7 +542,7 @@ resource "terraform_data" "names" { input = [aiven_kafka_schema.ref.subject_name
 					),
 				},
 				{
-					Config: testAccKafkaSchemaReferencesRemovedResource(projectName, serviceName, refSubject, depSubject),
+					Config: withoutReference,
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "version", "2"),
 						resource.TestCheckResourceAttr(resourceName, "references.#", "0"),
@@ -796,54 +819,6 @@ message MyRecord {
   OtherRecord f2 = 2;
 }
 EOT
-}
-
-data "aiven_kafka_schema" "dep" {
-  project      = aiven_kafka_schema.dep.project
-  service_name = aiven_kafka_schema.dep.service_name
-  subject_name = aiven_kafka_schema.dep.subject_name
-}`, projectName, serviceName, refSubject, depSubject)
-}
-
-func testAccKafkaSchemaReferencesRemovedResource(projectName, serviceName, refSubject, depSubject string) string {
-	return fmt.Sprintf(`
-resource "aiven_kafka_schema_configuration" "foo" {
-  project             = %[1]q
-  service_name        = %[2]q
-  compatibility_level = "NONE"
-}
-
-resource "aiven_kafka_schema" "ref" {
-  project      = aiven_kafka_schema_configuration.foo.project
-  service_name = aiven_kafka_schema_configuration.foo.service_name
-  subject_name = %[3]q
-  schema_type  = "PROTOBUF"
-
-  schema = <<EOT
-syntax = "proto3";
-
-message OtherRecord {
-  int32 other_id = 1;
-}
-EOT
-}
-
-resource "aiven_kafka_schema" "dep" {
-  project      = aiven_kafka_schema_configuration.foo.project
-  service_name = aiven_kafka_schema_configuration.foo.service_name
-  subject_name = %[4]q
-  schema_type  = "PROTOBUF"
-
-  schema = <<EOT
-syntax = "proto3";
-
-message MyRecord {
-  string f1 = 1;
-  string f2 = 2;
-}
-EOT
-
-  depends_on = [aiven_kafka_schema.ref]
 }
 
 data "aiven_kafka_schema" "dep" {
