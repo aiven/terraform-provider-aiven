@@ -278,7 +278,36 @@ the latest version in `CHANGELOG.md`. Then:
 
 **CRITICAL**: Test that existing state from SDK version works with Plugin Framework version.
 
-Use `acc.BackwardCompatibilitySteps()` helper:
+In a package with script tests (see the `tf-resource-generator` skill, Testing Requirements), apply with the
+last release, then with the current provider, whose plan must be empty:
+
+````markdown
+## 1. Create with the last release
+
+```console
+$ terraform apply -provider=latest
+```
+
+```hcl
+...
+```
+
+## 2. Apply with the current provider
+
+```console
+$ terraform apply
+```
+
+## 3. Destroy
+
+```console
+$ terraform destroy
+```
+````
+
+Example: `internal/plugin/service/kafkaschemaconfiguration/testdata/backward_compat.md`.
+
+Otherwise, use the `acc.BackwardCompatibilitySteps()` helper:
 
 ```go
 func TestAccAivenResource_backwardCompat(t *testing.T) {
@@ -338,7 +367,8 @@ ls internal/sdkprovider/service/*resource_name*_test.go
 - Edge cases
 - Error handling. `ExpectError` patterns from SDK tests break: the Plugin Framework shows a generic summary
   ("failed to modify plan", "failed to update resource") with the message as the detail, and Terraform wraps the
-  detail. Match the message itself, without an `Error:` prefix, and use `\s+` between words.
+  detail. Match the message itself, without an `Error:` prefix, and use `\s+` between words. A script's
+  `error:` lines match this way already.
 - Import functionality
 - Special field behaviors
 
@@ -356,7 +386,7 @@ Before marking migration complete:
 - [ ] ForceNew behavior matches
 - [ ] Import works with existing IDs
 - [ ] Existing state can be used without migration
-- [ ] Backward compatibility test added using `acc.BackwardCompatibilitySteps()`
+- [ ] Backward compatibility test added: a `-provider=latest` script step or `acc.BackwardCompatibilitySteps()`
 - [ ] All SDK test scenarios pass with Plugin version
 - [ ] When the resource supports Update, acceptance tests include an update step (apply with changed config after create)
 - [ ] Changelog entries added to `.changelog/<branch>.md` per [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog), linking any GitHub issue the change addresses

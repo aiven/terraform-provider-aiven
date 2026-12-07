@@ -959,9 +959,11 @@ type fakeTopicClient struct {
 	storage map[string]kafkatopic.TopicOut
 	// errors to return
 	createErr []error
-	deleteErr error
-	v1ListErr error
-	v2ListErr error
+	// returned by Update one per call before nil
+	updateErrs []error
+	deleteErr  error
+	v1ListErr  error
+	v2ListErr  error
 	// returned by v2List one per call before falling back to v2ListErr
 	v2ListErrs []error
 	// makes v2List return 404 when any requested topic is missing, like the API
@@ -980,6 +982,7 @@ type fakeTopicClient struct {
 	v2ListNames [][]string
 	// counters per method
 	createCalled int32
+	updateCalled int32
 	deleteCalled int32
 	v1ListCalled int32
 	v2ListCalled int32
@@ -1018,7 +1021,15 @@ func (f *fakeTopicClient) ServiceKafkaTopicCreate(_ context.Context, _, _ string
 }
 
 func (f *fakeTopicClient) ServiceKafkaTopicUpdate(context.Context, string, string, string, *kafkatopic.ServiceKafkaTopicUpdateIn) error {
-	panic("implement me")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.updateCalled++
+	if len(f.updateErrs) == 0 {
+		return nil
+	}
+	err := f.updateErrs[0]
+	f.updateErrs = f.updateErrs[1:]
+	return err
 }
 
 func (f *fakeTopicClient) ServiceKafkaTopicDelete(context.Context, string, string, string) error {
