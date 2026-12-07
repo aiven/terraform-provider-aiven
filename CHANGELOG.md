@@ -13,6 +13,15 @@ nav_order: 1
 
 ## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
+### User configurations
+
+- `aiven_mysql.mysql_user_config`
+  * Added `mysql.innodb_change_buffering` (enum): Which changes to secondary indexes InnoDB buffers and applies later: none, inserts, deletes, changes, purges or all. The possible values are `all`, `changes`, `deletes`, `inserts`, `none` and `purges`.
+- `aiven_pg.pg_user_config`
+  * Added `pg_cron`: System-wide settings for the `pg_cron` extension.
+- `aiven_valkey.valkey_user_config`
+  * Changed `valkey_version` (enum): add `9.2`
+
 ## [4.68.0] - 2026-12-07
 
 ### Action required
