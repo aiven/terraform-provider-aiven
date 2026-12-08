@@ -9,35 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestParseDraft_nested(t *testing.T) {
-	body := `### User configurations
-
-- ` + "`group`" + `
-  * Added ` + "`child`" + `: detail
-  * Changed ` + "`other`" + `: more`
-
-	d, err := ParseDraft(body, 1)
-	require.NoError(t, err)
-	require.Len(t, d.Sections, 1)
-	require.Len(t, d.Sections[0].Bullets, 1)
-	assert.Len(t, d.Sections[0].Bullets[0].Children, 2)
-}
-
-func TestParseDraft_joinsWrappedContinuation(t *testing.T) {
-	body := `### New
-
-- Long bullet starts here
-  and continues indented
-`
-	d, err := ParseDraft(body, 1)
-	require.NoError(t, err)
-	assert.Equal(t, "Long bullet starts here and continues indented", d.Sections[0].Bullets[0].Text)
-}
-
-func TestFormatDraftSection_joinWrappedInput(t *testing.T) {
-	file := DraftHeader + `
-
-### New
+func TestFormatFragment_joinWrappedInput(t *testing.T) {
+	file := `### New
 
 - First part of bullet
   continues on the next line
@@ -48,21 +21,19 @@ func TestFormatDraftSection_joinWrappedInput(t *testing.T) {
   * Added ` + "`child`" + `: first line
     and second line
 `
-	got, err := FormatDraftSection(file)
+	got, err := FormatFragment(file)
 	require.NoError(t, err)
 	assert.Contains(t, got, "- First part of bullet continues on the next line\n")
 	assert.Contains(t, got, "  * Added `child`: first line and second line")
 }
 
-func TestFormatDraftSection_longBulletOneLine(t *testing.T) {
+func TestFormatFragment_longBulletOneLine(t *testing.T) {
 	long := strings.Repeat("word ", 60)
-	file := DraftHeader + `
-
-### New
+	file := `### New
 
 - ` + long + `
 `
-	got, err := FormatDraftSection(file)
+	got, err := FormatFragment(file)
 	require.NoError(t, err)
 	lines := strings.Split(got, "\n")
 	var bullet string
@@ -77,10 +48,8 @@ func TestFormatDraftSection_longBulletOneLine(t *testing.T) {
 	assert.NotContains(t, got, "\n  word")
 }
 
-func TestFormatDraftSection_idempotent(t *testing.T) {
-	file := DraftHeader + `
-
-### New
+func TestFormatFragment_idempotent(t *testing.T) {
+	file := `### New
 
 - One entry
 
@@ -88,28 +57,26 @@ func TestFormatDraftSection_idempotent(t *testing.T) {
 
 - Another entry
 `
-	once, err := FormatDraftSection(file)
+	once, err := FormatFragment(file)
 	require.NoError(t, err)
-	twice, err := FormatDraftSection(once)
+	twice, err := FormatFragment(once)
 	require.NoError(t, err)
 	assert.Empty(t, cmp.Diff(once, twice))
 }
 
-func TestFormatDraftSection_CRLF(t *testing.T) {
-	const lf = "## [MAJOR.MINOR.PATCH] - YYYY-MM-DD\n\n### New\n\n- One bullet\n"
+func TestFormatFragment_CRLF(t *testing.T) {
+	const lf = "### New\n\n- One bullet\n"
 	crlf := strings.ReplaceAll(lf, "\n", "\r\n")
-	gotLF, err := FormatDraftSection(lf)
+	gotLF, err := FormatFragment(lf)
 	require.NoError(t, err)
-	gotCRLF, err := FormatDraftSection(crlf)
+	gotCRLF, err := FormatFragment(crlf)
 	require.NoError(t, err)
 	assert.Empty(t, cmp.Diff(gotLF, gotCRLF))
 	assert.NotContains(t, gotCRLF, "\r")
 }
 
 func TestMergeGenerated_emptyPreservesUserConfigOrder(t *testing.T) {
-	file := DraftHeader + `
-
-### User configurations
+	file := `### User configurations
 
 - ` + "`zebra.service`" + `
   * Added ` + "`z_first`" + `: first
@@ -117,7 +84,7 @@ func TestMergeGenerated_emptyPreservesUserConfigOrder(t *testing.T) {
 - ` + "`alpha.service`" + `
   * Added ` + "`a_only`" + `: only
 `
-	got, err := FormatDraftSection(file)
+	got, err := FormatFragment(file)
 	require.NoError(t, err)
 	alpha := strings.Index(got, "`alpha.service`")
 	zebra := strings.Index(got, "`zebra.service`")
@@ -130,21 +97,13 @@ func TestMergeGenerated_emptyPreservesUserConfigOrder(t *testing.T) {
 	assert.Less(t, zFirst, zSecond, "hand-written child order must be preserved")
 }
 
-func TestParseDraft_fileLineError(t *testing.T) {
-	file := "# title\n\n" + DraftHeader + "\n\n- orphan bullet\n"
-	_, err := FormatDraftSection(file)
+func TestFormatFragment_orphanBulletError(t *testing.T) {
+	_, err := FormatFragment("- orphan bullet\n")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "line 5:")
+	assert.Contains(t, err.Error(), "line 1:")
 }
 
-func TestParseDraft_fileLineErrorAfterBlankLines(t *testing.T) {
-	file := "# title\n\n" + DraftHeader + "\n\n\n- orphan bullet\n"
-	_, err := FormatDraftSection(file)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "line 6:")
-}
-
-func TestParseDraft_misindentedChildIsError(t *testing.T) {
+func TestFormatFragment_misindentedChildIsError(t *testing.T) {
 	for name, child := range map[string]string{
 		"tab":        "\t* Added `x`: y",
 		"one space":  " * Added `x`: y",
@@ -152,8 +111,8 @@ func TestParseDraft_misindentedChildIsError(t *testing.T) {
 		"dash":       "  - Added `x`: y",
 	} {
 		t.Run(name, func(t *testing.T) {
-			file := DraftHeader + "\n\n### User configurations\n\n- `g`\n" + child + "\n"
-			_, err := FormatDraftSection(file)
+			file := "### User configurations\n\n- `g`\n" + child + "\n"
+			_, err := FormatFragment(file)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "nested bullets must start with")
 		})
@@ -161,8 +120,8 @@ func TestParseDraft_misindentedChildIsError(t *testing.T) {
 }
 
 func TestMergeGenerated_existingSectionAfterNewOne(t *testing.T) {
-	file := DraftHeader + "\n\n### Fixed\n\n- keep me\n"
-	got, err := FormatDraftSection(
+	file := "### Fixed\n\n- keep me\n"
+	got, err := FormatFragment(
 		file,
 		GeneratedEntry{Section: SectionNew, Text: "new added"},
 		GeneratedEntry{Section: SectionImproved, Text: "new changed"},
@@ -175,16 +134,16 @@ func TestMergeGenerated_existingSectionAfterNewOne(t *testing.T) {
 }
 
 func TestParseDraft_duplicateSectionIsMerged(t *testing.T) {
-	file := DraftHeader + "\n\n### Fixed\n\n- first\n\n### New\n\n- a\n\n### Fixed\n\n- second\n"
-	got, err := FormatDraftSection(file)
+	file := "### Fixed\n\n- first\n\n### New\n\n- a\n\n### Fixed\n\n- second\n"
+	got, err := FormatFragment(file)
 	require.NoError(t, err)
 	assert.Contains(t, got, "### Fixed\n\n- first\n- second")
 	assert.Equal(t, 1, strings.Count(got, "### Fixed"))
 }
 
 func TestMergeGenerated_childrenSortAddedChangedRemoved(t *testing.T) {
-	file := DraftHeader + "\n\n### User configurations\n\n- `g`\n  * Removed `z`\n"
-	got, err := FormatDraftSection(
+	file := "### User configurations\n\n- `g`\n  * Removed `z`\n"
+	got, err := FormatFragment(
 		file,
 		GeneratedEntry{Section: SectionUserConfigurations, Group: "`g`", Text: "Changed `b`: x"},
 		GeneratedEntry{Section: SectionUserConfigurations, Group: "`g`", Text: "Added `c`: y"},

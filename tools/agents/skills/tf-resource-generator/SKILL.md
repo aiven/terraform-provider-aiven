@@ -939,7 +939,7 @@ replacement deletes the resource, and then Create fails.
    it to the replacement resource. Remove sweepers and code paths that call the deprecated endpoints.
    Point examples in `templates/guides/` that reference the resource to the replacement, using its
    single ID attribute (see Field References).
-9. Under `### Action required` in `CHANGELOG.md`, say that the API deprecated the resource, and give
+9. Under `### Action required` in `.changelog/<branch>.md`, say that the API deprecated the resource, and give
    the migration steps. Removing the resource from the configuration before the state deletes it:
    ```markdown
    - `aiven_billing_group`: the API deprecated billing groups and no longer creates or updates them, so an apply that creates or changes the resource fails. Existing billing groups can still be read and deleted. To migrate, import each billing group as `aiven_organization_billing_group`, then run `terraform state rm` on the `aiven_billing_group` resources before you remove them from the configuration: removing them from the configuration first deletes the billing groups. See [Migrate to `aiven_organization_billing_group`](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/update-deprecated-resources#migrate-to-aiven_organization_billing_group).

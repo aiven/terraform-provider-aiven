@@ -48,11 +48,22 @@ func MergeGenerated(d *Draft, entries []GeneratedEntry) {
 		}
 	}
 
-	// Plain string order is Added, Changed, Removed, then the schema path.
+	sortUserConfigurations(d)
+}
+
+// sortUserConfigurations sorts by plain string order: Added, Changed, Removed, then the schema path.
+func sortUserConfigurations(d *Draft) {
+	idx := slices.IndexFunc(
+		d.Sections,
+		func(s Section) bool { return s.Name == SectionUserConfigurations },
+	)
+	if idx < 0 {
+		return
+	}
+	sec := &d.Sections[idx]
 	for i := range sec.Bullets {
 		slices.Sort(sec.Bullets[i].Children)
 	}
-
 	slices.SortFunc(sec.Bullets, func(a, b Bullet) int {
 		return cmp.Compare(a.Text, b.Text)
 	})

@@ -17,12 +17,12 @@ var changelogCmd = &cobra.Command{
 var (
 	changelogUpdateCmd = &cobra.Command{
 		Use:   "update [version]",
-		Short: "Adds a new version entry to the changelog",
+		Short: "Merge .changelog fragments into CHANGELOG.md for a release",
 		Args:  cobra.ExactArgs(1),
-		Example: `  # Add a new entry for a version, using today's date automatically.
+		Example: `  # Release today's fragments as v4.5.0.
   providertool changelog update 4.5.0
 
-  # Add a new entry with a specific release date.
+  # Release with a specific date.
   providertool changelog update 4.5.1 --date 2025-07-01`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			version := args[0]
@@ -31,7 +31,11 @@ var (
 				date = time.Now().Format("2006-01-02")
 			}
 
-			return changelog.Update(changelog.FileName, version, date)
+			fragments, err := changelog.Fragments(changelog.Dir)
+			if err != nil {
+				return err
+			}
+			return changelog.Release(changelog.FileName, fragments, version, date)
 		},
 	}
 

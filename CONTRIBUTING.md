@@ -194,13 +194,24 @@ Please, make sure that your commit messages follow that specification.
 
 ## Changelog
 
-Hand-edit entries in the draft section `## [MAJOR.MINOR.PATCH] - YYYY-MM-DD` at the top of `CHANGELOG.md`. Use `###` sections in this fixed order: `Action required`, `New`, `Improved`, `Fixed`, `User configurations`. Omit empty sections.
+Add the PR's entries to `.changelog/<branch>.md`, named after the branch with `/` replaced by `-`, e.g.
+`.changelog/byashimov-NEX-2994-migrate-grafana.md` for `byashimov/NEX-2994/migrate-grafana`. Don't edit
+`CHANGELOG.md`: the release moves every `.changelog/*.md` into a new version, in merge order, and deletes them. A PR open
+during a release keeps its own file, so its entries go to the next version. The release fails if an entry repeats one
+of a released version: delete it from the file, or reword it if the change happened again.
 
-Start each bullet with the subject, not a verb; the section supplies it:
+Use `###` sections in this fixed order: `Action required`, `New`, `Improved`, `Fixed`, `User configurations`. Omit empty
+sections. Start each bullet with the subject, not a verb; the section supplies it:
 
 ```markdown
+### Fixed
+
 - `aiven_kafka_topic`: a topic deleted outside Terraform is removed from the state.
 ```
+
+The changelog check fails a PR that doesn't add or change its `.changelog/<branch>.md`, or that edits `CHANGELOG.md`, unless
+it has the `no changelog` or `release` label, or a `[skip no-changelog]` commit. To fix another PR's entry, edit its file
+before the release or `CHANGELOG.md` after it, in a PR labeled `no changelog`.
 
 When a change addresses a GitHub issue, end the bullet with its link, e.g. `([#3082](https://github.com/aiven/terraform-provider-aiven/issues/3082))`.
 
@@ -214,8 +225,8 @@ When a change addresses a GitHub issue, end the bullet with its link, e.g. `([#3
 | `!` or `BREAKING CHANGE` | `Action required` |
 | `docs`, `test`, `ci`, `build`, `chore`, `style` | None; if no commit in the PR needs an entry, add `[skip no-changelog]` to a commit message (any commit skips the whole PR) |
 
-`task update-schemas` writes `User configurations` and the schema field and enum bullets in `New` and `Improved` for the
-schema changes from its dependency update. Schema edits made before it runs aren't captured, and `task generate` writes
+`task update-schemas` writes `User configurations` and the schema field and enum bullets in `New` and `Improved` to
+`.changelog/<branch>.md` for the schema changes from its dependency update. Schema edits made before it runs aren't captured, and `task generate` writes
 no entries. Don't change a generated bullet to describe a different schema; if a later schema edit makes one stale, delete it.
 
 Write each bullet on one line. Wrap a long bullet by indenting the continuation lines with two spaces; `task fmt` joins

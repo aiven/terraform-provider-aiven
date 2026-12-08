@@ -1,8 +1,12 @@
 package changelog
 
 import (
+	"errors"
 	"strings"
 )
+
+// ErrEmptyFragment indicates a fragment has no changelog content.
+var ErrEmptyFragment = errors.New("empty changelog fragment")
 
 // RenderSections renders ### sections only (no ## header).
 func RenderSections(d *Draft) string {
@@ -33,14 +37,9 @@ func RenderSections(d *Draft) string {
 	return strings.Join(blocks, "\n\n")
 }
 
-// FormatDraftSection parses, optionally merges generated entries, and re-renders the draft.
-func FormatDraftSection(fileContent string, generated ...GeneratedEntry) (string, error) {
-	before, body, after, bodyStartLine, err := SplitFile(fileContent)
-	if err != nil {
-		return "", err
-	}
-
-	d, err := ParseDraft(body, bodyStartLine)
+// FormatFragment parses fragment content, optionally merges generated entries, and re-renders.
+func FormatFragment(content string, generated ...GeneratedEntry) (string, error) {
+	d, err := ParseDraft(content)
 	if err != nil {
 		return "", err
 	}
@@ -49,16 +48,8 @@ func FormatDraftSection(fileContent string, generated ...GeneratedEntry) (string
 	}
 
 	rendered := RenderSections(d)
-
-	var out strings.Builder
-	out.WriteString(before)
-	if rendered != "" {
-		out.WriteString("\n\n")
-		out.WriteString(rendered)
+	if rendered == "" {
+		return "", ErrEmptyFragment
 	}
-	if after != "" {
-		out.WriteString("\n\n")
-		out.WriteString(after)
-	}
-	return out.String(), nil
+	return rendered + "\n", nil
 }

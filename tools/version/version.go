@@ -92,12 +92,12 @@ func Verify(git GitRunner, newVersionStr string) error {
 	)
 }
 
-// Validate checks if a string is a valid semantic version
-func Validate(versionStr string) error {
-	_, err := semver.NewVersion(versionStr)
+// Canonical returns the version as MAJOR.MINOR.PATCH[-PRERELEASE], e.g. "4.69.0" for "v4.69".
+func Canonical(versionStr string) (string, error) {
+	v, err := semver.NewVersion(versionStr)
 	if err != nil {
-		return fmt.Errorf("%q is not a valid semantic version: %w", versionStr, err)
+		return "", fmt.Errorf("%q is not a valid semantic version: %w", versionStr, err)
 	}
 
-	return nil
+	return v.String(), nil
 }

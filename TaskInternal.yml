@@ -40,7 +40,7 @@ vars:
   SWEEP: global                          # Default scope for resource sweeper
   OLD_SCHEMA: .oldSchema.json            # Temp file to store previous provider schema for diffing
   CHANGELOG_CMD: "{{.GO_CMD}} run ./generators/changelog/..." # Command to run the internal changelog generation tool
-  CHANGELOG_FILE: CHANGELOG.md
+  CHANGELOG_DIR: .changelog
 
 env:
   CGO_ENABLED: 0 # Disable CGO for all Go commands by default for static builds
@@ -110,9 +110,9 @@ tasks:
       - find docs -name "*.md" -type f -exec sed -i'' -e '${/^$/d}' {} +
 
   fmt-changelog:
-    desc: "Format CHANGELOG.md using changelog generator"
+    desc: "Format .changelog/*.md"
     cmds:
-      - "{{.CHANGELOG_CMD}} -format -changelog={{.CHANGELOG_FILE}}"
+      - "{{.CHANGELOG_CMD}} -format -dir={{.CHANGELOG_DIR}}"
 
   #-------------------------------------
   # Generate Sub-Tasks
@@ -208,10 +208,20 @@ tasks:
     generates: ["{{.OLD_SCHEMA}}"]
 
   diff-schemas:
-    desc: "Compare current schemas against {{.OLD_SCHEMA}} and update CHANGELOG.md"
+    desc: "Compare current schemas against {{.OLD_SCHEMA}} and update the changelog fragment"
     # No sources/generates: schema diffs depend on external client enums, not local files.
+    vars:
+      CHANGELOG_FRAGMENT:
+        sh: |
+          if [ -n {{shellQuote (.CHANGELOG_FRAGMENT | default "")}} ]; then
+            printf '%s\n' {{shellQuote (.CHANGELOG_FRAGMENT | default "")}}
+          else
+            branch=$(git branch --show-current)
+            [ -n "$branch" ] || { echo "detached HEAD: set CHANGELOG_FRAGMENT" >&2; exit 1; }
+            echo "{{.CHANGELOG_DIR}}/$(echo "$branch" | tr / -).md"
+          fi
     cmds:
-      - "{{.CHANGELOG_CMD}} -diff -schema={{.OLD_SCHEMA}} -changelog={{.CHANGELOG_FILE}}{{if .CHANGELOG_SUMMARY}} -summary={{.CHANGELOG_SUMMARY}}{{end}}"
+      - "{{.CHANGELOG_CMD}} -diff -schema={{.OLD_SCHEMA}} -dir={{.CHANGELOG_DIR}} -fragment={{shellQuote .CHANGELOG_FRAGMENT}}{{if .CHANGELOG_SUMMARY}} -summary={{.CHANGELOG_SUMMARY}}{{end}}"
       - rm {{.OLD_SCHEMA}}
 
   load-codegen:

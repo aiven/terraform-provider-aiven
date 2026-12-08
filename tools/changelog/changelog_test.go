@@ -2,7 +2,6 @@ package changelog
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,124 +9,9 @@ import (
 	"testing"
 )
 
-// TestUpdate validates the changelog update functionality.
-func TestUpdate(t *testing.T) {
-	testCases := []struct {
-		name            string
-		initialContent  string
-		version         string
-		date            string
-		expectedContent string
-		expectErr       bool
-		expectedErrType error
-	}{
-		{
-			name: "successful update",
-			initialContent: `# Changelog
-
-All notable changes to this project will be documented in this file.
-
-## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
-
-### New
-
-- Added a new feature.
-`,
-			version: "1.2.3",
-			date:    "2025-06-23",
-			expectedContent: `# Changelog
-
-All notable changes to this project will be documented in this file.
-
-## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
-
-## [1.2.3] - 2025-06-23
-
-### New
-
-- Added a new feature.
-`,
-			expectErr: false,
-		},
-		{
-			name: "malformed draft",
-			initialContent: `# Changelog
-
-## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
-
-- bullet outside a section
-`,
-			version:         "1.2.3",
-			date:            "2025-06-23",
-			expectErr:       true,
-			expectedErrType: ErrMalformedDraft,
-		},
-		{
-			name:            "file does not exist",
-			initialContent:  "", // no file will be created
-			version:         "1.2.3",
-			date:            "2025-06-23",
-			expectErr:       true,
-			expectedErrType: os.ErrNotExist,
-		},
-		{
-			name:            "template header missing",
-			initialContent:  "# Changelog\n\nSome content without the template header.\n",
-			version:         "1.2.3",
-			date:            "2025-06-23",
-			expectErr:       true,
-			expectedErrType: ErrTemplateHeaderNotFound,
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			tempDir := t.TempDir()
-			changelogPath := filepath.Join(tempDir, "CHANGELOG.md")
-
-			if tc.initialContent != "" {
-				err := os.WriteFile(changelogPath, []byte(tc.initialContent), 0o644)
-				if err != nil {
-					t.Fatalf("Failed to write initial changelog file: %v", err)
-				}
-			}
-
-			err := Update(changelogPath, tc.version, tc.date)
-
-			if tc.expectErr {
-				if err == nil {
-					t.Fatal("Expected an error, but got nil")
-				}
-				// Use errors.Is for robust checking against wrapped/sentinel errors
-				if !errors.Is(err, tc.expectedErrType) {
-					t.Errorf("Expected error of type %T, but got a different type: %v", tc.expectedErrType, err)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("Did not expect an error, but got: %v", err)
-			}
-
-			finalContent, readErr := os.ReadFile(changelogPath)
-			if readErr != nil {
-				t.Fatalf("Failed to read back changelog file: %v", readErr)
-			}
-
-			if string(finalContent) != tc.expectedContent {
-				t.Errorf("File content mismatch.\nExpected:\n%s\n\nGot:\n%s", tc.expectedContent, string(finalContent))
-			}
-		})
-	}
-}
-
 // TestExtract validates the changelog extraction functionality.
 func TestExtract(t *testing.T) {
 	const changelogContent = `# Changelog
-
-## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
 ## [3.0.0] - 2025-06-01
 

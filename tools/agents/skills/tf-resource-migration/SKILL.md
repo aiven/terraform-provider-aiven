@@ -225,7 +225,7 @@ away with it through its legacy type-system shims. Decide what the suppression w
   `ForceNew` computed field). Compute the value in `modifyPlan` and call `d.RequiresReplace` on it.
 
 Whichever applies, the behavior changes for at least some configurations, so call it out in the
-appropriate section of the draft `CHANGELOG.md` (see [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog)).
+appropriate section of `.changelog/<branch>.md` (see [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog)).
 When the change addresses a GitHub issue, end the bullet with its link.
 `internal/plugin/service/flinkjarapplicationversion` migrated a resource that used both a
 `DiffSuppressFunc` and `CustomizeDiff`.
@@ -270,7 +270,7 @@ the latest version in `CHANGELOG.md`. Then:
 
 - Add a row to the table in `templates/guides/upgrade-guide-v3-to-v4.md`, e.g., `aiven_service_integration` and 4.65.1.
   Keep it sorted by version, then by name.
-- Under `### Action required` in the draft `CHANGELOG.md`, add the upgrade action, e.g. when upgrading from v3, run
+- Under `### Action required` in `.changelog/<branch>.md`, add the upgrade action, e.g. when upgrading from v3, run
   `terraform apply -refresh-only` with v4.65.1 first, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
   Format rules: [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog).
 
@@ -359,7 +359,7 @@ Before marking migration complete:
 - [ ] Backward compatibility test added using `acc.BackwardCompatibilitySteps()`
 - [ ] All SDK test scenarios pass with Plugin version
 - [ ] When the resource supports Update, acceptance tests include an update step (apply with changed config after create)
-- [ ] Changelog entries added per [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog), linking any GitHub issue the change addresses
+- [ ] Changelog entries added to `.changelog/<branch>.md` per [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog), linking any GitHub issue the change addresses
 
 ## Common Migration Issues
 
@@ -419,7 +419,7 @@ Once all tests pass and state compatibility is verified:
 3. **Add migration notes if needed** - Document any unavoidable behavioral differences. Differences every migrated
    resource shares, e.g., removed blocks in the first plan or null in place of zero values, are in the "Plugin Framework
    migration" section of `templates/guides/upgrade-guide-v3-to-v4.md`: link it, don't repeat it
-4. **Add changelog entries** — draft section of `CHANGELOG.md`; see [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog). When the change addresses a GitHub issue, end the bullet with its link, e.g. `([#3082](https://github.com/aiven/terraform-provider-aiven/issues/3082))`.
+4. **Add changelog entries** — in `.changelog/<branch>.md`, not `CHANGELOG.md`; see [CONTRIBUTING.md — Changelog](../../../../CONTRIBUTING.md#changelog). When the change addresses a GitHub issue, end the bullet with its link, e.g. `([#3082](https://github.com/aiven/terraform-provider-aiven/issues/3082))`.
    ```markdown
    ### Improved
 
