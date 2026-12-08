@@ -1,54 +1,64 @@
-resource "aiven_static_ip" "static_ips" {
-  count      = 2
-  project    = var.project_id
-  cloud_name = var.region
-}
-
-resource "aiven_pg" "default" {
-  service_name   = "postgres"
-  project        = var.aiven_project_id
-  project_vpc_id = var.aiven_project_vpc_id
-  cloud_name     = var.region
-  plan           = var.plan
-  static_ips     = [for sip in aiven_static_ip.static_ips : sip.static_ip_address_id]
-
-  pg_user_config {
-    pg_version = 13
-    static_ips = true
-    privatelink_access {
-      pg        = true
-      pgbouncer = true
+terraform {
+  required_providers {
+    aiven = {
+      source = "aiven/aiven"
+    }
+    azurerm = {
+      source = "hashicorp/azurerm"
     }
   }
-
 }
 
-resource "aiven_azure_privatelink" "privatelink" {
-  project      = var.aiven_project_id
-  service_name = aiven_pg.default.name
-  user_subscription_ids = [
-    var.azure_subscription_id
-  ]
+variable "azure_subscription_id" {
+  type        = string
+  description = "Azure subscription containing the consumer private endpoint."
+}
+
+variable "consumer_location" {
+  type        = string
+  description = "Azure region of the existing consumer subnet."
+}
+
+variable "consumer_resource_group_name" {
+  type        = string
+  description = "Resource group for the consumer private endpoint."
+}
+
+variable "consumer_subnet_id" {
+  type        = string
+  description = "ARM ID of the subnet for the consumer private endpoint."
+}
+
+provider "azurerm" {
+  features {}
+  subscription_id = var.azure_subscription_id
+}
+
+# The existing Aiven service must be in an Aiven project VPC on Azure with
+# static IPs allocated and enabled. Enable privatelink_access for the service component.
+resource "aiven_azure_privatelink" "example" {
+  project               = "my-aiven-project"
+  service_name          = "my-service"
+  user_subscription_ids = [var.azure_subscription_id]
 }
 
 resource "azurerm_private_endpoint" "endpoint" {
-  name                = "postgres-endpoint"
-  location            = var.region
-  resource_group_name = var.azure_resource_group.name
-  subnet_id           = var.azure_subnet_id
+  name                = "aiven-privatelink-endpoint"
+  location            = var.consumer_location
+  resource_group_name = var.consumer_resource_group_name
+  subnet_id           = var.consumer_subnet_id
+
   private_service_connection {
-    name                           = aiven_pg.default.name
-    private_connection_resource_id = aiven_azure_privatelink.privatelink.azure_service_id
+    name                           = aiven_azure_privatelink.example.service_name
+    private_connection_resource_id = aiven_azure_privatelink.example.azure_service_id
     is_manual_connection           = true
-    request_message                = aiven_pg.default.name
+    request_message                = aiven_azure_privatelink.example.service_name
   }
-  depends_on = [
-    aiven_azure_privatelink.privatelink,
-  ]
 }
 
-resource "aiven_azure_privatelink_connection_approval" "approval" {
-  project             = var.aiven_project_id
-  service_name        = aiven_pg.default.service_name
+resource "aiven_azure_privatelink_connection_approval" "example" {
+  project             = aiven_azure_privatelink.example.project
+  service_name        = aiven_azure_privatelink.example.service_name
+  private_endpoint_id = azurerm_private_endpoint.endpoint.id
   endpoint_ip_address = azurerm_private_endpoint.endpoint.private_service_connection[0].private_ip_address
 }

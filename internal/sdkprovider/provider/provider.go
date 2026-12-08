@@ -25,7 +25,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/servicecomponent"
 	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/thanos"
 	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/valkey"
-	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/vpc"
 )
 
 // Provider returns terraform.ResourceProvider.
@@ -113,9 +112,6 @@ func Provider(version string) (*schema.Provider, error) {
 			// project
 			"aiven_project":      project.ResourceProject(),
 			"aiven_project_user": project.ResourceProjectUser(),
-
-			// vpc
-			"aiven_azure_privatelink_connection_approval": vpc.ResourceAzurePrivatelinkConnectionApproval(),
 
 			// flink
 			"aiven_flink":                     flink.ResourceFlink(),
