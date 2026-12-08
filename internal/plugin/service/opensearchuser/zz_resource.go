@@ -92,6 +92,7 @@ func resourceSchemaInternal() *adapter.Schema {
 			},
 			"password_wo": &adapter.Schema{
 				Type:           adapter.SchemaTypeString,
+				WriteOnly:      true,
 				ZeroNotAllowed: true,
 			},
 			"password_wo_version": &adapter.Schema{

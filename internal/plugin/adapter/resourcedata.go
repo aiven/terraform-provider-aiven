@@ -210,6 +210,8 @@ func (d *resourceData) Get(key string) any {
 }
 
 // GetOk looks up a value by key, checking plan, then config, then state. Returns the value and whether it was found.
+// With a plan, only write-only fields come from the config: they're always null in the plan.
+// At apply the config is the raw HCL, ignore_changes included, so it can contradict the plan.
 // ID fields are read from the state even if the plan is not present.
 func (d *resourceData) GetOk(key string) (any, bool) {
 	// getOk doesn't fail if plan is nil.
@@ -228,7 +230,7 @@ func (d *resourceData) GetOk(key string) (any, bool) {
 
 	// 1. Datasource reads config only
 	// 2. WriteOnly fields are read from the config
-	if d.config != nil {
+	if d.config != nil && (d.plan == nil || sch.WriteOnly) {
 		v, _, ok, err = getOk(d.schema, d.config, key)
 		if err != nil {
 			panic(fmt.Errorf("failed to get value for %q from config: %w", key, err))

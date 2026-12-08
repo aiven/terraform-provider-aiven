@@ -30,7 +30,7 @@ nav_order: 1
   * Setting only `maintenance_window_dow` or `maintenance_window_time` sends it, and the API keeps the other value. SDKv2 sent neither.
   * A disk resized outside Terraform shows as a `disk_space` change when the configuration sets `disk_space`. SDKv2 set the size back without showing the change.
   * The user config options are validated at plan time, e.g., their lengths and patterns.
-  * Importing a fork records its source. For PostgreSQL, import also records its current major version. A configuration that matches these settings can adopt the fork without replacing it.
+  * Importing a fork records its source and its version option, e.g., `pg_version`. A configuration that matches these settings can adopt the fork without replacing it.
   * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets, which SDKv2 always did for these resources. The credentials, e.g., `service_password` and the password in `service_uri`, are redacted. The resource keeps the value of a secret user config option, e.g., `grafana_user_config.smtp_server.password`, that it set or read before, and doesn't detect a change made outside Terraform. The data source returns the redacted value.
   * A create that fails while waiting for the service, e.g., on a timeout, keeps the service in the state as tainted, and the next apply replaces it. To keep the service, check that it's running, run `terraform untaint` on the resource, and plan again.
   * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.

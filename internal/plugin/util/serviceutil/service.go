@@ -42,16 +42,15 @@ func (s Service) Wrap(r *adapter.ResourceOptions, ds *adapter.DataSourceOptions)
 }
 
 // readImportedFork restores the create-only fork options on the first resource read after import.
+// The read flattens no user config on import, and it sets the ID, so the import is checked before it.
 func (s Service) readImportedFork(read operation) operation {
 	return func(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-		if !d.IsNewResource() {
-			return read(ctx, client, d)
-		}
-		rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string), common.IncludeSecrets())
-		if err != nil {
+		imported := d.IsNewResource()
+		if err := read(ctx, client, d); err != nil || !imported {
 			return err
 		}
-		if err := d.Flatten(rsp, adapter.FlattenUserConfig("service_type"), s.FlattenModifier(ctx, client)); err != nil {
+		rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
+		if err != nil {
 			return err
 		}
 		return s.restoreImportedFork(d, rsp.UserConfig)
@@ -69,9 +68,10 @@ func (s Service) restoreImportedFork(d adapter.ResourceData, options map[string]
 	if len(fork) == 0 {
 		return nil
 	}
-	// A matching pg_version must not trigger an update immediately after adopting a PostgreSQL fork.
-	if version, _ := options["pg_version"].(string); version != "" && s.Type == "pg" {
-		fork["pg_version"] = version
+	// A matching version, e.g., pg_version, must not trigger an update immediately after adopting a fork.
+	key := s.Type + "_version"
+	if version, _ := options[key].(string); version != "" && fields[key] != nil {
+		fork[key] = version
 	}
 	return d.Set(s.userConfig(), []any{fork})
 }
@@ -93,8 +93,8 @@ var endpoints = []string{"service_host", "service_port", "service_uri", "service
 // accessOptions are the user config options that can change the endpoints, e.g., a public access route.
 var accessOptions = []string{"public_access", "private_access", "privatelink_access", "kafka_authentication_methods"}
 
-// PG's connection block includes the connection limit and the URIs of standby and replica nodes.
-var pgConnectionOptions = []string{"pg", "pg_version", "enable_ha_replica_dns", "enable_ipv6", "node_count", "pg_read_replica", "synchronous_replication", "service_architecture", "variant"}
+// pgStableOptions leave PG's connection block as is. Others can change its connection limit and node URIs.
+var pgStableOptions = []string{"backup_hour", "backup_minute"}
 
 // resetComputed marks the computed-only values unknown on a change that can reset them.
 func (s Service) resetComputed(modifyPlan operation, computed []string) operation {
@@ -129,7 +129,7 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 			})
 		case userConfig:
 			keepConnection := s.urisOnly() || s.Type == "pg" && !slices.ContainsFunc(changes, func(k string) bool {
-				return slices.Contains(pgConnectionOptions, k)
+				return !slices.Contains(pgStableOptions, k)
 			})
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
 				return k != "components" && (k != s.Type || keepConnection)
