@@ -37,17 +37,11 @@ func withUpgradeCheck(update operation) operation {
 }
 
 // upgradeCheck runs the "upgrade_check" task before changing pg_version, e.g., "16" → "17".
-// The update sends only a configured pg_version, though the plan has the state value.
 func upgradeCheck(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	v, _ := d.GetConfigOk("pg_user_config")
-	config, _ := v.([]any)
-	if len(config) == 0 {
-		return nil
-	}
-
-	first, _ := config[0].(map[string]any)
-	want, _ := first["pg_version"].(string)
-	if want == "" {
+	// The update includes only a configured pg_version and sends its planned value.
+	config, _ := d.GetConfigOk("pg_user_config")
+	want := pgVersion(d.Get("pg_user_config"))
+	if want == "" || pgVersion(config) == "" {
 		return nil
 	}
 
@@ -83,4 +77,14 @@ func upgradeCheck(ctx context.Context, client avngen.Client, d adapter.ResourceD
 		return fmt.Errorf("PG service upgrade check error, version upgrade from %s to %s, result: %s", have, want, result.Result)
 	}
 	return nil
+}
+
+func pgVersion(block any) string {
+	items, _ := block.([]any)
+	if len(items) == 0 {
+		return ""
+	}
+	options, _ := items[0].(map[string]any)
+	version, _ := options["pg_version"].(string)
+	return version
 }

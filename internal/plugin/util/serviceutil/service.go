@@ -37,8 +37,43 @@ func (s Service) Wrap(r *adapter.ResourceOptions, ds *adapter.DataSourceOptions)
 	r.Create = waitCreate(r.Create)
 	r.Update = waitUpdate(r.Update)
 	r.Delete = waitDelete(r.Delete)
-	r.Read = s.checkRedactedCreds(r.Read)
+	r.Read = s.checkRedactedCreds(s.readImportedFork(r.Read))
 	ds.Read = s.checkRedactedCreds(ds.Read)
+}
+
+// readImportedFork restores the create-only fork options on the first resource read after import.
+func (s Service) readImportedFork(read operation) operation {
+	return func(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+		if !d.IsNewResource() {
+			return read(ctx, client, d)
+		}
+		rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string), common.IncludeSecrets())
+		if err != nil {
+			return err
+		}
+		if err := d.Flatten(rsp, adapter.FlattenUserConfig("service_type"), s.FlattenModifier(ctx, client)); err != nil {
+			return err
+		}
+		return s.restoreImportedFork(d, rsp.UserConfig)
+	}
+}
+
+func (s Service) restoreImportedFork(d adapter.ResourceData, options map[string]any) error {
+	fork := make(map[string]any)
+	fields := d.Schema().Properties[s.userConfig()].Items.Properties
+	for _, key := range []string{"service_to_fork_from", "project_to_fork_from", "pg_service_to_fork_from", "recovery_target_time"} {
+		if value, _ := options[key].(string); value != "" && fields[key] != nil {
+			fork[key] = value
+		}
+	}
+	if len(fork) == 0 {
+		return nil
+	}
+	// A matching pg_version must not trigger an update immediately after adopting a PostgreSQL fork.
+	if version, _ := options["pg_version"].(string); version != "" && s.Type == "pg" {
+		fork["pg_version"] = version
+	}
+	return d.Set(s.userConfig(), []any{fork})
 }
 
 // computedOnly returns the computed-only attributes, e.g., service_host and disk_space_used. The ID and service_type never change.
@@ -57,6 +92,9 @@ var endpoints = []string{"service_host", "service_port", "service_uri", "service
 
 // accessOptions are the user config options that can change the endpoints, e.g., a public access route.
 var accessOptions = []string{"public_access", "private_access", "privatelink_access", "kafka_authentication_methods"}
+
+// PG's connection block includes the connection limit and the URIs of standby and replica nodes.
+var pgConnectionOptions = []string{"pg", "pg_version", "enable_ha_replica_dns", "enable_ipv6", "node_count", "pg_read_replica", "synchronous_replication", "service_architecture", "variant"}
 
 // resetComputed marks the computed-only values unknown on a change that can reset them.
 func (s Service) resetComputed(modifyPlan operation, computed []string) operation {
@@ -77,6 +115,9 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 		changes := d.UserConfigChanges(s.userConfig())
 		userConfig := len(changes) > 0
 		access := slices.ContainsFunc(changes, func(k string) bool { return slices.Contains(accessOptions, k) })
+		if adapter.IsPlanUnknown(d, s.userConfig()) {
+			access = true
+		}
 
 		var keys []string
 		switch {
@@ -87,9 +128,11 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 				return slices.Contains(endpoints, k) || k == s.Type && s.urisOnly()
 			})
 		case userConfig:
-			// E.g., kafka_rest adds a component and rest_uri
+			keepConnection := s.urisOnly() || s.Type == "pg" && !slices.ContainsFunc(changes, func(k string) bool {
+				return slices.Contains(pgConnectionOptions, k)
+			})
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
-				return k != "components" && (k != s.Type || s.urisOnly())
+				return k != "components" && (k != s.Type || keepConnection)
 			})
 			return d.SetUnknown(keys...)
 		default:

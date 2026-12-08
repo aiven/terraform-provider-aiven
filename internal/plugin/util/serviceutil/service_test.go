@@ -107,8 +107,32 @@ func TestKeepSecrets(t *testing.T) {
 	}
 }
 
-// A user config or a disk change keeps the URIs-only connection block known, as it keeps service_uri:
-// an unknown block replaces the resources that depend on its values.
+func TestRestoreImportedGrafanaFork(t *testing.T) {
+	svc := Service{Type: "grafana"}
+	block := svc.userConfig()
+	stringAttr := &adapter.Schema{Type: adapter.SchemaTypeString}
+	schema := &adapter.Schema{Type: adapter.SchemaTypeObject, Properties: map[string]*adapter.Schema{
+		block: {Type: adapter.SchemaTypeList, IsObject: true, Items: &adapter.Schema{
+			Type: adapter.SchemaTypeObject, Properties: map[string]*adapter.Schema{
+				"service_to_fork_from": stringAttr, "project_to_fork_from": stringAttr, "custom_domain": stringAttr,
+			},
+		}},
+	}}
+	options := map[string]any{"custom_domain": "grafana.example.com"}
+	state := map[string]any{}
+	d, err := adapter.NewResourceData(schema, nil, adapter.WithTestState(state))
+	require.NoError(t, err)
+	require.NoError(t, svc.restoreImportedFork(d, options))
+	assert.Empty(t, state)
+
+	options["service_to_fork_from"] = "source"
+	options["project_to_fork_from"] = "other-project"
+	require.NoError(t, svc.restoreImportedFork(d, options))
+	assert.Equal(t, []any{map[string]any{"service_to_fork_from": "source", "project_to_fork_from": "other-project"}}, d.Get(block))
+}
+
+// Consumers can use connection values in triggers_replace. Keep the values known
+// whenever the settings in the plan leave them unchanged.
 func TestResetComputed(t *testing.T) {
 	list := func(items *adapter.Schema) *adapter.Schema {
 		return &adapter.Schema{Type: adapter.SchemaTypeList, Computed: true, Items: items}
@@ -125,7 +149,19 @@ func TestResetComputed(t *testing.T) {
 		"additional_disk_space": str(),
 		"service_uri":           str(),
 		"components":            list(str()),
-		"grafana":               list(object(map[string]*adapter.Schema{"uris": list(str())})),
+		"pg":                    list(object(map[string]*adapter.Schema{"uris": list(str())})),
+		"pg_user_config": {
+			Type:     adapter.SchemaTypeList,
+			IsObject: true,
+			Items: object(map[string]*adapter.Schema{
+				"backup_hour":           {Type: adapter.SchemaTypeInt},
+				"enable_ha_replica_dns": {Type: adapter.SchemaTypeBool},
+				"pg": {Type: adapter.SchemaTypeList, IsObject: true, Items: object(map[string]*adapter.Schema{
+					"max_connections": {Type: adapter.SchemaTypeInt},
+				})},
+			}),
+		},
+		"grafana": list(object(map[string]*adapter.Schema{"uris": list(str())})),
 		"grafana_user_config": {
 			Type:     adapter.SchemaTypeList,
 			IsObject: true,
@@ -143,6 +179,7 @@ func TestResetComputed(t *testing.T) {
 	access := map[string]any{"public_access": []any{map[string]any{"grafana": true}}}
 	cases := []struct {
 		name    string
+		kind    string
 		option  map[string]any
 		disk    string
 		unknown []string
@@ -150,17 +187,20 @@ func TestResetComputed(t *testing.T) {
 	}{
 		{
 			name:    "option",
+			kind:    "grafana",
 			option:  map[string]any{"allow_embedding": true},
 			unknown: []string{"components"},
 			known:   []string{"grafana", "service_uri"},
 		},
 		{
 			name:    "access option",
+			kind:    "grafana",
 			option:  access,
 			unknown: []string{"components", "grafana", "service_uri"},
 		},
 		{
 			name:    "disk",
+			kind:    "grafana",
 			option:  map[string]any{},
 			disk:    "10GiB",
 			unknown: []string{"components"},
@@ -168,26 +208,53 @@ func TestResetComputed(t *testing.T) {
 		},
 		{
 			name:    "disk and access option",
+			kind:    "grafana",
 			option:  access,
 			disk:    "10GiB",
 			unknown: []string{"components", "grafana", "service_uri"},
 		},
+		{
+			name: "PG backup hour", kind: "pg", option: map[string]any{"backup_hour": 3},
+			known: []string{"pg", "service_uri"}, unknown: []string{"components"},
+		},
+		{
+			name: "PG connection limit", kind: "pg", option: map[string]any{"pg": []any{map[string]any{"max_connections": 200}}},
+			unknown: []string{"pg", "components"},
+		},
+		{
+			name: "PG replica DNS", kind: "pg", option: map[string]any{"enable_ha_replica_dns": true},
+			unknown: []string{"pg", "components"},
+		},
+		{
+			name: "unknown Grafana user config", kind: "grafana",
+			unknown: []string{"grafana", "components", "service_uri"},
+		},
+		{
+			name: "unknown PG user config", kind: "pg",
+			unknown: []string{"pg", "components", "service_uri"},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			s := Service{Type: c.kind}
 			values := func(option map[string]any) map[string]any {
 				return map[string]any{
-					"id":                  "project/name",
-					"cloud_name":          "google-europe-west1",
-					"plan":                "startup-1",
-					"service_uri":         "https://example.com",
-					"components":          []any{"grafana"},
-					"grafana":             []any{map[string]any{"uris": []any{"https://example.com"}}},
-					"grafana_user_config": []any{option},
+					"id":           "project/name",
+					"cloud_name":   "google-europe-west1",
+					"plan":         "startup-1",
+					"service_uri":  "https://example.com",
+					"components":   []any{s.Type},
+					s.Type:         []any{map[string]any{"uris": []any{"https://example.com"}}},
+					s.userConfig(): []any{option},
 				}
 			}
 
-			plan, config := values(c.option), map[string]any{"grafana_user_config": []any{c.option}}
+			plan, config := values(c.option), map[string]any{s.userConfig(): []any{c.option}}
+			if c.option == nil {
+				block := tftypes.List{ElementType: tftypes.DynamicPseudoType}
+				plan[s.userConfig()] = tftypes.NewValue(block, tftypes.UnknownValue)
+				config[s.userConfig()] = plan[s.userConfig()]
+			}
 			if c.disk != "" {
 				plan["additional_disk_space"], config["additional_disk_space"] = c.disk, c.disk
 			}
@@ -202,8 +269,8 @@ func TestResetComputed(t *testing.T) {
 			require.NoError(t, err)
 
 			noop := func(context.Context, avngen.Client, adapter.ResourceData) error { return nil }
-			computed := []string{"service_uri", "components", "grafana"}
-			require.NoError(t, Service{Type: "grafana"}.resetComputed(noop, computed)(t.Context(), nil, d))
+			computed := []string{"service_uri", "components", s.Type}
+			require.NoError(t, s.resetComputed(noop, computed)(t.Context(), nil, d))
 
 			// SetUnknown writes to the plan given to WithTestPlan
 			isUnknown := func(k string) bool {

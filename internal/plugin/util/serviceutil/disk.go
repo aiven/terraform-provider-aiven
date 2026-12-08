@@ -22,8 +22,8 @@ func (s Service) modifyDiskPlan(ctx context.Context, client avngen.Client, d ada
 	_, diskSet := d.GetConfigOk("disk_space")
 	_, additionalSet := d.GetConfigOk("additional_disk_space")
 	// SDKv2 stored "0B" for no additional disk
-	additional := toMB(d.Get("additional_disk_space").(string)) > 0
-	if diskSet || additional {
+	additional := toMB(plannedSize(d, "additional_disk_space")) > 0
+	if diskSet || additionalSet {
 		spec, err := s.planSpecs(ctx, client, project, d.Get("plan").(string))
 		if err != nil {
 			return err
@@ -107,13 +107,13 @@ func (s Service) flattenDisk(ctx context.Context, client avngen.Client, d adapte
 	}
 
 	// Keeps "30G" when the API returns the same "30GiB"
-	if toMB(additional) != toMB(d.Get("additional_disk_space").(string)) {
+	if toMB(additional) != toMB(plannedSize(d, "additional_disk_space")) {
 		dto["additional_disk_space"] = additional
 	}
 
 	// A disk resized outside Terraform shows as a change, so the update that sets it back recomputes disk_space_used.
 	// With an autoscaler the update doesn't send disk_space, a plan without specs has no disk.
-	if v := d.Get("disk_space").(string); v != "" && disk > 0 && toMB(v) != disk && !hasAutoscaler(rsp) {
+	if v := plannedSize(d, "disk_space"); v != "" && disk > 0 && toMB(v) != disk && !hasAutoscaler(rsp) {
 		dto["disk_space"] = toSize(disk)
 	}
 	return nil
@@ -159,18 +159,30 @@ func (s Service) checkDiskSpace(ctx context.Context, client avngen.Client, d ada
 // diskSpaceMB returns disk_space, or the plan default + additional_disk_space, e.g., 80GiB + 30GiB = 112640.
 // Zero for a plan without specs.
 func diskSpaceMB(d adapter.ResourceData, spec planSpec) (int, error) {
-	if v, ok := d.GetConfigOk("disk_space"); ok {
-		return toMB(v.(string)), nil
+	// Either size may have been added, changed or removed in config under lifecycle.ignore_changes.
+	if disk := plannedSize(d, "disk_space"); disk != "" {
+		return toMB(disk), nil
 	}
 
 	mb := spec.diskDefault
-	if v, ok := d.GetConfigOk("additional_disk_space"); ok {
+	if extra := toMB(plannedSize(d, "additional_disk_space")); extra > 0 {
 		if spec.isEmpty() {
 			return 0, fmt.Errorf("additional disk space can't be used with plan %q", d.Get("plan"))
 		}
-		mb += toMB(v.(string))
+		mb += extra
 	}
 	return mb, nil
+}
+
+// plannedSize returns the disk size the operation works with: the plan on create and update, the state on read.
+// Get would fall back to the config, which still has the value Terraform dropped under lifecycle.ignore_changes.
+func plannedSize(d adapter.ResourceData, key string) string {
+	v, _ := d.GetStateOk(key)
+	if d.HasChange(key) {
+		v = d.Get(key)
+	}
+	size, _ := v.(string)
+	return size
 }
 
 // hasAutoscaler tells if the autoscaler integration manages the disk.

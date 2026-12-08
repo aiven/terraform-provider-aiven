@@ -9,7 +9,10 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
@@ -232,6 +235,7 @@ func TestAccAivenPG_changing_plan(t *testing.T) {
 func TestAccAivenPG_deleting_additional_disk_size(t *testing.T) {
 	resourceName := "aiven_pg.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
+	changeIgnored, removeIgnored := testAccPGIgnoredDiskSteps(rName, "additional_disk_space", "20GiB", "30GiB", "100GiB")
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
@@ -255,8 +259,10 @@ func TestAccAivenPG_deleting_additional_disk_size(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "termination_protection", "false"),
 				),
 			},
+			changeIgnored,
+			removeIgnored,
 			{
-				Config: testAccPGResourceWithoutDiskSize(rName),
+				Config: testAccPGDiskSettings(rName, "", "val"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckAivenServicePGAttributes("data.aiven_pg.common"),
 					resource.TestCheckResourceAttr(resourceName, "service_name", fmt.Sprintf("test-acc-sr-%s", rName)),
@@ -279,6 +285,7 @@ func TestAccAivenPG_deleting_additional_disk_size(t *testing.T) {
 func TestAccAivenPG_deleting_disk_size(t *testing.T) {
 	resourceName := "aiven_pg.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
+	changeIgnored, removeIgnored := testAccPGIgnoredDiskSteps(rName, "disk_space", "90GiB", "100GiB", "90GiB")
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
@@ -301,8 +308,10 @@ func TestAccAivenPG_deleting_disk_size(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "termination_protection", "false"),
 				),
 			},
+			changeIgnored,
+			removeIgnored,
 			{
-				Config: testAccPGResourceWithoutDiskSize(rName),
+				Config: testAccPGDiskSettings(rName, "", "val"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckAivenServicePGAttributes("data.aiven_pg.common"),
 					resource.TestCheckResourceAttr(resourceName, "service_name", fmt.Sprintf("test-acc-sr-%s", rName)),
@@ -474,7 +483,7 @@ data "aiven_pg" "common" {
 }`, acc.ProjectName(), name, diskSize)
 }
 
-func testAccPGResourceWithoutDiskSize(name string) string {
+func testAccPGDiskSettings(name, settings, tag string) string {
 	return fmt.Sprintf(`
 data "aiven_project" "foo" {
   project = "%s"
@@ -488,9 +497,11 @@ resource "aiven_pg" "bar" {
   maintenance_window_dow  = "monday"
   maintenance_window_time = "10:00:00"
 
+  %s
+
   tag {
     key   = "test"
-    value = "val"
+    value = %q
   }
 
   pg_user_config {
@@ -511,7 +522,28 @@ data "aiven_pg" "common" {
   project      = aiven_pg.bar.project
 
   depends_on = [aiven_pg.bar]
-}`, acc.ProjectName(), name)
+}`, acc.ProjectName(), name, settings, tag)
+}
+
+// Both steps change a tag to force an update while Terraform ignores the disk setting.
+func testAccPGIgnoredDiskSteps(name, field, initial, changed, used string) (resource.TestStep, resource.TestStep) {
+	const addr = "aiven_pg.bar"
+	step := func(setting, tag string) resource.TestStep {
+		settings := fmt.Sprintf("%s\n  lifecycle { ignore_changes = [%s] }", setting, field)
+		return resource.TestStep{
+			Config: testAccPGDiskSettings(name, settings, tag),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate),
+				plancheck.ExpectKnownValue(addr, tfjsonpath.New(field), knownvalue.StringExact(initial)),
+			}},
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(addr, field, initial),
+				resource.TestCheckResourceAttr(addr, "disk_space_used", used),
+				resource.TestCheckTypeSetElemNestedAttrs(addr, "tag.*", map[string]string{"key": "test", "value": tag}),
+			),
+		}
+	}
+	return step(fmt.Sprintf("%s = %q", field, changed), "changed"), step("", "removed")
 }
 
 func testAccPGResourcePlanChange(name, plan string) string {
