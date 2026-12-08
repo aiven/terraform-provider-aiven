@@ -1,0 +1,21 @@
+### Action required
+
+- `aiven_grafana`, `aiven_pg`: the v3 state upgraders are removed. When upgrading from v3, first run `terraform apply -refresh-only` with v4.65.1, see the [upgrade guide](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4).
+- `aiven_grafana`, `aiven_pg`: when you plan with `-refresh=false`, run `terraform apply -refresh-only` once after upgrading, then plan again. Applying a plan made from the state SDKv2 wrote, without a refresh, can power on a stopped service or fail during the update.
+- `aiven_grafana`, `aiven_pg`: `cloud_name = ""` fails at plan time. Remove `cloud_name` or set it to `null`, the service keeps its cloud.
+- `aiven_grafana`, `aiven_pg`: remove any configured `grafana {}` or `pg {}` connection block before upgrading. These fields are read-only. References such as `grafana[0].uris` and `pg[0].uri` continue to work.
+- `aiven_pg`: remove `pg_user_config.pg_qualstats` before upgrading. The API no longer supports this option and a configuration containing it fails validation.
+
+### Improved
+
+- `aiven_grafana`, `aiven_pg`: migrate the resources and data sources to the Plugin Framework. See [Plugin Framework migration](https://registry.terraform.io/providers/aiven/aiven/latest/docs/guides/upgrade-guide-v3-to-v4#plugin-framework-migration) in the upgrade guide. Changes:
+  * The resource omits API defaults for user config options that were never configured. Removing a scalar option keeps its API value. The value can remain in state while the enclosing block is configured, e.g., `grafana_user_config.alerting_enabled = true`. Removing every block of a list also keeps the API value, as in SDKv2. Removing every `ip_filter_object` sends an empty list, also as in SDKv2, which clears the IP filter and requires `AIVEN_ALLOW_IP_FILTER_PURGE`, unless they have only the default networks, `0.0.0.0/0` and `::/0`, which the API keeps. SDKv2 cleared them too. A field removed from an `ip_filter_object`, e.g., `description`, is planned as known after apply, and the update clears it, as in SDKv2. Removing the whole block shows a change that updates only the state: the API keeps the options, including a custom `ip_filter` that SDKv2 cleared.
+  * When the configuration doesn't have a user config block SDKv2 stored, e.g., `grafana_user_config`, `pg_user_config` or their nested `public_access` block, the first plan after the upgrade shows an in-place change that removes it. The Plugin Framework can't keep a block missing in the configuration. It's safe to apply after a refresh: when nothing else changes, the provider updates only the state and doesn't update the service.
+  * Empty strings from the API generally become null in state. `project_vpc_id` keeps `""` from configuration or SDKv2 state. `disk_space` keeps `""` from SDKv2 state. A `tag` value keeps `""`.
+  * Setting only `maintenance_window_dow` or `maintenance_window_time` sends it, and the API keeps the other value. SDKv2 sent neither.
+  * A disk resized outside Terraform shows as a `disk_space` change when the configuration sets `disk_space`. SDKv2 set the size back without showing the change.
+  * The user config options are validated at plan time, e.g., their lengths and patterns.
+  * Importing a fork records its source and its version option, e.g., `pg_version`. A configuration that matches these settings can adopt the fork without replacing it.
+  * With `AIVEN_INCLUDE_SECRETS=false`, the read doesn't request secrets, which SDKv2 always did for these resources. The credentials, e.g., `service_password` and the password in `service_uri`, are redacted. The resource keeps the value of a secret user config option, e.g., `grafana_user_config.smtp_server.password`, that it set or read before, and doesn't detect a change made outside Terraform. The data source returns the redacted value.
+  * A create that fails while waiting for the service, e.g., on a timeout, keeps the service in the state as tainted, and the next apply replaces it. To keep the service, check that it's running, run `terraform untaint` on the resource, and plan again.
+  * Deprecate the options the API marks as deprecated: `grafana_user_config.alerting_enabled`, `grafana_user_config.dashboard_previews_enabled` and `grafana_user_config.dashboard_scenes_enabled`.
