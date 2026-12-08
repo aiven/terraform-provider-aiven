@@ -381,6 +381,28 @@ func TestResourceDataGetConfigOkDoesNotFallBack(t *testing.T) {
 	require.False(t, ok)
 }
 
+func TestGetReadsConfigOnlyForWriteOnlyFieldsWithPlan(t *testing.T) {
+	t.Parallel()
+
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"disk_space":            {Type: SchemaTypeString},
+		"additional_disk_space": {Type: SchemaTypeString},
+		"password_wo":           {Type: SchemaTypeString, WriteOnly: true},
+	}}
+	config := map[string]any{"disk_space": "100GiB", "password_wo": "secret"}
+	plan := map[string]any{"additional_disk_space": "10GiB"}
+	state := map[string]any{"disk_space": "90GiB"}
+	d, err := NewResourceData(sch, nil, WithTestPlan(plan), WithTestConfig(config), WithTestState(state))
+	require.NoError(t, err)
+	require.Empty(t, d.Get("disk_space"))
+	require.Equal(t, "10GiB", d.Get("additional_disk_space"))
+	require.Equal(t, "secret", d.Get("password_wo"))
+
+	d, err = NewResourceData(sch, nil, WithTestState(state))
+	require.NoError(t, err)
+	require.Equal(t, "90GiB", d.Get("disk_space"))
+}
+
 func TestResourceDataGetConfigOkWithoutConfig(t *testing.T) {
 	t.Parallel()
 

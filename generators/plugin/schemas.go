@@ -387,6 +387,10 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		params[jen.Id("CreateOnly")] = jen.True()
 	}
 
+	if entity.isResource() && item.WriteOnly {
+		params[jen.Id("WriteOnly")] = jen.True()
+	}
+
 	s := jen.Op("&").Qual(adapterPackage, "Schema")
 	p := jen.Map(jen.String()).Op("*").Qual(adapterPackage, "Schema")
 	if len(properties) > 0 {

@@ -675,7 +675,7 @@ Beyond basic CRUD, `ResourceOptions` supports:
 All views and modifiers interact with Terraform state through `adapter.ResourceData`:
 ```go
 type ResourceData interface {
-    Get(key string) any              // Get from plan, then config, then state
+    Get(key string) any              // Plan, plus config for write-only fields; without a plan, config, then state
     GetOk(key string) (any, bool)    // Get with existence check
     GetState(key string) any         // Get specifically from state
     GetStateOk(key string) (any, bool) // Get only from prior state; false when absent, including during Create
@@ -696,13 +696,13 @@ type ResourceData interface {
 
 **CRITICAL**: `ResourceData` behaves differently depending on the CRUD operation:
 
-- **Create**: `d.Get()` reads from plan, then config. No state available.
-- **Update**: `d.Get()` reads from plan, then config, then state (for ID fields only). `d.GetState()` reads from prior state. `d.HasChange()` compares plan vs state.
+- **Create**: `d.Get()` reads from plan, then config for write-only fields. No state available.
+- **Update**: `d.Get()` reads from plan, then config for write-only fields, then state (for ID fields only). `d.GetState()` reads from prior state. `d.HasChange()` compares plan vs state.
 - **Read/Delete**: `d.Get()` reads from state. No plan available.
 
 This matters when writing modifiers:
 - In `flattenModifier`, `d.Get("field")` returns the **current state** value (from plan during Create/Update, from state during Read)
-- In `expandModifier`, `d.Get("field")` returns the **plan** value (what the user configured)
+- In `expandModifier`, `d.Get("field")` returns the **plan** value, including values kept by `lifecycle.ignore_changes`. With a plan, `d.Get()` reads the config only for write-only fields. Use `d.GetConfigOk("field")` when you need to know whether the configuration sets an option.
 - Use `d.HasChange("field")` to detect if a field was modified (Update only)
 
 ## Custom Modifiers

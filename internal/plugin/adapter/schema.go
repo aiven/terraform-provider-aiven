@@ -68,4 +68,7 @@ type Schema struct {
 	// CreateOnly fields are sent on create only, e.g., the admin_password option.
 	// Changing a root one updates only the state, e.g., default_acl.
 	CreateOnly bool
+
+	// WriteOnly fields are always null in the plan and the state, so Get reads them from the config.
+	WriteOnly bool
 }
