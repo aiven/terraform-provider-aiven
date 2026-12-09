@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	kafkaquota "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota"
 	org "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organization"
 )
@@ -161,7 +161,7 @@ func TestKafkaQuotaResource(t *testing.T) {
 	ts := InitializeTemplateStore(t)
 	ts.registerFrameworkComponent(
 		"aiven_kafka_quota",
-		adapter.NewResource(kafkaquota.ResourceOptions),
+		terraform.NewResource(kafkaquota.ResourceOptions),
 		ResourceKindResource,
 	)
 

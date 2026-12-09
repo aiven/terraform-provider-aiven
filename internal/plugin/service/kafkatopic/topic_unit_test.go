@@ -8,7 +8,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // A topic config override can be reset outside Terraform. On the next refresh,
@@ -23,10 +23,10 @@ func TestKafkaTopicFlattenClearsStaleResourceConfig(t *testing.T) {
 		topicName   = "topic"
 	)
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		[]string{"project", "service_name", "topic_name"},
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"project":      projectName,
 			"service_name": serviceName,
 			"topic_name":   topicName,
@@ -36,7 +36,7 @@ func TestKafkaTopicFlattenClearsStaleResourceConfig(t *testing.T) {
 				map[string]any{"retention_ms": "604800000"},
 			},
 		}),
-		adapter.WithTestConfig(map[string]any{
+		terraform.WithTestConfig(map[string]any{
 			"project":      projectName,
 			"service_name": serviceName,
 			"topic_name":   topicName,
@@ -58,7 +58,7 @@ func TestKafkaTopicFlattenClearsStaleResourceConfig(t *testing.T) {
 		rsp,
 		flattenConfig(rsp),
 		flattenPartitions(rsp),
-		adapter.RenameFields(map[string]string{"tags": "tag"}),
+		terraform.RenameFields(map[string]string{"tags": "tag"}),
 	)
 	require.NoError(t, err)
 
@@ -77,10 +77,10 @@ func TestKafkaTopicFlattenPreservesPriorConfigMatchingDefault(t *testing.T) {
 		topicName   = "topic"
 	)
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		[]string{"project", "service_name", "topic_name"},
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"project":      projectName,
 			"service_name": serviceName,
 			"topic_name":   topicName,
@@ -110,7 +110,7 @@ func TestKafkaTopicFlattenPreservesPriorConfigMatchingDefault(t *testing.T) {
 		rsp,
 		flattenConfig(rsp),
 		flattenPartitions(rsp),
-		adapter.RenameFields(map[string]string{"tags": "tag"}),
+		terraform.RenameFields(map[string]string{"tags": "tag"}),
 	)
 	require.NoError(t, err)
 
@@ -130,10 +130,10 @@ func TestKafkaTopicFlattenNoConfigDoesNotPanic(t *testing.T) {
 		topicName   = "topic"
 	)
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		[]string{"project", "service_name", "topic_name"},
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"project":      projectName,
 			"service_name": serviceName,
 			"topic_name":   topicName,
@@ -157,7 +157,7 @@ func TestKafkaTopicFlattenNoConfigDoesNotPanic(t *testing.T) {
 			rsp,
 			flattenConfig(rsp),
 			flattenPartitions(rsp),
-			adapter.RenameFields(map[string]string{"tags": "tag"}),
+			terraform.RenameFields(map[string]string{"tags": "tag"}),
 		)
 	})
 	require.NoError(t, err)
@@ -179,15 +179,15 @@ func TestUpdateWithoutConfig(t *testing.T) {
 	}
 	state := values()
 	state["config"] = []any{map[string]any{"retention_ms": "100"}}
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(values()),
-		adapter.WithTestState(state),
+		terraform.WithTestPlan(values()),
+		terraform.WithTestState(state),
 	)
 	require.NoError(t, err)
 	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, adapter.ErrNoChanges)
+	require.ErrorIs(t, err, terraform.ErrNoChanges)
 }
 
 func topicValues() map[string]any {
@@ -206,17 +206,17 @@ func topicValues() map[string]any {
 func updateTopic(t *testing.T, state, plan, config map[string]any) (*kafkatopic.ServiceKafkaTopicUpdateIn, error) {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(plan),
-		adapter.WithTestState(state),
-		adapter.WithTestConfig(config),
+		terraform.WithTestPlan(plan),
+		terraform.WithTestState(state),
+		terraform.WithTestConfig(config),
 	)
 	require.NoError(t, err)
 
 	req := new(kafkatopic.ServiceKafkaTopicUpdateIn)
-	err = d.Expand(req, expandConfig, adapter.RenameFields(map[string]string{"tag": "tags"}))
+	err = d.Expand(req, expandConfig, terraform.RenameFields(map[string]string{"tag": "tags"}))
 	return req, err
 }
 

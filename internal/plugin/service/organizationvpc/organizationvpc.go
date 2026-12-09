@@ -7,11 +7,11 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	orgvpc "github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
-func expandModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
+func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
+	return func(d terraform.ResourceData, dto map[string]any) error {
 		dto["clouds"] = []any{
 			map[string]any{
 				"cloud_name":   d.Get("cloud_name"),
@@ -25,8 +25,8 @@ func expandModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
 	}
 }
 
-func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
-	return func(_ adapter.ResourceData, dto map[string]any) error {
+func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
+	return func(_ terraform.ResourceData, dto map[string]any) error {
 		clouds, ok := dto["clouds"].([]any)
 		if !ok {
 			return fmt.Errorf("expected `clouds` to be a list, got %T", dto["clouds"])
@@ -47,7 +47,7 @@ func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
 	}
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(orgvpc.OrganizationVpcCreateIn)
 	if err := d.Expand(req, expandModifier(ctx, client)); err != nil {
 		return err

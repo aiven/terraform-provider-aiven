@@ -13,17 +13,17 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_flink_application"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "application_id"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
 	Schema:              resourceSchema,
@@ -32,7 +32,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	ConfigValidators:    datasourceConfigValidators,
 	IdentityFields:      []string{"project", "service_name", "application_id"},
 	Read:                readView,
@@ -42,7 +42,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(flinkapplication.ServiceFlinkCreateApplicationIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -52,31 +52,31 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if d.Get("application_id").(string) == "" {
 		rsp, err := client.ServiceFlinkListApplications(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := adapter.FindOne(rsp, func(i int) bool {
-			return adapter.Equal(rsp[i].Name, d.Get("name"))
+		match, err := terraform.FindOne(rsp, func(i int) bool {
+			return terraform.Equal(rsp[i].Name, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_flink_application` by `name`: %w", err)
 		}
-		return d.Flatten(&match, adapter.RenameFields(map[string]string{"id": "application_id"}))
+		return d.Flatten(&match, terraform.RenameFields(map[string]string{"id": "application_id"}))
 	}
 	rsp, err := client.ServiceFlinkGetApplication(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(flinkapplication.ServiceFlinkUpdateApplicationIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -86,10 +86,10 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.ServiceFlinkDeleteApplication(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string))
 	return err
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -50,38 +50,38 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Gets information about an organizational unit.",
 	}
 }
-func datasourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"create_time": &adapter.Schema{
+func datasourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"create_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"name": &adapter.Schema{
+			"name": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"parent_id": &adapter.Schema{
+			"parent_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"tenant_id": &adapter.Schema{
+			"tenant_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{"read": &adapter.Schema{Type: adapter.SchemaTypeString}},
-				Type:       adapter.SchemaTypeObject,
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
+				Type:       protocore.SchemaTypeObject,
 			},
-			"update_time": &adapter.Schema{
+			"update_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

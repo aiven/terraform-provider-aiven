@@ -7,16 +7,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestStaticIPsChanged(t *testing.T) {
-	sch := &adapter.Schema{
-		Type: adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
 			"static_ips": {
-				Type:  adapter.SchemaTypeSet,
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
+				Type:  protocore.SchemaTypeSet,
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
 			},
 		},
 	}
@@ -42,12 +43,12 @@ func TestStaticIPsChanged(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := adapter.NewResourceData(
+			d, err := terraform.NewResourceData(
 				sch,
 				nil,
-				adapter.WithPreservePlanValues(),
-				adapter.WithTestPlan(map[string]any{"static_ips": c.plan}),
-				adapter.WithTestState(map[string]any{"static_ips": c.state}),
+				terraform.WithPreservePlanValues(),
+				terraform.WithTestPlan(map[string]any{"static_ips": c.plan}),
+				terraform.WithTestState(map[string]any{"static_ips": c.state}),
 			)
 			require.NoError(t, err)
 			assert.Equal(t, c.want, staticIPsChanged(d))

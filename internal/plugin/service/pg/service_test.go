@@ -10,7 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 func TestWithUpgradeCheck(t *testing.T) {
@@ -34,13 +34,13 @@ func TestWithUpgradeCheck(t *testing.T) {
 				ctx := t.Context()
 				planned := maps.Clone(tc.configured)
 				planned["pg_version"] = "17"
-				d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-					adapter.WithTestState(map[string]any{
+				d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+					terraform.WithTestState(map[string]any{
 						"id": project + "/" + name, "project": project, "service_name": name,
 						"pg_user_config": []any{map[string]any{"pg_version": tc.server}},
 					}),
-					adapter.WithTestConfig(map[string]any{"pg_user_config": []any{tc.configured}}),
-					adapter.WithTestPlan(map[string]any{
+					terraform.WithTestConfig(map[string]any{"pg_user_config": []any{tc.configured}}),
+					terraform.WithTestPlan(map[string]any{
 						"project": project, "service_name": name,
 						"pg_user_config": []any{planned},
 					}),
@@ -66,7 +66,7 @@ func TestWithUpgradeCheck(t *testing.T) {
 				}
 
 				updated := false
-				update := withUpgradeCheck(func(context.Context, avngen.Client, adapter.ResourceData) error {
+				update := withUpgradeCheck(func(context.Context, avngen.Client, terraform.ResourceData) error {
 					require.Equal(t, tc.checkTask, finished, "an upgrade must finish its check before updating the service")
 					updated = true
 					return nil

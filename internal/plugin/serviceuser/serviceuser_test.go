@@ -10,21 +10,22 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func schemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Type: adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{
-			"id":                  {Type: adapter.SchemaTypeString, Computed: true},
-			"project":             {Type: adapter.SchemaTypeString},
-			"service_name":        {Type: adapter.SchemaTypeString},
-			"username":            {Type: adapter.SchemaTypeString},
-			"password":            {Type: adapter.SchemaTypeString, Computed: true, ZeroNotAllowed: true},
-			"password_wo":         {Type: adapter.SchemaTypeString, ZeroNotAllowed: true},
-			"password_wo_version": {Type: adapter.SchemaTypeInt, ZeroNotAllowed: true},
+func schemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
+			"id":                  {Type: protocore.SchemaTypeString, Computed: true},
+			"project":             {Type: protocore.SchemaTypeString},
+			"service_name":        {Type: protocore.SchemaTypeString},
+			"username":            {Type: protocore.SchemaTypeString},
+			"password":            {Type: protocore.SchemaTypeString, Computed: true, ZeroNotAllowed: true},
+			"password_wo":         {Type: protocore.SchemaTypeString, ZeroNotAllowed: true},
+			"password_wo_version": {Type: protocore.SchemaTypeInt, ZeroNotAllowed: true},
 		},
 	}
 }
@@ -93,7 +94,7 @@ func TestResetPassword(t *testing.T) {
 			config:          nil,
 			wantModifyCall:  false,
 			wantSetPassword: nil,
-			wantErr:         adapter.ErrNoChanges,
+			wantErr:         terraform.ErrNoChanges,
 		},
 		{
 			name: "existing resource password changed calls Modify",
@@ -186,10 +187,10 @@ func TestResetPassword(t *testing.T) {
 			if config == nil {
 				config = tt.plan
 			}
-			d, err := adapter.NewResourceData(schemaInternal(), idFields(),
-				adapter.WithTestPlan(tt.plan),
-				adapter.WithTestState(tt.state),
-				adapter.WithTestConfig(config),
+			d, err := terraform.NewResourceData(schemaInternal(), idFields(),
+				terraform.WithTestPlan(tt.plan),
+				terraform.WithTestState(tt.state),
+				terraform.WithTestConfig(config),
 			)
 			require.NoError(t, err)
 
@@ -213,10 +214,10 @@ func TestUpdate(t *testing.T) {
 
 	const project, serviceName, username = "prj", "svc", "usr"
 	ctx := context.Background()
-	schema := func() *adapter.Schema {
+	schema := func() *protocore.Schema {
 		s := schemaInternal()
-		s.Properties["authentication"] = &adapter.Schema{Type: adapter.SchemaTypeString}
-		s.Properties["pg_allow_replication"] = &adapter.Schema{Type: adapter.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
+		s.Properties["authentication"] = &protocore.Schema{Type: protocore.SchemaTypeString}
+		s.Properties["pg_allow_replication"] = &protocore.Schema{Type: protocore.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
 		return s
 	}
 	state := func() map[string]any {
@@ -242,7 +243,7 @@ func TestUpdate(t *testing.T) {
 	}{
 		{
 			name:    "no changes",
-			wantErr: adapter.ErrNoChanges,
+			wantErr: terraform.ErrNoChanges,
 		},
 		{
 			name: "access control change sends only the access control",
@@ -267,10 +268,10 @@ func TestUpdate(t *testing.T) {
 
 			plan := state()
 			maps.Copy(plan, tt.plan)
-			d, err := adapter.NewResourceData(schema(), idFields(),
-				adapter.WithTestPlan(plan),
-				adapter.WithTestState(state()),
-				adapter.WithTestConfig(plan),
+			d, err := terraform.NewResourceData(schema(), idFields(),
+				terraform.WithTestPlan(plan),
+				terraform.WithTestState(state()),
+				terraform.WithTestConfig(plan),
 			)
 			require.NoError(t, err)
 
@@ -296,7 +297,7 @@ func TestPasswordIsReady(t *testing.T) {
 	t.Parallel()
 
 	// schemaWithoutWriteOnly mirrors schemaInternal but omits the password_wo_version property.
-	schemaWithoutWriteOnly := func() *adapter.Schema {
+	schemaWithoutWriteOnly := func() *protocore.Schema {
 		s := schemaInternal()
 		delete(s.Properties, "password_wo_version")
 		delete(s.Properties, "password_wo")
@@ -305,7 +306,7 @@ func TestPasswordIsReady(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		schema  *adapter.Schema
+		schema  *protocore.Schema
 		state   map[string]any
 		wantErr string
 	}{
@@ -338,8 +339,8 @@ func TestPasswordIsReady(t *testing.T) {
 				s = schemaInternal()
 			}
 
-			d, err := adapter.NewResourceData(s, idFields(),
-				adapter.WithTestState(tt.state),
+			d, err := terraform.NewResourceData(s, idFields(),
+				terraform.WithTestState(tt.state),
 			)
 			require.NoError(t, err)
 

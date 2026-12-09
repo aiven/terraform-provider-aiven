@@ -14,8 +14,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -125,95 +125,95 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Reads and deletes existing [billing groups](https://aiven.io/docs/platform/concepts/billing-groups).",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"account_id": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"account_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"address_lines": &adapter.Schema{
-				Items: &adapter.Schema{
+			"address_lines": &protocore.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"billing_contact_emails": &adapter.Schema{
-				Items: &adapter.Schema{
+			"billing_contact_emails": &protocore.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
 						Computed: true,
-						Type:     adapter.SchemaTypeString,
+						Type:     protocore.SchemaTypeString,
 					}},
-					Type: adapter.SchemaTypeString,
+					Type: protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"billing_currency": &adapter.Schema{
+			"billing_currency": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"billing_emails": &adapter.Schema{
-				Items: &adapter.Schema{
+			"billing_emails": &protocore.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
 						Computed: true,
-						Type:     adapter.SchemaTypeString,
+						Type:     protocore.SchemaTypeString,
 					}},
-					Type: adapter.SchemaTypeString,
+					Type: protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"billing_extra_text": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"billing_group_id": &adapter.Schema{
+			"billing_extra_text": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"billing_group_id": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"card_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"city": &adapter.Schema{
+			"card_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"city": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"company": &adapter.Schema{
+			"company": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"copy_from_billing_group": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"country_code": &adapter.Schema{
+			"copy_from_billing_group": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"country_code": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"name": &adapter.Schema{
+			"name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"parent_id": &adapter.Schema{
+			"parent_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"state": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"default": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":    &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update":  &adapter.Schema{Type: adapter.SchemaTypeString},
+			"state": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"default": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":    &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update":  &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"vat_id": &adapter.Schema{
+			"vat_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"zip_code": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"zip_code": &protocore.Schema{Type: protocore.SchemaTypeString},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

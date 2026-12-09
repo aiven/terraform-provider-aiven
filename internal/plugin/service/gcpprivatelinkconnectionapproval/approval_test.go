@@ -23,7 +23,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const (
@@ -52,16 +52,16 @@ func approvedResponse() *privatelink.ServicePrivatelinkGoogleConnectionCreateOut
 	}
 }
 
-func newPlan(t *testing.T, selector string) adapter.ResourceData {
+func newPlan(t *testing.T, selector string) terraform.ResourceData {
 	t.Helper()
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 		"project": testProject, "service_name": testService, "user_ip_address": testIP, "psc_connection_id": selector,
 	}))
 	require.NoError(t, err)
 	return d
 }
 
-func newPlanWithoutSelector(t *testing.T) adapter.ResourceData {
+func newPlanWithoutSelector(t *testing.T) terraform.ResourceData {
 	t.Helper()
 	d := newPlan(t, "")
 	require.NoError(t, d.Set("psc_connection_id", nil))
@@ -325,7 +325,7 @@ func TestReadApproval(t *testing.T) {
 					for key, value := range tc.state {
 						prior[key] = value
 					}
-					d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestState(prior))
+					d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(prior))
 					require.NoError(t, err)
 					client := avngen.NewMockClient(t)
 					client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).Return(tc.connections, nil).Once()
@@ -363,7 +363,7 @@ func TestReadApproval(t *testing.T) {
 					for key, value := range tc.state {
 						prior[key] = value
 					}
-					d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestState(prior))
+					d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(prior))
 					require.NoError(t, err)
 					client := avngen.NewMockClient(t)
 					client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).Return(tc.connections, nil).Once()
@@ -443,8 +443,8 @@ func TestUpdateApproval(t *testing.T) {
 			"id": testProject + "/" + testService, "project": testProject, "service_name": testService,
 			"privatelink_connection_id": "plc1", "psc_connection_id": testPSC, "user_ip_address": "",
 		}
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-			adapter.WithTestState(prior), adapter.WithTestPlan(map[string]any{
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+			terraform.WithTestState(prior), terraform.WithTestPlan(map[string]any{
 				"project": testProject, "service_name": testService, "user_ip_address": testIP,
 			}))
 		require.NoError(t, err)
@@ -466,8 +466,8 @@ func TestUpdateApproval(t *testing.T) {
 			"id": testProject + "/" + testService, "project": testProject, "service_name": testService,
 			"privatelink_connection_id": "plc1", "psc_connection_id": testPSC, "user_ip_address": "10.0.0.3",
 		}
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-			adapter.WithTestState(prior), adapter.WithTestPlan(map[string]any{
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+			terraform.WithTestState(prior), terraform.WithTestPlan(map[string]any{
 				"project": testProject, "service_name": testService, "user_ip_address": testIP,
 			}))
 		require.NoError(t, err)
@@ -480,11 +480,11 @@ func TestUpdateApproval(t *testing.T) {
 	})
 
 	t.Run("timeouts only", func(t *testing.T) {
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-			adapter.WithTestState(map[string]any{"id": testProject + "/" + testService, "user_ip_address": testIP}),
-			adapter.WithTestPlan(map[string]any{"user_ip_address": testIP, "timeouts": map[string]any{"read": "1m"}}))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+			terraform.WithTestState(map[string]any{"id": testProject + "/" + testService, "user_ip_address": testIP}),
+			terraform.WithTestPlan(map[string]any{"user_ip_address": testIP, "timeouts": map[string]any{"read": "1m"}}))
 		require.NoError(t, err)
-		require.ErrorIs(t, updateView(t.Context(), avngen.NewMockClient(t), d), adapter.ErrNoChanges)
+		require.ErrorIs(t, updateView(t.Context(), avngen.NewMockClient(t), d), terraform.ErrNoChanges)
 	})
 }
 
@@ -540,7 +540,7 @@ func (p testProviderData) GetGenClient() avngen.Client { return p.client }
 
 func configuredResource(t *testing.T, client avngen.Client) resource.Resource {
 	t.Helper()
-	r := adapter.NewResource(ResourceOptions)
+	r := terraform.NewResource(ResourceOptions)
 	response := resource.ConfigureResponse{}
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: testProviderData{client}}, &response)
 	require.False(t, response.Diagnostics.HasError(), "%v", response.Diagnostics)

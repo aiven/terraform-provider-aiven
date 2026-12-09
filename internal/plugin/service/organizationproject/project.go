@@ -5,21 +5,21 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/billinggroup"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
-func expandModifier(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return adapter.ComposeMapModifiers(
+func expandModifier(ctx context.Context, client avngen.Client) terraform.MapModifier {
+	return terraform.ComposeMapModifiers(
 		expandParentID(ctx, client),
 		ExpandKeyValue("tag", true),
 		billinggroup.ExpandEmails("technical_emails"),
 	)
 }
 
-func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
-	return adapter.ComposeMapModifiers(
+func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
+	return terraform.ComposeMapModifiers(
 		flattenParentID,
 		FlattenKeyValue("tag"),
 		billinggroup.FlattenEmails("technical_emails"),
@@ -27,8 +27,8 @@ func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
 }
 
 // expandParentID Converts OrganizationID to AccountID in parent_id field because that's what the API expects.
-func expandParentID(ctx context.Context, client avngen.Client) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
+func expandParentID(ctx context.Context, client avngen.Client) terraform.MapModifier {
+	return func(d terraform.ResourceData, dto map[string]any) error {
 		pID := d.Get("parent_id").(string)
 		if pID == "" {
 			return nil
@@ -47,7 +47,7 @@ func expandParentID(ctx context.Context, client avngen.Client) adapter.MapModifi
 // The ParentID in the response is the AccountID,
 // while user could have set the OrganizationID in the plan.
 // Overrides it with the plan value to avoid an unnecessary diff output.
-func flattenParentID(d adapter.ResourceData, dto map[string]any) error {
+func flattenParentID(d terraform.ResourceData, dto map[string]any) error {
 	if p := d.Get("parent_id").(string); p != "" {
 		dto["parent_id"] = p
 		return nil
@@ -55,8 +55,8 @@ func flattenParentID(d adapter.ResourceData, dto map[string]any) error {
 	return nil
 }
 
-func ExpandKeyValue(key string, required bool) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
+func ExpandKeyValue(key string, required bool) terraform.MapModifier {
+	return func(d terraform.ResourceData, dto map[string]any) error {
 		tags, ok := d.GetOk(key)
 		if !ok && !required {
 			return nil
@@ -72,8 +72,8 @@ func ExpandKeyValue(key string, required bool) adapter.MapModifier {
 	}
 }
 
-func FlattenKeyValue(key string) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
+func FlattenKeyValue(key string) terraform.MapModifier {
+	return func(d terraform.ResourceData, dto map[string]any) error {
 		tags, ok := dto[key]
 		if !ok {
 			return nil

@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -82,63 +82,63 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages an organization address.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"address_id": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"address_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"address_lines": &adapter.Schema{
-				Items: &adapter.Schema{
+			"address_lines": &protocore.Schema{
+				Items: &protocore.Schema{
 					Required: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
 				Required:       true,
-				Type:           adapter.SchemaTypeList,
+				Type:           protocore.SchemaTypeList,
 				ZeroNotAllowed: true,
 			},
-			"city": &adapter.Schema{
+			"city": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"country_code": &adapter.Schema{
+			"country_code": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"create_time": &adapter.Schema{
+			"create_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"name": &adapter.Schema{
+			"name": &protocore.Schema{
 				Required:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"organization_id": &adapter.Schema{
+			"organization_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"state": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":   &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"state": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":   &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update": &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"update_time": &adapter.Schema{
+			"update_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"zip_code": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"zip_code": &protocore.Schema{Type: protocore.SchemaTypeString},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

@@ -340,7 +340,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 	}
 
 	params := jen.Dict{
-		jen.Id("Type"): jen.Qual(adapterPackage, kind),
+		jen.Id("Type"): jen.Qual(protocorePackage, kind),
 	}
 	if item.Items != nil {
 		items, err := genSchemaInternal(def, entity, item.Items)
@@ -391,12 +391,12 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		params[jen.Id("WriteOnly")] = jen.True()
 	}
 
-	s := jen.Op("&").Qual(adapterPackage, "Schema")
-	p := jen.Map(jen.String()).Op("*").Qual(adapterPackage, "Schema")
+	s := jen.Op("&").Qual(protocorePackage, "Schema")
+	p := jen.Map(jen.String()).Op("*").Qual(protocorePackage, "Schema")
 	if len(properties) > 0 {
 		if item.IsRoot() {
 			timeout := s.Clone().Values(jen.Dict{
-				jen.Id("Type"): jen.Qual(adapterPackage, "SchemaTypeString"),
+				jen.Id("Type"): jen.Qual(protocorePackage, "SchemaTypeString"),
 			})
 			timeouts := jen.Dict{
 				jen.Lit("read"): timeout,
@@ -412,7 +412,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 			}
 
 			properties[jen.Lit("timeouts")] = s.Clone().Values(jen.Dict{
-				jen.Id("Type"):       jen.Qual(adapterPackage, "SchemaTypeObject"),
+				jen.Id("Type"):       jen.Qual(protocorePackage, "SchemaTypeObject"),
 				jen.Id("Properties"): p.Clone().Values(timeouts),
 			})
 		}
@@ -421,7 +421,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 
 	if !item.IsRoot() && item.IsObject() && !item.Parent.IsArray() && !item.Parent.IsMap() {
 		params = jen.Dict{
-			jen.Id("Type"):     jen.Qual(adapterPackage, "SchemaTypeList"),
+			jen.Id("Type"):     jen.Qual(protocorePackage, "SchemaTypeList"),
 			jen.Id("Items"):    s.Clone().Values(params),
 			jen.Id("IsObject"): jen.True(),
 		}
@@ -439,7 +439,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		}
 	}
 
-	// See adapter.ExpandUserConfig
+	// See terraform.ExpandUserConfig
 	if item.InUserConfig() && item.UserConfigType == "" && item.Parent.Items != item {
 		if item.JSONName != item.Name {
 			params[jen.Id("JSONName")] = jen.Lit(item.JSONName)
@@ -456,7 +456,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 
 	f := jen.Func().
 		Id(fmt.Sprintf(schemaInternalFmt, entity)).
-		Params().Op("*").Qual(adapterPackage, "Schema").
+		Params().Op("*").Qual(protocorePackage, "Schema").
 		Block(jen.Return(sch))
 	return f, nil
 }

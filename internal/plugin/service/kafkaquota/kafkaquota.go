@@ -10,26 +10,26 @@ import (
 	"github.com/avast/retry-go/v4"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 var errRatesNotUpdated = errors.New("the API returns the previous quota rates")
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return upsert(ctx, client, d)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	// E.g., only the timeouts have changed.
 	if !d.HasChange("consumer_byte_rate") && !d.HasChange("producer_byte_rate") && !d.HasChange("request_percentage") {
-		return adapter.ErrNoChanges
+		return terraform.ErrNoChanges
 	}
 	return upsert(ctx, client, d)
 }
 
 // setID keeps the SDK format: escaped parts, an unset client_id or user is an empty one.
-func setID(d adapter.ResourceData) error {
+func setID(d terraform.ResourceData) error {
 	return d.Set("id", schemautil.BuildResourceID(
 		d.Get("project").(string),
 		d.Get("service_name").(string),
@@ -39,7 +39,7 @@ func setID(d adapter.ResourceData) error {
 }
 
 // upsert creates or replaces the quota, then waits until Describe returns the new rates.
-func upsert(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func upsert(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(kafka.ServiceKafkaQuotaCreateIn)
 	if v, ok := d.GetOk("user"); ok {
 		req.User = lo.ToPtr(v.(string))
@@ -104,7 +104,7 @@ func sameRate(want, got *float64) bool {
 }
 
 // quotaParams selects the quota by user and client ID, either of which can be empty.
-func quotaParams(d adapter.ResourceData, user, clientID func(string) [2]string) [][2]string {
+func quotaParams(d terraform.ResourceData, user, clientID func(string) [2]string) [][2]string {
 	var params [][2]string
 	if v := d.Get("user").(string); v != "" {
 		params = append(params, user(v))
@@ -115,7 +115,7 @@ func quotaParams(d adapter.ResourceData, user, clientID func(string) [2]string) 
 	return params
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceKafkaQuotaDescribe(
 		ctx,
 		d.Get("project").(string),
@@ -147,7 +147,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return setID(d)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceKafkaQuotaDelete(
 		ctx,
 		d.Get("project").(string),

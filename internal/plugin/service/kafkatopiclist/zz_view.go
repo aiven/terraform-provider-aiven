@@ -8,12 +8,12 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_kafka_topic_list"
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka"},
@@ -22,7 +22,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceKafkaTopicList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err

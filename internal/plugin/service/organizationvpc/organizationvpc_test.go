@@ -9,16 +9,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 func TestCreateViewSendsCloudsAndEmptyPeeringConnections(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"organization_id": "example-org-id",
 			"cloud_name":      "aws-eu-west-1",
 			"network_cidr":    "10.0.0.0/24",
@@ -51,10 +51,10 @@ func TestCreateViewSendsCloudsAndEmptyPeeringConnections(t *testing.T) {
 func TestFlattenModifierRequiresOneCloud(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":                  "example-org-id/example-vpc-id",
 			"organization_id":     "example-org-id",
 			"organization_vpc_id": "example-vpc-id",

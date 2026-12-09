@@ -7,7 +7,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // DeleteOrgVPCPeeringConnection resolves the current API ID and deletes the first matching connection.
@@ -20,7 +20,7 @@ func DeleteOrgVPCPeeringConnection(
 	match func(*organizationvpc.OrganizationVpcGetPeeringConnectionOut) bool,
 ) error {
 	vpc, err := client.OrganizationVpcGet(ctx, organizationID, organizationVPCID)
-	if adapter.IsNotFound(err) {
+	if protocore.IsNotFound(err) {
 		return err
 	}
 	if err != nil {
@@ -45,5 +45,5 @@ func DeleteOrgVPCPeeringConnection(
 		return err
 	}
 
-	return adapter.ErrNotFound
+	return protocore.ErrNotFound
 }

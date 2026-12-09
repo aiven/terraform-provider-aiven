@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // TestGetSchemaVersion_NotFoundIsRetried covers the registry being eventually consistent:
@@ -147,17 +147,17 @@ func TestEqualSchemas(t *testing.T) {
 	}
 }
 
-func newModifyPlanData(t *testing.T, plan, state map[string]any) adapter.ResourceData {
+func newModifyPlanData(t *testing.T, plan, state map[string]any) terraform.ResourceData {
 	t.Helper()
 
-	opts := []adapter.ResourceDataOpt{
-		adapter.WithPreservePlanValues(),
-		adapter.WithTestPlan(plan),
+	opts := []terraform.ResourceDataOpt{
+		terraform.WithPreservePlanValues(),
+		terraform.WithTestPlan(plan),
 	}
 	if state != nil {
-		opts = append(opts, adapter.WithTestState(state))
+		opts = append(opts, terraform.WithTestState(state))
 	}
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
 	require.NoError(t, err)
 	if state != nil {
 		// Terraform marks the unconfigured computed attributes of a changed resource unknown.
@@ -203,7 +203,7 @@ func TestModifyPlan(t *testing.T) {
 	}
 
 	// Terraform passes private data, but no prior state, to the replacement Create plan.
-	checkReplacementPlan := func(t *testing.T, client avngen.Client, d adapter.ResourceData, plan map[string]any) error {
+	checkReplacementPlan := func(t *testing.T, client avngen.Client, d terraform.ResourceData, plan map[string]any) error {
 		t.Helper()
 		pending, err := d.GetPrivate(ctx, replacementSourceKey)
 		require.NoError(t, err)
@@ -390,7 +390,7 @@ func TestModifyPlan(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, tc.replace, slices.Contains(adapter.RequiresReplaceKeys(d), "schema_type"))
+			require.Equal(t, tc.replace, slices.Contains(terraform.RequiresReplaceKeys(d), "schema_type"))
 			if tc.replace {
 				err := checkReplacementPlan(t, client, d, plan)
 				if tc.replacementErr != "" {
@@ -453,10 +453,10 @@ func TestCreateView(t *testing.T) {
 		Once().
 		NotBefore(post)
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"project":             "p",
 			"service_name":        "s",
 			"subject_name":        "subj",
@@ -476,7 +476,7 @@ func TestUpdateView(t *testing.T) {
 
 	ctx := context.Background()
 	// newData returns an existing resource whose plan sets the schema and compatibility level.
-	newData := func(t *testing.T, schema, compatibility string) adapter.ResourceData {
+	newData := func(t *testing.T, schema, compatibility string) terraform.ResourceData {
 		t.Helper()
 		state := map[string]any{
 			"id":                  "p/s/subj",
@@ -493,11 +493,11 @@ func TestUpdateView(t *testing.T) {
 		plan["compatibility_level"] = compatibility
 		// Unknown, as when the schema was unknown at plan time.
 		delete(plan, "version")
-		d, err := adapter.NewResourceData(
+		d, err := terraform.NewResourceData(
 			resourceSchemaInternal(),
 			ResourceOptions.IdentityFields,
-			adapter.WithTestPlan(plan),
-			adapter.WithTestState(state),
+			terraform.WithTestPlan(plan),
+			terraform.WithTestState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -506,7 +506,7 @@ func TestUpdateView(t *testing.T) {
 	t.Run("formatting only", func(t *testing.T) {
 		t.Parallel()
 		d := newData(t, `{ "type": "string" }`, "FORWARD")
-		require.ErrorIs(t, updateView(ctx, nil, d), adapter.ErrNoChanges)
+		require.ErrorIs(t, updateView(ctx, nil, d), terraform.ErrNoChanges)
 	})
 
 	t.Run("compatibility only", func(t *testing.T) {
@@ -559,10 +559,10 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 		Once()
 
 	stateSchema := `{ "type": "string" }`
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":           importID,
 			"project":      project,
 			"service_name": serviceName,
@@ -621,10 +621,10 @@ func TestReadView_registeredVersion(t *testing.T) {
 				Return(kafkaschemaregistry.CompatibilityTypeFull, nil).
 				Once()
 
-			d, err := adapter.NewResourceData(
+			d, err := terraform.NewResourceData(
 				resourceSchemaInternal(),
 				ResourceOptions.IdentityFields,
-				adapter.WithTestState(map[string]any{
+				terraform.WithTestState(map[string]any{
 					"id":           "p/s/subj",
 					"project":      "p",
 					"service_name": "s",

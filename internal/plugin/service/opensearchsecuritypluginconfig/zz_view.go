@@ -9,16 +9,16 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/opensearch"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_opensearch_security_plugin_config"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"opensearch"},
 	Schema:              resourceSchema,
@@ -27,7 +27,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"opensearch"},
@@ -36,7 +36,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(opensearch.ServiceOpenSearchSecuritySetIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -46,19 +46,19 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"security_plugin_admin_enabled": "admin_enabled",
 		"security_plugin_available":     "available",
 		"security_plugin_enabled":       "enabled",
 	}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceOpenSearchSecurityGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"security_plugin_admin_enabled": "admin_enabled",
 		"security_plugin_available":     "available",
 		"security_plugin_enabled":       "enabled",

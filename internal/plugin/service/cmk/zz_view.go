@@ -9,12 +9,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/cmk"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_cmk"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "cmk_id"},
@@ -25,9 +25,9 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:         updateView,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(cmk.CMKCreateIn)
-	err := d.Expand(req, adapter.RenameFields(map[string]string{"cmk_provider": "provider"}))
+	err := d.Expand(req, terraform.RenameFields(map[string]string{"cmk_provider": "provider"}))
 	if err != nil {
 		return err
 	}
@@ -35,21 +35,21 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"id":       "cmk_id",
 		"provider": "cmk_provider",
 	}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.CMKGet(ctx, d.Get("project").(string), d.Get("cmk_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "cmk_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "cmk_id"}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(cmk.CMKUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -59,10 +59,10 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "cmk_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "cmk_id"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.CMKDelete(ctx, d.Get("project").(string), d.Get("cmk_id").(string))
 	return err
 }

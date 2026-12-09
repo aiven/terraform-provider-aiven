@@ -22,7 +22,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -44,7 +45,7 @@ func TestReadLegacyState(t *testing.T) {
 			connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
 			connection.StateInfo = map[string]any{"message": "waiting for the peer", "aws_vpc_peering_connection_id": "pcx-existing"}
 			client.EXPECT().VpcGet(mock.Anything, "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
-			r := adapter.NewResource(ResourceOptions)
+			r := terraform.NewResource(ResourceOptions)
 			r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: testProviderData{client}}, &resource.ConfigureResponse{})
 			state := legacyState(t, prior)
 			response := resource.ReadResponse{State: state}
@@ -96,7 +97,7 @@ func TestCreateViewWithIncompleteResponse(t *testing.T) {
 	defer server.Close()
 	client, err := avngen.NewClient(avngen.TokenOpt("test"), avngen.HostOpt(server.URL), avngen.DoerOpt(server.Client()), avngen.DebugOpt(false))
 	require.NoError(t, err)
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 		"project": "project", "project_vpc_id": "vpc",
 		"vpc_id": "project/vpc", "aws_account_id": "123456789012", "aws_vpc_id": "vpc-peer", "aws_vpc_region": region,
 	}))
@@ -127,15 +128,15 @@ func TestReadRejectsAmbiguousRegion(t *testing.T) {
 	other := testConnection()
 	other.PeerRegion = new("us-east-1")
 	client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{other, testConnection()}}, nil).Once()
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-		adapter.WithState(legacyState(t, map[string]any{"id": fourPartID, "aws_vpc_region": ""})))
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+		terraform.WithState(legacyState(t, map[string]any{"id": fourPartID, "aws_vpc_region": ""})))
 	require.NoError(t, err)
 	require.ErrorContains(t, readView(t.Context(), client, d), "multiple found")
 }
 
 func TestCreateViewWithOtherRegion(t *testing.T) {
 	client := avngen.NewMockClient(t)
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 		"project": "project", "project_vpc_id": "vpc",
 		"vpc_id": "project/vpc", "aws_account_id": "123456789012", "aws_vpc_id": "vpc-peer", "aws_vpc_region": "eu-west-1",
 	}))
@@ -171,7 +172,7 @@ func TestDeleteLegacyState(t *testing.T) {
 		connection.PeerRegion = new("us-east-1")
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 		priorState := legacyState(t, map[string]any{"id": fourPartID, "aws_vpc_region": ""})
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(priorState))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(priorState))
 		require.NoError(t, err)
 		client.EXPECT().VpcPeeringConnectionWithRegionDelete(t.Context(), "project", "vpc", "123456789012", "vpc-peer", "us-east-1").
 			Return(&vpc.VpcPeeringConnectionWithRegionDeleteOut{}, nil).Once()
@@ -185,7 +186,7 @@ func TestDeleteLegacyState(t *testing.T) {
 		connection.PeerRegion = nil
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Times(2)
 		priorState := legacyState(t, map[string]any{"id": fourPartID, "aws_vpc_region": ""})
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(priorState))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(priorState))
 		require.NoError(t, err)
 		client.EXPECT().VpcPeeringConnectionDelete(t.Context(), "project", "vpc", "123456789012", "vpc-peer").
 			Return(&vpc.VpcPeeringConnectionDeleteOut{}, nil).Once()
@@ -197,10 +198,10 @@ func TestDeleteLegacyState(t *testing.T) {
 		client := avngen.NewMockClient(t)
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{}, nil).Times(2)
 		priorState := legacyState(t, map[string]any{"id": fourPartID, "aws_vpc_region": ""})
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(priorState))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(priorState))
 		require.NoError(t, err)
-		require.ErrorIs(t, readView(t.Context(), client, d), adapter.ErrNotFound)
-		require.ErrorIs(t, deleteView(t.Context(), client, d), adapter.ErrNotFound)
+		require.ErrorIs(t, readView(t.Context(), client, d), protocore.ErrNotFound)
+		require.ErrorIs(t, deleteView(t.Context(), client, d), protocore.ErrNotFound)
 	})
 }
 
@@ -208,7 +209,7 @@ func TestReadViewImport(t *testing.T) {
 	for _, id := range []string{fourPartID, testID} {
 		t.Run(id, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
-			r := adapter.NewResource(ResourceOptions).(resource.ResourceWithImportState)
+			r := terraform.NewResource(ResourceOptions).(resource.ResourceWithImportState)
 			r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: testProviderData{client}}, &resource.ConfigureResponse{})
 			if id == fourPartID {
 				client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{testConnection()}}, nil).Once()
@@ -220,7 +221,7 @@ func TestReadViewImport(t *testing.T) {
 			}}
 			r.ImportState(t.Context(), resource.ImportStateRequest{ID: id}, &imported)
 			require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-			d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(imported.State))
+			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 			require.NoError(t, err)
 			connections := []vpc.PeeringConnectionOut{testConnection()}
 			if id == testID {
@@ -251,7 +252,7 @@ func TestReadViewRegionAndCloudID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
 			priorState := legacyState(t, tc.state)
-			d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(priorState))
+			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(priorState))
 			require.NoError(t, err)
 			connection := testConnection()
 			connection.StateInfo = map[string]any{"aws_vpc_peering_connection_id": "pcx-current", "attempts": 2}
@@ -300,7 +301,7 @@ func TestReadAfterRegionalConnectionAdded(t *testing.T) {
 func TestDatasourceReadViewExactRegion(t *testing.T) {
 	t.Run("matching region", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, adapter.WithIsDataSource(), adapter.WithTestConfig(map[string]any{
+		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(map[string]any{
 			"vpc_id": "project/vpc", "aws_account_id": "123456789012", "aws_vpc_id": "vpc-peer", "aws_vpc_region": "eu-west-1",
 		}))
 		require.NoError(t, err)
@@ -311,12 +312,12 @@ func TestDatasourceReadViewExactRegion(t *testing.T) {
 
 	t.Run("different region", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, adapter.WithIsDataSource(), adapter.WithTestConfig(map[string]any{
+		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(map[string]any{
 			"vpc_id": "project/vpc", "aws_account_id": "123456789012", "aws_vpc_id": "vpc-peer", "aws_vpc_region": "us-east-1",
 		}))
 		require.NoError(t, err)
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{testConnection()}}, nil).Once()
-		require.ErrorIs(t, DataSourceOptions.Read(t.Context(), client, d), adapter.ErrNotFound)
+		require.ErrorIs(t, DataSourceOptions.Read(t.Context(), client, d), protocore.ErrNotFound)
 	})
 }
 
@@ -325,7 +326,7 @@ func TestDeleteUsesKeyFromID(t *testing.T) {
 	priorState := legacyState(t, map[string]any{
 		"id": testID, "aws_vpc_region": "", "aws_account_id": "stale-account", "aws_vpc_id": "stale-vpc",
 	})
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(priorState))
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(priorState))
 	require.NoError(t, err)
 	client.EXPECT().VpcPeeringConnectionWithRegionDelete(t.Context(), "project", "vpc", "123456789012", "vpc-peer", "eu-west-1").
 		Return(&vpc.VpcPeeringConnectionWithRegionDeleteOut{}, nil).Once()
@@ -387,7 +388,7 @@ func TestMigrationWithoutRefresh(t *testing.T) {
 				"aws_vpc_id": "vpc-peer", "aws_vpc_region": "eu-west-1", "state": "PENDING_PEER",
 				"aws_vpc_peering_connection_id": "pcx-old", "state_info": map[string]string{"message": "waiting"},
 			})
-			r := adapter.NewResource(ResourceOptions)
+			r := terraform.NewResource(ResourceOptions)
 			r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: testProviderData{client}}, &resource.ConfigureResponse{})
 			config := tfsdk.Config{Raw: regionPlanValue(t, "", "eu-west-1")}
 			plan := tfsdk.Plan(priorState)
@@ -464,7 +465,7 @@ func testConnection() vpc.PeeringConnectionOut {
 func createConnection(t *testing.T, connection vpc.PeeringConnectionOut) (resource.Resource, resource.CreateResponse, *avngen.MockClient) {
 	t.Helper()
 	client := avngen.NewMockClient(t)
-	r := adapter.NewResource(ResourceOptions)
+	r := terraform.NewResource(ResourceOptions)
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: testProviderData{client}}, &resource.ConfigureResponse{})
 	sch := resourceSchema(t.Context())
 	config := tfsdk.Config{Raw: regionPlanValue(t, "", "eu-west-1")}

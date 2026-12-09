@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -27,7 +27,7 @@ const (
 )
 
 func NewResource() resource.Resource {
-	return adapter.NewResource(adapter.ResourceOptions{
+	return terraform.NewResource(terraform.ResourceOptions{
 		TypeName:       typeName,
 		IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
 		Schema:         patchedSchema,
@@ -52,7 +52,7 @@ func patchedSchema(ctx context.Context) schema.Schema {
 	return s
 }
 
-func createPermission(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createPermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	permissionLock.Lock()
 	defer permissionLock.Unlock()
 	err := validateConflict(ctx, client, d)
@@ -63,7 +63,7 @@ func createPermission(ctx context.Context, client avngen.Client, d adapter.Resou
 	return updatePermission(ctx, client, d)
 }
 
-func updatePermission(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updatePermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	var req organization.PermissionsSetIn
 	err := d.Expand(&req)
 	if err != nil {
@@ -86,7 +86,7 @@ func updatePermission(ctx context.Context, client avngen.Client, d adapter.Resou
 	return readPermission(ctx, client, d)
 }
 
-func readPermission(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readPermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.PermissionsGet(
 		ctx,
 		d.Get("organization_id").(string),
@@ -99,7 +99,7 @@ func readPermission(ctx context.Context, client avngen.Client, d adapter.Resourc
 	return d.Flatten(&map[string]any{"permissions": rsp})
 }
 
-func deletePermission(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deletePermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	orgID := d.Get("organization_id").(string)
 	resourceType := d.Get("resource_type").(string)
 	resourceID := d.Get("resource_id").(string)
@@ -108,7 +108,7 @@ func deletePermission(ctx context.Context, client avngen.Client, d adapter.Resou
 	})
 }
 
-func validateConflict(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func validateConflict(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	orgID := d.Get("organization_id").(string)
 	resourceType := d.Get("resource_type").(string)
 	resourceID := d.Get("resource_id").(string)

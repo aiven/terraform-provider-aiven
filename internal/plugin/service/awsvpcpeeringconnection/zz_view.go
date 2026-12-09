@@ -3,25 +3,25 @@
 
 package awsvpcpeeringconnection
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 
 const typeName = "aiven_aws_vpc_peering_connection"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &adapter.DeleteStateOptions{},
+	DeleteState:    &terraform.DeleteStateOptions{},
 	IdentityFields: []string{"project", "project_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateOptions{},
+	RefreshState:   &terraform.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"project", "project_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	Read:           readView,
 	Schema:         datasourceSchema,

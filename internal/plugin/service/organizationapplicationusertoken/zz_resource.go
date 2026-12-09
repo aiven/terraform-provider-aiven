@@ -20,7 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -121,88 +121,88 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages an application user token. Review the [best practices](https://aiven.io/docs/platform/concepts/application-users#security-best-practices) for securing application users and their tokens.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"create_time": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"create_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"created_manually": &adapter.Schema{
+			"created_manually": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"currently_active": &adapter.Schema{
+			"currently_active": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"description": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"expiry_time": &adapter.Schema{
+			"description": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"expiry_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"extend_when_used": &adapter.Schema{
+			"extend_when_used": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"full_token": &adapter.Schema{
+			"full_token": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"ip_allowlist": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+			"ip_allowlist": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeSet,
 			},
-			"last_ip": &adapter.Schema{
+			"last_ip": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"last_used_time": &adapter.Schema{
+			"last_used_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"last_user_agent": &adapter.Schema{
+			"last_user_agent": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"last_user_agent_human_readable": &adapter.Schema{
+			"last_user_agent_human_readable": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"max_age_seconds": &adapter.Schema{
-				Type:           adapter.SchemaTypeInt,
+			"max_age_seconds": &protocore.Schema{
+				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"organization_id": &adapter.Schema{
+			"organization_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"scopes": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+			"scopes": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeSet,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":   &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":   &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update": &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"token_prefix": &adapter.Schema{
+			"token_prefix": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"user_id": &adapter.Schema{
+			"user_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

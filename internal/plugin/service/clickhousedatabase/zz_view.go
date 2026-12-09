@@ -10,17 +10,17 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/clickhouse"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_clickhouse_database"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:                createView,
 	Delete:                deleteView,
 	IdentityFields:        []string{"project", "service_name", "name"},
 	Read:                  readView,
-	RefreshState:          &adapter.RefreshStateOptions{},
+	RefreshState:          &terraform.RefreshStateOptions{},
 	RemoveMissing:         true,
 	RequireServiceReady:   []string{"clickhouse"},
 	Schema:                resourceSchema,
@@ -29,7 +29,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:              typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "name"},
 	Read:                readView,
 	RequireServiceReady: []string{"clickhouse"},
@@ -38,22 +38,22 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(clickhouse.ServiceClickHouseDatabaseCreateIn)
-	err := d.Expand(req, adapter.RenameFields(map[string]string{"name": "database"}))
+	err := d.Expand(req, terraform.RenameFields(map[string]string{"name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServiceClickHouseDatabaseCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceClickHouseDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].Name, d.Get("name"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].Name, d.Get("name"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_clickhouse_database` by `name`: %w", err)
@@ -61,6 +61,6 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(&match)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceClickHouseDatabaseDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("name").(string))
 }

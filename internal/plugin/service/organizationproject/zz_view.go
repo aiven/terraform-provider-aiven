@@ -9,25 +9,25 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationprojects"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_organization_project"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:          createView,
 	Delete:          deleteView,
 	IdentityFields:  []string{"organization_id", "project_id"},
 	MutableIdentity: true,
 	Read:            readView,
-	RefreshState:    &adapter.RefreshStateOptions{},
+	RefreshState:    &terraform.RefreshStateOptions{},
 	Schema:          resourceSchema,
 	SchemaInternal:  resourceSchemaInternal(),
 	TypeName:        typeName,
 	Update:          updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"organization_id", "project_id"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -35,9 +35,9 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(organizationprojects.OrganizationProjectsCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
 		"tag":              "tags",
 		"technical_emails": "tech_emails",
 	}))
@@ -48,18 +48,18 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"tags":        "tag",
 		"tech_emails": "technical_emails",
 	}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.OrganizationProjectsGet(ctx, d.Get("organization_id").(string), d.Get("project_id").(string))
 	if err != nil {
 		return err
 	}
-	err = d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	err = d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"tags":        "tag",
 		"tech_emails": "technical_emails",
 	}), flattenModifier(ctx, client))
@@ -70,12 +70,12 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	if err != nil {
 		return err
 	}
-	return d.Flatten(&map[string]any{"certificate": rsp2}, adapter.RenameFields(map[string]string{"certificate": "ca_cert"}), flattenModifier(ctx, client))
+	return d.Flatten(&map[string]any{"certificate": rsp2}, terraform.RenameFields(map[string]string{"certificate": "ca_cert"}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(organizationprojects.OrganizationProjectsUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
 		"tag":              "tags",
 		"technical_emails": "tech_emails",
 	}))
@@ -86,12 +86,12 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"tags":        "tag",
 		"tech_emails": "technical_emails",
 	}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.OrganizationProjectsDelete(ctx, d.Get("organization_id").(string), d.Get("project_id").(string))
 }

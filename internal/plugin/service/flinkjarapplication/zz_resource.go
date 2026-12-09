@@ -13,8 +13,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -175,197 +175,197 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages an [Aiven for Apache Flink® jar application](https://aiven.io/docs/products/flink/howto/create-jar-application). Requires the `aiven_flink` service to have `flink_user_config.custom_code` enabled, which allows uploading and deploying custom JARs. This feature is in the limited availability stage and may change without notice. To enable this feature, contact the [sales team](http://aiven.io/contact). Once it's enabled, set the `PROVIDER_AIVEN_ENABLE_BETA` environment variable to use the resource. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"application_id": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"application_id": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"application_versions": &adapter.Schema{
+			"application_versions": &protocore.Schema{
 				Computed:    true,
 				IsAttribute: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed:    true,
 					IsAttribute: true,
-					Properties: map[string]*adapter.Schema{
-						"created_at": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"created_at": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"created_by": &adapter.Schema{
+						"created_by": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"file_info": &adapter.Schema{
+						"file_info": &protocore.Schema{
 							Computed:    true,
 							IsAttribute: true,
 							IsObject:    true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed:    true,
 								IsAttribute: true,
-								Properties: map[string]*adapter.Schema{
-									"file_sha256": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"file_sha256": &protocore.Schema{
 										Computed:       true,
-										Type:           adapter.SchemaTypeString,
+										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
-									"file_size": &adapter.Schema{
+									"file_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"file_status": &adapter.Schema{
+									"file_status": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"url": &adapter.Schema{
+									"url": &protocore.Schema{
 										Computed:       true,
-										Type:           adapter.SchemaTypeString,
+										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
-									"verify_error_code": &adapter.Schema{
+									"verify_error_code": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"verify_error_message": &adapter.Schema{
+									"verify_error_message": &protocore.Schema{
 										Computed:       true,
-										Type:           adapter.SchemaTypeString,
+										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"id": &adapter.Schema{
+						"id": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"version": &adapter.Schema{
+						"version": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"created_at": &adapter.Schema{
+			"created_at": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"created_by": &adapter.Schema{
+			"created_by": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"current_deployment": &adapter.Schema{
+			"current_deployment": &protocore.Schema{
 				Computed:    true,
 				IsAttribute: true,
 				IsObject:    true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed:    true,
 					IsAttribute: true,
-					Properties: map[string]*adapter.Schema{
-						"created_at": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"created_at": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"created_by": &adapter.Schema{
+						"created_by": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"entry_class": &adapter.Schema{
+						"entry_class": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"error_msg": &adapter.Schema{
+						"error_msg": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"id": &adapter.Schema{
+						"id": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"job_id": &adapter.Schema{
+						"job_id": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"last_savepoint": &adapter.Schema{
+						"last_savepoint": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"parallelism": &adapter.Schema{
+						"parallelism": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"program_args": &adapter.Schema{
+						"program_args": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeSet,
+							Type: protocore.SchemaTypeSet,
 						},
-						"starting_savepoint": &adapter.Schema{
+						"starting_savepoint": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
-						"status": &adapter.Schema{
+						"status": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"version_id": &adapter.Schema{
+						"version_id": &protocore.Schema{
 							Computed:       true,
-							Type:           adapter.SchemaTypeString,
+							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"name": &adapter.Schema{
+			"name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"project": &adapter.Schema{
+			"project": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"service_name": &adapter.Schema{
+			"service_name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"default": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":    &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update":  &adapter.Schema{Type: adapter.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"default": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":    &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update":  &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"updated_at": &adapter.Schema{
+			"updated_at": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"updated_by": &adapter.Schema{
+			"updated_by": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

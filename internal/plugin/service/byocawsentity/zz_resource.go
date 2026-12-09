@@ -15,8 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -153,140 +153,140 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages a BYOC custom cloud environment on AWS. \n\n**This resource is in the beta stage and may change without notice.** Set\nthe `PROVIDER_AIVEN_ENABLE_BETA` environment variable to use the resource.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"aiven_aws_account_principal": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"aiven_aws_account_principal": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"aiven_aws_assume_role_external_id": &adapter.Schema{
+			"aiven_aws_assume_role_external_id": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"aiven_aws_object_storage_credentials_creator_arn": &adapter.Schema{
+			"aiven_aws_object_storage_credentials_creator_arn": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"aiven_aws_object_storage_user_arn": &adapter.Schema{
+			"aiven_aws_object_storage_user_arn": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"aiven_management_cidr_blocks": &adapter.Schema{
+			"aiven_management_cidr_blocks": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"aiven_object_storage_credentials_creator_user": &adapter.Schema{
+			"aiven_object_storage_credentials_creator_user": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"aws_subnets_bastion": &adapter.Schema{
+			"aws_subnets_bastion": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeMap,
+				Type: protocore.SchemaTypeMap,
 			},
-			"aws_subnets_workload": &adapter.Schema{
+			"aws_subnets_workload": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeMap,
+				Type: protocore.SchemaTypeMap,
 			},
-			"bucket_names": &adapter.Schema{
+			"bucket_names": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeMap,
+				Type: protocore.SchemaTypeMap,
 			},
-			"byoc_resource_tags": &adapter.Schema{
+			"byoc_resource_tags": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Type:     adapter.SchemaTypeString,
+					Type:     protocore.SchemaTypeString,
 				},
-				Type: adapter.SchemaTypeMap,
+				Type: protocore.SchemaTypeMap,
 			},
-			"byoc_unique_name": &adapter.Schema{
+			"byoc_unique_name": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"cloud_provider": &adapter.Schema{
+			"cloud_provider": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"cloud_region": &adapter.Schema{
+			"cloud_region": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"contact_emails": &adapter.Schema{
-				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{
-						"email": &adapter.Schema{
+			"contact_emails": &protocore.Schema{
+				Items: &protocore.Schema{
+					Properties: map[string]*protocore.Schema{
+						"email": &protocore.Schema{
 							Required: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"real_name": &adapter.Schema{Type: adapter.SchemaTypeString},
-						"role":      &adapter.Schema{Type: adapter.SchemaTypeString},
+						"real_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+						"role":      &protocore.Schema{Type: protocore.SchemaTypeString},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type:           adapter.SchemaTypeSet,
+				Type:           protocore.SchemaTypeSet,
 				ZeroNotAllowed: true,
 			},
-			"custom_cloud_environment_id": &adapter.Schema{
+			"custom_cloud_environment_id": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"deployment_model": &adapter.Schema{
+			"deployment_model": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"display_name": &adapter.Schema{
+			"display_name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{
+			"organization_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"reserved_cidr": &adapter.Schema{
+			"reserved_cidr": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"tags": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeMap,
+			"tags": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeMap,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":   &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":   &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update": &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"use_customer_owned_storage": &adapter.Schema{
+			"use_customer_owned_storage": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

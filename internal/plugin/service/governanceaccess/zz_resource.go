@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -133,104 +133,104 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Request access to an Apache Kafka topic in Aiven for Apache Kafka® Governance. [Governance](https://aiven.io/docs/products/kafka/howto/governance) helps you manage your Kafka clusters securely and efficiently through structured policies, roles, and processes. You can [manage approval workflows using Terraform and GitHub Actions](https://aiven.io/docs/products/kafka/howto/terraform-governance-approvals). \n\n**This resource is in the beta stage and may change without notice.** Set\nthe `PROVIDER_AIVEN_ENABLE_BETA` environment variable to use the resource.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"access_data": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"access_data": &protocore.Schema{
 				IsObject: true,
-				Items: &adapter.Schema{
-					Properties: map[string]*adapter.Schema{
-						"acls": &adapter.Schema{
-							Items: &adapter.Schema{
-								Properties: map[string]*adapter.Schema{
-									"host": &adapter.Schema{
+				Items: &protocore.Schema{
+					Properties: map[string]*protocore.Schema{
+						"acls": &protocore.Schema{
+							Items: &protocore.Schema{
+								Properties: map[string]*protocore.Schema{
+									"host": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"id": &adapter.Schema{
+									"id": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"operation": &adapter.Schema{
+									"operation": &protocore.Schema{
 										Required: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"pattern_type": &adapter.Schema{
+									"pattern_type": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"permission_type": &adapter.Schema{
+									"permission_type": &protocore.Schema{
 										Required: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"principal": &adapter.Schema{
+									"principal": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"resource_name": &adapter.Schema{
+									"resource_name": &protocore.Schema{
 										Required: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"resource_type": &adapter.Schema{
+									"resource_type": &protocore.Schema{
 										Required: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
 								Required: true,
-								Type:     adapter.SchemaTypeObject,
+								Type:     protocore.SchemaTypeObject,
 							},
 							Required: true,
-							Type:     adapter.SchemaTypeSet,
+							Type:     protocore.SchemaTypeSet,
 						},
-						"project_name": &adapter.Schema{
+						"project_name": &protocore.Schema{
 							Required: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"service_name": &adapter.Schema{
+						"service_name": &protocore.Schema{
 							Required: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"username": &adapter.Schema{
+						"username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
 					Required: true,
-					Type:     adapter.SchemaTypeObject,
+					Type:     protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"access_id": &adapter.Schema{
+			"access_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"access_name": &adapter.Schema{
+			"access_name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"access_type": &adapter.Schema{
+			"access_type": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"organization_id": &adapter.Schema{
+			"organization_id": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"owner_user_group_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":   &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"owner_user_group_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":   &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update": &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

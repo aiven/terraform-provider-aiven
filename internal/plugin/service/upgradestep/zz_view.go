@@ -9,12 +9,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/upgradepipeline"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_upgrade_step"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "step_id"},
@@ -25,7 +25,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:         updateView,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(upgradepipeline.UpgradePipelineStepCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -38,7 +38,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.UpgradePipelineStepGet(ctx, d.Get("organization_id").(string), d.Get("step_id").(string))
 	if err != nil {
 		return err
@@ -46,7 +46,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(rsp)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(upgradepipeline.UpgradePipelineStepUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -59,6 +59,6 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.UpgradePipelineStepDelete(ctx, d.Get("organization_id").(string), d.Get("step_id").(string))
 }

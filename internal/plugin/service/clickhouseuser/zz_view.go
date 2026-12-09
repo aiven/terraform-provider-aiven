@@ -13,17 +13,17 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_clickhouse_user"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "uuid"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"clickhouse"},
 	Schema:              resourceSchema,
@@ -32,7 +32,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	ConfigValidators:    datasourceConfigValidators,
 	IdentityFields:      []string{"project", "service_name", "uuid"},
 	Read:                readView,
@@ -42,9 +42,9 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(clickhouse.ServiceClickHouseUserCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"username": "name"}))
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"username": "name"}))
 	if err != nil {
 		return err
 	}
@@ -52,37 +52,37 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if d.Get("uuid").(string) == "" {
 		rsp, err := client.ServiceClickHouseUserList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := adapter.FindOne(rsp, func(i int) bool {
-			return adapter.Equal(rsp[i].Name, d.Get("username"))
+		match, err := terraform.FindOne(rsp, func(i int) bool {
+			return terraform.Equal(rsp[i].Name, d.Get("username"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_clickhouse_user` by `username`: %w", err)
 		}
-		return d.Flatten(&match, adapter.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+		return d.Flatten(&match, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 	}
 	rsp, err := client.ServiceClickHouseUserList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].Uuid, d.Get("uuid"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].Uuid, d.Get("uuid"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_clickhouse_user` by `uuid`: %w", err)
 	}
-	return d.Flatten(&match, adapter.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+	return d.Flatten(&match, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(clickhouse.ServiceClickHousePasswordResetIn)
 	err := d.Expand(req, expandModifier(ctx, client))
 	if err != nil {
@@ -95,7 +95,7 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(&map[string]any{"password": rsp}, flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceClickHouseUserDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("uuid").(string))
 }
 

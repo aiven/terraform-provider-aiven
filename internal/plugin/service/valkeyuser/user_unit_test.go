@@ -10,8 +10,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestCreateView(t *testing.T) {
@@ -30,10 +31,10 @@ func TestCreateView(t *testing.T) {
 		}).
 		Return(&service.ServiceUserCreateOut{}, nil).
 		Once()
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"project":               "my-project",
 			"service_name":          "my-valkey",
 			"username":              "myuser",
@@ -47,7 +48,7 @@ func TestCreateView(t *testing.T) {
 }
 
 func TestForceACLSlices(t *testing.T) {
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields)
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields)
 	require.NoError(t, err)
 	dto := map[string]any{"valkey_acl_keys": []any{"*"}}
 	require.NoError(t, forceACLSlices(d, dto))
@@ -61,8 +62,8 @@ func TestForceACLSlices(t *testing.T) {
 
 	t.Run("skips the hoisted non-list fields", func(t *testing.T) {
 		sch := resourceSchemaInternal()
-		sch.Properties["valkey_acl_flag"] = &adapter.Schema{Type: adapter.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
-		d, err := adapter.NewResourceData(sch, ResourceOptions.IdentityFields)
+		sch.Properties["valkey_acl_flag"] = &protocore.Schema{Type: protocore.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
+		d, err := terraform.NewResourceData(sch, ResourceOptions.IdentityFields)
 		require.NoError(t, err)
 		dto := map[string]any{}
 		require.NoError(t, forceACLSlices(d, dto))
@@ -71,10 +72,10 @@ func TestForceACLSlices(t *testing.T) {
 }
 
 func TestFlattenModifier(t *testing.T) {
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"project":         "my-project",
 			"service_name":    "my-valkey",
 			"username":        "myuser",
@@ -98,12 +99,12 @@ func TestUpdateView(t *testing.T) {
 			"valkey_acl_categories": categories,
 		}
 	}
-	newResourceData := func(t *testing.T, plan, state map[string]any) adapter.ResourceData {
-		d, err := adapter.NewResourceData(
+	newResourceData := func(t *testing.T, plan, state map[string]any) terraform.ResourceData {
+		d, err := terraform.NewResourceData(
 			resourceSchemaInternal(),
 			ResourceOptions.IdentityFields,
-			adapter.WithTestPlan(plan),
-			adapter.WithTestState(state),
+			terraform.WithTestPlan(plan),
+			terraform.WithTestState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -115,7 +116,7 @@ func TestUpdateView(t *testing.T) {
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values([]any{"+@all"}))
 		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-		require.ErrorIs(t, err, adapter.ErrNoChanges)
+		require.ErrorIs(t, err, terraform.ErrNoChanges)
 	})
 
 	t.Run("access control change", func(t *testing.T) {

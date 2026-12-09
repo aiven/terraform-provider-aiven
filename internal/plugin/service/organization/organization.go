@@ -15,16 +15,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 func NewResource() resource.Resource {
-	return adapter.NewResource(adapter.ResourceOptions{
+	return terraform.NewResource(terraform.ResourceOptions{
 		TypeName:       typeName,
 		IdentityFields: []string{"id"},
 		Schema:         resourceSchema,
 		SchemaInternal: resourceSchemaInternal(),
-		RefreshState:   &adapter.RefreshStateOptions{},
+		RefreshState:   &terraform.RefreshStateOptions{},
 		Read:           readOrganization,
 		Create:         createOrganization,
 		Update:         updateOrganization,
@@ -33,7 +33,7 @@ func NewResource() resource.Resource {
 }
 
 func NewDataSource() datasource.DataSource {
-	return adapter.NewDataSource(adapter.DataSourceOptions{
+	return terraform.NewDataSource(terraform.DataSourceOptions{
 		TypeName:         typeName,
 		IdentityFields:   []string{"id"},
 		Schema:           datasourceSchema,
@@ -55,9 +55,9 @@ func datasourceConfigValidators(ctx context.Context, client avngen.Client) []dat
 	}
 }
 
-func createOrganization(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	var req account.AccountCreateIn
-	err := d.Expand(&req, adapter.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(&req, terraform.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -65,12 +65,12 @@ func createOrganization(ctx context.Context, client avngen.Client, d adapter.Res
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
 }
 
-func updateOrganization(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	var req account.AccountUpdateIn
-	err := d.Expand(&req, adapter.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(&req, terraform.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -85,10 +85,10 @@ func updateOrganization(ctx context.Context, client avngen.Client, d adapter.Res
 		return err
 	}
 
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
 }
 
-func deleteOrganization(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	var err error
 	orgID := d.ID()
 	if strings.HasPrefix(orgID, "org") {
@@ -102,7 +102,7 @@ func deleteOrganization(ctx context.Context, client avngen.Client, d adapter.Res
 	return client.AccountDelete(ctx, orgID)
 }
 
-func readOrganization(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	accountID, err := getAccountID(ctx, client, d)
 	if err != nil {
 		return err
@@ -112,14 +112,14 @@ func readOrganization(ctx context.Context, client avngen.Client, d adapter.Resou
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"organization_id": "id",
 		"account_name":    "name",
 	}))
 }
 
 // getAccountID is a helper function that returns the account ID to use for API calls.
-func getAccountID(ctx context.Context, client avngen.Client, d adapter.ResourceData) (string, error) {
+func getAccountID(ctx context.Context, client avngen.Client, d terraform.ResourceData) (string, error) {
 	id := d.ID()
 	switch {
 	case strings.HasPrefix(id, "org"):

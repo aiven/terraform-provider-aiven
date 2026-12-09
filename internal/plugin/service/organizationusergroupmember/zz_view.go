@@ -9,29 +9,29 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_organization_user_group_member"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "group_id", "user_id"},
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateOptions{},
+	RefreshState:   &terraform.RefreshStateOptions{},
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.UserGroupMemberList(ctx, d.Get("organization_id").(string), d.Get("group_id").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].UserId, d.Get("user_id"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].UserId, d.Get("user_id"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_organization_user_group_member` by `user_id`: %w", err)

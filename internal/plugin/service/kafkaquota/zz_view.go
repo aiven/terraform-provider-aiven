@@ -3,11 +3,11 @@
 
 package kafkaquota
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 
 const typeName = "aiven_kafka_quota"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:                 createView,
 	Delete:                 deleteView,
 	IdentityFields:         []string{"project", "service_name", "client_id", "user"},

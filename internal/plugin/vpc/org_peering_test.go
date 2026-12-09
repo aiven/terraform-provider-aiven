@@ -7,17 +7,18 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestPendingPeerWarning(t *testing.T) {
 	t.Run("warns for an existing resource in PENDING_PEER", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, adapter.WithTestState(map[string]any{
+		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{
 			"id": "organization/vpc/peer",
 		}))
 
 		var got diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &got)
+		ctx := terraform.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 			"state_info": map[string]any{
@@ -36,10 +37,10 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 
 	t.Run("skips a new resource before refresh", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, adapter.WithTestState(map[string]any{"id": ""}))
+		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{"id": ""}))
 
 		var got diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &got)
+		ctx := terraform.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 		})
@@ -51,12 +52,12 @@ func TestPendingPeerWarning(t *testing.T) {
 	t.Run("skips a data source", func(t *testing.T) {
 		d := newPendingPeerWarningResourceData(
 			t,
-			adapter.WithTestState(map[string]any{"id": "organization/vpc/peer"}),
-			adapter.WithIsDataSource(),
+			terraform.WithTestState(map[string]any{"id": "organization/vpc/peer"}),
+			terraform.WithIsDataSource(),
 		)
 
 		var got diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &got)
+		ctx := terraform.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypePendingPeer,
 		})
@@ -66,12 +67,12 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 
 	t.Run("skips ACTIVE", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, adapter.WithTestState(map[string]any{
+		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{
 			"id": "organization/vpc/peer",
 		}))
 
 		var got diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &got)
+		ctx := terraform.WithWarnings(t.Context(), &got)
 		err := PendingPeerWarning(ctx, "AWS")(d, map[string]any{
 			"state": organizationvpc.VpcPeeringConnectionStateTypeActive,
 		})
@@ -81,14 +82,14 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 }
 
-func newPendingPeerWarningResourceData(t *testing.T, opts ...adapter.ResourceDataOpt) adapter.ResourceData {
+func newPendingPeerWarningResourceData(t *testing.T, opts ...terraform.ResourceDataOpt) terraform.ResourceData {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
-		&adapter.Schema{
-			Type: adapter.SchemaTypeObject,
-			Properties: map[string]*adapter.Schema{
-				"id": {Type: adapter.SchemaTypeString, Computed: true},
+	d, err := terraform.NewResourceData(
+		&protocore.Schema{
+			Type: protocore.SchemaTypeObject,
+			Properties: map[string]*protocore.Schema{
+				"id": {Type: protocore.SchemaTypeString, Computed: true},
 			},
 		},
 		[]string{"id"},

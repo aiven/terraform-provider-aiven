@@ -8,18 +8,18 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 )
 
 const typeName = "aiven_kafka_user"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "username"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka", "kafka_connect"},
 	Schema:              resourceSchema,
@@ -28,7 +28,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "username"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka", "kafka_connect"},
@@ -37,7 +37,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceUserGet(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string), common.IncludeSecrets())
 	if err != nil {
 		return err
@@ -45,6 +45,6 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(rsp, flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceUserDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string))
 }

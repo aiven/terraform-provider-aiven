@@ -13,17 +13,17 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_kafka_schema_registry_acl"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "acl_id"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka"},
 	Schema:              resourceSchema,
@@ -31,7 +31,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:            typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	ConfigValidators:    datasourceConfigValidators,
 	IdentityFields:      []string{"project", "service_name", "acl_id"},
 	Read:                readView,
@@ -41,7 +41,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(kafkaschemaregistry.ServiceSchemaRegistryAclAddIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -51,43 +51,43 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].Permission, d.Get("permission")) && adapter.Equal(rsp[i].Resource, d.Get("resource")) && adapter.Equal(rsp[i].Username, d.Get("username"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].Permission, d.Get("permission")) && terraform.Equal(rsp[i].Resource, d.Get("resource")) && terraform.Equal(rsp[i].Username, d.Get("username"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_kafka_schema_registry_acl` by `permission`, `resource` and `username`: %w", err)
 	}
-	return d.Flatten(&match, adapter.RenameFields(map[string]string{"id": "acl_id"}))
+	return d.Flatten(&match, terraform.RenameFields(map[string]string{"id": "acl_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if d.Get("acl_id").(string) == "" {
 		rsp, err := client.ServiceSchemaRegistryAclList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := adapter.FindOne(rsp, func(i int) bool {
-			return adapter.Equal(rsp[i].Permission, d.Get("permission")) && adapter.Equal(rsp[i].Resource, d.Get("resource")) && adapter.Equal(rsp[i].Username, d.Get("username"))
+		match, err := terraform.FindOne(rsp, func(i int) bool {
+			return terraform.Equal(rsp[i].Permission, d.Get("permission")) && terraform.Equal(rsp[i].Resource, d.Get("resource")) && terraform.Equal(rsp[i].Username, d.Get("username"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_kafka_schema_registry_acl` by `permission`, `resource` and `username`: %w", err)
 		}
-		return d.Flatten(&match, adapter.RenameFields(map[string]string{"id": "acl_id"}))
+		return d.Flatten(&match, terraform.RenameFields(map[string]string{"id": "acl_id"}))
 	}
 	rsp, err := client.ServiceSchemaRegistryAclList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].Id, d.Get("acl_id"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].Id, d.Get("acl_id"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_kafka_schema_registry_acl` by `acl_id`: %w", err)
 	}
-	return d.Flatten(&match, adapter.RenameFields(map[string]string{"id": "acl_id"}))
+	return d.Flatten(&match, terraform.RenameFields(map[string]string{"id": "acl_id"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.ServiceSchemaRegistryAclDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("acl_id").(string))
 	return err
 }

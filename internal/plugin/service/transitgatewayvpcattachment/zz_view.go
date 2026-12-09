@@ -3,18 +3,18 @@
 
 package transitgatewayvpcattachment
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 
 const typeName = "aiven_transit_gateway_vpc_attachment"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:                 createView,
 	Delete:                 deleteView,
-	DeleteState:            &adapter.DeleteStateOptions{},
+	DeleteState:            &terraform.DeleteStateOptions{},
 	IdentityFields:         []string{"project", "project_vpc_id", "peer_cloud_account", "peer_vpc", "peer_region"},
 	IdentityFieldsOptional: []string{"peer_region"},
 	Read:                   readView,
-	RefreshState:           &adapter.RefreshStateOptions{},
+	RefreshState:           &terraform.RefreshStateOptions{},
 	RemoveMissing:          true,
 	Schema:                 resourceSchema,
 	SchemaInternal:         resourceSchemaInternal(),
@@ -22,7 +22,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:                 updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:         []string{"project", "project_vpc_id", "peer_cloud_account", "peer_vpc", "peer_region"},
 	IdentityFieldsOptional: []string{"peer_region"},
 	Read:                   readView,

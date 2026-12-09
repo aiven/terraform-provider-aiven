@@ -3,18 +3,18 @@
 
 package kafkaschema
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 
 const typeName = "aiven_kafka_schema"
 
-var ResourceOptions = adapter.ResourceOptions{
-	AlreadyExists:       adapter.AlreadyExistsUpsert,
+var ResourceOptions = terraform.ResourceOptions{
+	AlreadyExists:       terraform.AlreadyExistsUpsert,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "subject_name"},
 	ModifyPlan:          modifyPlan,
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka"},
 	Schema:              resourceSchema,
@@ -23,7 +23,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "subject_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka"},

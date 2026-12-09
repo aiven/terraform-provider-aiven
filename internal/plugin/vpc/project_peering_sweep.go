@@ -10,7 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/vpc"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/sweep"
 )
 
@@ -46,7 +46,7 @@ func sweepProjectPeerings(ctx context.Context, client avngen.Client, project str
 	var result error
 	for _, network := range vpcs {
 		networkDetails, err := client.VpcGet(ctx, project, network.ProjectVpcId)
-		if adapter.IsNotFound(err) {
+		if protocore.IsNotFound(err) {
 			continue
 		}
 		if err != nil {
@@ -73,7 +73,7 @@ func sweepProjectPeerings(ctx context.Context, client avngen.Client, project str
 			if connection.PeerResourceGroup != "" {
 				group = &connection.PeerResourceGroup
 			}
-			if err := id.Delete(ctx, client, group); err != nil && !adapter.IsNotFound(err) {
+			if err := id.Delete(ctx, client, group); err != nil && !protocore.IsNotFound(err) {
 				result = errors.Join(result, fmt.Errorf("deleting VPC peering %q: %w", id, err))
 			}
 		}

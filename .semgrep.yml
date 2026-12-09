@@ -41,9 +41,10 @@ rules:
   languages: [go]
   paths:
     include:
-    - "/internal/plugin/adapter/*.go"
+    - "/internal/adapters/terraform/*.go"
+    - "/internal/protocore/*.go"
     exclude:
-    - "/internal/plugin/adapter/errors.go"
+    - "/internal/protocore/errors.go"
     - "*_test.go"
   pattern-either:
   - pattern: avngen.Error{...}
@@ -60,7 +61,7 @@ rules:
         metavariable: $S
         regex: ^Status
   message: |
-    Check API errors in internal/plugin/adapter/errors.go, e.g., isConflict, and use those helpers here.
+    Check API errors in internal/protocore/errors.go, e.g., IsConflict, and use those helpers here.
   severity: ERROR
 
 # Rules to enforce using acctest helpers instead of direct environment variable access:

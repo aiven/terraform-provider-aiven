@@ -13,21 +13,21 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_project_vpc"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create: createView,
 	Delete: deleteView,
-	DeleteState: &adapter.DeleteStateOptions{
+	DeleteState: &terraform.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"DELETED"},
 	},
 	IdentityFields: []string{"project", "project_vpc_id"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateOptions{
+	RefreshState: &terraform.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"ACTIVE"},
 	},
@@ -37,7 +37,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	ConfigValidators: datasourceConfigValidators,
 	IdentityFields:   []string{"project", "project_vpc_id"},
 	Read:             readView,
@@ -46,7 +46,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:         typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(vpc.VpcCreateIn)
 	err := d.Expand(req, expandModifier(ctx, client))
 	if err != nil {
@@ -59,14 +59,14 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if d.Get("project_vpc_id").(string) == "" {
 		rsp, err := client.VpcList(ctx, d.Get("project").(string))
 		if err != nil {
 			return err
 		}
-		match, err := adapter.FindOne(rsp, func(i int) bool {
-			return adapter.Equal(rsp[i].CloudName, d.Get("cloud_name"))
+		match, err := terraform.FindOne(rsp, func(i int) bool {
+			return terraform.Equal(rsp[i].CloudName, d.Get("cloud_name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_project_vpc` by `cloud_name`: %w", err)
@@ -82,7 +82,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.VpcDelete(ctx, d.Get("project").(string), d.Get("project_vpc_id").(string))
 	return err
 }

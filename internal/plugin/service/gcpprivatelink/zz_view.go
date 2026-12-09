@@ -8,18 +8,18 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_gcp_privatelink"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &adapter.DeleteStateOptions{},
+	DeleteState:    &terraform.DeleteStateOptions{},
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateOptions{
+	RefreshState: &terraform.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},
@@ -29,7 +29,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -37,7 +37,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleCreate(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -45,7 +45,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -53,7 +53,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.ServicePrivatelinkGoogleDelete(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	return err
 }

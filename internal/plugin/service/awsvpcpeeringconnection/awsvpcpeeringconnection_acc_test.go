@@ -35,8 +35,8 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -930,7 +930,7 @@ func checkAWSPeeringDeleted(ctx context.Context, value string) error {
 		return err
 	}
 	connection, err := id.Find(ctx, client)
-	if adapter.IsNotFound(err) {
+	if protocore.IsNotFound(err) {
 		return nil
 	}
 	if err != nil {
@@ -1011,7 +1011,7 @@ func waitAWSPeeringState(ctx context.Context, id *pluginvpc.ProjectPeeringID, wa
 		Target: []string{string(want)},
 		Refresh: func() (any, string, error) {
 			connection, err := id.Find(ctx, client)
-			if adapter.IsNotFound(err) && want == vpc.VpcPeeringConnectionStateTypeDeleted {
+			if protocore.IsNotFound(err) && want == vpc.VpcPeeringConnectionStateTypeDeleted {
 				return id, string(want), nil
 			}
 			if err != nil {
@@ -1076,7 +1076,7 @@ func awsPeeringCleanup(t *testing.T, id *pluginvpc.ProjectPeeringID) func() {
 			return
 		}
 		connection, err := id.Find(ctx, client)
-		if adapter.IsNotFound(err) {
+		if protocore.IsNotFound(err) {
 			cleaned = true
 			return
 		}
@@ -1085,7 +1085,7 @@ func awsPeeringCleanup(t *testing.T, id *pluginvpc.ProjectPeeringID) func() {
 			return
 		}
 		if connection.State != vpc.VpcPeeringConnectionStateTypeDeleting {
-			if err := id.Delete(ctx, client, nil); err != nil && !adapter.IsNotFound(err) {
+			if err := id.Delete(ctx, client, nil); err != nil && !protocore.IsNotFound(err) {
 				t.Errorf("delete AWS peering: %v", err)
 				return
 			}

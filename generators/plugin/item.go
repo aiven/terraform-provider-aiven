@@ -180,9 +180,9 @@ type SchemaMeta struct {
 	// StateAttribute is the Terraform attribute polled by RefreshState.Desired and
 	// DeleteState.Desired. Required when either list is set.
 	StateAttribute string `yaml:"stateAttribute,omitempty"`
-	// RefreshState enables the post-Create/Update Read, see adapter.RefreshStateOptions.
+	// RefreshState enables the post-Create/Update Read, see terraform.RefreshStateOptions.
 	RefreshState *RefreshState `yaml:"refreshState,omitempty"`
-	// DeleteState enables the delete poller, see adapter.DeleteStateOptions.
+	// DeleteState enables the delete poller, see terraform.DeleteStateOptions.
 	DeleteState   *DeleteState  `yaml:"deleteState,omitempty"`
 	RemoveMissing bool          `yaml:"removeMissing,omitempty"`
 	AlreadyExists AlreadyExists `yaml:"alreadyExists,omitempty"`
@@ -270,7 +270,7 @@ func yamlFieldNames(t reflect.Type) map[string]bool {
 	return names
 }
 
-// AlreadyExists sets adapter.ResourceOptions.AlreadyExists.
+// AlreadyExists sets terraform.ResourceOptions.AlreadyExists.
 type AlreadyExists string
 
 const (
@@ -479,7 +479,7 @@ type Item struct {
 	// todo: drop in v5.0.0, when the state written by SDKv2 is no longer supported.
 	DropDefault bool `yaml:"dropDefault,omitempty"`
 
-	// EmptyIsNull treats null and "" of a string as unset, see adapter.EmptyIsNullPlanModifier.
+	// EmptyIsNull treats null and "" of a string as unset, see terraform.EmptyIsNullPlanModifier.
 	// Implies Computed in the Terraform schema.
 	// todo: drop in v5.0.0, when the state written by SDKv2 is no longer supported.
 	EmptyIsNull bool `yaml:"emptyIsNull,omitempty"`

@@ -9,17 +9,17 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkamirrormaker"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_mirrormaker_replication_flow"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
 	Schema:              resourceSchema,
@@ -28,7 +28,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:              updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
@@ -37,9 +37,9 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(kafkamirrormaker.ServiceKafkaMirrorMakerCreateReplicationFlowIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
 		"enable":           "enabled",
 		"topics_blacklist": "topics.blacklist",
 	}))
@@ -49,20 +49,20 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return client.ServiceKafkaMirrorMakerCreateReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceKafkaMirrorMakerGetReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("source_cluster").(string), d.Get("target_cluster").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"enabled":          "enable",
 		"topics.blacklist": "topics_blacklist",
 	}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(kafkamirrormaker.ServiceKafkaMirrorMakerPatchReplicationFlowIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
 		"enable":           "enabled",
 		"topics_blacklist": "topics.blacklist",
 	}))
@@ -73,12 +73,12 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"enabled":          "enable",
 		"topics.blacklist": "topics_blacklist",
 	}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceKafkaMirrorMakerDeleteReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("source_cluster").(string), d.Get("target_cluster").(string))
 }

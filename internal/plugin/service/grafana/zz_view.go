@@ -9,29 +9,29 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 )
 
 const typeName = "aiven_grafana"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:                createView,
 	Delete:                deleteView,
 	IdentityFields:        []string{"project", "service_name"},
 	ModifyPlan:            modifyPlan,
 	Read:                  readView,
-	RefreshState:          &adapter.RefreshStateOptions{},
+	RefreshState:          &terraform.RefreshStateOptions{},
 	RemoveMissing:         true,
 	Schema:                resourceSchema,
 	SchemaInternal:        resourceSchemaInternal(),
 	TerminationProtection: true,
 	TypeName:              typeName,
 	Update:                updateView,
-	ValidateConfig:        adapter.ValidateUserConfig("service_type"),
+	ValidateConfig:        terraform.ValidateUserConfig("service_type"),
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -39,9 +39,9 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(service.ServiceCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"cloud_name": "cloud"}), adapter.SetFixedValues(map[string]string{"service_type": "grafana"}), adapter.ExpandUserConfig("service_type"))
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"cloud_name": "cloud"}), terraform.SetFixedValues(map[string]string{"service_type": "grafana"}), terraform.ExpandUserConfig("service_type"))
 	if err != nil {
 		return err
 	}
@@ -49,20 +49,20 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string), common.IncludeSecrets())
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(service.ServiceUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"cloud_name": "cloud"}), adapter.ExpandUserConfig("service_type"))
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"cloud_name": "cloud"}), terraform.ExpandUserConfig("service_type"))
 	if err != nil {
 		return err
 	}
@@ -70,9 +70,9 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceDelete(ctx, d.Get("project").(string), d.Get("service_name").(string))
 }

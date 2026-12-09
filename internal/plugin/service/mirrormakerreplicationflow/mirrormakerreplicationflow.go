@@ -7,18 +7,18 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // configPropertiesExclude is a set of strings in the schema, while the API
 // takes and returns it as a comma-separated string.
 const configPropertiesExclude = "config_properties_exclude"
 
-func expandModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
+func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
 	return expandConfigPropertiesExclude
 }
 
-func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
+func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
 	return flattenConfigPropertiesExclude
 }
 
@@ -31,7 +31,7 @@ func flattenModifier(_ context.Context, _ avngen.Client) adapter.MapModifier {
 // it with nothing, so a field that was never configured must stay out of the
 // request. The SDK resource drew the same line: it sent the field only when it had
 // changed.
-func expandConfigPropertiesExclude(d adapter.ResourceData, dto map[string]any) error {
+func expandConfigPropertiesExclude(d terraform.ResourceData, dto map[string]any) error {
 	var parts []string
 	switch v := d.Get(configPropertiesExclude).(type) {
 	case nil:
@@ -61,7 +61,7 @@ func expandConfigPropertiesExclude(d adapter.ResourceData, dto map[string]any) e
 // flattenConfigPropertiesExclude splits the comma-separated string returned by the
 // API back into a set of strings. An empty string becomes an empty set instead of
 // a set holding one empty string.
-func flattenConfigPropertiesExclude(_ adapter.ResourceData, dto map[string]any) error {
+func flattenConfigPropertiesExclude(_ terraform.ResourceData, dto map[string]any) error {
 	v, ok := dto[configPropertiesExclude]
 	if !ok || v == nil {
 		return nil
