@@ -140,55 +140,6 @@ func applicationUserConfig() *schema.Schema {
 						Optional: true,
 						Type:     schema.TypeList,
 					},
-					"source": {
-						Description: "Version control system information",
-						Elem: &schema.Resource{Schema: map[string]*schema.Schema{
-							"branch": {
-								Description: "Branch name. Example: `main`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"build_path": {
-								Description: "Path of image build context. If set without `containerfile_path`, this will also be used to search for Containerfile/Dockerfile. Example: `main`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"commit_sha": {
-								Description: "Full 40-character lowercase hex SHA of the commit to deploy. Without it, the HEAD of the configured branch is deployed; with it, this commit is deployed regardless of new pushes to the branch. Requires a VCS integration. Changing the branch clears it. Send null to clear on update; omit to leave unchanged. Example: `7fec93fe4ec0f95278976d8107b28d1c16c932da`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"containerfile_path": {
-								Description: "Path of Containerfile/Dockerfile in the source directory. Does not have to overlap with `build_path`. Send null to clear on update; omit to leave unchanged. Example: `./Containerfile`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"deployment_key": {
-								Description: "Example: `-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACAVgWGYsG/vRV7uzJo3LP7Tf6C4fW3rH0sGQLF0CTvRywAAAKBgof9VYKH/\nVQAAAAtzc2gtZWQyNTUxOQAAACAVgWGYsG/vRV7uzJo3LP7Tf6C4fW3rH0sGQLF0CTvRyw\nAAAECpnx9BFmexgdkbeLT7gaY70K8x7znGw3d+TSIvu7RRaBWBYZiwb+9FXu7Mmjcs/tN/\noLh9besfSwZAsXQJO9HLAAAAFnlvdXJfZW1haWxAZXhhbXBsZS5jb20BAgMEBQYH\n-----END OPENSSH PRIVATE KEY-----`.",
-								Optional:    true,
-								Sensitive:   true,
-								Type:        schema.TypeString,
-							},
-							"remote_repository_id": {
-								Description: "A remote repository ID, unique per VCS type. Example: `1234567890`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"repository_url": {
-								Description: "URL of the source repository. Not needed with a VCS integration: the API then sets it to the URL of the repository of `remote_repository_id`, and replaces a `repository_url` sent with it. Example: `git@github.com:Aiven-Open/mcp-aiven.git`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-							"vcs_integration_id": {
-								Description: "VCS integration ID. Example: `vcs51174433e50`.",
-								Optional:    true,
-								Type:        schema.TypeString,
-							},
-						}},
-						MaxItems: 1,
-						Optional: true,
-						Type:     schema.TypeList,
-					},
 				}},
 				MaxItems: 1,
 				Optional: true,

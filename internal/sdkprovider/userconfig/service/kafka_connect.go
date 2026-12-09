@@ -185,6 +185,11 @@ func kafkaConnectUserConfig() *schema.Schema {
 				Optional: true,
 				Type:     schema.TypeList,
 			},
+			"kafka_connect_version": {
+				Description: "Enum: `3.9`, `4.2`, `4.3`, and newer. Kafka Connect major version.",
+				Optional:    true,
+				Type:        schema.TypeString,
+			},
 			"plugin_versions": {
 				Description: "The plugin selected by the user",
 				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
