@@ -2,11 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"maps"
 	"os"
+	"path/filepath"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
@@ -18,12 +21,13 @@ import (
 )
 
 type flags struct {
-	save          bool
-	diff          bool
-	schemaFile    string
-	changelogFile string
-	summaryFile   string
-	format        bool
+	save         bool
+	diff         bool
+	schemaFile   string
+	changelogDir string
+	fragmentPath string
+	summaryFile  string
+	format       bool
 }
 
 func main() {
@@ -43,7 +47,28 @@ func exec() error {
 	}
 
 	if flags.format {
-		return writeChangelog(flags.changelogFile, nil)
+		paths, err := filepath.Glob(filepath.Join(flags.changelogDir, "*.md"))
+		if err != nil {
+			return err
+		}
+		for _, path := range paths {
+			b, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			s, err := cl.FormatFragment(string(b))
+			if err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			info, err := os.Stat(path)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(path, []byte(s), info.Mode()); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 
 	sdkProvider, err := loadSDKProvider()
@@ -87,9 +112,10 @@ func parseFlags() (*flags, error) {
 	flag.BoolVar(&f.save, "save", false, "output current schema")
 	flag.BoolVar(&f.diff, "diff", false, "compare current schema with imported schema")
 	flag.StringVar(&f.schemaFile, "schema", "", "schema file path (for save/diff)")
-	flag.StringVar(&f.changelogFile, "changelog", "", "changelog output file path")
+	flag.StringVar(&f.changelogDir, "dir", cl.Dir, "changelog fragments directory")
+	flag.StringVar(&f.fragmentPath, "fragment", "", "changelog fragment file path (for -diff)")
 	flag.StringVar(&f.summaryFile, "summary", "", "summary output file path (with -diff)")
-	flag.BoolVar(&f.format, "format", false, "formats the unreleased section of the changelog")
+	flag.BoolVar(&f.format, "format", false, "format all changelog fragments in -dir")
 	flag.Parse()
 
 	actions := []bool{f.format, f.save, f.diff}
@@ -97,12 +123,14 @@ func parseFlags() (*flags, error) {
 		return nil, fmt.Errorf("exactly one of --format, --save, or --diff must be set")
 	}
 
-	if f.format && f.changelogFile == "" {
-		return nil, fmt.Errorf("changelog file path is required when using --format")
-	}
-
 	if f.diff && f.schemaFile == "" {
 		return nil, fmt.Errorf("schema file path is required when using --diff")
+	}
+
+	// The release reads only -dir/*.md.
+	if f.fragmentPath != "" && (filepath.Dir(filepath.Clean(f.fragmentPath)) != filepath.Clean(f.changelogDir) ||
+		filepath.Ext(f.fragmentPath) != ".md") {
+		return nil, fmt.Errorf("fragment %q must be a .md file directly in %q", f.fragmentPath, f.changelogDir)
 	}
 
 	return f, nil
@@ -154,11 +182,26 @@ func processDiff(flags *flags, newMap ItemMap) error {
 		}
 	}
 
-	if flags.changelogFile == "" {
+	if flags.fragmentPath == "" {
 		return printChangelog(entries)
 	}
 
-	return writeChangelog(flags.changelogFile, entries)
+	if len(entries) == 0 {
+		return nil
+	}
+
+	b, err := os.ReadFile(flags.fragmentPath)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	s, err := cl.FormatFragment(string(b), entries...)
+	if err != nil {
+		return fmt.Errorf("%s: %w", flags.fragmentPath, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(flags.fragmentPath), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(flags.fragmentPath, []byte(s), 0o644)
 }
 
 func loadSchemaFile(path string) (ItemMap, error) {
@@ -192,20 +235,6 @@ func entriesToDraft(entries []cl.GeneratedEntry) *cl.Draft {
 	d := &cl.Draft{}
 	cl.MergeGenerated(d, entries)
 	return d
-}
-
-func writeChangelog(filePath string, entries []cl.GeneratedEntry) error {
-	b, err := os.ReadFile(filePath)
-	if err != nil {
-		return fmt.Errorf("failed to read changelog file: %w", err)
-	}
-
-	s, err := cl.FormatDraftSection(string(b), entries...)
-	if err != nil {
-		return fmt.Errorf("failed to format changelog: %w", err)
-	}
-
-	return os.WriteFile(filePath, []byte(s), 0o644)
 }
 
 func fromProvider(p *schema.Provider) (ItemMap, error) {

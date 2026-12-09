@@ -2,8 +2,8 @@ package changelog
 
 import "slices"
 
-// DraftHeader is the unreleased section marker left in CHANGELOG.md between releases.
-const DraftHeader = "## [MAJOR.MINOR.PATCH] - YYYY-MM-DD"
+// Dir is where per-PR changelog fragments live.
+const Dir = ".changelog"
 
 const (
 	SectionActionRequired     = "Action required"

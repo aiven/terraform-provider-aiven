@@ -28,9 +28,9 @@ jobs:
         with:
           version: '3.x'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: task update-schemas CHANGELOG_SUMMARY=changes.out
       - id: date
         run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+      - run: task update-schemas CHANGELOG_SUMMARY=changes.out CHANGELOG_FRAGMENT=.changelog/update-schemas-${{ steps.date.outputs.date }}-${{ github.run_id }}.md
       - id: create_pr
         uses: peter-evans/create-pull-request@v8
         with:

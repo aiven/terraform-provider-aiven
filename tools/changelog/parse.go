@@ -15,45 +15,8 @@ func normalizeNL(content string) string {
 	return newlines.Replace(content)
 }
 
-// SplitFile locates the draft section and returns text before the draft body,
-// the draft body, text from the first released section onward, and the 1-based
-// file line number of the first line in the body slice (including blank lines).
-func SplitFile(content string) (before, body, after string, bodyStartLine int, err error) {
-	content = normalizeNL(content)
-	lines := strings.Split(content, "\n")
-	draftIdx := -1
-	releasedIdx := len(lines)
-
-	for i, line := range lines {
-		if line == DraftHeader && draftIdx < 0 {
-			draftIdx = i
-			continue
-		}
-		if draftIdx >= 0 && i > draftIdx && reReleasedHeader.MatchString(line) {
-			releasedIdx = i
-			break
-		}
-	}
-	if draftIdx < 0 {
-		return "", "", "", 0, fmt.Errorf("draft header %q not found", DraftHeader)
-	}
-
-	before = strings.Join(lines[:draftIdx+1], "\n")
-	bodyStartLine = draftIdx + 2
-	if draftIdx+1 < releasedIdx {
-		body = strings.Join(lines[draftIdx+1:releasedIdx], "\n")
-		// Leading blank lines stay so bodyStartLine keeps matching the file.
-		body = strings.TrimRight(body, "\n")
-	}
-	if releasedIdx < len(lines) {
-		after = strings.Join(lines[releasedIdx:], "\n")
-	}
-	return before, body, after, bodyStartLine, nil
-}
-
-// ParseDraft parses the draft body into sections and bullets.
-// lineBase is the 1-based file line number of body's first line.
-func ParseDraft(body string, lineBase int) (*Draft, error) {
+// ParseDraft parses a changelog file into sections and bullets.
+func ParseDraft(body string) (*Draft, error) {
 	d := &Draft{}
 	var sec *Section
 
@@ -66,10 +29,10 @@ func ParseDraft(body string, lineBase int) (*Draft, error) {
 	}
 
 	for i, raw := range strings.Split(normalizeNL(body), "\n") {
-		line := lineBase + i
+		line := i + 1
 
 		switch {
-		case raw == "":
+		case strings.TrimSpace(raw) == "":
 		case strings.HasPrefix(raw, "### "):
 			name := strings.TrimSpace(strings.TrimPrefix(raw, "### "))
 			if !slices.Contains(SectionOrder, name) {
@@ -82,6 +45,8 @@ func ParseDraft(body string, lineBase int) (*Draft, error) {
 			}
 			// A repeated header (e.g. left by a merge conflict) continues the first section.
 			sec = d.section(name)
+		case NormalizeSpace(raw) == "-" || NormalizeSpace(raw) == "*":
+			return nil, fmt.Errorf("line %d: empty bullet", line)
 		case strings.HasPrefix(raw, topBullet):
 			if sec == nil {
 				return nil, fmt.Errorf(

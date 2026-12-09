@@ -7,7 +7,6 @@ includes:
 
 vars:
   CHANGELOG_FILE: CHANGELOG.md
-  CHANGELOG_BACKUP: CHANGELOG.md.bak
   VERSION_PATTERN: '^[0-9]+\.[0-9]+\.[0-9]+(-.*)?$'
 
 env:
@@ -152,7 +151,7 @@ tasks:
       - task: internal:docs
 
   update-schemas:
-    desc: "Update Go client codegen and API schemas, regenerate mocks, and update CHANGELOG.md"
+    desc: "Update Go client codegen and API schemas, regenerate mocks, and write the schema changes to .changelog/<branch>.md"
     cmds:
       - defer:
           task: fmt
@@ -162,6 +161,7 @@ tasks:
       - task: internal:diff-schemas
         vars:
           CHANGELOG_SUMMARY: '{{.CHANGELOG_SUMMARY}}'
+          CHANGELOG_FRAGMENT: '{{.CHANGELOG_FRAGMENT}}'
 
   update-client:
     desc: "Update Go client codegen"
@@ -250,7 +250,7 @@ tasks:
           SLOW_TESTS_CSV: '{{.SLOW_TESTS_CSV}}'
 
   ci:changelog-update:
-    desc: Update CHANGELOG.md with new version entry
+    desc: Move .changelog/*.md into CHANGELOG.md as a new version
     vars:
       VERSION: '{{.VERSION}}'
       DATE: '{{.DATE | default ""}}'

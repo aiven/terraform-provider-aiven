@@ -74,7 +74,7 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add CHANGELOG.md
+          git add -A CHANGELOG.md .changelog
           git commit -m "chore(release): v${{ inputs.version }}"
 
       - name: Create Pull Request
