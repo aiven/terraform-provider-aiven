@@ -26,7 +26,7 @@ type lifecycle struct {
 func (g *lifecycle) run(ctx context.Context, d ResourceData, op Timeout, fn func(context.Context) error) error {
 	ctx, cancel, err := WithTimeout(ctx, d, op)
 	if err != nil {
-		return g.fail(d, fmt.Errorf("failed to read timeouts block: %w", err))
+		return g.fail(d, err)
 	}
 	defer cancel()
 	return g.fail(d, withCtxErr(ctx, fn(ctx)))

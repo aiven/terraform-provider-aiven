@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
+  deleteState: true
   removeMissing: true
   disableExample: true
   description: Creates and manages the deployment of an Aiven for Apache Flink® application.

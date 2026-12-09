@@ -2,8 +2,7 @@ package flinkjarapplicationdeployment
 
 import (
 	"context"
-	"fmt"
-	"time"
+	"errors"
 
 	avngen "github.com/aiven/go-client-codegen"
 
@@ -53,38 +52,20 @@ func readViewRestartEnabled(ctx context.Context, client avngen.Client, d protoco
 	return d.Set("restart_enabled", true)
 }
 
-// deleteView handles the complex state machine for Flink Jar Application Deployment deletion.
-// The deployment must be canceled before it can be deleted.
-// Retries until the deployment is gone or the context times out.
+var errCanceled = errors.New("cancel requested, waiting for the deployment to stop")
+
+// deleteView is one attempt of DeleteState, which re-issues it while it fails, until Read gets a 404.
+// A running deployment must be canceled before it can be deleted, see
+// https://api.aiven.io/doc/#tag/Service:_Flink/operation/ServiceFlinkGetJarApplicationDeployment
+// A failed cancel means there's nothing to cancel.
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	applicationID := d.Get("application_id").(string)
 	deploymentID := d.Get("deployment_id").(string)
-
-	// Flink Jar Application Deployment has a quite complicated state machine
-	// https://api.aiven.io/doc/#tag/Service:_Flink/operation/ServiceFlinkGetJarApplicationDeployment
-	// Retries until succeeds or exceeds the timeout
-	for {
-		_, err := client.ServiceFlinkGetJarApplicationDeployment(ctx, project, serviceName, applicationID, deploymentID)
-		if avngen.IsNotFound(err) {
-			return nil
-		}
-
-		// Must be canceled before deleted
-		_, err = client.ServiceFlinkCancelJarApplicationDeployment(ctx, project, serviceName, applicationID, deploymentID)
-		if err != nil {
-			// Nothing to cancel.
-			// Completely ignores all errors, until it gets 404 on GET request
-			_, _ = client.ServiceFlinkDeleteJarApplicationDeployment(ctx, project, serviceName, applicationID, deploymentID)
-		}
-
-		select {
-		case <-ctx.Done():
-			// The context itself already comes with delete timeout
-			return fmt.Errorf("can't delete Flink Jar Application Deployment: %w", ctx.Err())
-		case <-time.After(time.Second):
-			continue
-		}
+	if _, err := client.ServiceFlinkCancelJarApplicationDeployment(ctx, project, serviceName, applicationID, deploymentID); err == nil {
+		return errCanceled
 	}
+	_, err := client.ServiceFlinkDeleteJarApplicationDeployment(ctx, project, serviceName, applicationID, deploymentID)
+	return err
 }
