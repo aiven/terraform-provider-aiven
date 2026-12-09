@@ -1,4 +1,4 @@
-package terraform
+package protocore
 
 import (
 	"context"
@@ -9,8 +9,6 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/stretchr/testify/require"
-
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func conflictTestTypeName(t *testing.T) string {
@@ -18,42 +16,42 @@ func conflictTestTypeName(t *testing.T) string {
 	return strings.ReplaceAll(t.Name(), "/", "_")
 }
 
-func conflictTestData(t *testing.T, plan map[string]any) protocore.ResourceData {
+func conflictTestData(t *testing.T, plan map[string]any) ResourceData {
 	t.Helper()
-	sch := &protocore.Schema{
-		Type: protocore.SchemaTypeObject,
-		Properties: map[string]*protocore.Schema{
-			"project":       {Type: protocore.SchemaTypeString},
-			"service_name":  {Type: protocore.SchemaTypeString},
-			"database_name": {Type: protocore.SchemaTypeString},
+	sch := &Schema{
+		Type: SchemaTypeObject,
+		Properties: map[string]*Schema{
+			"project":       {Type: SchemaTypeString},
+			"service_name":  {Type: SchemaTypeString},
+			"database_name": {Type: SchemaTypeString},
 		},
 	}
-	d, err := protocore.NewData(sch, []string{"project", "service_name", "database_name"}, protocore.WithPlan(plan))
+	d, err := NewData(sch, []string{"project", "service_name", "database_name"}, WithPlan(plan))
 	require.NoError(t, err)
 	return d
 }
 
-func conflictTestDataNameKind(t *testing.T, plan map[string]any) protocore.ResourceData {
+func conflictTestDataNameKind(t *testing.T, plan map[string]any) ResourceData {
 	t.Helper()
-	sch := &protocore.Schema{
-		Type: protocore.SchemaTypeObject,
-		Properties: map[string]*protocore.Schema{
-			"project": {Type: protocore.SchemaTypeString},
-			"name":    {Type: protocore.SchemaTypeString},
-			"kind":    {Type: protocore.SchemaTypeString},
+	sch := &Schema{
+		Type: SchemaTypeObject,
+		Properties: map[string]*Schema{
+			"project": {Type: SchemaTypeString},
+			"name":    {Type: SchemaTypeString},
+			"kind":    {Type: SchemaTypeString},
 		},
 	}
-	d, err := protocore.NewData(sch, []string{"project", "name", "kind"}, protocore.WithPlan(plan))
+	d, err := NewData(sch, []string{"project", "name", "kind"}, WithPlan(plan))
 	require.NoError(t, err)
 	return d
 }
 
-func listedDatabaseMatcher(names ...string) func(protocore.ResourceData) bool {
+func listedDatabaseMatcher(names ...string) func(ResourceData) bool {
 	set := make(map[string]struct{}, len(names))
 	for _, n := range names {
 		set[n] = struct{}{}
 	}
-	return func(d protocore.ResourceData) bool {
+	return func(d ResourceData) bool {
 		_, ok := set[fmt.Sprint(d.Get("database_name"))]
 		return ok
 	}
@@ -68,7 +66,7 @@ func TestClaimConflictListsOncePerScope(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
 			listCalls++
 			return listedDatabaseMatcher("existing"), nil
 		},
@@ -93,7 +91,7 @@ func TestClaimConflictConflictsWithListedName(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
 			return listedDatabaseMatcher("taken"), nil
 		},
 	}
@@ -114,8 +112,8 @@ func TestClaimConflictConflictsOnSecondClaim(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-			return func(protocore.ResourceData) bool { return false }, nil
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
+			return func(ResourceData) bool { return false }, nil
 		},
 	}
 	d := conflictTestData(t, map[string]any{
@@ -136,9 +134,9 @@ func TestClaimConflictDifferentParentScopes(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
 			listCalls++
-			return func(protocore.ResourceData) bool { return false }, nil
+			return func(ResourceData) bool { return false }, nil
 		},
 	}
 	d1 := conflictTestData(t, map[string]any{
@@ -163,12 +161,12 @@ func TestClaimConflictListErrorNotCached(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
 			listCalls++
 			if listCalls == 1 {
 				return nil, listErr
 			}
-			return func(protocore.ResourceData) bool { return false }, nil
+			return func(ResourceData) bool { return false }, nil
 		},
 	}
 	d := conflictTestData(t, map[string]any{
@@ -190,8 +188,8 @@ func TestReleaseConflictAndForgetConflictAllowReclaim(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-			return func(protocore.ResourceData) bool { return false }, nil
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
+			return func(ResourceData) bool { return false }, nil
 		},
 	}
 	d := conflictTestData(t, map[string]any{
@@ -217,8 +215,8 @@ func TestClaimConflictMultiKey(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project"},
 		Keys:   []string{"name", "kind"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-			return func(d protocore.ResourceData) bool {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
+			return func(d ResourceData) bool {
 				return d.Get("name") == "foo" && d.Get("kind") == "a"
 			}, nil
 		},
@@ -248,8 +246,8 @@ func TestClaimConflictKeysDontCollide(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project"},
 		Keys:   []string{"name", "kind"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-			return func(protocore.ResourceData) bool { return false }, nil
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
+			return func(ResourceData) bool { return false }, nil
 		},
 	}
 	for _, plan := range []map[string]any{
@@ -270,7 +268,7 @@ func TestReleaseConflictFreesListedKey(t *testing.T) {
 	opts := &ConflictOptions{
 		Parent: []string{"project", "service_name"},
 		Keys:   []string{"database_name"},
-		Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+		Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
 			return listedDatabaseMatcher("taken"), nil
 		},
 	}
@@ -289,7 +287,7 @@ func TestConflictListMergesPages(t *testing.T) {
 
 	type row struct{ Name string }
 	next := func(s string) *string { return &s }
-	pages := func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) func(cursor string) ([]row, *string, error) {
+	pages := func(_ context.Context, _ avngen.Client, _ ResourceData) func(cursor string) ([]row, *string, error) {
 		return func(cursor string) ([]row, *string, error) {
 			switch cursor {
 			case "":
@@ -301,7 +299,7 @@ func TestConflictListMergesPages(t *testing.T) {
 			}
 		}
 	}
-	list := ConflictList(pages, func(d protocore.ResourceData) func(row) bool {
+	list := ConflictList(pages, func(d ResourceData) func(row) bool {
 		return func(item row) bool {
 			return item.Name == fmt.Sprint(d.Get("database_name"))
 		}

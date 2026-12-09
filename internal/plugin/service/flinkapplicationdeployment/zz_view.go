@@ -9,22 +9,20 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/flinkapplicationdeployment"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_flink_application_deployment"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name", "application_id", "deployment_id"},
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 }
 

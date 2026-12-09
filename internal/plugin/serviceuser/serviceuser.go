@@ -11,6 +11,7 @@ package serviceuser
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
@@ -136,7 +137,7 @@ func PasswordIsReady(d protocore.ResourceData) error {
 		return nil
 	}
 	if d.Get("password").(string) == "" {
-		return errors.New("password is not available yet")
+		return fmt.Errorf("%w: password is not available yet", protocore.ErrRefreshStateDesired)
 	}
 	return nil
 }

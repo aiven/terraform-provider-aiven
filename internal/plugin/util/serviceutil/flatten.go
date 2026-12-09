@@ -39,7 +39,7 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) prot
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		if rsp.ServiceType != s.Type {
 			const msg = "%w: service %s/%s is of type %q, expected %q"
-			return fmt.Errorf(msg, schemautil.ErrServiceTypeMismatch, project, name, rsp.ServiceType, s.Type)
+			return fmt.Errorf(msg, protocore.ErrServiceTypeMismatch, project, name, rsp.ServiceType, s.Type)
 		}
 
 		s.keepSecrets(d, dto)

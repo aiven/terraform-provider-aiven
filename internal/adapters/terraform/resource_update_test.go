@@ -75,20 +75,24 @@ func TestResourceAdapterUpdateWithoutChanges(t *testing.T) {
 			read := false
 			a := &resourceAdapter{
 				resource: ResourceOptions{
-					SchemaInternal: schema,
-					RefreshState:   &RefreshStateOptions{Attribute: "active", Desired: []string{"true"}},
-					Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
-						var req struct {
-							Name string `json:"name"`
-						}
-						return d.Expand(&req)
-					},
-					Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
-						read = true
-						return d.Set("active", "true")
+					Resource: &protocore.Resource{
+						Schema:       schema,
+						RefreshState: &protocore.RefreshStateOptions{Attribute: "active", Desired: []string{"true"}},
+						Create:       func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+						Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+							var req struct {
+								Name string `json:"name"`
+							}
+							return d.Expand(&req)
+						},
+						Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+							read = true
+							return d.Set("active", "true")
+						},
 					},
 				},
 			}
+			a.hub = protocore.New(nil, &protocore.Cache{})
 			req := resource.UpdateRequest{
 				Plan:   tfsdk.Plan{Raw: tt.plan},
 				State:  tfsdk.State{Raw: tt.state},
@@ -126,22 +130,26 @@ func TestResourceAdapterUpdateRefreshFails(t *testing.T) {
 
 	a := &resourceAdapter{
 		resource: ResourceOptions{
-			SchemaInternal: schema,
-			RefreshState:   &RefreshStateOptions{},
-			Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
-				var req struct {
-					Name string `json:"name"`
-				}
-				return d.Expand(&req)
-			},
-			Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
-				if err := d.Set("name", "foo"); err != nil {
-					return err
-				}
-				return errors.New("read failed")
+			Resource: &protocore.Resource{
+				Schema:       schema,
+				RefreshState: &protocore.RefreshStateOptions{},
+				Create:       func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+				Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+					var req struct {
+						Name string `json:"name"`
+					}
+					return d.Expand(&req)
+				},
+				Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+					if err := d.Set("name", "foo"); err != nil {
+						return err
+					}
+					return errors.New("read failed")
+				},
 			},
 		},
 	}
+	a.hub = protocore.New(nil, &protocore.Cache{})
 	req := resource.UpdateRequest{
 		Plan:   tfsdk.Plan{Raw: plan},
 		State:  tfsdk.State{Raw: state},

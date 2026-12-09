@@ -1,0 +1,241 @@
+package protocore
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	avngen "github.com/aiven/go-client-codegen"
+)
+
+// on binds r to the client and cache for one operation.
+func (h *Hub) on(r *Resource) *lifecycle {
+	return &lifecycle{client: h.client, r: r, cache: h.cache, retryNotFound: h.retryNotFound}
+}
+
+// lifecycle runs one operation of r.
+type lifecycle struct {
+	client        avngen.Client
+	r             *Resource
+	cache         *Cache
+	retryNotFound bool
+}
+
+// run calls fn with ctx bounded by the timeout of op, see [WithTimeout], and returns its error as fail does.
+func (g *lifecycle) run(ctx context.Context, d ResourceData, op Timeout, fn func(context.Context) error) error {
+	ctx, cancel, err := WithTimeout(ctx, d, op)
+	if err != nil {
+		return g.fail(d, fmt.Errorf("failed to read timeouts block: %w", err))
+	}
+	defer cancel()
+	return g.fail(d, withCtxErr(ctx, fn(ctx)))
+}
+
+// withCtxErr adds ctx.Err() to an error that ctx's end caused but doesn't wrap, so kindOf tells a
+// cancel: net/http and poll return the cause, and signal.NotifyContext's doesn't wrap context.Canceled.
+func withCtxErr(ctx context.Context, err error) error {
+	if ctx.Err() == nil || errors.Is(err, ctx.Err()) || !errors.Is(err, context.Cause(ctx)) {
+		return err
+	}
+	return fmt.Errorf("%w: %w", err, ctx.Err())
+}
+
+// fail returns err as an *Error with the resource it's about.
+// A Kind set inside err, e.g. KindRefreshFailed, wins over the one of its cause.
+func (g *lifecycle) fail(d ResourceData, err error) error {
+	if err == nil {
+		return nil
+	}
+	e := &Error{
+		Kind:     kindOf(err),
+		TypeName: g.r.TypeName,
+		ID:       d.ID(),
+		Fields:   make(map[string]string),
+		Err:      err,
+	}
+	var inner *Error
+	if errors.As(err, &inner) {
+		e.Kind = inner.Kind
+	}
+	for _, name := range g.r.IdentityFields {
+		if v, ok := d.GetOk(name); ok {
+			e.Fields[name] = fmt.Sprint(v)
+		}
+	}
+	return e
+}
+
+func (g *lifecycle) create(ctx context.Context, d ResourceData, checkpoint Checkpoint) error {
+	if checkpoint == nil {
+		checkpoint = func() {}
+	}
+	if err := g.checkCreate(ctx, d); err != nil {
+		return err
+	}
+
+	// A saved half-created resource is replaced on the next run. Adopting and upserting resources
+	// save none, so the next run creates them again.
+	mode := g.r.AlreadyExists
+	keep := mode != AlreadyExistsAdopt && mode != AlreadyExistsUpsert
+	err := g.r.Create(ctx, g.client, d)
+	switch {
+	case mode == AlreadyExistsAdopt && isConflict(err):
+		// Adopted.
+	case mode == AlreadyExistsConflict && isAlreadyExists(err):
+		// Created by the client's retry of a Create the API applied, or by someone else after the
+		// listing. Saving it would get it replaced, deleting it, so a failed refresh saves none.
+		keep = false
+	case err != nil:
+		// A failed Create call made the resource only if the create response set the ID.
+		// The saved resource keeps its conflict keys.
+		if keep && d.ID() != "" {
+			checkpoint()
+		} else if mode == AlreadyExistsConflict {
+			releaseConflict(g.r.TypeName, g.r.Conflict, d)
+		}
+		return err
+	}
+
+	if g.r.RefreshState == nil {
+		return nil
+	}
+	// Checkpoint before the refresh: a failed Read may leave partial data in d.
+	saved := keep && g.ensureID(d)
+	if saved {
+		checkpoint()
+	}
+	if err := g.refreshState(ctx, d); err != nil {
+		// A Read may set a server-assigned ID the first save didn't have.
+		if keep && !saved && g.ensureID(d) {
+			checkpoint()
+		}
+		return &Error{Kind: KindRefreshFailed, Err: err}
+	}
+	return nil
+}
+
+// checkCreate fails if Create can't make d: the service isn't ready, or the resource exists.
+// Otherwise it claims the identity, see ConflictOptions.
+func (g *lifecycle) checkCreate(ctx context.Context, d ResourceData) error {
+	if err := g.checkServiceReady(ctx, d); err != nil {
+		return err
+	}
+	if g.r.AlreadyExists == AlreadyExistsConflict {
+		return claimConflict(ctx, g.client, g.r.TypeName, g.r.Conflict, d)
+	}
+	return nil
+}
+
+// ensureID reports whether d has a complete ID that is safe to save. Create views without a
+// response rely on Read to set the ID, though every part of it is known from the input.
+func (g *lifecycle) ensureID(d ResourceData) bool {
+	return d.ID() != "" || (SetIDFromFields(d, g.r.IdentityFields, g.r.IdentityFieldsOptional) == nil && d.ID() != "")
+}
+
+// read returns gone for a missing RemoveMissing resource, see Hub.Read.
+func (g *lifecycle) read(ctx context.Context, d ResourceData) (gone bool, err error) {
+	if err := g.checkServiceReady(ctx, d); err != nil {
+		return false, err
+	}
+	read := g.r.Read
+	if len(g.r.RequireServiceReady) > 0 && g.retryNotFound {
+		read = retryNotFound(read, readNotFoundRetryDelay)
+	}
+	err = read(ctx, g.client, d)
+	// A canceled retry still wraps the last 404, but the resource may just not be visible yet.
+	if g.r.RemoveMissing && IsNotFound(err) && ctx.Err() == nil {
+		return true, nil
+	}
+	return false, err
+}
+
+// update returns changed = false when the Update view has nothing to send, see Hub.Update.
+// Only the view's ErrNoChanges counts: after the write, it's a plain error.
+func (g *lifecycle) update(ctx context.Context, d ResourceData, checkpoint Checkpoint) (changed bool, err error) {
+	if checkpoint == nil {
+		checkpoint = func() {}
+	}
+	if err := g.checkServiceReady(ctx, d); err != nil {
+		return false, err
+	}
+
+	// Some resources have only "virtual" fields, e.g. "termination_protection", with no API call.
+	if g.r.Update != nil {
+		err := g.r.Update(ctx, g.client, d)
+		if errors.Is(err, ErrNoChanges) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if g.r.RefreshState == nil {
+		return true, nil
+	}
+
+	// The API applied the update: save it before the refresh, which may leave partial data in d.
+	checkpoint()
+	if err := g.refreshState(ctx, d); err != nil {
+		return false, &Error{Kind: KindRefreshFailed, Err: err}
+	}
+	return true, nil
+}
+
+func (g *lifecycle) delete(ctx context.Context, d ResourceData) error {
+	if g.r.Delete == nil {
+		return nil
+	}
+
+	var err error
+	if g.r.DeleteState != nil {
+		err = g.deleteState(ctx, d)
+	} else {
+		err = g.r.Delete(ctx, g.client, d)
+	}
+	if err != nil && (errors.Is(err, ErrDeleteStateFailed) || !IsNotFound(err)) {
+		return err
+	}
+	if g.r.AlreadyExists == AlreadyExistsConflict {
+		releaseConflict(g.r.TypeName, g.r.Conflict, d)
+	}
+	return nil
+}
+
+func (g *lifecycle) checkServiceReady(ctx context.Context, d ResourceData) error {
+	if len(g.r.RequireServiceReady) == 0 {
+		return nil
+	}
+	return g.cache.CheckServiceReady(
+		ctx,
+		g.client,
+		d.Get("project").(string),
+		d.Get("service_name").(string),
+		g.r.RequireServiceReady...,
+	)
+}
+
+const (
+	readNotFoundRetries    = 2
+	readNotFoundRetryDelay = 5 * time.Second
+)
+
+// retryNotFound retries read on 404 for RequireServiceReady resources: right after
+// creation, the API may not return them yet due to eventual consistency. See WithoutNotFoundRetry.
+func retryNotFound(read View, delay time.Duration) View {
+	return func(ctx context.Context, client avngen.Client, d ResourceData) error {
+		retries := readNotFoundRetries
+		return poll(ctx, delay, func(ctx context.Context) (pollResult, error) {
+			err := read(ctx, client, d)
+			switch {
+			case err == nil:
+				return pollDone, nil
+			case IsNotFound(err) && retries > 0:
+				retries--
+				return pollRetry, err
+			}
+			return pollFail, err
+		})
+	}
+}

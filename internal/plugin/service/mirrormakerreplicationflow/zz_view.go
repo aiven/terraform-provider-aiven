@@ -9,33 +9,31 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkamirrormaker"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_mirrormaker_replication_flow"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 	Update:              updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 

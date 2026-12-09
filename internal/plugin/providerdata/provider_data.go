@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // ProviderData defines the interface for the Aiven provider data.
@@ -17,6 +18,9 @@ type ProviderData interface {
 
 	// GetGenClient returns the generated Aiven client.
 	GetGenClient() avngen.Client
+
+	// DockHub returns the hub every resource shares.
+	DockHub() *protocore.Hub
 }
 
 func FromRequest(reqProviderData any) (ProviderData, diag.Diagnostics) {

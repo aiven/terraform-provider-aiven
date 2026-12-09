@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"path/filepath"
 	"strconv"
-	"sync"
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -366,52 +364,3 @@ func WaitUntilNotFound(ctx context.Context, retryableFunc retryGo.RetryableFunc,
 
 // RetryNotFoundAttempts just a random number
 const RetryNotFoundAttempts = 10
-
-// DoOnce provides functionality similar to sync.Once but supports multiple keys.
-// It caches the result of given function call.
-type DoOnce[T any] struct {
-	mutexes sync.Map
-	results sync.Map
-}
-
-type doOnceResult[T any] struct {
-	val T
-	err error
-}
-
-func (d *DoOnce[T]) Do(fn func() (T, error), key ...string) (T, error) {
-	k := filepath.Join(key...)
-	mtx, _ := d.mutexes.LoadOrStore(k, &sync.Mutex{})
-	m := mtx.(*sync.Mutex)
-	m.Lock()
-	defer m.Unlock()
-
-	v, ok := d.results.Load(k)
-	if ok {
-		res := v.(*doOnceResult[T])
-		return res.val, res.err
-	}
-
-	val, err := fn()
-	d.results.Store(k, &doOnceResult[T]{val: val, err: err})
-	return val, err
-}
-
-// Store sets the cached result for key, so later Do calls skip fn.
-func (d *DoOnce[T]) Store(val T, key ...string) {
-	k := filepath.Join(key...)
-	mtx, _ := d.mutexes.LoadOrStore(k, &sync.Mutex{})
-	m := mtx.(*sync.Mutex)
-	m.Lock()
-	defer m.Unlock()
-	d.results.Store(k, &doOnceResult[T]{val: val})
-}
-
-func (d *DoOnce[T]) Forget(key ...string) {
-	k := filepath.Join(key...)
-	mtx, _ := d.mutexes.LoadOrStore(k, &sync.Mutex{})
-	m := mtx.(*sync.Mutex)
-	m.Lock()
-	defer m.Unlock()
-	d.results.Delete(k)
-}

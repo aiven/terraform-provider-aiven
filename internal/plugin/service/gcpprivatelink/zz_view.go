@@ -8,33 +8,31 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_gcp_privatelink"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &terraform.DeleteStateOptions{},
+	DeleteState:    &protocore.DeleteStateOptions{},
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},
-	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	RemoveMissing: true,
+	Schema:        resourceSchemaInternal(),
+	TypeName:      typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

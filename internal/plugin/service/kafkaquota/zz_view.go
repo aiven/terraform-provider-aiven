@@ -3,21 +3,19 @@
 
 package kafkaquota
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_kafka_quota"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:                 createView,
 	Delete:                 deleteView,
 	IdentityFields:         []string{"project", "service_name", "client_id", "user"},
 	IdentityFieldsOptional: []string{"client_id", "user"},
-	MutableIdentity:        true,
 	Read:                   readView,
 	RemoveMissing:          true,
 	RequireServiceReady:    []string{"kafka"},
-	Schema:                 resourceSchema,
-	SchemaInternal:         resourceSchemaInternal(),
+	Schema:                 resourceSchemaInternal(),
 	TypeName:               typeName,
 	Update:                 updateView,
 }

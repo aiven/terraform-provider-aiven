@@ -8,17 +8,16 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_payment_method_list"
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"organization_id"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

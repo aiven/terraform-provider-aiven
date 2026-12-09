@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -119,4 +120,9 @@ func resourceSchemaInternal() *protocore.Schema {
 		},
 		Type: protocore.SchemaTypeObject,
 	}
+}
+
+var ResourceOptions = terraform.ResourceOptions{
+	Resource: Resource,
+	Schema:   resourceSchema,
 }

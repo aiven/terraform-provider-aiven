@@ -9,20 +9,18 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/cmk"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_cmk"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "cmk_id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }

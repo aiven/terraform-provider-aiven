@@ -20,6 +20,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/userconfig/converters"
 )
@@ -70,27 +71,6 @@ const (
 	ServiceTypeThanos           = "thanos"
 	ServiceTypeValkey           = "valkey"
 )
-
-// validServiceTypes returns the set of known service type codes.
-// Mirrors the ServiceType* constants above and the `requireServiceReady`
-// enum in `definitions/.schema.yml`; keep them in sync when adding a
-// new service type.
-func validServiceTypes() map[string]bool {
-	return map[string]bool{
-		ServiceTypePG:               true,
-		ServiceTypeCassandra:        true,
-		ServiceTypeOpenSearch:       true,
-		ServiceTypeGrafana:          true,
-		ServiceTypeMySQL:            true,
-		ServiceTypeKafka:            true,
-		ServiceTypeKafkaConnect:     true,
-		ServiceTypeKafkaMirrormaker: true,
-		ServiceTypeFlink:            true,
-		ServiceTypeClickhouse:       true,
-		ServiceTypeThanos:           true,
-		ServiceTypeValkey:           true,
-	}
-}
 
 var TechEmailsResourceSchema = &schema.Resource{
 	Schema: map[string]*schema.Schema{
@@ -618,7 +598,7 @@ func resourceServiceCreate(ctx context.Context, d *schema.ResourceData, client a
 	// ServiceGet may still return 404 for a fresh service (backend eventual
 	// consistency) while dependent calls like database creation already work.
 	// Seeding the cache keeps CheckServiceReady from failing on that 404.
-	serviceCheck.Store(s, project, s.ServiceName)
+	protocore.SharedCache.StoreService(project, s.ServiceName, s)
 
 	username := adminUsername(s, serviceType)
 	if err := upsertServicePassword(ctx, d, client, username); err != nil {
@@ -728,9 +708,9 @@ func resourceServiceUpdate(ctx context.Context, d *schema.ResourceData, client a
 
 	// The update powers the service on, so a POWEROFF result is stale.
 	if updated.State == service.ServiceStateTypePoweroff {
-		serviceCheck.Forget(projectName, serviceName)
+		protocore.SharedCache.ForgetService(projectName, serviceName)
 	} else {
-		serviceCheck.Store(updated, projectName, serviceName)
+		protocore.SharedCache.StoreService(projectName, serviceName, updated)
 	}
 
 	username := adminUsername(s, serviceType)
@@ -830,7 +810,7 @@ func resourceServiceDelete(ctx context.Context, d *schema.ResourceData, client a
 	if err := client.ServiceDelete(ctx, projectName, serviceName); err != nil && !avngen.IsNotFound(err) {
 		return diag.Errorf("error deleting a service: %s", err)
 	}
-	serviceCheck.Forget(projectName, serviceName)
+	protocore.SharedCache.ForgetService(projectName, serviceName)
 
 	// Delete already takes care of static IPs disassociation; no need to explicitly disassociate them here
 
@@ -1340,78 +1320,6 @@ func ContainsRedactedCreds(config map[string]any) error {
 
 	if bytes.Contains(b, []byte(redactedSubstr)) {
 		return errContainsRedactedCreds
-	}
-	return nil
-}
-
-var (
-	// serviceCheck caches ServiceGet per (project, serviceName). It is
-	// seeded on service creation and update, and dropped on deletion. The value is the
-	// lookup result, not a verdict: a (project,serviceName) is one service
-	// with one type, so readiness is evaluated per caller against the
-	// shared cached shape.
-	serviceCheck           DoOnce[*service.ServiceGetOut]
-	ErrServicePoweredOff   = fmt.Errorf("the service is powered off")
-	ErrServiceTypeMismatch = fmt.Errorf("service type mismatch")
-	ErrInvalidServiceType  = fmt.Errorf("invalid service type")
-)
-
-// ServiceReadyForget drops the cached ServiceGet for (project, serviceName).
-// For test purposes only.
-func ServiceReadyForget(project, serviceName string) {
-	serviceCheck.Forget(project, serviceName)
-}
-
-// ServiceReadyStore caches the ServiceGet result for (project, serviceName).
-func ServiceReadyStore(s *service.ServiceGetOut, project, serviceName string) {
-	serviceCheck.Store(s, project, serviceName)
-}
-
-// CheckServiceReady verifies the target service exists, is powered on,
-// and has the expected service type before performing operations that
-// require it. Some operations like database management need the service
-// to be running. For example, `ServiceDatabaseList` returns a generic
-// 503 error when the service is powered off:
-// "503: An error occurred. Please try again later."
-// This function returns a clearer error by explicitly prechecking.
-// serviceTypes lists the accepted service type codes (see
-// validServiceTypes). An empty list or an unknown code returns
-// ErrInvalidServiceType; a ServiceGetOut.ServiceType outside the list
-// returns ErrServiceTypeMismatch; a service in POWEROFF returns
-// ErrServicePoweredOff.
-func CheckServiceReady(ctx context.Context, client avngen.Client, project, serviceName string, serviceTypes ...string) error {
-	if len(serviceTypes) == 0 {
-		return fmt.Errorf("%w: no service type given", ErrInvalidServiceType)
-	}
-	for _, t := range serviceTypes {
-		if !validServiceTypes()[t] {
-			return fmt.Errorf("%w: %q", ErrInvalidServiceType, t)
-		}
-	}
-
-	s, err := serviceCheck.Do(func() (*service.ServiceGetOut, error) {
-		return client.ServiceGet(ctx, project, serviceName)
-	}, project, serviceName)
-	if err != nil {
-		if avngen.IsNotFound(err) {
-			// A 404 may be eventual consistency for a service created
-			// elsewhere, so let the next caller retry.
-			serviceCheck.Forget(project, serviceName)
-		}
-		return err
-	}
-	if !slices.Contains(serviceTypes, s.ServiceType) {
-		expected := strings.Join(lo.Map(serviceTypes, func(t string, _ int) string { return strconv.Quote(t) }), ", ")
-		if len(serviceTypes) > 1 {
-			expected = "one of " + expected
-		}
-		return fmt.Errorf(
-			"%w: service %s/%s is of type %q, expected %s",
-			ErrServiceTypeMismatch, project, serviceName, s.ServiceType, expected,
-		)
-	}
-	if s.State == service.ServiceStateTypePoweroff {
-		return ErrServicePoweredOff
 	}
 	return nil
 }

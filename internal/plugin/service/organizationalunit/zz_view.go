@@ -9,35 +9,29 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/account"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organizational_unit"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
@@ -108,13 +102,4 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.AccountDelete(ctx, d.Get("id").(string))
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

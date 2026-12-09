@@ -7,56 +7,37 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/providerdata"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
+// DataSourceOptions is a Terraform data source: the tool-neutral Resource, with DataSource set,
+// and the Terraform-only hooks.
 type DataSourceOptions struct {
-	// TypeName is the name of resource,
-	// for instance, "aiven_organization_address"
-	TypeName       string
-	Schema         func(ctx context.Context) schema.Schema
-	SchemaInternal *protocore.Schema
+	*protocore.Resource
 
-	// Indicates whether the datasource is in beta.
-	// Requires the `PROVIDER_AIVEN_ENABLE_BETA` environment variable to be set.
-	Beta bool
-
-	// IdentityFields are used to build the resource ID.
-	// Example: ["project_id", "instance_name"] == "project-123/instance-456"
-	IdentityFields []string
-
-	// IdentityFieldsOptional are trailing ID fields omitted from the string ID when unset.
-	IdentityFieldsOptional []string
-
-	// Read is the only CRUD operation for datasource.
-	Read func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
-
-	// ValidateConfig implements datasource.DataSourceWithValidateConfig.
-	// https://developer.hashicorp.com/terraform/plugin/framework/data-sources/validate-configuration#validateconfig-method
-	ValidateConfig func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+	// Schema is the Terraform schema, Resource.Schema its neutral form.
+	Schema func(ctx context.Context) schema.Schema
 
 	// ConfigValidators implements datasource.DataSourceWithConfigValidators.
 	// https://developer.hashicorp.com/terraform/plugin/framework/data-sources/validate-configuration#configvalidators-method
 	ConfigValidators func(ctx context.Context, client avngen.Client) []datasource.ConfigValidator
-
-	// RequireServiceReady gates Read. See ResourceOptions.RequireServiceReady.
-	RequireServiceReady []string
 }
 
 func NewDataSource(options DataSourceOptions) datasource.DataSource {
-	if options.Read == nil {
-		panic(fmt.Sprintf("%s: Read is required", options.TypeName))
+	if options.Resource == nil || !options.DataSource {
+		panic(fmt.Sprintf("%s: a data source needs a protocore.Resource with DataSource set", options.TypeName))
 	}
-	return &datasourceAdapter{
-		datasource: options,
+	if err := options.Check(); err != nil {
+		panic(err.Error())
 	}
+	return &datasourceAdapter{hub: protocore.New(nil, nil), datasource: options}
 }
 
-// NewLazyDataSource creates a lazy resource constructor.
+// NewLazyDataSource creates a lazy data source constructor.
 // The provider.Provider.DataSources requires a function that returns a datasource.DataSource.
 func NewLazyDataSource(options DataSourceOptions) func() datasource.DataSource {
 	return func() datasource.DataSource {
@@ -72,7 +53,9 @@ var (
 )
 
 type datasourceAdapter struct {
+	// Until Configure, client is nil and hub has no client: Terraform may validate before it.
 	client     avngen.Client
+	hub        *protocore.Hub
 	datasource DataSourceOptions
 }
 
@@ -93,6 +76,7 @@ func (a *datasourceAdapter) Configure(
 	}
 
 	a.client = p.GetGenClient()
+	a.hub = p.DockHub()
 }
 
 func (a *datasourceAdapter) Metadata(
@@ -118,35 +102,14 @@ func (a *datasourceAdapter) Read(
 ) {
 	diags := &rsp.Diagnostics
 
-	d, err := protocore.NewData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
-		protocore.WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
-		protocore.WithIsDataSource(),
-		WithConfig(req.Config),
-	)
+	d, err := a.newResourceData(req.Config)
 	if err != nil {
 		diags.AddError("failed to create ResourceData", err.Error())
 		return
 	}
 
-	ctx, cancel, err := withTimeout(ctx, d, timeoutRead)
-	if err != nil {
-		diags.AddError("failed to read timeouts block", err.Error())
-		return
-	}
-	defer cancel()
-
 	ctx = WithWarnings(ctx, diags)
-
-	read := a.datasource.Read
-	if len(a.datasource.RequireServiceReady) > 0 {
-		if err := schemautil.CheckServiceReady(ctx, a.client, d.Get("project").(string), d.Get("service_name").(string), a.datasource.RequireServiceReady...); err != nil {
-			diags.AddError("failed to read datasource", err.Error())
-			return
-		}
-		read = retryNotFound(read, readNotFoundRetryDelay)
-	}
-
-	err = read(ctx, a.client, d)
+	_, err = a.hub.Read(ctx, a.datasource.Resource, d)
 	if err != nil {
 		diags.AddError("failed to read datasource", err.Error())
 		return
@@ -168,29 +131,17 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 		return
 	}
 
-	d, err := protocore.NewData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
-		protocore.WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
-		protocore.WithIsDataSource(),
-		WithConfig(req.Config),
-	)
+	d, err := a.newResourceData(req.Config)
 	if err != nil {
 		rsp.Diagnostics.AddError("failed to create ResourceData", err.Error())
 		return
 	}
 
 	diags := &rsp.Diagnostics
-
 	// Some datasources might run API calls to validate the configuration.
-	ctx, cancel, err := withTimeout(ctx, d, timeoutRead)
-	if err != nil {
-		diags.AddError("failed to read timeouts block", err.Error())
-		return
-	}
-	defer cancel()
-
 	ctx = WithWarnings(ctx, diags)
 
-	err = a.datasource.ValidateConfig(ctx, a.client, d)
+	err = a.hub.Validate(ctx, a.datasource.Resource, d)
 	if err != nil {
 		diags.AddError("failed to validate config", err.Error())
 		return
@@ -202,4 +153,8 @@ func (a *datasourceAdapter) ConfigValidators(ctx context.Context) []datasource.C
 		return nil
 	}
 	return a.datasource.ConfigValidators(ctx, a.client)
+}
+
+func (a *datasourceAdapter) newResourceData(config tfsdk.Config) (*protocore.Data, error) {
+	return a.datasource.NewData(WithConfig(config))
 }

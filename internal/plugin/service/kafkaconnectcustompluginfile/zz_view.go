@@ -9,23 +9,21 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaconnectcustomplugin"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_kafka_connect_custom_plugin_file"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Beta:           true,
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "plugin_file_id"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
+	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }

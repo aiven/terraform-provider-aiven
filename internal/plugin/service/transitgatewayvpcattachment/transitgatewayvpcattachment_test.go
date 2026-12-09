@@ -1312,3 +1312,6 @@ type migrationProviderData struct{ client avngen.Client }
 
 func (migrationProviderData) GetClient() *aiven.Client      { return nil }
 func (p migrationProviderData) GetGenClient() avngen.Client { return p.client }
+func (p migrationProviderData) DockHub() *protocore.Hub {
+	return protocore.New(p.client, &protocore.Cache{})
+}

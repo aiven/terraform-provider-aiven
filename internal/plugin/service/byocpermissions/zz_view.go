@@ -9,21 +9,19 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/byoc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_byoc_permissions"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Beta:           true,
 	Create:         createView,
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
+	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }

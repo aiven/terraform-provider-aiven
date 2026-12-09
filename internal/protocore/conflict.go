@@ -1,22 +1,16 @@
-package terraform
+package protocore
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
 
 	avngen "github.com/aiven/go-client-codegen"
-
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// ErrConflict is returned by Create when the resource exists, see ConflictOptions.
-var ErrConflict = errors.New("already exists")
-
 // ConflictOptions makes Create fail when the resource exists in the API, or another resource
-// of the same type in this provider process has the same Keys.
+// of the same type in this process has the same Keys.
 // The API might create the resource and still fail, so the client's retry gets 409.
 type ConflictOptions struct {
 	// Parent lists the attributes of the scope the Keys are unique in, e.g. project and service_name.
@@ -25,20 +19,20 @@ type ConflictOptions struct {
 	Keys []string
 	// Load reads the scope and returns whether d matches a loaded item.
 	// It's called once per scope, unless it fails.
-	Load func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error)
+	Load func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error)
 }
 
 // ConflictList returns a ConflictOptions.Load that reads all pages and matches them with match(d).
 func ConflictList[T any](
-	pages func(ctx context.Context, client avngen.Client, d protocore.ResourceData) func(cursor string) ([]T, *string, error),
-	match func(d protocore.ResourceData) func(T) bool,
-) func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error) {
-	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error) {
-		items, err := protocore.Paginate(pages(ctx, client, d))
+	pages func(ctx context.Context, client avngen.Client, d ResourceData) func(cursor string) ([]T, *string, error),
+	match func(d ResourceData) func(T) bool,
+) func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
+	return func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
+		items, err := Paginate(pages(ctx, client, d))
 		if err != nil {
 			return nil, err
 		}
-		return func(d protocore.ResourceData) bool {
+		return func(d ResourceData) bool {
 			return slices.ContainsFunc(items, match(d))
 		}, nil
 	}
@@ -47,7 +41,7 @@ func ConflictList[T any](
 type conflictScope struct {
 	sync.Mutex
 	// listed is nil until the scope is listed.
-	listed func(d protocore.ResourceData) bool
+	listed func(d ResourceData) bool
 	// taken overrides listed: true when claimed, false when released.
 	taken map[string]bool
 }
@@ -59,7 +53,7 @@ func getConflictScope(key string) *conflictScope {
 	return v.(*conflictScope)
 }
 
-func conflictKeys(typeName string, opts *ConflictOptions, d protocore.ResourceData) (scope, key string) {
+func conflictKeys(typeName string, opts *ConflictOptions, d ResourceData) (scope, key string) {
 	values := func(attrs []string) []string {
 		result := make([]string, len(attrs))
 		for i, k := range attrs {
@@ -80,7 +74,7 @@ func conflictKey(values []string) string {
 }
 
 // claimConflict fails with ErrConflict when the resource exists, otherwise claims its Keys.
-func claimConflict(ctx context.Context, client avngen.Client, typeName string, opts *ConflictOptions, d protocore.ResourceData) error {
+func claimConflict(ctx context.Context, client avngen.Client, typeName string, opts *ConflictOptions, d ResourceData) error {
 	scopeKey, key := conflictKeys(typeName, opts, d)
 	scope := getConflictScope(scopeKey)
 	scope.Lock()
@@ -105,12 +99,12 @@ func claimConflict(ctx context.Context, client avngen.Client, typeName string, o
 	return nil
 }
 
-func releaseConflict(typeName string, opts *ConflictOptions, d protocore.ResourceData) {
+func releaseConflict(typeName string, opts *ConflictOptions, d ResourceData) {
 	scopeKey, key := conflictKeys(typeName, opts, d)
 	forgetKey(scopeKey, key)
 }
 
-// ForgetConflict releases the Keys, e.g. after the resource is deleted outside Terraform.
+// ForgetConflict releases the Keys, e.g. after the resource is deleted outside the tool.
 // The values go in the ConflictOptions.Parent and ConflictOptions.Keys order.
 func ForgetConflict(typeName string, parent []string, keys ...string) {
 	forgetKey(conflictScopeKey(typeName, parent), conflictKey(keys))

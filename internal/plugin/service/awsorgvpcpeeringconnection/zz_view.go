@@ -10,39 +10,37 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_aws_org_vpc_peering_connection"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create: createView,
 	Delete: deleteView,
-	DeleteState: &terraform.DeleteStateOptions{
+	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"DELETED"},
 	},
 	IdentityFields: []string{"organization_id", "organization_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
-		Delay:     terraform.MustParseDuration("1s"),
+		Delay:     protocore.MustParseDuration("1s"),
 		Desired:   []string{"ACTIVE", "PENDING_PEER"},
 		Failed:    []string{"DELETED", "DELETED_BY_PEER", "DELETING", "ERROR", "INVALID_SPECIFICATION", "REJECTED_BY_PEER"},
 	},
-	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	RemoveMissing: true,
+	Schema:        resourceSchemaInternal(),
+	TypeName:      typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"organization_id", "organization_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

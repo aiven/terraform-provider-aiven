@@ -9,30 +9,28 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/byoc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_byoc_aws_provision"
 
-var ResourceOptions = terraform.ResourceOptions{
-	AlreadyExists: terraform.AlreadyExistsAdopt,
+var Resource = &protocore.Resource{
+	AlreadyExists: protocore.AlreadyExistsAdopt,
 	Beta:          true,
 	Create:        createView,
 	Delete:        deleteView,
-	DeleteState: &terraform.DeleteStateOptions{
+	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"deleted"},
 	},
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	Schema:   resourceSchemaInternal(),
+	TypeName: typeName,
 }
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

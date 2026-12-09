@@ -19,7 +19,7 @@ func init() {
 	ResourceOptions.RefreshState.Check = func(d protocore.ResourceData) error {
 		want, ok := d.GetConfigOk("compatibility_level")
 		if got := d.Get("compatibility_level"); ok && got != want {
-			return fmt.Errorf("compatibility level is %q, want %q", got, want)
+			return fmt.Errorf("%w: compatibility level is %q, want %q", protocore.ErrRefreshStateDesired, got, want)
 		}
 		return nil
 	}

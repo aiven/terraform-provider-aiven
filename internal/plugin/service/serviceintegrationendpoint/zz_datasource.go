@@ -6,12 +6,17 @@ package serviceintegrationendpoint
 import (
 	"context"
 
+	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
+	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -1384,5 +1389,20 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 		},
 		Type: protocore.SchemaTypeObject,
+	}
+}
+
+var DataSourceOptions = terraform.DataSourceOptions{
+	ConfigValidators: datasourceConfigValidators,
+	Resource:         DataSource,
+	Schema:           datasourceSchema,
+}
+
+func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("endpoint_id"),
+			path.MatchRoot("endpoint_name"),
+		),
 	}
 }

@@ -22,25 +22,30 @@ import (
 
 func NewResource() resource.Resource {
 	return terraform.NewResource(terraform.ResourceOptions{
-		TypeName:       typeName,
-		IdentityFields: []string{"id"},
-		Schema:         resourceSchema,
-		SchemaInternal: resourceSchemaInternal(),
-		RefreshState:   &terraform.RefreshStateOptions{},
-		Read:           readOrganization,
-		Create:         createOrganization,
-		Update:         updateOrganization,
-		Delete:         deleteOrganization,
+		Resource: &protocore.Resource{
+			TypeName:       typeName,
+			IdentityFields: []string{"id"},
+			Schema:         resourceSchemaInternal(),
+			RefreshState:   &protocore.RefreshStateOptions{},
+			Read:           readOrganization,
+			Create:         createOrganization,
+			Update:         updateOrganization,
+			Delete:         deleteOrganization,
+		},
+		Schema: resourceSchema,
 	})
 }
 
 func NewDataSource() datasource.DataSource {
 	return terraform.NewDataSource(terraform.DataSourceOptions{
-		TypeName:         typeName,
-		IdentityFields:   []string{"id"},
+		Resource: &protocore.Resource{
+			TypeName:       typeName,
+			DataSource:     true,
+			IdentityFields: []string{"id"},
+			Schema:         datasourceSchemaInternal(),
+			Read:           readOrganization,
+		},
 		Schema:           datasourceSchema,
-		SchemaInternal:   datasourceSchemaInternal(),
-		Read:             readOrganization,
 		ConfigValidators: datasourceConfigValidators,
 	})
 }

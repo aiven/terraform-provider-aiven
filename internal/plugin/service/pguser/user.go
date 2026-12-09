@@ -18,7 +18,7 @@ func init() {
 		}
 		want, ok := d.GetConfigOk("pg_allow_replication")
 		if got := d.Get("pg_allow_replication"); ok && got != want {
-			return fmt.Errorf("`pg_allow_replication` is %v, want %v", got, want)
+			return fmt.Errorf("%w: `pg_allow_replication` is %v, want %v", protocore.ErrRefreshStateDesired, got, want)
 		}
 		return nil
 	}

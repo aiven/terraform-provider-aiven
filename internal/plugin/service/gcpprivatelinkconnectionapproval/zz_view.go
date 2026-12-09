@@ -3,19 +3,18 @@
 
 package gcpprivatelinkconnectionapproval
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_gcp_privatelink_connection_approval"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	IdentityFields: []string{"project", "service_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
+	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }

@@ -29,14 +29,16 @@ const (
 
 func NewResource() resource.Resource {
 	return terraform.NewResource(terraform.ResourceOptions{
-		TypeName:       typeName,
-		IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
-		Schema:         patchedSchema,
-		SchemaInternal: resourceSchemaInternal(),
-		Read:           readPermission,
-		Create:         createPermission,
-		Update:         updatePermission,
-		Delete:         deletePermission,
+		Resource: &protocore.Resource{
+			TypeName:       typeName,
+			IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
+			Schema:         resourceSchemaInternal(),
+			Read:           readPermission,
+			Create:         createPermission,
+			Update:         updatePermission,
+			Delete:         deletePermission,
+		},
+		Schema: patchedSchema,
 	})
 }
 

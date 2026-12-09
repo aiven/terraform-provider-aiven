@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	adapter "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -189,7 +189,7 @@ func TestAccAivenPGDatabase(t *testing.T) {
 						err := servicePowerOn(t, projectName, serviceName, false)
 						require.NoError(t, err)
 					},
-					ExpectError: regexp.MustCompile(schemautil.ErrServicePoweredOff.Error()),
+					ExpectError: regexp.MustCompile(protocore.ErrServicePoweredOff.Error()),
 				},
 				{
 					// Powers on the service: a database can't be destroyed while the service is powered off.
@@ -214,7 +214,7 @@ func TestAccAivenPGDatabase(t *testing.T) {
 						}, 2*time.Minute, 5*time.Second)
 						// The provider caches the initial list of databases per service.
 						// Clear it to mimic a fresh provider process after an out-of-band delete.
-						adapter.ForgetConflict("aiven_pg_database", []string{projectName, serviceName}, dbName)
+						protocore.ForgetConflict("aiven_pg_database", []string{projectName, serviceName}, dbName)
 					},
 					PlanOnly:           true,
 					ExpectNonEmptyPlan: true,
@@ -247,7 +247,7 @@ func TestAccAivenPGDatabase(t *testing.T) {
 
 func servicePowerOn(t *testing.T, projectName, serviceName string, on bool) error {
 	// Each test step should start with a clean service powered map
-	schemautil.ServiceReadyForget(projectName, serviceName)
+	protocore.SharedCache.ForgetService(projectName, serviceName)
 
 	client, err := acc.GetTestGenAivenClient()
 	if err != nil {

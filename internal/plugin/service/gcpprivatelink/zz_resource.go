@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -91,4 +92,9 @@ func resourceSchemaInternal() *protocore.Schema {
 		},
 		Type: protocore.SchemaTypeObject,
 	}
+}
+
+var ResourceOptions = terraform.ResourceOptions{
+	Resource: Resource,
+	Schema:   resourceSchema,
 }

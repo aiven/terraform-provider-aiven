@@ -9,31 +9,28 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationprojects"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_project"
 
-var ResourceOptions = terraform.ResourceOptions{
-	Create:          createView,
-	Delete:          deleteView,
-	IdentityFields:  []string{"organization_id", "project_id"},
-	MutableIdentity: true,
-	Read:            readView,
-	RefreshState:    &terraform.RefreshStateOptions{},
-	Schema:          resourceSchema,
-	SchemaInternal:  resourceSchemaInternal(),
-	TypeName:        typeName,
-	Update:          updateView,
-}
-
-var DataSourceOptions = terraform.DataSourceOptions{
+var Resource = &protocore.Resource{
+	Create:         createView,
+	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "project_id"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	RefreshState:   &protocore.RefreshStateOptions{},
+	Schema:         resourceSchemaInternal(),
+	TypeName:       typeName,
+	Update:         updateView,
+}
+
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"organization_id", "project_id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

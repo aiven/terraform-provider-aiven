@@ -10,33 +10,30 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/clickhouse"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_clickhouse_database"
 
-var ResourceOptions = terraform.ResourceOptions{
-	Create:                createView,
-	Delete:                deleteView,
-	IdentityFields:        []string{"project", "service_name", "name"},
-	Read:                  readView,
-	RefreshState:          &terraform.RefreshStateOptions{},
-	RemoveMissing:         true,
-	RequireServiceReady:   []string{"clickhouse"},
-	Schema:                resourceSchema,
-	SchemaInternal:        resourceSchemaInternal(),
-	TerminationProtection: true,
-	TypeName:              typeName,
+var Resource = &protocore.Resource{
+	Create:              createView,
+	Delete:              deleteView,
+	IdentityFields:      []string{"project", "service_name", "name"},
+	Read:                readView,
+	RefreshState:        &protocore.RefreshStateOptions{},
+	RemoveMissing:       true,
+	RequireServiceReady: []string{"clickhouse"},
+	Schema:              resourceSchemaInternal(),
+	TypeName:            typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "name"},
 	Read:                readView,
 	RequireServiceReady: []string{"clickhouse"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -81,4 +82,9 @@ func datasourceSchemaInternal() *protocore.Schema {
 		},
 		Type: protocore.SchemaTypeObject,
 	}
+}
+
+var DataSourceOptions = terraform.DataSourceOptions{
+	Resource: DataSource,
+	Schema:   datasourceSchema,
 }

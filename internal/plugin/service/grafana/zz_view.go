@@ -9,7 +9,6 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
@@ -17,27 +16,25 @@ import (
 
 const typeName = "aiven_grafana"
 
-var ResourceOptions = terraform.ResourceOptions{
-	Create:                createView,
-	Delete:                deleteView,
-	IdentityFields:        []string{"project", "service_name"},
-	ModifyPlan:            modifyPlan,
-	Read:                  readView,
-	RefreshState:          &terraform.RefreshStateOptions{},
-	RemoveMissing:         true,
-	Schema:                resourceSchema,
-	SchemaInternal:        resourceSchemaInternal(),
-	TerminationProtection: true,
-	TypeName:              typeName,
-	Update:                updateView,
-	ValidateConfig:        modifiers.ValidateUserConfig("service_type"),
+var Resource = &protocore.Resource{
+	Create:         createView,
+	Delete:         deleteView,
+	IdentityFields: []string{"project", "service_name"},
+	ModifyPlan:     modifyPlan,
+	Read:           readView,
+	RefreshState:   &protocore.RefreshStateOptions{},
+	RemoveMissing:  true,
+	Schema:         resourceSchemaInternal(),
+	TypeName:       typeName,
+	Update:         updateView,
+	ValidateConfig: modifiers.ValidateUserConfig("service_type"),
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

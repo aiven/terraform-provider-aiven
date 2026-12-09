@@ -1,4 +1,4 @@
-package terraform
+package protocore
 
 import (
 	"context"
@@ -68,5 +68,24 @@ func TestPoll(t *testing.T) {
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		require.ErrorIs(t, err, last)
 		require.Greater(t, attempts, 1)
+	})
+
+	t.Run("keeps the last attempt's warnings", func(t *testing.T) {
+		t.Parallel()
+
+		var got []Warning
+		ctx := WithWarnings(t.Context(), func(w Warning) { got = append(got, w) })
+		AddWarning(ctx, "outer", "")
+		attempts := 0
+		err := poll(ctx, time.Microsecond, func(ctx context.Context) (pollResult, error) {
+			attempts++
+			AddWarning(ctx, fmt.Sprint("try ", attempts), "")
+			if attempts < 3 {
+				return pollRetry, nil
+			}
+			return pollDone, nil
+		})
+		require.NoError(t, err)
+		require.Equal(t, []Warning{{Summary: "outer"}, {Summary: "try 3"}}, got)
 	})
 }

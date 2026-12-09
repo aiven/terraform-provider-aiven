@@ -9,42 +9,36 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_service_integration"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "integration_id"},
 	ModifyPlan:     modifiers.RequireUserConfig("integration_type", "kafka_logs"),
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "active",
 		Desired:   []string{"true"},
 	},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 	ValidateConfig: modifiers.ValidateUserConfig("integration_type"),
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"project", "integration_id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"project", "integration_id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
@@ -134,18 +128,4 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceIntegrationDelete(ctx, d.Get("project").(string), d.Get("integration_id").(string))
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("integration_id"),
-			path.MatchRoot("destination_service_name"),
-		),
-		datasourcevalidator.RequiredTogether(
-			path.MatchRoot("destination_service_name"),
-			path.MatchRoot("integration_type"),
-			path.MatchRoot("source_service_name"),
-		),
-	}
 }

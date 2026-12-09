@@ -324,7 +324,7 @@ func PeeringCreateStateCheck(d protocore.ResourceData) error {
 	case vpc.VpcPeeringConnectionStateTypeActive, vpc.VpcPeeringConnectionStateTypePendingPeer:
 		return nil
 	case vpc.VpcPeeringConnectionStateTypeApproved, vpc.VpcPeeringConnectionStateTypeApprovedPeerRequested:
-		return fmt.Errorf("VPC peering connection is still in transient state %q%s", state, detail)
+		return fmt.Errorf("%w: VPC peering connection is still in transient state %q%s", protocore.ErrRefreshStateDesired, state, detail)
 	case vpc.VpcPeeringConnectionStateTypeDeleted, vpc.VpcPeeringConnectionStateTypeDeleting:
 		return fmt.Errorf("%w: VPC peering connection was deleted and cannot become active%s", protocore.ErrRefreshStateFailed, detail)
 	case vpc.VpcPeeringConnectionStateTypeDeletedByPeer:
@@ -338,6 +338,6 @@ func PeeringCreateStateCheck(d protocore.ResourceData) error {
 	default:
 		// A newly introduced backend state isn't proof that the connection is terminal.
 		// Keep polling and preserve the checkpointed resource.
-		return fmt.Errorf("unknown VPC peering connection state %q%s", state, detail)
+		return fmt.Errorf("%w: unknown VPC peering connection state %q%s", protocore.ErrRefreshStateDesired, state, detail)
 	}
 }

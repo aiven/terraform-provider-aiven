@@ -172,7 +172,7 @@ func waitCreate(create operation) operation {
 		}
 
 		// ServiceGet may still return 404 for a new service, while its databases, users, etc. can be created
-		schemautil.ServiceReadyStore(rsp, project, name)
+		protocore.SharedCache.StoreService(project, name, rsp)
 		return replaceTags(ctx, client, project, name, tags)
 	}
 }
@@ -209,9 +209,9 @@ func waitUpdate(update operation) operation {
 
 		// The update powers the service on, so a POWEROFF result is stale
 		if rsp.State == service.ServiceStateTypePoweroff {
-			schemautil.ServiceReadyForget(project, name)
+			protocore.SharedCache.ForgetService(project, name)
 		} else {
-			schemautil.ServiceReadyStore(rsp, project, name)
+			protocore.SharedCache.StoreService(project, name, rsp)
 		}
 
 		removed := false
@@ -251,7 +251,7 @@ func waitDelete(del operation) operation {
 		if err := del(ctx, client, d); common.IsCritical(err) {
 			return err
 		}
-		schemautil.ServiceReadyForget(project, name)
+		protocore.SharedCache.ForgetService(project, name)
 
 		// The released static IPs stay "assigned" for a while
 		err := WaitFor(ctx, readyTimes, func() (bool, error) {

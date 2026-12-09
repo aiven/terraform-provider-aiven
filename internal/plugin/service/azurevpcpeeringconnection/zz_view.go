@@ -3,28 +3,27 @@
 
 package azurevpcpeeringconnection
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_azure_vpc_peering_connection"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &terraform.DeleteStateOptions{},
+	DeleteState:    &protocore.DeleteStateOptions{},
 	IdentityFields: []string{"project", "project_vpc_id", "azure_subscription_id", "vnet_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
+	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "project_vpc_id", "azure_subscription_id", "vnet_name"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }

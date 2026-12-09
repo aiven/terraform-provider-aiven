@@ -8,23 +8,18 @@ import (
 	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_list"
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
@@ -48,13 +43,4 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 		return err
 	}
 	return d.Flatten(&map[string]any{"users": rsp})
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

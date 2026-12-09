@@ -14,7 +14,6 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // With AIVEN_INCLUDE_SECRETS=false the API returns a secret redacted: the resource keeps the value it has,
@@ -347,7 +346,7 @@ func TestFlattenModifierServiceType(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	dto := map[string]any{"service_name": "my-pg", "service_type": "pg"}
 	err = Service{Type: "grafana"}.FlattenModifier(t.Context(), client)(d, dto)
-	require.ErrorIs(t, err, schemautil.ErrServiceTypeMismatch)
+	require.ErrorIs(t, err, protocore.ErrServiceTypeMismatch)
 	require.ErrorContains(t, err, `service my-project/my-pg is of type "pg", expected "grafana"`)
 	assert.Empty(t, d.ID())
 }

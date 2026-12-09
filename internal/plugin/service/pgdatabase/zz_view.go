@@ -10,40 +10,37 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_pg_database"
 
-var ResourceOptions = terraform.ResourceOptions{
-	AlreadyExists: terraform.AlreadyExistsConflict,
-	Conflict: &terraform.ConflictOptions{
+var Resource = &protocore.Resource{
+	AlreadyExists: protocore.AlreadyExistsConflict,
+	Conflict: &protocore.ConflictOptions{
 		Keys:   []string{"database_name"},
-		Load:   terraform.ConflictList(pageView, pageMatch),
+		Load:   protocore.ConflictList(pageView, pageMatch),
 		Parent: []string{"project", "service_name"},
 	},
-	Create:                createView,
-	Delete:                deleteView,
-	DeleteState:           &terraform.DeleteStateOptions{},
-	IdentityFields:        []string{"project", "service_name", "database_name"},
-	Read:                  readView,
-	RefreshState:          &terraform.RefreshStateOptions{},
-	RemoveMissing:         true,
-	RequireServiceReady:   []string{"pg"},
-	Schema:                resourceSchema,
-	SchemaInternal:        resourceSchemaInternal(),
-	TerminationProtection: true,
-	TypeName:              typeName,
+	Create:              createView,
+	Delete:              deleteView,
+	DeleteState:         &protocore.DeleteStateOptions{},
+	IdentityFields:      []string{"project", "service_name", "database_name"},
+	Read:                readView,
+	RefreshState:        &protocore.RefreshStateOptions{},
+	RemoveMissing:       true,
+	RequireServiceReady: []string{"pg"},
+	Schema:              resourceSchemaInternal(),
+	TypeName:            typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "database_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"pg"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 

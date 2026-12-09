@@ -10,20 +10,18 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/applicationuser"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_application_user_token"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "user_id", "token_prefix"},
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	RefreshState:   &protocore.RefreshStateOptions{},
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 

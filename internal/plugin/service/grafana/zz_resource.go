@@ -1817,3 +1817,9 @@ func resourceSchemaInternal() *protocore.Schema {
 		Type: protocore.SchemaTypeObject,
 	}
 }
+
+var ResourceOptions = terraform.ResourceOptions{
+	Resource:              Resource,
+	Schema:                resourceSchema,
+	TerminationProtection: true,
+}

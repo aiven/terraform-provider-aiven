@@ -1,6 +1,7 @@
 package protocore
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -34,4 +35,40 @@ func TestIsNotFound(t *testing.T) {
 			require.Equal(t, tt.want, IsNotFound(tt.err))
 		})
 	}
+}
+
+func TestLifecycleFail(t *testing.T) {
+	t.Parallel()
+
+	g := &lifecycle{r: &Resource{TypeName: "aiven_thing", IdentityFields: []string{"project", "name", "unset"}}}
+	d := newFakeData(map[string]any{"project": "p", "name": "n"})
+	require.NoError(t, d.SetID("p", "n"))
+	notFound := avngen.Error{Status: http.StatusNotFound}
+
+	tests := []struct {
+		name string
+		err  error
+		kind Kind
+	}{
+		{name: "not found", err: notFound, kind: KindNotFound},
+		{name: "timeout wraps a 404", err: errors.Join(context.DeadlineExceeded, notFound), kind: KindTimeout},
+		{name: "cancel wraps a 404", err: errors.Join(context.Canceled, notFound), kind: KindCanceled},
+		{name: "conflict", err: fmt.Errorf("x: %w", ErrConflict), kind: KindConflict},
+		{name: "powered off", err: fmt.Errorf("%w: p/s", ErrServicePoweredOff), kind: KindServicePoweredOff},
+		{name: "refresh", err: &Error{Kind: KindRefreshFailed, Err: notFound}, kind: KindRefreshFailed},
+		{name: "other", err: errors.New("boom"), kind: KindOther},
+	}
+	for _, tt := range tests {
+		var e *Error
+		err := g.fail(d, tt.err)
+		require.ErrorAs(t, err, &e, tt.name)
+		require.Equal(t, tt.kind, e.Kind, tt.name)
+		require.Equal(t, "aiven_thing", e.TypeName, tt.name)
+		require.Equal(t, "p/n", e.ID, tt.name)
+		require.Equal(t, map[string]string{"project": "p", "name": "n"}, e.Fields, tt.name)
+		require.Equal(t, tt.err.Error(), err.Error(), tt.name)
+	}
+
+	require.NoError(t, g.fail(d, nil))
+	require.ErrorIs(t, g.fail(d, ErrNoChanges), ErrNoChanges)
 }

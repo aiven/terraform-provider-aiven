@@ -97,7 +97,7 @@ func fileIsReady(d protocore.ResourceData) error {
 		}
 	}
 
-	return fmt.Errorf("jar file status is not ready: %q", status)
+	return fmt.Errorf("%w: jar file status is not ready: %q", protocore.ErrRefreshStateDesired, status)
 }
 
 func fileInfo(d protocore.ResourceData) map[string]any {

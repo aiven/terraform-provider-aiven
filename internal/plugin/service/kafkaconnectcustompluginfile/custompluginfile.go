@@ -32,7 +32,7 @@ func waitForReady(d protocore.ResourceData) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("plugin file not ready: status=%q", status)
+	return fmt.Errorf("%w: plugin file not ready: status=%q", protocore.ErrRefreshStateDesired, status)
 }
 
 // modifyPlan hashes the local file so a content edit shows up in the plan.

@@ -8,8 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func (a *resourceAdapter) Update(
@@ -20,10 +18,9 @@ func (a *resourceAdapter) Update(
 	defer func() { a.setIdentity(ctx, rsp.State, rsp.Identity, &rsp.Diagnostics) }()
 
 	diags := &rsp.Diagnostics
-	ctx, d, cancel, err := a.begin(
+	ctx, d, err := a.begin(
 		withPrivate(ctx, rsp.Private),
 		diags,
-		timeoutUpdate,
 		WithPlan(req.Plan),
 		WithState(req.State),
 		WithConfig(req.Config),
@@ -32,46 +29,24 @@ func (a *resourceAdapter) Update(
 		diags.AddError("failed to update resource", err.Error())
 		return
 	}
-	defer cancel()
 
-	if err := a.checkServiceReady(ctx, d); err != nil {
-		diags.AddError("failed to update resource", err.Error())
-		return
-	}
-
-	// Some resources might have "virtual" fields, like "termination_protection".
-	// Those fields can be technically updated, but they don't require an API call.
-	// So we skip the Update call if it's not implemented.
-	if a.resource.Update != nil {
-		err := a.resource.Update(ctx, a.client, d)
-		if errors.Is(err, protocore.ErrNoChanges) {
-			// The API keeps the values: there is nothing to wait for, e.g., an inactive integration stays inactive
-			state, err := unchangedState(req.Plan.Raw, req.State.Raw)
-			if err != nil {
-				diags.AddError("failed to update resource", err.Error())
-				return
-			}
-			rsp.State.Raw = state
-			tflog.Info(ctx, fmt.Sprintf("Update of %q %q has no changes: the API wasn't called", a.resource.TypeName, d.ID()))
-			return
-		}
+	// Terraform keeps the prior state if a failed refresh returns none, though the API applied the update.
+	changed, err := a.hub.Update(ctx, a.resource.Resource, d, func() { rsp.State.Raw = tfValue(d) })
+	if !changed && err == nil {
+		// The API keeps the values: there is nothing to wait for, e.g., an inactive integration stays inactive
+		state, err := unchangedState(req.Plan.Raw, req.State.Raw)
 		if err != nil {
 			diags.AddError("failed to update resource", err.Error())
 			return
 		}
+		rsp.State.Raw = state
+		tflog.Info(ctx, fmt.Sprintf("Update of %q %q has no changes: the API wasn't called", a.resource.TypeName, d.ID()))
+		return
 	}
-
-	if a.resource.RefreshState != nil {
-		// Terraform keeps the prior state if a failed refresh returns none, though the API applied the update.
-		// Checkpoint before the refresh: a failed Read may leave partial data in d.
-		checkpoint := tfValue(d)
-		if err := a.refreshState(ctx, d); err != nil {
-			rsp.State.Raw = checkpoint
-			diags.AddError("failed to refresh state", err.Error())
-			return
-		}
+	if err != nil {
+		diags.AddError(failedSummary("failed to update resource", err), err.Error())
+		return
 	}
-
 	rsp.State.Raw = tfValue(d)
 }
 

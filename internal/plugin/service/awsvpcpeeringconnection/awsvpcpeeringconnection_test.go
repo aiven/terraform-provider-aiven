@@ -443,6 +443,9 @@ type testProviderData struct{ client avngen.Client }
 
 func (testProviderData) GetClient() *aiven.Client      { return nil }
 func (p testProviderData) GetGenClient() avngen.Client { return p.client }
+func (p testProviderData) DockHub() *protocore.Hub {
+	return protocore.New(p.client, &protocore.Cache{})
+}
 
 func regionPlanValue(t *testing.T, id string, region any) tftypes.Value {
 	t.Helper()

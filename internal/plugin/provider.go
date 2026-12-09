@@ -22,6 +22,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationgroupproject"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationpermission"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // AivenProvider is the provider implementation for Aiven.
@@ -34,6 +35,9 @@ type AivenProvider struct {
 
 	// GenClient is the generated Aiven client
 	GenClient avngen.Client
+
+	// Hub runs the Plugin Framework resources. It shares the cache with the SDK resources.
+	Hub *protocore.Hub
 }
 
 // GetClient returns the handwritten Aiven client.
@@ -44,6 +48,11 @@ func (p *AivenProvider) GetClient() *aiven.Client {
 // GetGenClient returns the generated Aiven client.
 func (p *AivenProvider) GetGenClient() avngen.Client {
 	return p.GenClient
+}
+
+// DockHub returns the hub every resource shares.
+func (p *AivenProvider) DockHub() *protocore.Hub {
+	return p.Hub
 }
 
 var (
@@ -140,6 +149,8 @@ func (p *AivenProvider) Configure(
 		}
 		p.Client = client
 	}
+
+	p.Hub = protocore.New(p.GenClient, protocore.SharedCache)
 
 	// Pass the provider itself as the provider data
 	resp.DataSourceData = p

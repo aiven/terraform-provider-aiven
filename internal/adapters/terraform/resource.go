@@ -1,14 +1,12 @@
-// Package terraform builds Plugin Framework resources and data sources from ResourceOptions and
-// DataSourceOptions. Each resource operation lives in resource_<operation>.go, and the post-Create
-// and post-Update refresh in resource_refresh.go. poll.go has the loop that the refresh shares with
-// the delete poller. errors.go reads API errors and defines which sentinel errors each hook may return.
+// Package terraform plugs Terraform into the protocore hub: it builds Plugin Framework resources and
+// data sources from ResourceOptions and DataSourceOptions. Each resource operation lives in
+// resource_<operation>.go.
 package terraform
 
 import (
 	"context"
 	"fmt"
 	"slices"
-	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -26,76 +24,17 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
-// RefreshStateOptions configures the Read after Create and Update, see ResourceOptions.RefreshState.
-type RefreshStateOptions struct {
-	// Attribute is the Terraform attribute to check after Read.
-	Attribute string
-	// Desired contains successful attribute values. A match against any value succeeds.
-	Desired []string
-	// Failed contains terminal failure attribute values. A match against any value fails refresh immediately.
-	Failed []string
-
-	// Delay is waited out before the first Read, to let the backend catch up.
-	Delay time.Duration
-
-	// Check validates the freshly read state after Read succeeds, for conditions that Attribute,
-	// Desired and Failed can't express.
-	// ErrRefreshStateFailed terminates refresh immediately. Any other non-nil error means the
-	// backend hasn't converged yet: it is wrapped in ErrRefreshStateDesired and retried with the
-	// same delay as transient Read errors.
-	// Runs only during the post-Create/Update refresh, never during plain Read, import,
-	// or datasource reads.
-	Check func(d protocore.ResourceData) error
-
-	// retryDelay is the fixed delay between Read attempts. Zero falls back to
-	// defaultRefreshStateRetryDelay. Unexported: for tests in the adapter package only.
-	retryDelay time.Duration
-}
-
+// ResourceOptions is a Terraform resource: the tool-neutral Resource and the Terraform-only hooks.
+// The identity fields are also the identity attributes for identity import (Terraform 1.12+).
 type ResourceOptions struct {
-	// TypeName is the name of resource,
-	// for instance, "aiven_organization_address"
-	TypeName       string
-	Schema         func(ctx context.Context) schema.Schema
-	SchemaInternal *protocore.Schema
+	*protocore.Resource
 
-	// Indicates whether the resource is in beta.
-	// Requires the `PROVIDER_AIVEN_ENABLE_BETA` environment variable to be set.
-	Beta bool
-
-	// IdentityFields build the string ID and are the identity attributes for identity
-	// import (Terraform 1.12+). Example: ["project_id", "instance_name"] == "project-123/instance-456"
-	IdentityFields []string
-
-	// IdentityFieldsOptional are the trailing IdentityFields not required for identity import.
-	// Unset ones are left out of the string ID: "foo/bar" instead of "foo/bar/baz".
-	IdentityFieldsOptional []string
+	// Schema is the Terraform schema, Resource.Schema its neutral form.
+	Schema func(ctx context.Context) schema.Schema
 
 	// MutableIdentity disables Terraform's identity-change validation when identity attributes
 	// may change in place (set by the generator from Update request-body membership).
 	MutableIdentity bool
-
-	// RefreshState enables Read after Create and Update when non-nil. 404/403 are retried until
-	// the resource exists. Empty options then complete; otherwise Attribute must reach one
-	// of its Desired values, and any Failed value terminates refresh with an error.
-	RefreshState *RefreshStateOptions
-
-	// DeleteState, when non-nil, enables the delete poller: after issuing Delete, the adapter polls
-	// Read until the resource reaches its terminal state. See DeleteStateOptions and deleteState.
-	DeleteState *DeleteStateOptions
-
-	// RemoveMissing removes the resource from the state if it's missing (i.e., if Read() returns an IsNotFound error).
-	// This is useful for resources that Aiven may automatically delete,
-	// such as users or databases when a service has been turned off and then on again.
-	// Instead of forcing users to manually clean up the state, Terraform will plan to "create" the resource again.
-	RemoveMissing bool
-
-	// AlreadyExists is `alreadyExists`: what Create does when the resource exists.
-	// Requires non-nil RefreshState for any mode but AlreadyExistsFail.
-	AlreadyExists AlreadyExists
-
-	// Conflict is read by AlreadyExistsConflict, which requires it.
-	Conflict *ConflictOptions
 
 	// Returns an error on "plan" if the resource is marked for deletion and the `termination_protection` field is set to true.
 	// There are two types of resources with a `termination_protection` field in our provider:
@@ -107,97 +46,23 @@ type ResourceOptions struct {
 	//    https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion
 	TerminationProtection bool
 
-	// CRUD operations.
-	// Each CRUD operation should return diag.Diagnostics (rather than taking it as an argument)
-	// This design allows internal retry logic for operations that can fail transiently.
-	// NOTE: Create and Update must NOT invoke Read themselves; set RefreshState to trigger a post-operation Read.
-	// NOTE2: Delete ignores 404 errors since resources may already be deleted after client retries.
-	// NOTE3: Update returns ErrNoChanges when there is nothing to send, see ResourceData.Expand.
-	// The state keeps its values then, without RefreshState.
-
-	Create func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
-	Update func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
-	Delete func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
-	Read   func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
-
 	// ImportState overrides string-ID import for resources with legacy or nonstandard identifiers.
 	ImportState func(context.Context, avngen.Client, resource.ImportStateRequest, *resource.ImportStateResponse)
-
-	// ModifyPlan implements resource.ResourceWithModifyPlan.
-	// https://developer.hashicorp.com/terraform/plugin/framework/resources/plan-modification#resource-plan-modification
-	ModifyPlan func(ctx context.Context, client avngen.Client, d protocore.PlanData) error
-
-	// ValidateConfig implements resource.ResourceWithValidateConfig.
-	// https://developer.hashicorp.com/terraform/plugin/framework/resources/validate-configuration#validateconfig-method
-	ValidateConfig func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 
 	// ConfigValidators implements resource.ResourceWithConfigValidators.
 	// https://developer.hashicorp.com/terraform/plugin/framework/resources/validate-configuration#configvalidators-method
 	ConfigValidators func(ctx context.Context, client avngen.Client) []resource.ConfigValidator
-
-	// RequireServiceReady, when non-empty, calls schemautil.CheckServiceReady with
-	// these accepted service types before Create/Read/Update. Delete is not gated.
-	// Read then retries 404s a few times, see retryNotFound.
-	// Requires `project` and `service_name` string attributes in the schema.
-	RequireServiceReady []string
 }
-
-// AlreadyExists is what Create does when the resource exists.
-type AlreadyExists int
-
-const (
-	// AlreadyExistsFail fails Create on a 409 Conflict.
-	AlreadyExistsFail AlreadyExists = iota
-
-	// AlreadyExistsAdopt is for an idempotent Create, e.g. a one-shot provisioning action: any 409
-	// adopts the existing entity, and a failed Create or post-Create refresh leaves no state, so the
-	// next apply adopts it too instead of replacing a tainted resource.
-	// NOTE: This does NOT work for resources whose ID is returned only in the Create response
-	// (e.g. server-assigned IDs), because on conflict there is no response to read the ID from and
-	// the subsequent Read has nothing to look up.
-	AlreadyExistsAdopt
-
-	// AlreadyExistsConflict fails Create with ErrConflict if the resource exists, and Delete
-	// releases its keys, see ConflictOptions. A 409 "already exists" from Create then comes from the
-	// client retrying a Create the API applied, so it counts as created; other 409s fail.
-	AlreadyExistsConflict
-
-	// AlreadyExistsUpsert is for a Create the API applies to an existing entity, e.g. a schema
-	// registration: its 409s fail, and a failed Create or post-Create refresh leaves no state, so a
-	// replacement of the tainted resource can't delete the entity's history.
-	AlreadyExistsUpsert
-)
 
 // NewResource panics on invalid options: they are static, so `task generate` catches it when it loads the schema.
 func NewResource(options ResourceOptions) resource.Resource {
-	if options.Create == nil || options.Read == nil {
-		panic(fmt.Sprintf("%s: Create and Read are required", options.TypeName))
+	if options.Resource == nil || options.DataSource {
+		panic(fmt.Sprintf("%s: a resource needs a protocore.Resource that isn't a DataSource", options.TypeName))
 	}
-	if options.DeleteState != nil && options.Delete == nil {
-		panic(fmt.Sprintf("%s: DeleteState requires Delete", options.TypeName))
+	if err := options.Check(); err != nil {
+		panic(err.Error())
 	}
-	if c := options.RefreshState; c != nil && (c.Attribute != "" || c.Desired != nil || c.Failed != nil) {
-		if len(c.Desired) == 0 {
-			panic(fmt.Sprintf("%s: refresh state condition for %q has no desired values", options.TypeName, c.Attribute))
-		}
-		if c.Attribute == "" {
-			panic(fmt.Sprintf("%s: refresh state condition has no attribute", options.TypeName))
-		}
-	}
-	if c := options.DeleteState; c != nil && len(c.Desired) > 0 && c.Attribute == "" {
-		panic(fmt.Sprintf("%s: delete state condition has no attribute", options.TypeName))
-	}
-	if (options.AlreadyExists == AlreadyExistsConflict) != (options.Conflict != nil) {
-		panic(fmt.Sprintf("%s: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict", options.TypeName))
-	}
-	if options.RefreshState == nil {
-		if options.AlreadyExists != AlreadyExistsFail {
-			panic(fmt.Sprintf("%s: AlreadyExists requires RefreshState", options.TypeName))
-		}
-	}
-	return &resourceAdapter{
-		resource: options,
-	}
+	return &resourceAdapter{hub: protocore.New(nil, nil), resource: options}
 }
 
 // NewLazyResource creates a lazy resource constructor.
@@ -219,7 +84,9 @@ var (
 )
 
 type resourceAdapter struct {
+	// Until Configure, client is nil and hub has no client: Terraform may validate and plan before it.
 	client   avngen.Client
+	hub      *protocore.Hub
 	resource ResourceOptions
 }
 
@@ -240,6 +107,7 @@ func (a *resourceAdapter) Configure(
 	}
 
 	a.client = p.GetGenClient()
+	a.hub = p.DockHub()
 }
 
 func (a *resourceAdapter) Metadata(
@@ -272,39 +140,18 @@ func (a *resourceAdapter) IdentitySchema(_ context.Context, _ resource.IdentityS
 	}
 }
 
-// begin returns the ResourceData and ctx with the operation timeout and a warnings collector into diags.
+// begin returns the ResourceData and ctx with a warnings collector into diags.
+// Each operation of the hub applies its own timeout.
 func (a *resourceAdapter) begin(
 	ctx context.Context,
 	diags *diag.Diagnostics,
-	timeout timeoutType,
 	opts ...protocore.DataOpt,
-) (context.Context, *protocore.Data, func(), error) {
-	opts = append([]protocore.DataOpt{protocore.WithIdentityFieldsOptional(a.resource.IdentityFieldsOptional)}, opts...)
-	d, err := protocore.NewData(a.resource.SchemaInternal, a.resource.IdentityFields, opts...)
+) (context.Context, *protocore.Data, error) {
+	d, err := a.resource.NewData(opts...)
 	if err != nil {
-		return ctx, nil, nil, fmt.Errorf("failed to create ResourceData: %w", err)
+		return ctx, nil, fmt.Errorf("failed to create ResourceData: %w", err)
 	}
-
-	ctx, cancel, err := withTimeout(ctx, d, timeout)
-	if err != nil {
-		return ctx, nil, nil, fmt.Errorf("failed to read timeouts block: %w", err)
-	}
-
-	return WithWarnings(ctx, diags), d, cancel, nil
-}
-
-// checkServiceReady runs schemautil.CheckServiceReady for RequireServiceReady resources.
-func (a *resourceAdapter) checkServiceReady(ctx context.Context, d protocore.ResourceData) error {
-	if len(a.resource.RequireServiceReady) == 0 {
-		return nil
-	}
-	return schemautil.CheckServiceReady(
-		ctx,
-		a.client,
-		d.Get("project").(string),
-		d.Get("service_name").(string),
-		a.resource.RequireServiceReady...,
-	)
+	return WithWarnings(ctx, diags), d, nil
 }
 
 func (a *resourceAdapter) ImportState(
@@ -389,19 +236,17 @@ func (a *resourceAdapter) ValidateConfig(
 
 	diags := &rsp.Diagnostics
 	// Some resources might run API calls to validate the configuration.
-	ctx, d, cancel, err := a.begin(
+	ctx, d, err := a.begin(
 		ctx,
 		diags,
-		timeoutRead,
 		WithConfig(req.Config),
 	)
 	if err != nil {
 		diags.AddError("failed to validate config", err.Error())
 		return
 	}
-	defer cancel()
 
-	err = a.resource.ValidateConfig(ctx, a.client, d)
+	err = a.hub.Validate(ctx, a.resource.Resource, d)
 	if err != nil {
 		diags.AddError("failed to validate config", err.Error())
 		return
@@ -441,10 +286,9 @@ func (a *resourceAdapter) ModifyPlan(
 	}
 
 	diags := &rsp.Diagnostics
-	ctx, d, cancel, err := a.begin(
+	ctx, d, err := a.begin(
 		withPrivate(ctx, rsp.Private),
 		diags,
-		timeoutRead,
 		protocore.WithPreservePlanValues(),
 		WithPlan(req.Plan),
 		WithState(req.State),
@@ -454,10 +298,8 @@ func (a *resourceAdapter) ModifyPlan(
 		diags.AddError("failed to modify plan", err.Error())
 		return
 	}
-	defer cancel()
 
-	err = a.resource.ModifyPlan(ctx, a.client, d)
-	if err != nil {
+	if err := a.hub.ModifyPlan(ctx, a.resource.Resource, d); err != nil {
 		diags.AddError("failed to modify plan", err.Error())
 		return
 	}
@@ -467,12 +309,4 @@ func (a *resourceAdapter) ModifyPlan(
 	}
 
 	rsp.Plan.Raw = tfValue(d)
-}
-
-func MustParseDuration(s string) time.Duration {
-	d, err := time.ParseDuration(s)
-	if err != nil {
-		panic(fmt.Errorf("failed to parse duration: %w", err))
-	}
-	return d
 }

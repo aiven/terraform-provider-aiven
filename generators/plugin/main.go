@@ -155,6 +155,9 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 
 	// Some operations must be done once: when either resource or datasource is generated
 	doOnce := true
+
+	// The Terraform options and validators of each entity, rendered by genViews
+	var tfCodes map[entityType][]jen.Code
 	for _, entity := range sortedKeys(files) {
 		resDat := files[entity]
 		if resDat == nil {
@@ -210,7 +213,8 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 
 			// Generates views
 			if def.ClientHandler != "" {
-				views, err := genViews(def, root)
+				var views []jen.Code
+				views, tfCodes, err = genViews(def, root)
 				if err != nil {
 					return fmt.Errorf("could not generate views: %w", err)
 				}
@@ -256,6 +260,9 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 		)
 		file.Add(schema)
 		file.Add(schemaSimple)
+		for _, v := range tfCodes[entity] {
+			file.Add(v).Line()
+		}
 		err = saveGoFile(file, filePath)
 		if err != nil {
 			return fmt.Errorf("could not save file %s: %w", filePath, err)
