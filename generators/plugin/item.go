@@ -180,8 +180,10 @@ type SchemaMeta struct {
 	// StateAttribute is the Terraform attribute polled by RefreshState.Desired and
 	// DeleteState.Desired. Required when either list is set.
 	StateAttribute string `yaml:"stateAttribute,omitempty"`
-	// RefreshState enables the post-Create/Update Read, see terraform.RefreshStateOptions.
+	// RefreshState configures the post-Create/Update Read, see protocore.RefreshStateOptions.
 	RefreshState *RefreshState `yaml:"refreshState,omitempty"`
+	// DisableRefreshState skips the post-Create/Update Read.
+	DisableRefreshState bool `yaml:"disableRefreshState,omitempty"`
 	// DeleteState enables the delete poller, see terraform.DeleteStateOptions.
 	DeleteState   *DeleteState  `yaml:"deleteState,omitempty"`
 	RemoveMissing bool          `yaml:"removeMissing,omitempty"`
@@ -208,7 +210,8 @@ type SchemaMeta struct {
 	ExactlyOneOf []string `yaml:"exactlyOneOf,omitempty"`
 }
 
-// RefreshState is "true", which completes on the first successful Read, or a block.
+// RefreshState configures the post-Create/Update Read. Without it, the Read completes on its first
+// success.
 type RefreshState struct {
 	// Desired waits until StateAttribute matches any value.
 	Desired []string `yaml:"desired,omitempty"`
@@ -218,25 +221,16 @@ type RefreshState struct {
 	Delay time.Duration `yaml:"delay,omitempty"`
 }
 
-func (r *RefreshState) UnmarshalYAML(node *yaml.Node) error {
-	type plain RefreshState
-	return decodeTrueOrBlock(node, "refreshState", (*plain)(r))
-}
-
 // DeleteState is "true", which completes when Read returns 404, or a block.
 type DeleteState struct {
 	// Desired also completes when StateAttribute matches any value.
 	Desired []string `yaml:"desired,omitempty"`
 }
 
+// UnmarshalYAML rejects an empty block, so waiting for the resource to be gone stays explicit.
 func (d *DeleteState) UnmarshalYAML(node *yaml.Node) error {
 	type plain DeleteState
-	return decodeTrueOrBlock(node, "deleteState", (*plain)(d))
-}
-
-// decodeTrueOrBlock decodes a block into v, or accepts "true" for an empty block.
-// An empty block is rejected, so waiting for the resource to exist stays explicit.
-func decodeTrueOrBlock(node *yaml.Node, name string, v any) error {
+	v := (*plain)(d)
 	if node.Kind == yaml.AliasNode {
 		node = node.Alias
 	}
@@ -248,7 +242,7 @@ func decodeTrueOrBlock(node *yaml.Node, name string, v any) error {
 		known := yamlFieldNames(reflect.TypeOf(v).Elem())
 		for i := 0; i < len(node.Content); i += 2 {
 			if key := node.Content[i]; !known[key.Value] {
-				return fmt.Errorf("line %d: field %s not found in %s", key.Line, key.Value, name)
+				return fmt.Errorf("line %d: field %s not found in deleteState", key.Line, key.Value)
 			}
 		}
 	}
@@ -270,12 +264,12 @@ func yamlFieldNames(t reflect.Type) map[string]bool {
 	return names
 }
 
-// AlreadyExists sets terraform.ResourceOptions.AlreadyExists.
+// AlreadyExists sets protocore.Resource.AlreadyExists.
 type AlreadyExists string
 
 const (
-	AlreadyExistsAdopt    AlreadyExists = "adopt"
 	AlreadyExistsConflict AlreadyExists = "conflict"
+	AlreadyExistsAdopt    AlreadyExists = "adopt"
 	AlreadyExistsUpsert   AlreadyExists = "upsert"
 )
 

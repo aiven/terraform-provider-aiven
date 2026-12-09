@@ -212,9 +212,6 @@ func TestAccAivenPGDatabase(t *testing.T) {
 								return db.DatabaseName == dbName
 							})
 						}, 2*time.Minute, 5*time.Second)
-						// The provider caches the initial list of databases per service.
-						// Clear it to mimic a fresh provider process after an out-of-band delete.
-						protocore.ForgetConflict("aiven_pg_database", []string{projectName, serviceName}, dbName)
 					},
 					PlanOnly:           true,
 					ExpectNonEmptyPlan: true,

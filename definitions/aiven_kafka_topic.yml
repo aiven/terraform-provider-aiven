@@ -5,6 +5,7 @@ resource:
   description: Creates and manages an Aiven for Apache Kafka® [topic](https://aiven.io/docs/products/kafka/concepts).
   terminationProtection: true
   removeMissing: true
+  disableRefreshState: true # Reading a topic is a heavy operation.
   validateConfig: true
   modifyPlan: true
 datasource:

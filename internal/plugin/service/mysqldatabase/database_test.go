@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -166,9 +165,6 @@ func TestAccAivenMySQLDatabase(t *testing.T) {
 								return db.DatabaseName == dbName
 							})
 						}, 2*time.Minute, 5*time.Second)
-						// The provider caches the initial list of databases per service.
-						// Clear it to mimic a fresh provider process after an out-of-band delete.
-						protocore.ForgetConflict("aiven_mysql_database", []string{projectName, serviceName}, dbName)
 					},
 					PlanOnly:           true,
 					ExpectNonEmptyPlan: true,

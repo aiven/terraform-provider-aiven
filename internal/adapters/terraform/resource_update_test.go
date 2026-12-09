@@ -131,9 +131,8 @@ func TestResourceAdapterUpdateRefreshFails(t *testing.T) {
 	a := &resourceAdapter{
 		resource: ResourceOptions{
 			Resource: &protocore.Resource{
-				Schema:       schema,
-				RefreshState: &protocore.RefreshStateOptions{},
-				Create:       func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+				Schema: schema,
+				Create: func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
 				Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 					var req struct {
 						Name string `json:"name"`

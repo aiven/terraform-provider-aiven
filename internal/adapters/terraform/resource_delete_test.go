@@ -26,6 +26,8 @@ func TestResourceAdapterDeleteReleasesConflictName(t *testing.T) {
 	createRaw, err := toTFValue(schema, createPlan)
 	require.NoError(t, err)
 
+	// Only the refresh after a Create finds the resource, so the claim alone stops the second Create.
+	created := false
 	a := &resourceAdapter{
 		resource: ResourceOptions{
 			Resource: &protocore.Resource{
@@ -33,21 +35,20 @@ func TestResourceAdapterDeleteReleasesConflictName(t *testing.T) {
 				Schema:         schema,
 				IdentityFields: []string{"project", "name"},
 				AlreadyExists:  protocore.AlreadyExistsConflict,
-				RefreshState:   &protocore.RefreshStateOptions{},
-				Conflict: &protocore.ConflictOptions{
-					Parent: []string{"project"},
-					Keys:   []string{"name"},
-					Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-						return func(protocore.ResourceData) bool { return false }, nil
-					},
-				},
 				Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+					created = true
 					return d.SetID("p1", "db1")
 				},
 				Delete: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 					return nil
 				},
-				Read: func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+				Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
+					if created {
+						created = false
+						return nil
+					}
+					return avngen.Error{Status: http.StatusNotFound}
+				},
 			},
 		},
 	}

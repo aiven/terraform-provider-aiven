@@ -16,10 +16,10 @@ import (
 const typeName = "aiven_opensearch_security_plugin_config"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsUpsert,
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"opensearch"},
 	Schema:              resourceSchemaInternal(),

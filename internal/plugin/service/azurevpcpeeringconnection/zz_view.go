@@ -14,7 +14,6 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"project", "project_vpc_id", "azure_subscription_id", "vnet_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

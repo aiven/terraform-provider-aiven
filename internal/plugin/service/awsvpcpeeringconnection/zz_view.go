@@ -14,7 +14,6 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"project", "project_vpc_id", "aws_account_id", "aws_vpc_id", "aws_vpc_region"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

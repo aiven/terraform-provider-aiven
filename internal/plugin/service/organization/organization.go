@@ -26,7 +26,6 @@ func NewResource() resource.Resource {
 			TypeName:       typeName,
 			IdentityFields: []string{"id"},
 			Schema:         resourceSchemaInternal(),
-			RefreshState:   &protocore.RefreshStateOptions{},
 			Read:           readOrganization,
 			Create:         createOrganization,
 			Update:         updateOrganization,

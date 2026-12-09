@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
-  refreshState: true
+  # Create sets something that always exists, so the conflict check would find it.
+  alreadyExists: upsert
   removeMissing: true
   description: |
     Enables and manages [OpenSearch Security for an Aiven for OpenSearch® service](https://aiven.io/docs/products/opensearch/concepts/os-security).

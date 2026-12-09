@@ -6,7 +6,6 @@ identityFields: [project, service_name, username]
 legacyTimeouts: true
 flattenModifier: true
 resource:
-  refreshState: true
   removeMissing: true
 operations:
   - id: ServiceUserCreate

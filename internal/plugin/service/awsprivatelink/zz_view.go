@@ -15,6 +15,7 @@ import (
 const typeName = "aiven_aws_privatelink"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsConflict,
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "service_name"},

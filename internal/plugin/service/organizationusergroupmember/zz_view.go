@@ -15,11 +15,11 @@ import (
 const typeName = "aiven_organization_user_group_member"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsConflict,
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "group_id", "user_id"},
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }

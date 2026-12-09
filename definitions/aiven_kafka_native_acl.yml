@@ -1,6 +1,5 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
-  refreshState: true
   removeMissing: true
   description: |
     Creates and manages Kafka-native [access control lists](https://aiven.io/docs/products/kafka/concepts/acl) (ACLs) for an Aiven for Apache Kafka® service. ACLs control access to Kafka topics, consumer groups, clusters, and Schema Registry.

@@ -17,18 +17,12 @@ import (
 const typeName = "aiven_pg_database"
 
 var Resource = &protocore.Resource{
-	AlreadyExists: protocore.AlreadyExistsConflict,
-	Conflict: &protocore.ConflictOptions{
-		Keys:   []string{"database_name"},
-		Load:   protocore.ConflictList(pageView, pageMatch),
-		Parent: []string{"project", "service_name"},
-	},
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	DeleteState:         &protocore.DeleteStateOptions{},
 	IdentityFields:      []string{"project", "service_name", "database_name"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"pg"},
 	Schema:              resourceSchemaInternal(),

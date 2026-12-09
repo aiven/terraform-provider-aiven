@@ -8,11 +8,11 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 const typeName = "aiven_gcp_privatelink_connection_approval"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsUpsert,
 	Create:         createView,
 	IdentityFields: []string{"project", "service_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

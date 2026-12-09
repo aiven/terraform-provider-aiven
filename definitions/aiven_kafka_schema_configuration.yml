@@ -2,7 +2,6 @@
 resource:
   description: >-
     The Kafka Schema Configuration resource allows the creation and management of Aiven Kafka Schema Configurations.
-  refreshState: true
   # Retry a failed initial read with Create, since Delete resets the global policy to BACKWARD.
   alreadyExists: upsert
   removeMissing: true

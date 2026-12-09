@@ -15,6 +15,7 @@ import (
 const typeName = "aiven_azure_privatelink"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsConflict,
 	Create:         createView,
 	Delete:         deleteView,
 	DeleteState:    &protocore.DeleteStateOptions{},

@@ -18,11 +18,11 @@ import (
 const typeName = "aiven_connection_pool"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "pool_name"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"pg"},
 	Schema:              resourceSchemaInternal(),

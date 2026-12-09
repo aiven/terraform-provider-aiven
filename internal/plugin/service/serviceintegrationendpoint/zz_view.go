@@ -23,7 +23,6 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"project", "endpoint_id"},
 	ModifyPlan:     modifiers.RequireUserConfig("endpoint_type", "autoscaler", "datadog", "external_aws_cloudwatch_logs", "external_aws_cloudwatch_metrics", "external_aws_s3", "external_azure_blob_storage", "external_clickhouse", "external_elasticsearch_logs", "external_google_cloud_bigquery", "external_google_cloud_logging", "external_kafka", "external_mysql", "external_object_storage_config", "external_opensearch_logs", "external_postgresql", "external_schema_registry", "opentelemetry", "rsyslog"),
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

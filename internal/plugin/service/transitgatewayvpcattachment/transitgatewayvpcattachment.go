@@ -25,7 +25,7 @@ const peerRegionPrivateKey = "resolved_peer_region"
 func init() {
 	ResourceOptions.ModifyPlan = modifyPlan
 	// CIDR updates persist synchronously; the API does not expose cloud route readiness.
-	ResourceOptions.RefreshState.Check = pluginvpc.PeeringCreateStateCheck
+	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
 	DataSourceOptions.Read = datasourceReadView
 }
 

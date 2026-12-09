@@ -11,11 +11,6 @@ func (a *resourceAdapter) Delete(
 	req resource.DeleteRequest,
 	rsp *resource.DeleteResponse,
 ) {
-	if a.resource.Delete == nil {
-		// Some resources might not have a Delete operation
-		return
-	}
-
 	diags := &rsp.Diagnostics
 	ctx, d, err := a.begin(
 		withPrivate(ctx, rsp.Private),

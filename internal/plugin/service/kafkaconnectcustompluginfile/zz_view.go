@@ -21,7 +21,6 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"organization_id", "plugin_file_id"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

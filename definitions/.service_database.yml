@@ -5,10 +5,8 @@ clientHandler: service
 identityFields: [project, service_name, database_name]
 legacyTimeouts: true
 resource:
-  refreshState: true
   deleteState: true
   removeMissing: true
-  alreadyExists: conflict
   terminationProtection: true
 rename:
   dbname: database_name # ServiceDatabaseDelete path param is "dbname"

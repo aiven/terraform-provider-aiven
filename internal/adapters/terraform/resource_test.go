@@ -228,42 +228,13 @@ func TestNewResourceInvalidOptions(t *testing.T) {
 			want: "aiven_test: delete state condition has no attribute",
 		},
 		{
-			name: "conflict options without conflict mode",
-			options: ResourceOptions{
-				Resource: &protocore.Resource{
-					AlreadyExists: protocore.AlreadyExistsAdopt,
-					Conflict:      &protocore.ConflictOptions{},
-				},
-			},
-			want: "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
-		},
-		{
-			name: "conflict mode without conflict options",
+			name: "conflict without identity fields",
 			options: ResourceOptions{
 				Resource: &protocore.Resource{
 					AlreadyExists: protocore.AlreadyExistsConflict,
 				},
 			},
-			want: "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
-		},
-		{
-			name: "adopt without refresh state",
-			options: ResourceOptions{
-				Resource: &protocore.Resource{
-					AlreadyExists: protocore.AlreadyExistsAdopt,
-				},
-			},
-			want: "aiven_test: AlreadyExists requires RefreshState",
-		},
-		{
-			name: "conflict without refresh state",
-			options: ResourceOptions{
-				Resource: &protocore.Resource{
-					AlreadyExists: protocore.AlreadyExistsConflict,
-					Conflict:      &protocore.ConflictOptions{},
-				},
-			},
-			want: "aiven_test: AlreadyExists requires RefreshState",
+			want: "aiven_test: AlreadyExists requires IdentityFields",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

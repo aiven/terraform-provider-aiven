@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=.schema.yml
 beta: true
 resource:
+  # Create sets something that always exists, so the conflict check would find it.
+  alreadyExists: upsert
   description: |
     Manages permissions for a BYOC custom cloud environment,
     which accounts and projects can use the cloud to deploy services.
@@ -10,7 +12,6 @@ resource:
 
     Create this resource after `aiven_byoc_aws_entity` and `aiven_byoc_aws_provision` so the custom cloud environment
     is active before permissions are granted.
-  refreshState: true
   removeMissing: true
 clientHandler: byoc
 identityFields: [organization_id, custom_cloud_environment_id]

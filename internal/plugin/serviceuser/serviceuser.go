@@ -31,6 +31,10 @@ func CreateUser(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	}
 
 	_, err := client.ServiceUserCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), &req)
+	if protocore.IsAlreadyExists(err) {
+		// A retried create the API applied, see protocore.AlreadyExistsConflict: the password reset must still run.
+		return nil
+	}
 	return err
 }
 

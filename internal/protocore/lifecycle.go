@@ -79,25 +79,16 @@ func (g *lifecycle) create(ctx context.Context, d ResourceData, checkpoint Check
 	mode := g.r.AlreadyExists
 	keep := mode != AlreadyExistsAdopt && mode != AlreadyExistsUpsert
 	err := g.r.Create(ctx, g.client, d)
-	switch {
-	case mode == AlreadyExistsAdopt && isConflict(err):
-		// Adopted.
-	case mode == AlreadyExistsConflict && isAlreadyExists(err):
-		// Created by the client's retry of a Create the API applied, or by someone else after the
-		// listing. Saving it would get it replaced, deleting it, so a failed refresh saves none.
-		keep = false
-	case err != nil:
+	adopted := mode == AlreadyExistsAdopt && isConflict(err) || mode == AlreadyExistsConflict && IsAlreadyExists(err)
+	if err != nil && !adopted {
 		// A failed Create call made the resource only if the create response set the ID.
-		// The saved resource keeps its conflict keys.
 		if keep && d.ID() != "" {
 			checkpoint()
-		} else if mode == AlreadyExistsConflict {
-			releaseConflict(g.r.TypeName, g.r.Conflict, d)
 		}
 		return err
 	}
 
-	if g.r.RefreshState == nil {
+	if g.r.RefreshStateDisabled && !adopted {
 		return nil
 	}
 	// Checkpoint before the refresh: a failed Read may leave partial data in d.
@@ -116,15 +107,48 @@ func (g *lifecycle) create(ctx context.Context, d ResourceData, checkpoint Check
 }
 
 // checkCreate fails if Create can't make d: the service isn't ready, or the resource exists.
-// Otherwise it claims the identity, see ConflictOptions.
+// Otherwise it claims the identity, see AlreadyExistsConflict.
 func (g *lifecycle) checkCreate(ctx context.Context, d ResourceData) error {
 	if err := g.checkServiceReady(ctx, d); err != nil {
 		return err
 	}
-	if g.r.AlreadyExists == AlreadyExistsConflict {
-		return claimConflict(ctx, g.client, g.r.TypeName, g.r.Conflict, d)
+	if !g.r.checksExisting() {
+		return nil
 	}
-	return nil
+	// Claims last: a failed read would keep the keys and fail the next Create with ErrConflict.
+	if err := g.checkMissing(ctx, d); err != nil {
+		return err
+	}
+	return g.cache.claimConflict(g.r, d)
+}
+
+// checkMissing fails with ErrConflict if Read finds the resource by its identity fields, unless it's
+// deleted, see AlreadyExistsConflict. It reads a copy of them, so d keeps the plan, and skips the 404 retry:
+// a new resource is missing.
+func (g *lifecycle) checkMissing(ctx context.Context, d ResourceData) error {
+	state := make(map[string]any, len(g.r.IdentityFields))
+	for _, name := range g.r.IdentityFields {
+		if v, ok := d.GetOk(name); ok {
+			state[name] = v
+		}
+	}
+	existing, err := g.r.NewData(WithState(state))
+	if err != nil {
+		return err
+	}
+	if err := SetIDFromFields(existing, g.r.IdentityFields, g.r.IdentityFieldsOptional); err != nil {
+		return err
+	}
+	err = g.r.Read(ctx, g.client, existing)
+	switch {
+	case IsNotFound(err):
+		return nil
+	case err != nil:
+		return fmt.Errorf("checking %s for conflicts: %w", g.r.TypeName, err)
+	case g.r.DeleteState.deleted(existing):
+		return nil
+	}
+	return g.r.conflictError(d)
 }
 
 // ensureID reports whether d has a complete ID that is safe to save. Create views without a
@@ -145,6 +169,8 @@ func (g *lifecycle) read(ctx context.Context, d ResourceData) (gone bool, err er
 	err = read(ctx, g.client, d)
 	// A canceled retry still wraps the last 404, but the resource may just not be visible yet.
 	if g.r.RemoveMissing && IsNotFound(err) && ctx.Err() == nil {
+		// Deleted outside the tool: the next Create may make it again.
+		g.cache.releaseConflict(g.r, d)
 		return true, nil
 	}
 	return false, err
@@ -171,7 +197,7 @@ func (g *lifecycle) update(ctx context.Context, d ResourceData, checkpoint Check
 		}
 	}
 
-	if g.r.RefreshState == nil {
+	if g.r.RefreshStateDisabled {
 		return true, nil
 	}
 
@@ -185,6 +211,7 @@ func (g *lifecycle) update(ctx context.Context, d ResourceData, checkpoint Check
 
 func (g *lifecycle) delete(ctx context.Context, d ResourceData) error {
 	if g.r.Delete == nil {
+		g.cache.releaseConflict(g.r, d)
 		return nil
 	}
 
@@ -197,9 +224,7 @@ func (g *lifecycle) delete(ctx context.Context, d ResourceData) error {
 	if err != nil && (errors.Is(err, ErrDeleteStateFailed) || !IsNotFound(err)) {
 		return err
 	}
-	if g.r.AlreadyExists == AlreadyExistsConflict {
-		releaseConflict(g.r.TypeName, g.r.Conflict, d)
-	}
+	g.cache.releaseConflict(g.r, d)
 	return nil
 }
 

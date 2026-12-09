@@ -12,10 +12,10 @@ import (
 // defaultRetryDelay is the delay between the refresh and the delete poller attempts.
 const defaultRetryDelay = 5 * time.Second
 
-// refreshState reads the resource after Create or Update until it matches Resource.RefreshState,
+// refreshState reads the resource after Create or Update until it matches Resource.RefreshState and RefreshStateCheck,
 // or ctx (the create/update timeout) ends.
 func (g *lifecycle) refreshState(ctx context.Context, d ResourceData) error {
-	opts := g.r.RefreshState
+	opts := cmp.Or(g.r.RefreshState, &RefreshStateOptions{})
 	if opts.Delay != 0 {
 		delay := time.NewTimer(opts.Delay)
 		defer delay.Stop()
@@ -51,12 +51,12 @@ func (g *lifecycle) refreshState(ctx context.Context, d ResourceData) error {
 			}
 		}
 
-		if opts.Check == nil {
+		if g.r.RefreshStateCheck == nil {
 			return pollDone, nil
 		}
-		// Only ErrRefreshStateDesired polls again: any other error, e.g. a bug in Check, fails at once
+		// Only ErrRefreshStateDesired polls again: any other error, e.g. a bug in RefreshStateCheck, fails at once
 		// instead of spinning until the timeout.
-		err = opts.Check(d)
+		err = g.r.RefreshStateCheck(d)
 		switch {
 		case err == nil:
 			return pollDone, nil
@@ -111,8 +111,7 @@ func (g *lifecycle) deleteState(ctx context.Context, d ResourceData) error {
 				deleteErr,
 			)
 		}
-		value, ok := d.GetOk(opts.Attribute)
-		if ok && slices.ContainsFunc(opts.Desired, func(desired string) bool { return Equal(value, desired) }) {
+		if opts.deleted(d) {
 			return pollDone, nil
 		}
 		return pollRetry, errors.Join(
@@ -121,9 +120,18 @@ func (g *lifecycle) deleteState(ctx context.Context, d ResourceData) error {
 				errDeleteStateDesired,
 				opts.Attribute,
 				opts.Desired,
-				value,
+				d.Get(opts.Attribute),
 			),
 			deleteErr,
 		)
 	})
+}
+
+// deleted reports whether the read d has a Desired state, for an API that keeps deleted resources.
+func (o *DeleteStateOptions) deleted(d ResourceData) bool {
+	if o == nil || len(o.Desired) == 0 {
+		return false
+	}
+	value, ok := d.GetOk(o.Attribute)
+	return ok && slices.ContainsFunc(o.Desired, func(desired string) bool { return Equal(value, desired) })
 }

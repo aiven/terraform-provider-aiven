@@ -17,12 +17,12 @@ import (
 const typeName = "aiven_pg"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsConflict,
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "service_name"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

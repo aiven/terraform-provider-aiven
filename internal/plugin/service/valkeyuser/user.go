@@ -11,7 +11,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshState.Check = serviceuser.PasswordIsReady
+	ResourceOptions.RefreshStateCheck = serviceuser.PasswordIsReady
 }
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
