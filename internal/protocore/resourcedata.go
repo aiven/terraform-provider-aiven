@@ -278,8 +278,8 @@ func (d *Data) UserConfigChanges(name string) []string {
 }
 
 // configured tells if cfg sets a value that differs from state, see UserConfigChanges.
-// In a list item, a removed field is a change too, unless the state has a zero value:
-// the update replaces the list, see UserConfigItemsPlanModifier.
+// In a list item, a removed field is a change too, unless the state has zero or the API default, which SDKv2
+// stored for an unset field: the update replaces the list, see UserConfigItemsPlanModifier.
 func configured(sch *Schema, cfg, state any, inItem bool) bool {
 	if sch == nil {
 		sch = new(Schema)
@@ -287,7 +287,7 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 
 	switch c := cfg.(type) {
 	case Marker:
-		return c == Unknown || c == Null && inItem && !isZeroValue(state)
+		return c == Unknown || c == Null && inItem && !isZeroValue(state) && !sch.IsDefault(state)
 	case map[string]any:
 		st, _ := state.(map[string]any)
 		for k, v := range c {

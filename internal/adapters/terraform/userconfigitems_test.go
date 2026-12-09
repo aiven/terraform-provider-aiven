@@ -6,10 +6,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestUserConfigItemsPlanModifier(t *testing.T) {
@@ -57,6 +60,23 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		return m
 	}
 
+	// The API defaults: port = 8080, ratio = 0.5, rule.value = "y"
+	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema {
+		items := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+			"port":  {Type: protocore.SchemaTypeInt, Default: 8080},
+			"ratio": {Type: protocore.SchemaTypeFloat, Default: 0.5},
+			"rule": {Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+				"value": {Type: protocore.SchemaTypeString, Default: "y"},
+			}}},
+		}}}
+		userConfig := &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+			Type:       protocore.SchemaTypeObject,
+			Properties: map[string]*protocore.Schema{"items": items},
+		}}
+		return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{"foo_user_config": userConfig}}
+	})
+	itemsPath := path.Root("foo_user_config").AtListIndex(0).AtName("items")
+
 	cases := []struct {
 		name     string
 		config   []attr.Value
@@ -95,6 +115,33 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 				"ratio":       types.Float64Value(0),
 				"tags":        types.ListValueMust(types.StringType, nil),
 			})},
+		},
+		{
+			// SDKv2 stored the defaults the API returned
+			name:   "removed field keeps the API default the state has",
+			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
+			state: []attr.Value{item(map[string]attr.Value{
+				"network": types.StringValue("10.0.0.0/8"),
+				"port":    types.Int64Value(8080),
+				"ratio":   types.Float64Value(0.5),
+			})},
+			want: []attr.Value{item(map[string]attr.Value{
+				"network": types.StringValue("10.0.0.0/8"),
+				"port":    types.Int64Value(8080),
+				"ratio":   types.Float64Value(0.5),
+			})},
+		},
+		{
+			name: "nested list item keeps the API default the state has",
+			config: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringNull()),
+			})))},
+			state: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringValue("y")),
+			})))},
+			want: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
+				rule(types.StringValue("a"), types.StringValue("y")),
+			})))},
 		},
 		{
 			name:   "removed non-zero scalars and list are unknown",
@@ -220,6 +267,18 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
+			name:   "set item matches the state item with the API default rather than a removed set field",
+			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
+			state: []attr.Value{
+				item(office),
+				item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8"), "port": types.Int64Value(8080)}),
+			},
+			want: []attr.Value{
+				item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8"), "port": types.Int64Value(8080)}),
+			},
+			setOnly: true,
+		},
+		{
 			name: "set items with the same network match regardless of the state order",
 			config: []attr.Value{
 				item(office),
@@ -261,9 +320,9 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 					state = types.ListValueMust(itemType, tc.state)
 				}
 				config := types.ListValueMust(itemType, tc.config)
-				req := planmodifier.ListRequest{ConfigValue: config, PlanValue: config, StateValue: state}
+				req := planmodifier.ListRequest{Path: itemsPath, ConfigValue: config, PlanValue: config, StateValue: state}
 				rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
-				UserConfigItemsPlanModifier().PlanModifyList(ctx, req, rsp)
+				modifier.PlanModifyList(ctx, req, rsp)
 				require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
 				require.Equal(t, types.ListValueMust(itemType, tc.want), rsp.PlanValue)
 			})
@@ -275,9 +334,9 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 					state = types.SetValueMust(itemType, tc.state)
 				}
 				config := types.SetValueMust(itemType, tc.config)
-				req := planmodifier.SetRequest{ConfigValue: config, PlanValue: config, StateValue: state}
+				req := planmodifier.SetRequest{Path: itemsPath, ConfigValue: config, PlanValue: config, StateValue: state}
 				rsp := &planmodifier.SetResponse{PlanValue: req.PlanValue}
-				UserConfigItemsPlanModifier().PlanModifySet(ctx, req, rsp)
+				modifier.PlanModifySet(ctx, req, rsp)
 				require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
 				require.ElementsMatch(t, tc.want, rsp.PlanValue.Elements())
 			})
@@ -287,20 +346,43 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 	t.Run("null or unknown config is left as is", func(t *testing.T) {
 		set := types.SetValueMust(itemType, []attr.Value{item(office)})
 		for _, config := range []types.Set{types.SetNull(itemType), types.SetUnknown(itemType)} {
-			req := planmodifier.SetRequest{ConfigValue: config, PlanValue: set, StateValue: set}
+			req := planmodifier.SetRequest{Path: itemsPath, ConfigValue: config, PlanValue: set, StateValue: set}
 			rsp := &planmodifier.SetResponse{PlanValue: req.PlanValue}
-			UserConfigItemsPlanModifier().PlanModifySet(ctx, req, rsp)
+			modifier.PlanModifySet(ctx, req, rsp)
 			require.Equal(t, set, rsp.PlanValue)
 		}
 
 		list := types.ListValueMust(itemType, []attr.Value{item(office)})
 		for _, config := range []types.List{types.ListNull(itemType), types.ListUnknown(itemType)} {
-			req := planmodifier.ListRequest{ConfigValue: config, PlanValue: list, StateValue: list}
+			req := planmodifier.ListRequest{Path: itemsPath, ConfigValue: config, PlanValue: list, StateValue: list}
 			rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
-			UserConfigItemsPlanModifier().PlanModifyList(ctx, req, rsp)
+			modifier.PlanModifyList(ctx, req, rsp)
 			require.Equal(t, list, rsp.PlanValue)
 		}
 	})
+}
+
+func TestIsUnset(t *testing.T) {
+	cases := []struct {
+		sch  *protocore.Schema
+		v    attr.Value
+		want bool
+	}{
+		{sch: nil, v: types.StringValue(""), want: true},
+		{sch: nil, v: types.StringValue("earliest"), want: false},
+		{sch: &protocore.Schema{Default: "earliest"}, v: types.StringValue("earliest"), want: true},
+		{sch: &protocore.Schema{Default: "earliest"}, v: types.StringValue("latest"), want: false},
+		{sch: &protocore.Schema{Default: 1000000}, v: types.Int64Value(1000000), want: true},
+		{sch: &protocore.Schema{Default: -1}, v: types.Int64Value(-1), want: true},
+		{sch: &protocore.Schema{Default: 0.5}, v: types.Float64Value(0.5), want: true},
+		{sch: &protocore.Schema{Default: true}, v: types.BoolValue(true), want: true},
+		{sch: &protocore.Schema{Default: 1}, v: types.Int64Null(), want: false},
+		{sch: &protocore.Schema{Default: 1}, v: types.Int64Unknown(), want: false},
+		{sch: &protocore.Schema{Default: 1}, v: types.ListValueMust(types.Int64Type, []attr.Value{types.Int64Value(1)}), want: false},
+	}
+	for _, tc := range cases {
+		require.Equal(t, tc.want, isUnset(tc.sch, tc.v), "%#v %#v", tc.sch, tc.v)
+	}
 }
 
 func TestIsZeroValue(t *testing.T) {

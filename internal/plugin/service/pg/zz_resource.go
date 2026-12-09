@@ -577,7 +577,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
-							PlanModifiers: []planmodifier.Set{terraform.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.Set{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 							Validators:    []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"migration": schema.ListNestedBlock{
@@ -1353,7 +1353,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthBetween(8, 8), stringvalidator.RegexMatches(regexp.MustCompile("^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$"), "must match pattern \"^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$\"")},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 							Validators:    []validator.List{listvalidator.SizeAtMost(28)},
 						},
 						"timescaledb": schema.ListNestedBlock{
