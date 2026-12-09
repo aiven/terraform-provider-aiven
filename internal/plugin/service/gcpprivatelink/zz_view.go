@@ -9,6 +9,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_gcp_privatelink"
@@ -37,7 +38,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleCreate(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -45,7 +46,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -53,7 +54,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.ServicePrivatelinkGoogleDelete(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	return err
 }

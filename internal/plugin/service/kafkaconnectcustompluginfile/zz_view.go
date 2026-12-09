@@ -10,6 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/kafkaconnectcustomplugin"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_kafka_connect_custom_plugin_file"
@@ -29,7 +30,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	Update:         updateView,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.KafkaConnectCustomPluginFileGet(ctx, d.Get("organization_id").(string), d.Get("plugin_file_id").(string))
 	if err != nil {
 		return err
@@ -37,7 +38,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafkaconnectcustomplugin.KafkaConnectCustomPluginFileUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -50,6 +51,6 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.KafkaConnectCustomPluginFileDelete(ctx, d.Get("organization_id").(string), d.Get("plugin_file_id").(string))
 }

@@ -25,8 +25,8 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	// Callers layer Desired on top via a.resource.DeleteState and provide the per-test delete/read
 	// closures.
 	fastAdapter := func(
-		del func(ctx context.Context, client avngen.Client, rd ResourceData) error,
-		read func(ctx context.Context, client avngen.Client, rd ResourceData) error,
+		del func(ctx context.Context, client avngen.Client, rd protocore.ResourceData) error,
+		read func(ctx context.Context, client avngen.Client, rd protocore.ResourceData) error,
 	) *resourceAdapter {
 		return &resourceAdapter{
 			resource: ResourceOptions{
@@ -55,11 +55,11 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 
 		deletes, reads := 0, 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				return nil
 			},
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				return avngen.Error{Status: http.StatusNotFound}
 			},
@@ -76,20 +76,20 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 		t.Parallel()
 
 		deletes, reads := 0, 0
-		deleteError := fmt.Errorf("unresolved peering region: %w", ErrDeleteStateFailed)
+		deleteError := fmt.Errorf("unresolved peering region: %w", protocore.ErrDeleteStateFailed)
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				return deleteError
 			},
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				return protocore.ErrNotFound
 			},
 		)
 
 		err := a.deleteState(t.Context(), nil)
-		require.ErrorIs(t, err, ErrDeleteStateFailed)
+		require.ErrorIs(t, err, protocore.ErrDeleteStateFailed)
 		require.Equal(t, deleteError, err)
 		require.Equal(t, 1, deletes)
 		require.Zero(t, reads, "Read must not resolve a different object after Delete rejected its key")
@@ -98,16 +98,16 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	t.Run("polls read until the desired state is reached", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		deletes, reads := 0, 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				return nil
 			},
-			func(_ context.Context, _ avngen.Client, rd ResourceData) error {
+			func(_ context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 				reads++
 				if reads >= 3 {
 					require.NoError(t, rd.Set("status", "DELETED"))
@@ -126,12 +126,12 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	t.Run("completes when the attribute matches any desired value", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error { return nil },
-			func(_ context.Context, _ avngen.Client, rd ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error { return nil },
+			func(_ context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 				return rd.Set("status", "DELETED_BY_PEER")
 			},
 		)
@@ -146,8 +146,8 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 
 		reads := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error { return nil },
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error { return nil },
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				if reads >= 3 {
 					return avngen.Error{Status: http.StatusNotFound}
@@ -164,17 +164,17 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	t.Run("re-issues delete every attempt, ignoring its error, until the desired state", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		deletes := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				// Delete keeps failing with a conflict; the error is ignored and Delete is re-issued.
 				return avngen.Error{Status: http.StatusConflict, Message: "still in use"}
 			},
-			func(_ context.Context, _ avngen.Client, rd ResourceData) error {
+			func(_ context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 				if deletes >= 3 {
 					return rd.Set("status", "DELETED")
 				}
@@ -193,11 +193,11 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 
 		deletes, reads := 0, 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				return avngen.Error{Status: http.StatusForbidden, Message: "forbidden"}
 			},
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				if reads >= 2 {
 					return avngen.Error{Status: http.StatusNotFound}
@@ -214,12 +214,12 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	t.Run("stops re-issuing delete once it succeeds after earlier conflicts", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		deletes := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				if deletes < 3 {
 					// Conflicts while dependents detach; retried until it goes through.
@@ -227,7 +227,7 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 				}
 				return nil // Third call succeeds; Delete must not be issued again.
 			},
-			func(_ context.Context, _ avngen.Client, rd ResourceData) error {
+			func(_ context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 				// Terminal state is reached only after Delete has succeeded.
 				if deletes >= 3 {
 					return rd.Set("status", "DELETED")
@@ -247,14 +247,14 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 
 		deletes := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				deletes++
 				if deletes == 1 {
 					return avngen.Error{Status: http.StatusConflict, Message: "still in use"}
 				}
 				return nil // Succeeds from the second call onward.
 			},
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				return nil // Resource never disappears, so the poll runs until the deadline.
 			},
 		)
@@ -275,13 +275,13 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 	t.Run("retries until the context deadline when the desired state is never reached", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		reads := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error { return nil },
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error { return nil },
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				return nil // Never transitions to DELETED, so the poll runs until ctx is cancelled.
 			},
@@ -303,10 +303,10 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 		t.Parallel()
 
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				return avngen.Error{Status: http.StatusConflict, Message: "still in use"}
 			},
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				return nil // Resource stays present, so the delete conflict keeps recurring until timeout.
 			},
 		)
@@ -331,8 +331,8 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 		boom := errors.New("boom")
 		reads := 0
 		a := fastAdapter(
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error { return nil },
-			func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error { return nil },
+			func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				reads++
 				return boom
 			},
@@ -349,9 +349,9 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 		var target diag.Diagnostics
 
 		outerCtx := WithWarnings(t.Context(), &target)
-		AddWarnings(outerCtx, warning("outer-1"))
+		protocore.AddWarning(outerCtx, "outer-1", "detail")
 
-		rd, err := NewResourceData(statusSchema, nil, WithTestState(map[string]any{"status": "DELETING"}))
+		rd, err := protocore.NewData(statusSchema, nil, protocore.WithState(map[string]any{"status": "DELETING"}))
 		require.NoError(t, err)
 
 		warningsByTry := [][]diag.Diagnostic{
@@ -362,10 +362,12 @@ func TestResourceAdapter_deleteState(t *testing.T) {
 		reads := 0
 		a := &resourceAdapter{
 			resource: ResourceOptions{
-				Delete: func(_ context.Context, _ avngen.Client, _ ResourceData) error { return nil },
-				Read: func(ctx context.Context, _ avngen.Client, rd ResourceData) error {
+				Delete: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error { return nil },
+				Read: func(ctx context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 					reads++
-					AddWarnings(ctx, warningsByTry[reads-1]...)
+					for _, w := range warningsByTry[reads-1] {
+						protocore.AddWarning(ctx, w.Summary(), w.Detail())
+					}
 					if reads >= 2 {
 						return rd.Set("status", "DELETED")
 					}
@@ -410,14 +412,14 @@ func TestResourceAdapterDeleteReleasesConflictName(t *testing.T) {
 			Conflict: &ConflictOptions{
 				Parent: []string{"project"},
 				Keys:   []string{"name"},
-				Load: func(_ context.Context, _ avngen.Client, _ ResourceData) (func(ResourceData) bool, error) {
-					return func(ResourceData) bool { return false }, nil
+				Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+					return func(protocore.ResourceData) bool { return false }, nil
 				},
 			},
-			Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+			Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				return d.SetID("p1", "db1")
 			},
-			Delete: func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			Delete: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				return nil
 			},
 		},

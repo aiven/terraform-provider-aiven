@@ -14,6 +14,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_service_integration"
@@ -22,7 +24,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "integration_id"},
-	ModifyPlan:     terraform.RequireUserConfig("integration_type", "kafka_logs"),
+	ModifyPlan:     modifiers.RequireUserConfig("integration_type", "kafka_logs"),
 	Read:           readView,
 	RefreshState: &terraform.RefreshStateOptions{
 		Attribute: "active",
@@ -33,7 +35,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
-	ValidateConfig: terraform.ValidateUserConfig("integration_type"),
+	ValidateConfig: modifiers.ValidateUserConfig("integration_type"),
 }
 
 var DataSourceOptions = terraform.DataSourceOptions{
@@ -45,15 +47,15 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:         typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceIntegrationCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{
 		"destination_endpoint_id":     "dest_endpoint_id",
 		"destination_service_name":    "dest_service",
 		"destination_service_project": "dest_project",
 		"source_service_name":         "source_service",
 		"source_service_project":      "source_project",
-	}), terraform.ExpandUserConfig("integration_type"))
+	}), modifiers.ExpandUserConfig("integration_type"))
 	if err != nil {
 		return err
 	}
@@ -61,7 +63,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"dest_endpoint":          "destination_endpoint_name",
 		"dest_endpoint_id":       "destination_endpoint_id",
 		"dest_project":           "destination_service_project",
@@ -71,17 +73,17 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 		"source_endpoint":        "source_endpoint_name",
 		"source_project":         "source_service_project",
 		"source_service":         "source_service_name",
-	}), terraform.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
+	}), modifiers.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("integration_id").(string) == "" {
 		rsp, err := client.ServiceIntegrationList(ctx, d.Get("project").(string), d.Get("source_service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].DestService, d.Get("destination_service_name")) && terraform.Equal(rsp[i].IntegrationType, d.Get("integration_type")) && terraform.Equal(rsp[i].SourceService, d.Get("source_service_name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].DestService, d.Get("destination_service_name")) && protocore.Equal(rsp[i].IntegrationType, d.Get("integration_type")) && protocore.Equal(rsp[i].SourceService, d.Get("source_service_name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_service_integration` by `destination_service_name`, `integration_type` and `source_service_name`: %w", err)
@@ -94,7 +96,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"dest_endpoint":          "destination_endpoint_name",
 		"dest_endpoint_id":       "destination_endpoint_id",
 		"dest_project":           "destination_service_project",
@@ -104,12 +106,12 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 		"source_endpoint":        "source_endpoint_name",
 		"source_project":         "source_service_project",
 		"source_service":         "source_service_name",
-	}), terraform.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
+	}), modifiers.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceIntegrationUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.ExpandUserConfig("integration_type"))
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.ExpandUserConfig("integration_type"))
 	if err != nil {
 		return err
 	}
@@ -117,7 +119,7 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"dest_endpoint":          "destination_endpoint_name",
 		"dest_endpoint_id":       "destination_endpoint_id",
 		"dest_project":           "destination_service_project",
@@ -127,10 +129,10 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 		"source_endpoint":        "source_endpoint_name",
 		"source_project":         "source_service_project",
 		"source_service":         "source_service_name",
-	}), terraform.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
+	}), modifiers.FlattenUserConfig("integration_type"), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceIntegrationDelete(ctx, d.Get("project").(string), d.Get("integration_id").(string))
 }
 

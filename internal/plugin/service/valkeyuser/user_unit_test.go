@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -31,10 +30,10 @@ func TestCreateView(t *testing.T) {
 		}).
 		Return(&service.ServiceUserCreateOut{}, nil).
 		Once()
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":               "my-project",
 			"service_name":          "my-valkey",
 			"username":              "myuser",
@@ -48,7 +47,7 @@ func TestCreateView(t *testing.T) {
 }
 
 func TestForceACLSlices(t *testing.T) {
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields)
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields)
 	require.NoError(t, err)
 	dto := map[string]any{"valkey_acl_keys": []any{"*"}}
 	require.NoError(t, forceACLSlices(d, dto))
@@ -63,7 +62,7 @@ func TestForceACLSlices(t *testing.T) {
 	t.Run("skips the hoisted non-list fields", func(t *testing.T) {
 		sch := resourceSchemaInternal()
 		sch.Properties["valkey_acl_flag"] = &protocore.Schema{Type: protocore.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
-		d, err := terraform.NewResourceData(sch, ResourceOptions.IdentityFields)
+		d, err := protocore.NewData(sch, ResourceOptions.IdentityFields)
 		require.NoError(t, err)
 		dto := map[string]any{}
 		require.NoError(t, forceACLSlices(d, dto))
@@ -72,10 +71,10 @@ func TestForceACLSlices(t *testing.T) {
 }
 
 func TestFlattenModifier(t *testing.T) {
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"project":         "my-project",
 			"service_name":    "my-valkey",
 			"username":        "myuser",
@@ -99,12 +98,12 @@ func TestUpdateView(t *testing.T) {
 			"valkey_acl_categories": categories,
 		}
 	}
-	newResourceData := func(t *testing.T, plan, state map[string]any) terraform.ResourceData {
-		d, err := terraform.NewResourceData(
+	newResourceData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
+		d, err := protocore.NewData(
 			resourceSchemaInternal(),
 			ResourceOptions.IdentityFields,
-			terraform.WithTestPlan(plan),
-			terraform.WithTestState(state),
+			protocore.WithPlan(plan),
+			protocore.WithState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -116,7 +115,7 @@ func TestUpdateView(t *testing.T) {
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values([]any{"+@all"}))
 		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-		require.ErrorIs(t, err, terraform.ErrNoChanges)
+		require.ErrorIs(t, err, protocore.ErrNoChanges)
 	})
 
 	t.Run("access control change", func(t *testing.T) {

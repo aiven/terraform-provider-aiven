@@ -11,6 +11,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/staticip"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_static_ip"
@@ -31,7 +32,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	Update:                updateView,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(staticip.StaticIPCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -44,13 +45,13 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.StaticIPList(ctx, d.Get("project").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp, func(i int) bool {
-		return terraform.Equal(rsp[i].StaticIPAddressId, d.Get("static_ip_address_id"))
+	match, err := protocore.FindOne(rsp, func(i int) bool {
+		return protocore.Equal(rsp[i].StaticIPAddressId, d.Get("static_ip_address_id"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_static_ip` by `static_ip_address_id`: %w", err)
@@ -58,7 +59,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(&match)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(staticip.ProjectStaticIPPatchIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -71,7 +72,7 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.StaticIPDelete(ctx, d.Get("project").(string), d.Get("static_ip_address_id").(string))
 	return err
 }

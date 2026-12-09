@@ -38,8 +38,8 @@ func TestResourceIdentityCreateCheckpoint(t *testing.T) {
 				"create": {Type: protocore.SchemaTypeString},
 			}},
 		}},
-		Create: func(_ context.Context, _ avngen.Client, d ResourceData) error { return d.SetID("created") },
-		Read: func(context.Context, avngen.Client, ResourceData) error {
+		Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error { return d.SetID("created") },
+		Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
 			return errors.New("readiness check failed")
 		},
 		RefreshState: &RefreshStateOptions{},
@@ -313,8 +313,8 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 				conflict = &ConflictOptions{
 					Parent: []string{"project"},
 					Keys:   []string{"name"},
-					Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
-						return func(ResourceData) bool { return false }, nil
+					Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+						return func(protocore.ResourceData) bool { return false }, nil
 					},
 				}
 			}
@@ -328,7 +328,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 					RefreshState:           refreshState,
 					AlreadyExists:          tt.alreadyExists,
 					Conflict:               conflict,
-					Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 						if tt.createID != "" {
 							if err := d.SetID(tt.createID); err != nil {
 								return err
@@ -336,7 +336,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 						}
 						return tt.createError
 					},
-					Read: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 						if tt.readID != nil {
 							if err := d.SetID(tt.readID...); err != nil {
 								return err
@@ -402,8 +402,8 @@ func TestResourceAdapterCreateConflictAlreadyExists(t *testing.T) {
 			conflict := &ConflictOptions{
 				Parent: []string{"project"},
 				Keys:   []string{"name"},
-				Load: func(_ context.Context, _ avngen.Client, _ ResourceData) (func(ResourceData) bool, error) {
-					return func(ResourceData) bool { return false }, nil
+				Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+					return func(protocore.ResourceData) bool { return false }, nil
 				},
 			}
 
@@ -415,7 +415,7 @@ func TestResourceAdapterCreateConflictAlreadyExists(t *testing.T) {
 					IdentityFields: []string{"project", "name"},
 					AlreadyExists:  AlreadyExistsConflict,
 					Conflict:       conflict,
-					Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 						createCalled = true
 						if tt.createErr != nil {
 							return tt.createErr
@@ -453,13 +453,13 @@ func TestResourceAdapterCreateConflict(t *testing.T) {
 			Conflict: &ConflictOptions{
 				Parent: []string{"project"},
 				Keys:   []string{"name"},
-				Load: func(_ context.Context, _ avngen.Client, _ ResourceData) (func(ResourceData) bool, error) {
-					return func(d ResourceData) bool {
+				Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+					return func(d protocore.ResourceData) bool {
 						return fmt.Sprint(d.Get("name")) == "taken"
 					}, nil
 				},
 			},
-			Create: func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+			Create: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 				createCalled = true
 				return nil
 			},
@@ -498,11 +498,11 @@ func TestResourceAdapterCreateReleasesConflictOnFailure(t *testing.T) {
 			Conflict: &ConflictOptions{
 				Parent: []string{"project"},
 				Keys:   []string{"name"},
-				Load: func(_ context.Context, _ avngen.Client, _ ResourceData) (func(ResourceData) bool, error) {
-					return func(ResourceData) bool { return false }, nil
+				Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+					return func(protocore.ResourceData) bool { return false }, nil
 				},
 			},
-			Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+			Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				createCalls++
 				if createCalls == 1 {
 					return createErr
@@ -545,11 +545,11 @@ func TestResourceAdapterCreateKeepsConflictWhenTainted(t *testing.T) {
 			Conflict: &ConflictOptions{
 				Parent: []string{"project"},
 				Keys:   []string{"name"},
-				Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
-					return func(ResourceData) bool { return false }, nil
+				Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
+					return func(protocore.ResourceData) bool { return false }, nil
 				},
 			},
-			Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+			Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				createCalls++
 				if err := d.SetID("p1", "tainted"); err != nil {
 					return err

@@ -1,13 +1,12 @@
 // Copyright (c) 2026 Aiven, Helsinki, Finland. https://aiven.io/
 
-package terraform
+package modifiers
 
 import (
-	"cmp"
 	"maps"
+	"os"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -36,7 +35,7 @@ func TestExpandUserConfig(t *testing.T) {
 	t.Parallel()
 
 	mod := ExpandUserConfig("endpoint_type")
-	d, err := NewResourceData(userConfigTestSchema(), nil)
+	d, err := protocore.NewData(userConfigTestSchema(), nil)
 	require.NoError(t, err)
 
 	t.Run("selected block becomes user_config", func(t *testing.T) {
@@ -98,83 +97,6 @@ func TestExpandUserConfig(t *testing.T) {
 	})
 }
 
-func TestKeepConfigured(t *testing.T) {
-	t.Parallel()
-
-	sch := userConfigTestSchema().Properties["rsyslog_user_config"].Items
-	datadog := userConfigTestSchema().Properties["datadog_user_config"].Items
-	networks := []any{"10.0.0.0/8"}
-	objects := []any{map[string]any{"network": "10.0.0.0/8"}}
-	tables := []any{map[string]any{"name": "foo"}}
-
-	cases := []struct {
-		name                string
-		sch                 *protocore.Schema
-		plan, config, state map[string]any
-		want                map[string]any
-	}{
-		{
-			name:   "removed list of blocks isn't sent alongside another change",
-			sch:    datadog,
-			plan:   map[string]any{"site": "bar", "tables": []any{}},
-			config: map[string]any{"site": "bar", "tables": []any{}},
-			state:  map[string]any{"site": "foo", "tables": tables},
-			want:   map[string]any{"site": "bar"},
-		},
-		{
-			name:   "configured list of blocks is sent",
-			sch:    datadog,
-			plan:   map[string]any{"tables": tables},
-			config: map[string]any{"tables": tables},
-			state:  map[string]any{},
-			want:   map[string]any{"tables": tables},
-		},
-		{
-			name:   "removed option isn't sent",
-			plan:   map[string]any{"server": "foo", "ip_filter": networks},
-			config: map[string]any{},
-			state:  map[string]any{"server": "foo", "ip_filter": networks},
-			want:   map[string]any{},
-		},
-		{
-			name:   "cleared ip_filter is sent",
-			plan:   map[string]any{"ip_filter": []any{}},
-			config: map[string]any{},
-			state:  map[string]any{"ip_filter": networks},
-			want:   map[string]any{"ip_filter": []any{}},
-		},
-		{
-			name:   "ip_filter replaced with ip_filter_string isn't sent",
-			plan:   map[string]any{"ip_filter": []any{}, "ip_filter_string": networks},
-			config: map[string]any{"ip_filter_string": networks},
-			state:  map[string]any{"ip_filter": networks},
-			want:   map[string]any{"ip_filter_string": networks},
-		},
-		{
-			name:   "removed ip_filter_object is sent",
-			plan:   map[string]any{"ip_filter_object": []any{}},
-			config: map[string]any{"ip_filter_object": []any{}},
-			state:  map[string]any{"ip_filter_object": objects},
-			want:   map[string]any{"ip_filter_object": []any{}},
-		},
-		{
-			name:   "ip_filter_object replaced with ip_filter_string isn't sent",
-			plan:   map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
-			config: map[string]any{"ip_filter_object": []any{}, "ip_filter_string": networks},
-			state:  map[string]any{"ip_filter_object": objects},
-			want:   map[string]any{"ip_filter_string": networks},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			plan := maps.Clone(tc.plan)
-			assert.Equal(t, tc.want, keepConfigured(cmp.Or(tc.sch, sch), tc.plan, tc.config, tc.state))
-			assert.Equal(t, plan, tc.plan)
-		})
-	}
-}
-
 func TestValidateUserConfig(t *testing.T) {
 	t.Parallel()
 
@@ -214,7 +136,7 @@ func TestValidateUserConfig(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			d, err := NewResourceData(sch, nil, WithTestPlan(tc.config))
+			d, err := protocore.NewData(sch, nil, protocore.WithPlan(tc.config))
 			require.NoError(t, err)
 			err = validate(t.Context(), nil, d)
 			if tc.err == "" {
@@ -233,10 +155,7 @@ func TestRequireUserConfig(t *testing.T) {
 	modifier := RequireUserConfig("endpoint_type", "rsyslog")
 	block := []any{map[string]any{"server": "syslog.example.com"}}
 
-	blockSch := sch.Properties["rsyslog_user_config"]
-	unknownBlock, err := toTFValue(blockSch, nil)
-	require.NoError(t, err)
-	unknownPlan := tftypes.NewValue(unknownBlock.Type(), tftypes.UnknownValue)
+	unknownPlan := protocore.Unknown
 
 	cases := []struct {
 		name string
@@ -272,7 +191,7 @@ func TestRequireUserConfig(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			d, err := NewResourceData(sch, nil, WithTestPlan(tc.plan))
+			d, err := protocore.NewData(sch, nil, protocore.WithPlan(tc.plan))
 			require.NoError(t, err)
 			err = modifier(t.Context(), nil, d)
 			if tc.err == "" {
@@ -312,7 +231,7 @@ func TestExpandUserConfigWithoutChanges(t *testing.T) {
 				m["id"] = "my-endpoint"
 				m["endpoint_type"] = "rsyslog"
 			}
-			d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(tc.plan), WithTestState(tc.state), WithTestConfig(tc.plan))
+			d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(tc.plan), protocore.WithState(tc.state), withTestConfig(tc.plan))
 			require.NoError(t, err)
 
 			var req struct {
@@ -323,7 +242,7 @@ func TestExpandUserConfigWithoutChanges(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, err, ErrNoChanges)
+			require.ErrorIs(t, err, protocore.ErrNoChanges)
 		})
 	}
 }
@@ -385,7 +304,7 @@ func TestFlattenUserConfig(t *testing.T) {
 	t.Parallel()
 
 	mod := FlattenUserConfig("endpoint_type")
-	dataSource, err := NewResourceData(userConfigTestSchema(), nil, WithIsDataSource())
+	dataSource, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithIsDataSource())
 	require.NoError(t, err)
 
 	// The API returns the defaults too
@@ -456,7 +375,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps options set in the plan", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type": "datadog",
 			"datadog_user_config": []any{map[string]any{
 				"site":         "datadoghq.com",
@@ -477,7 +396,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps options set in the state on read", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestState(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithState(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"max_jmx_metrics": 1000}},
 		}))
@@ -490,7 +409,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource sets no block when it is not set", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{},
 		}))
@@ -504,7 +423,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps an empty block", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{}},
 		}))
@@ -517,7 +436,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps the options set in each list object", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type": "datadog",
 			"datadog_user_config": []any{map[string]any{
 				"tables": []any{
@@ -554,7 +473,7 @@ func TestFlattenUserConfig(t *testing.T) {
 	t.Run("resource drops the default list objects", func(t *testing.T) {
 		t.Parallel()
 		// A list block without blocks is planned as an empty list, not null
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"site": "datadoghq.com", "tables": []any{}}},
 		}))
@@ -573,7 +492,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource state mirrors the plan", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"site": "datadoghq.com"}},
 		}))
@@ -594,7 +513,7 @@ func TestLegacyUserConfig(t *testing.T) {
 
 	t.Run("expand sends the legacy block", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(sch, nil, WithTestPlan(map[string]any{}))
+		d, err := protocore.NewData(sch, nil, protocore.WithPlan(map[string]any{}))
 		require.NoError(t, err)
 		dto := map[string]any{
 			"endpoint_type":       "external_postgresql",
@@ -610,7 +529,7 @@ func TestLegacyUserConfig(t *testing.T) {
 
 	t.Run("flatten sets the legacy block", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(sch, nil, WithIsDataSource())
+		d, err := protocore.NewData(sch, nil, protocore.WithIsDataSource())
 		require.NoError(t, err)
 		dto := map[string]any{"endpoint_type": "external_postgresql", "user_config": map[string]any{"server": "pg.example.com"}}
 		require.NoError(t, FlattenUserConfig("endpoint_type")(d, dto))
@@ -619,7 +538,7 @@ func TestLegacyUserConfig(t *testing.T) {
 
 	t.Run("flatten skips a type without a block", func(t *testing.T) {
 		t.Parallel()
-		d, err := NewResourceData(sch, nil, WithIsDataSource())
+		d, err := protocore.NewData(sch, nil, protocore.WithIsDataSource())
 		require.NoError(t, err)
 		dto := map[string]any{"endpoint_type": "jolokia", "user_config": map[string]any{"server": "x"}}
 		require.NoError(t, FlattenUserConfig("endpoint_type")(d, dto))
@@ -738,7 +657,7 @@ func TestExpandUserConfigRemovedBlocks(t *testing.T) {
 			}
 			config := map[string]any{"id": "my-endpoint", "endpoint_type": "datadog", "datadog_user_config": cfg}
 			st := map[string]any{"id": "my-endpoint", "endpoint_type": "datadog", "datadog_user_config": state}
-			d, err := NewResourceData(userConfigTestSchema(), nil, WithTestPlan(plan), WithTestState(st), WithTestConfig(config))
+			d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(plan), protocore.WithState(st), withTestConfig(config))
 			require.NoError(t, err)
 
 			var req struct {
@@ -749,7 +668,39 @@ func TestExpandUserConfigRemovedBlocks(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, err, ErrNoChanges)
+			require.ErrorIs(t, err, protocore.ErrNoChanges)
 		})
 	}
+}
+
+func TestCheckIPFilterPurge(t *testing.T) {
+	cases := []struct {
+		name    string
+		config  map[string]any
+		allow   bool
+		wantErr bool
+	}{
+		{name: "no ip_filter", config: map[string]any{}},
+		{name: "networks", config: map[string]any{"ip_filter": []any{"10.0.0.0/8"}}},
+		{name: "empty list", config: map[string]any{"ip_filter": []any{}}, wantErr: true},
+		{name: "empty list allowed", config: map[string]any{"ip_filter": []any{}}, allow: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(AllowIPFilterPurge, "")
+			if !tc.allow {
+				require.NoError(t, os.Unsetenv(AllowIPFilterPurge))
+			}
+			err := checkIPFilterPurge(tc.config)
+			if tc.wantErr {
+				require.ErrorContains(t, err, AllowIPFilterPurge)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func withTestConfig(config map[string]any) protocore.DataOpt {
+	return protocore.WithConfig(config, config)
 }

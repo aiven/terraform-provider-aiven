@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func newResourceData(t *testing.T, opts ...terraform.ResourceDataOpt) terraform.ResourceData {
+func newResourceData(t *testing.T, opts ...protocore.DataOpt) *protocore.Data {
 	t.Helper()
-	opts = append(opts, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional))
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+	opts = append(opts, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
 	require.NoError(t, err)
 	return d
 }
@@ -94,7 +94,7 @@ func TestCreateView(t *testing.T) {
 				).
 				Once()
 
-			d := newResourceData(t, terraform.WithTestPlan(tc.plan))
+			d := newResourceData(t, protocore.WithPlan(tc.plan))
 			require.NoError(t, createView(ctx, client, d))
 			assert.Equal(t, tc.wantID, d.ID())
 		})
@@ -114,7 +114,7 @@ func TestCreateViewKeepsIDWhenWaitFails(t *testing.T) {
 
 	d := newResourceData(
 		t,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":            "p",
 			"service_name":       "s",
 			"user":               "alice",
@@ -134,8 +134,8 @@ func TestUpdateViewNoChanges(t *testing.T) {
 		"user":               "alice",
 		"consumer_byte_rate": 1000,
 	}
-	d := newResourceData(t, terraform.WithTestState(values), terraform.WithTestPlan(values))
-	require.ErrorIs(t, updateView(t.Context(), avngen.NewMockClient(t), d), terraform.ErrNoChanges)
+	d := newResourceData(t, protocore.WithState(values), protocore.WithPlan(values))
+	require.ErrorIs(t, updateView(t.Context(), avngen.NewMockClient(t), d), protocore.ErrNoChanges)
 }
 
 func TestUpdateViewWaitsForRates(t *testing.T) {
@@ -157,14 +157,14 @@ func TestUpdateViewWaitsForRates(t *testing.T) {
 
 	d := newResourceData(
 		t,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"id":                 "p/s//alice",
 			"project":            "p",
 			"service_name":       "s",
 			"user":               "alice",
 			"consumer_byte_rate": 1000,
 		}),
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":            "p",
 			"service_name":       "s",
 			"user":               "alice",
@@ -200,7 +200,7 @@ func TestUpdateViewWaitsForRemovedZeroRate(t *testing.T) {
 
 	d := newResourceData(
 		t,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"id":                 "p/s//alice",
 			"project":            "p",
 			"service_name":       "s",
@@ -208,7 +208,7 @@ func TestUpdateViewWaitsForRemovedZeroRate(t *testing.T) {
 			"consumer_byte_rate": 0,
 			"producer_byte_rate": 100,
 		}),
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":            "p",
 			"service_name":       "s",
 			"user":               "alice",
@@ -264,7 +264,7 @@ func TestReadView(t *testing.T) {
 				Return(tc.rsp, nil).
 				Once()
 
-			d := newResourceData(t, terraform.WithTestState(tc.state))
+			d := newResourceData(t, protocore.WithState(tc.state))
 			require.NoError(t, readView(ctx, client, d))
 			for k, want := range tc.want {
 				got, ok := d.GetOk(k)
@@ -291,6 +291,6 @@ func TestDeleteView(t *testing.T) {
 		Return(nil).
 		Once()
 
-	d := newResourceData(t, terraform.WithTestState(map[string]any{"id": "p/s/c1/alice"}))
+	d := newResourceData(t, protocore.WithState(map[string]any{"id": "p/s/c1/alice"}))
 	require.NoError(t, deleteView(ctx, client, d))
 }

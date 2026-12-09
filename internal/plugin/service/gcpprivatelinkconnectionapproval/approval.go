@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
@@ -34,7 +33,7 @@ func init() {
 	ResourceOptions.ImportState = importState
 }
 
-func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
 	if d.IsNewResource() || !d.HasChange("psc_connection_id") {
 		return nil
 	}
@@ -48,7 +47,7 @@ func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) er
 	return nil
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	userIPAddress := d.Get("user_ip_address").(string)
@@ -157,16 +156,16 @@ func checkApproval(connection privatelink.ServicePrivatelinkGoogleConnectionList
 	}
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if !d.HasChange("user_ip_address") {
-		return terraform.ErrNoChanges
+		return protocore.ErrNoChanges
 	}
 	// Keep SDKv2's updatable schema, but surface an immutable-IP error instead of
 	// silently returning the old IP. Pending connections can still be approved.
 	return createView(ctx, client, d)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	// List is the only connection read endpoint. Refresh requires write permissions
 	// and queues cloud changes, so it belongs only to Create/Update discovery.
 	connections, err := client.ServicePrivatelinkGoogleConnectionList(ctx, d.Get("project").(string), d.Get("service_name").(string))
@@ -184,7 +183,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 			// Singleflight may share a GET started before approval committed. Retry
 			// without flattening its stale, empty IP over the planned value.
 			return fmt.Errorf("%w: waiting for approval of GCP Private Service Connect connection %q",
-				terraform.ErrRefreshStateDesired, connection.PrivatelinkConnectionId)
+				protocore.ErrRefreshStateDesired, connection.PrivatelinkConnectionId)
 		}
 		if err := checkApproval(connection, configuredIP.(string)); err != nil {
 			return err
@@ -194,8 +193,8 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return flattenConnection(d, &connection)
 }
 
-func flattenConnection(d terraform.ResourceData, connection any) error {
-	return d.Flatten(connection, func(d terraform.ResourceData, dto map[string]any) error {
+func flattenConnection(d protocore.ResourceData, connection any) error {
+	return d.Flatten(connection, func(d protocore.ResourceData, dto map[string]any) error {
 		// An explicitly empty selector must stay empty in Terraform. Omitting the
 		// response key preserves it; writing "" here would normalize it to null.
 		if selector, ok := d.GetOk("psc_connection_id"); ok && selector.(string) == "" {
@@ -207,7 +206,7 @@ func flattenConnection(d terraform.ResourceData, connection any) error {
 
 func findConnection(connections []privatelink.ServicePrivatelinkGoogleConnectionListOut, connectionID, pscID string) (privatelink.ServicePrivatelinkGoogleConnectionListOut, error) {
 	if connectionID != "" {
-		connection, err := terraform.FindOne(connections, func(i int) bool {
+		connection, err := protocore.FindOne(connections, func(i int) bool {
 			return connections[i].PrivatelinkConnectionId == connectionID
 		})
 		if !errors.Is(err, protocore.ErrNotFound) || pscID == "" {
@@ -218,7 +217,7 @@ func findConnection(connections []privatelink.ServicePrivatelinkGoogleConnection
 		}
 	}
 
-	connection, err := terraform.FindOne(connections, func(i int) bool {
+	connection, err := protocore.FindOne(connections, func(i int) bool {
 		return pscID == "" || connections[i].PscConnectionId == pscID
 	})
 	if errors.Is(err, protocore.ErrMultiple) {

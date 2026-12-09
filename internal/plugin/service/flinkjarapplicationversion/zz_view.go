@@ -9,6 +9,8 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_flink_jar_application_version"
@@ -28,23 +30,23 @@ var ResourceOptions = terraform.ResourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceFlinkCreateJarApplicationVersion(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_version_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "application_version_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceFlinkGetJarApplicationVersion(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string), d.Get("application_version_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_version_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "application_version_id"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.ServiceFlinkDeleteJarApplicationVersion(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string), d.Get("application_version_id").(string))
 	return err
 }

@@ -22,7 +22,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 	// fastAdapter builds a *resourceAdapter wired for fast tests: short retry delay. Per-test config
 	// (RefreshState, RefreshState.Delay, etc.) is layered on top of the returned adapter's
 	// resource by the caller.
-	fastAdapter := func(read func(ctx context.Context, client avngen.Client, rd ResourceData) error) *resourceAdapter {
+	fastAdapter := func(read func(ctx context.Context, client avngen.Client, rd protocore.ResourceData) error) *resourceAdapter {
 		return &resourceAdapter{
 			resource: ResourceOptions{
 				Read:         read,
@@ -47,7 +47,8 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		var target diag.Diagnostics
 
 		outerCtx := WithWarnings(t.Context(), &target)
-		AddWarnings(outerCtx, warning("outer-1"), warning("outer-2"))
+		protocore.AddWarning(outerCtx, "outer-1", "detail")
+		protocore.AddWarning(outerCtx, "outer-2", "detail")
 
 		warningsByTry := [][]diag.Diagnostic{
 			{warning("try-1-a"), warning("try-1-b")},
@@ -58,9 +59,11 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		a := &resourceAdapter{
 			resource: ResourceOptions{
 				RefreshState: &RefreshStateOptions{retryDelay: fastRetryDelay},
-				Read: func(ctx context.Context, _ avngen.Client, _ ResourceData) error {
+				Read: func(ctx context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 					attempts++
-					AddWarnings(ctx, warningsByTry[attempts-1]...)
+					for _, w := range warningsByTry[attempts-1] {
+						protocore.AddWarning(ctx, w.Summary(), w.Detail())
+					}
 
 					if attempts == 1 {
 						return avngen.Error{Status: http.StatusNotFound, Message: "not ready"}
@@ -88,7 +91,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
@@ -104,7 +107,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 
 		boom := errors.New("boom")
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return boom
 		})
@@ -119,7 +122,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			if attempts < 3 {
 				return avngen.Error{Status: http.StatusNotFound, Message: "not ready"}
@@ -137,7 +140,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			if attempts == 1 {
 				return fmt.Errorf("lookup: %w", protocore.ErrNotFound)
@@ -155,7 +158,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			if attempts == 1 {
 				return avngen.Error{Status: http.StatusForbidden, Message: "eventual consistency"}
@@ -173,15 +176,15 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		// An unlisted backend state is pending rather than an implicit failure.
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{"state": "FUTURE_STATE"}),
+			protocore.WithState(map[string]any{"state": "FUTURE_STATE"}),
 		)
 		require.NoError(t, err)
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, rd ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, rd protocore.ResourceData) error {
 			attempts++
 			if attempts >= 2 {
 				require.NoError(t, rd.Set("state", "ACTIVE"))
@@ -200,14 +203,14 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 	t.Run("accepts any desired value", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{"state": "PENDING_PEER"}),
+			protocore.WithState(map[string]any{"state": "PENDING_PEER"}),
 		)
 		require.NoError(t, err)
 
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			return nil
 		})
 		a.resource.RefreshState = &RefreshStateOptions{retryDelay: fastRetryDelay, Attribute: "state", Desired: []string{"ACTIVE", "PENDING_PEER"}}
@@ -226,14 +229,14 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 				"status": {Type: protocore.SchemaTypeString},
 			},
 		}
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			statusSchema,
 			nil,
-			WithTestState(map[string]any{"status": "ACTIVE"}),
+			protocore.WithState(map[string]any{"status": "ACTIVE"}),
 		)
 		require.NoError(t, err)
 
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			return nil
 		})
 		a.resource.RefreshState = &RefreshStateOptions{retryDelay: fastRetryDelay, Attribute: "status", Desired: []string{"ACTIVE"}}
@@ -246,16 +249,16 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 	t.Run("keeps a missing attribute pending even when desired contains its zero value", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{}),
+			protocore.WithState(map[string]any{}),
 		)
 		require.NoError(t, err)
 
 		ctx, cancel := context.WithCancel(t.Context())
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			cancel()
 			return nil
@@ -271,15 +274,15 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 	t.Run("fails immediately on a configured failed value", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{"state": "ERROR"}),
+			protocore.WithState(map[string]any{"state": "ERROR"}),
 		)
 		require.NoError(t, err)
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
@@ -292,7 +295,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 
 		err = a.refreshState(t.Context(), rd)
 
-		require.ErrorIs(t, err, ErrRefreshStateFailed)
+		require.ErrorIs(t, err, protocore.ErrRefreshStateFailed)
 		require.Equal(t, 1, attempts)
 		require.Contains(t, err.Error(), "\"state\" is `ERROR`")
 	})
@@ -300,14 +303,14 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 	t.Run("failed values take precedence over desired values", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{"state": "ERROR"}),
+			protocore.WithState(map[string]any{"state": "ERROR"}),
 		)
 		require.NoError(t, err)
 
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			return nil
 		})
 		a.resource.RefreshState = &RefreshStateOptions{
@@ -319,22 +322,22 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 
 		err = a.refreshState(t.Context(), rd)
 
-		require.ErrorIs(t, err, ErrRefreshStateFailed)
+		require.ErrorIs(t, err, protocore.ErrRefreshStateFailed)
 		require.Contains(t, err.Error(), `"state"`)
 	})
 
 	t.Run("retries until the context deadline when the desired state is never reached", func(t *testing.T) {
 		t.Parallel()
 
-		rd, err := NewResourceData(
+		rd, err := protocore.NewData(
 			stateSchema,
 			nil,
-			WithTestState(map[string]any{"state": "PENDING"}),
+			protocore.WithState(map[string]any{"state": "PENDING"}),
 		)
 		require.NoError(t, err)
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil // Never transitions to ACTIVE, so the poll runs until ctx is cancelled.
 		})
@@ -355,11 +358,11 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
-		a.resource.RefreshState.Check = func(_ ResourceData) error {
+		a.resource.RefreshState.Check = func(_ protocore.ResourceData) error {
 			if attempts < 3 {
 				return errors.New("not converged")
 			}
@@ -377,21 +380,21 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 
 		unexpectedRetry := errors.New("unexpected retry")
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			if attempts > 1 {
 				return unexpectedRetry
 			}
 			return nil
 		})
-		a.resource.RefreshState.Check = func(_ ResourceData) error {
-			return fmt.Errorf("custom check: %w", ErrRefreshStateFailed)
+		a.resource.RefreshState.Check = func(_ protocore.ResourceData) error {
+			return fmt.Errorf("custom check: %w", protocore.ErrRefreshStateFailed)
 		}
 
 		err := a.refreshState(t.Context(), nil)
 
-		require.ErrorIs(t, err, ErrRefreshStateFailed)
-		require.NotErrorIs(t, err, ErrRefreshStateDesired)
+		require.ErrorIs(t, err, protocore.ErrRefreshStateFailed)
+		require.NotErrorIs(t, err, protocore.ErrRefreshStateDesired)
 		require.NotErrorIs(t, err, unexpectedRetry)
 		require.Equal(t, 1, attempts)
 	})
@@ -400,11 +403,11 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
-		a.resource.RefreshState.Check = func(_ ResourceData) error {
+		a.resource.RefreshState.Check = func(_ protocore.ResourceData) error {
 			return errors.New("password is not available yet")
 		}
 
@@ -425,7 +428,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		cancel()
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
@@ -443,7 +446,7 @@ func TestResourceAdapter_refreshState(t *testing.T) {
 		const refreshStateDelay = 25 * time.Millisecond
 
 		attempts := 0
-		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ ResourceData) error {
+		a := fastAdapter(func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 			attempts++
 			return nil
 		})
@@ -474,10 +477,10 @@ func TestIsRefreshStateRetryable(t *testing.T) {
 		{name: "wrapped avngen 404", err: fmt.Errorf("api: %w", avngen.Error{Status: http.StatusNotFound}), want: true},
 		{name: "avngen 403", err: avngen.Error{Status: http.StatusForbidden}, want: true},
 		{name: "wrapped avngen 403", err: fmt.Errorf("api: %w", avngen.Error{Status: http.StatusForbidden}), want: true},
-		{name: "ErrRefreshStateDesired sentinel", err: ErrRefreshStateDesired, want: true},
-		{name: "wrapped ErrRefreshStateDesired", err: fmt.Errorf("mismatch: %w", ErrRefreshStateDesired), want: true},
-		{name: "ErrRefreshStateFailed sentinel", err: ErrRefreshStateFailed, want: false},
-		{name: "wrapped ErrRefreshStateFailed", err: fmt.Errorf("failed: %w", ErrRefreshStateFailed), want: false},
+		{name: "ErrRefreshStateDesired sentinel", err: protocore.ErrRefreshStateDesired, want: true},
+		{name: "wrapped ErrRefreshStateDesired", err: fmt.Errorf("mismatch: %w", protocore.ErrRefreshStateDesired), want: true},
+		{name: "ErrRefreshStateFailed sentinel", err: protocore.ErrRefreshStateFailed, want: false},
+		{name: "wrapped ErrRefreshStateFailed", err: fmt.Errorf("failed: %w", protocore.ErrRefreshStateFailed), want: false},
 		{name: "avngen 500", err: avngen.Error{Status: http.StatusInternalServerError}, want: false},
 		{name: "avngen 400", err: avngen.Error{Status: http.StatusBadRequest}, want: false},
 		{name: "unrelated error", err: errors.New("boom"), want: false},

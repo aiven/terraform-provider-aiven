@@ -10,6 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/byoc"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_byoc_aws_provision"
@@ -34,7 +35,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(byoc.CustomCloudEnvironmentProvisionIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -47,7 +48,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.CustomCloudEnvironmentGet(ctx, d.Get("organization_id").(string), d.Get("custom_cloud_environment_id").(string))
 	if err != nil {
 		return err
@@ -55,6 +56,6 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.CustomCloudEnvironmentDelete(ctx, d.Get("organization_id").(string), d.Get("custom_cloud_environment_id").(string))
 }

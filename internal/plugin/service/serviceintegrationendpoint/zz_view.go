@@ -15,6 +15,8 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_service_integration_endpoint"
@@ -23,7 +25,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "endpoint_id"},
-	ModifyPlan:     terraform.RequireUserConfig("endpoint_type", "autoscaler", "datadog", "external_aws_cloudwatch_logs", "external_aws_cloudwatch_metrics", "external_aws_s3", "external_azure_blob_storage", "external_clickhouse", "external_elasticsearch_logs", "external_google_cloud_bigquery", "external_google_cloud_logging", "external_kafka", "external_mysql", "external_object_storage_config", "external_opensearch_logs", "external_postgresql", "external_schema_registry", "opentelemetry", "rsyslog"),
+	ModifyPlan:     modifiers.RequireUserConfig("endpoint_type", "autoscaler", "datadog", "external_aws_cloudwatch_logs", "external_aws_cloudwatch_metrics", "external_aws_s3", "external_azure_blob_storage", "external_clickhouse", "external_elasticsearch_logs", "external_google_cloud_bigquery", "external_google_cloud_logging", "external_kafka", "external_mysql", "external_object_storage_config", "external_opensearch_logs", "external_postgresql", "external_schema_registry", "opentelemetry", "rsyslog"),
 	Read:           readView,
 	RefreshState:   &terraform.RefreshStateOptions{},
 	RemoveMissing:  true,
@@ -31,7 +33,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
-	ValidateConfig: terraform.ValidateUserConfig("endpoint_type"),
+	ValidateConfig: modifiers.ValidateUserConfig("endpoint_type"),
 }
 
 var DataSourceOptions = terraform.DataSourceOptions{
@@ -43,9 +45,9 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:         typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceIntegrationEndpointCreateIn)
-	err := d.Expand(req, terraform.ExpandUserConfig("endpoint_type"))
+	err := d.Expand(req, modifiers.ExpandUserConfig("endpoint_type"))
 	if err != nil {
 		return err
 	}
@@ -53,17 +55,17 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("endpoint_type"))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("endpoint_type"))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("endpoint_id").(string) == "" {
 		rsp, err := client.ServiceIntegrationEndpointList(ctx, d.Get("project").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].EndpointName, d.Get("endpoint_name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].EndpointName, d.Get("endpoint_name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_service_integration_endpoint` by `endpoint_name`: %w", err)
@@ -76,12 +78,12 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("endpoint_type"))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("endpoint_type"))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceIntegrationEndpointUpdateIn)
-	err := d.Expand(req, terraform.ExpandUserConfig("endpoint_type"))
+	err := d.Expand(req, modifiers.ExpandUserConfig("endpoint_type"))
 	if err != nil {
 		return err
 	}
@@ -89,10 +91,10 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("endpoint_type"))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("endpoint_type"))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceIntegrationEndpointDelete(ctx, d.Get("project").(string), d.Get("endpoint_id").(string))
 }
 

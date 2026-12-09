@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // Design note. Each attempt returns its decision, done, retry or fail, with the error to report.
@@ -26,11 +26,15 @@ const (
 // wraps the last attempt's error, so the user sees why it didn't finish. Only the last attempt's
 // warnings are kept.
 func poll(ctx context.Context, delay time.Duration, attempt func(context.Context) (pollResult, error)) error {
-	var last diag.Diagnostics
-	defer func() { AddWarnings(ctx, last...) }()
+	var last []protocore.Warning
+	defer func() {
+		for _, w := range last {
+			protocore.AddWarning(ctx, w.Summary, w.Detail)
+		}
+	}()
 	for {
-		var warnings diag.Diagnostics
-		result, err := attempt(WithWarnings(ctx, &warnings))
+		var warnings []protocore.Warning
+		result, err := attempt(protocore.WithWarnings(ctx, func(w protocore.Warning) { warnings = append(warnings, w) }))
 		last = warnings
 		if result != pollRetry {
 			return err

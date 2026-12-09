@@ -9,6 +9,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_group_list"
@@ -21,7 +22,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.UserGroupsList(ctx, d.Get("organization_id").(string))
 	if err != nil {
 		return err

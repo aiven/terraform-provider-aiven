@@ -9,6 +9,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_service_plan"
@@ -22,7 +23,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ProjectServicePlanPriceGet(ctx, d.Get("project").(string), d.Get("service_type").(string), d.Get("service_plan").(string), d.Get("cloud_name").(string))
 	if err != nil {
 		return err

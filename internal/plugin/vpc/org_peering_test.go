@@ -13,7 +13,7 @@ import (
 
 func TestPendingPeerWarning(t *testing.T) {
 	t.Run("warns for an existing resource in PENDING_PEER", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{
+		d := newPendingPeerWarningResourceData(t, protocore.WithState(map[string]any{
 			"id": "organization/vpc/peer",
 		}))
 
@@ -37,7 +37,7 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 
 	t.Run("skips a new resource before refresh", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{"id": ""}))
+		d := newPendingPeerWarningResourceData(t, protocore.WithState(map[string]any{"id": ""}))
 
 		var got diag.Diagnostics
 		ctx := terraform.WithWarnings(t.Context(), &got)
@@ -52,8 +52,8 @@ func TestPendingPeerWarning(t *testing.T) {
 	t.Run("skips a data source", func(t *testing.T) {
 		d := newPendingPeerWarningResourceData(
 			t,
-			terraform.WithTestState(map[string]any{"id": "organization/vpc/peer"}),
-			terraform.WithIsDataSource(),
+			protocore.WithState(map[string]any{"id": "organization/vpc/peer"}),
+			protocore.WithIsDataSource(),
 		)
 
 		var got diag.Diagnostics
@@ -67,7 +67,7 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 
 	t.Run("skips ACTIVE", func(t *testing.T) {
-		d := newPendingPeerWarningResourceData(t, terraform.WithTestState(map[string]any{
+		d := newPendingPeerWarningResourceData(t, protocore.WithState(map[string]any{
 			"id": "organization/vpc/peer",
 		}))
 
@@ -82,10 +82,10 @@ func TestPendingPeerWarning(t *testing.T) {
 	})
 }
 
-func newPendingPeerWarningResourceData(t *testing.T, opts ...terraform.ResourceDataOpt) terraform.ResourceData {
+func newPendingPeerWarningResourceData(t *testing.T, opts ...protocore.DataOpt) *protocore.Data {
 	t.Helper()
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		&protocore.Schema{
 			Type: protocore.SchemaTypeObject,
 			Properties: map[string]*protocore.Schema{

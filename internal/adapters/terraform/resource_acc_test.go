@@ -53,7 +53,7 @@ func TestResourceIdentity(t *testing.T) {
 	var mu sync.Mutex
 	var name string
 	var deleted bool
-	read := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+	read := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		mu.Lock()
 		defer mu.Unlock()
 		if deleted {
@@ -63,7 +63,7 @@ func TestResourceIdentity(t *testing.T) {
 		// The API resolves an optional identity field omitted during import.
 		return d.Flatten(map[string]any{"remote_id": "remote-id", "region": "eu-west-1", "name": name})
 	}
-	write := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+	write := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		mu.Lock()
 		defer mu.Unlock()
 		name, deleted = d.Get("name").(string), false
@@ -98,7 +98,7 @@ func TestResourceIdentity(t *testing.T) {
 		Create:                 write,
 		Read:                   read,
 		Update:                 write,
-		Delete: func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+		Delete: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 			mu.Lock()
 			defer mu.Unlock()
 			assert.Equal(t, "remote-id", d.Get("remote_id"))

@@ -52,19 +52,25 @@ func getTimeoutValue(
 	timeoutKey timeoutType,
 	fallback time.Duration,
 ) (time.Duration, error) {
+	// GetOk fails on a path the schema doesn't have, e.g. a timeouts block without "read".
+	var timeouts map[string]*protocore.Schema
+	if schema := d.Schema(); schema != nil && schema.Properties["timeouts"] != nil {
+		timeouts = schema.Properties["timeouts"].Properties
+	}
+
 	// Note: the timeouts block is not represented as a list of objects, hence the index is not used.
-	v, ok := d.GetOk(fmt.Sprintf("timeouts.%s", timeoutKey))
+	var v any
+	var ok bool
+	if _, hasTimeout := timeouts[string(timeoutKey)]; hasTimeout {
+		v, ok = d.GetOk(fmt.Sprintf("timeouts.%s", timeoutKey))
+	}
 	if ok {
 		tflog.Info(ctx, fmt.Sprintf("Using user %q timeout: %s", timeoutKey, v))
 	} else {
-		if schema := d.Schema(); schema != nil {
-			if timeouts, hasTimeouts := schema.Properties["timeouts"]; hasTimeouts && timeouts != nil {
-				if _, hasTimeoutDefault := timeouts.Properties[string(timeoutDefault)]; hasTimeoutDefault {
-					v, ok = d.GetOk(fmt.Sprintf("timeouts.%s", timeoutDefault))
-					if ok {
-						tflog.Info(ctx, fmt.Sprintf("Using %q value for %q timeout: %s", timeoutDefault, timeoutKey, v))
-					}
-				}
+		if _, hasTimeoutDefault := timeouts[string(timeoutDefault)]; hasTimeoutDefault {
+			v, ok = d.GetOk(fmt.Sprintf("timeouts.%s", timeoutDefault))
+			if ok {
+				tflog.Info(ctx, fmt.Sprintf("Using %q value for %q timeout: %s", timeoutDefault, timeoutKey, v))
 			}
 		}
 		if !ok {

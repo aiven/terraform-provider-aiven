@@ -10,6 +10,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_group_member"
@@ -25,13 +26,13 @@ var ResourceOptions = terraform.ResourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.UserGroupMemberList(ctx, d.Get("organization_id").(string), d.Get("group_id").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp, func(i int) bool {
-		return terraform.Equal(rsp[i].UserId, d.Get("user_id"))
+	match, err := protocore.FindOne(rsp, func(i int) bool {
+		return protocore.Equal(rsp[i].UserId, d.Get("user_id"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_organization_user_group_member` by `user_id`: %w", err)

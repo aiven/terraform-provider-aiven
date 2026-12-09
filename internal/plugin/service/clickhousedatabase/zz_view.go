@@ -11,6 +11,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/clickhouse"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_clickhouse_database"
@@ -38,22 +40,22 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(clickhouse.ServiceClickHouseDatabaseCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"name": "database"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServiceClickHouseDatabaseCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceClickHouseDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp, func(i int) bool {
-		return terraform.Equal(rsp[i].Name, d.Get("name"))
+	match, err := protocore.FindOne(rsp, func(i int) bool {
+		return protocore.Equal(rsp[i].Name, d.Get("name"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_clickhouse_database` by `name`: %w", err)
@@ -61,6 +63,6 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(&match)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceClickHouseDatabaseDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("name").(string))
 }

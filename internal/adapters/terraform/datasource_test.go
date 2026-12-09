@@ -32,7 +32,7 @@ func TestDataSourceAdapterOptionalIDFields(t *testing.T) {
 	checkRead := func(t *testing.T, response map[string]any, wantID string) {
 		t.Helper()
 		opts := options
-		opts.Read = func(_ context.Context, _ avngen.Client, d ResourceData) error {
+		opts.Read = func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 			return d.Flatten(response)
 		}
 		a := NewDataSource(opts)
@@ -52,8 +52,8 @@ func TestDataSourceAdapterOptionalIDFields(t *testing.T) {
 	})
 	t.Run("ValidateConfig uses the same ID rules", func(t *testing.T) {
 		opts := options
-		opts.Read = func(context.Context, avngen.Client, ResourceData) error { return nil }
-		opts.ValidateConfig = func(_ context.Context, _ avngen.Client, d ResourceData) error {
+		opts.Read = func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
+		opts.ValidateConfig = func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 			return d.Flatten(map[string]any{"name": "connection"})
 		}
 		a := NewDataSource(opts).(datasource.DataSourceWithValidateConfig)

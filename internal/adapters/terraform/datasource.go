@@ -33,11 +33,11 @@ type DataSourceOptions struct {
 	IdentityFieldsOptional []string
 
 	// Read is the only CRUD operation for datasource.
-	Read func(ctx context.Context, client avngen.Client, d ResourceData) error
+	Read func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 
 	// ValidateConfig implements datasource.DataSourceWithValidateConfig.
 	// https://developer.hashicorp.com/terraform/plugin/framework/data-sources/validate-configuration#validateconfig-method
-	ValidateConfig func(ctx context.Context, client avngen.Client, d ResourceData) error
+	ValidateConfig func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 
 	// ConfigValidators implements datasource.DataSourceWithConfigValidators.
 	// https://developer.hashicorp.com/terraform/plugin/framework/data-sources/validate-configuration#configvalidators-method
@@ -118,9 +118,9 @@ func (a *datasourceAdapter) Read(
 ) {
 	diags := &rsp.Diagnostics
 
-	d, err := NewResourceData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
-		WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
-		WithIsDataSource(),
+	d, err := protocore.NewData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
+		protocore.WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
+		protocore.WithIsDataSource(),
 		WithConfig(req.Config),
 	)
 	if err != nil {
@@ -152,7 +152,7 @@ func (a *datasourceAdapter) Read(
 		return
 	}
 
-	rsp.State.Raw = d.tfValue()
+	rsp.State.Raw = tfValue(d)
 }
 
 func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.ValidateConfigRequest, rsp *datasource.ValidateConfigResponse) {
@@ -168,9 +168,9 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 		return
 	}
 
-	d, err := NewResourceData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
-		WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
-		WithIsDataSource(),
+	d, err := protocore.NewData(a.datasource.SchemaInternal, a.datasource.IdentityFields,
+		protocore.WithIdentityFieldsOptional(a.datasource.IdentityFieldsOptional),
+		protocore.WithIsDataSource(),
 		WithConfig(req.Config),
 	)
 	if err != nil {

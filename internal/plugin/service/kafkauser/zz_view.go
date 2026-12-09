@@ -10,6 +10,7 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_kafka_user"
@@ -37,7 +38,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceUserGet(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string), common.IncludeSecrets())
 	if err != nil {
 		return err
@@ -45,6 +46,6 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp, flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceUserDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string))
 }

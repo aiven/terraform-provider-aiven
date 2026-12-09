@@ -10,6 +10,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/applicationuser"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_application_user"
@@ -33,7 +35,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(applicationuser.ApplicationUserCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -43,18 +45,18 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"user_email": "email"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"user_email": "email"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ApplicationUserGet(ctx, d.Get("organization_id").(string), d.Get("user_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"user_email": "email"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"user_email": "email"}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(applicationuser.ApplicationUserUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -64,9 +66,9 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"user_email": "email"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"user_email": "email"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ApplicationUserDelete(ctx, d.Get("organization_id").(string), d.Get("user_id").(string))
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -66,7 +66,7 @@ func TestDeleteView(t *testing.T) {
 	require.NoError(t, deleteView(t.Context(), client, d))
 }
 
-func newTestResourceData(t *testing.T) terraform.ResourceData {
+func newTestResourceData(t *testing.T) *protocore.Data {
 	t.Helper()
 
 	values := map[string]any{
@@ -77,7 +77,7 @@ func newTestResourceData(t *testing.T) terraform.ResourceData {
 		"id":                  testOrganizationID + "/" + testOrganizationVPCID + "/" + testGCPProjectID + "/" + testPeerVPC,
 	}
 
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(values))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(values))
 	require.NoError(t, err)
 	return d
 }

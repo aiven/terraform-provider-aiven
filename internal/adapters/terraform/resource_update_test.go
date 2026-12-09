@@ -77,13 +77,13 @@ func TestResourceAdapterUpdateWithoutChanges(t *testing.T) {
 				resource: ResourceOptions{
 					SchemaInternal: schema,
 					RefreshState:   &RefreshStateOptions{Attribute: "active", Desired: []string{"true"}},
-					Update: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 						var req struct {
 							Name string `json:"name"`
 						}
 						return d.Expand(&req)
 					},
-					Read: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 						read = true
 						return d.Set("active", "true")
 					},
@@ -128,13 +128,13 @@ func TestResourceAdapterUpdateRefreshFails(t *testing.T) {
 		resource: ResourceOptions{
 			SchemaInternal: schema,
 			RefreshState:   &RefreshStateOptions{},
-			Update: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+			Update: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				var req struct {
 					Name string `json:"name"`
 				}
 				return d.Expand(&req)
 			},
-			Read: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+			Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				if err := d.Set("name", "foo"); err != nil {
 					return err
 				}

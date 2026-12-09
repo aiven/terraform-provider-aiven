@@ -11,8 +11,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -28,8 +28,8 @@ const zeroCMKID = "00000000-0000-0000-0000-000000000000"
 //	tags: {"env": "prod"}           → tag: [{key: "env", value: "prod"}]
 //	connection_info: {pg: ["postgres://..."]}
 //	                                → pg: [{uris: ["postgres://..."]}]
-func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		rsp := new(service.ServiceGetOut)
 		if err := schemautil.Remarshal(dto, rsp); err != nil {
 			return err
@@ -153,7 +153,7 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) terr
 		for _, v := range rsp.ServiceNotifications {
 			if v.Type == service.ServiceNotificationTypeServiceEndOfLife {
 				const detail = "See the [documentation](%s) for more information on end of life for Aiven services."
-				terraform.AddWarning(ctx, v.Message, fmt.Sprintf(detail, lo.FromPtr(v.Metadata.EndOfLifeHelpArticleUrl)))
+				protocore.AddWarning(ctx, v.Message, fmt.Sprintf(detail, lo.FromPtr(v.Metadata.EndOfLifeHelpArticleUrl)))
 			}
 		}
 		return nil
@@ -166,7 +166,7 @@ const redacted = "<redacted>"
 // keepSecrets keeps the secret user config options of a resource when the reads don't request secrets.
 // The API returns them redacted, so the state keeps the value the resource set or read before.
 // A change made outside Terraform isn't detected. A data source returns the redacted value.
-func (s Service) keepSecrets(d terraform.ResourceData, dto map[string]any) {
+func (s Service) keepSecrets(d protocore.ResourceData, dto map[string]any) {
 	if d.IsResource() && !common.ReadSecrets() {
 		keepRedacted(dto[s.userConfig()], d.Get(s.userConfig()))
 	}

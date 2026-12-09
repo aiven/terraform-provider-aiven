@@ -10,6 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_vpc"
@@ -42,7 +43,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.OrganizationVpcGet(ctx, d.Get("organization_id").(string), d.Get("organization_vpc_id").(string))
 	if err != nil {
 		return err
@@ -50,7 +51,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp, flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organizationvpc.OrganizationVpcUpdateIn)
 	err := d.Expand(req, expandModifier(ctx, client))
 	if err != nil {
@@ -63,7 +64,7 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp, flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.OrganizationVpcDelete(ctx, d.Get("organization_id").(string), d.Get("organization_vpc_id").(string))
 	return err
 }

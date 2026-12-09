@@ -25,20 +25,20 @@ type ConflictOptions struct {
 	Keys []string
 	// Load reads the scope and returns whether d matches a loaded item.
 	// It's called once per scope, unless it fails.
-	Load func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error)
+	Load func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error)
 }
 
 // ConflictList returns a ConflictOptions.Load that reads all pages and matches them with match(d).
 func ConflictList[T any](
-	pages func(ctx context.Context, client avngen.Client, d ResourceData) func(cursor string) ([]T, *string, error),
-	match func(d ResourceData) func(T) bool,
-) func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
-	return func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
+	pages func(ctx context.Context, client avngen.Client, d protocore.ResourceData) func(cursor string) ([]T, *string, error),
+	match func(d protocore.ResourceData) func(T) bool,
+) func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error) {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) (func(d protocore.ResourceData) bool, error) {
 		items, err := protocore.Paginate(pages(ctx, client, d))
 		if err != nil {
 			return nil, err
 		}
-		return func(d ResourceData) bool {
+		return func(d protocore.ResourceData) bool {
 			return slices.ContainsFunc(items, match(d))
 		}, nil
 	}
@@ -47,7 +47,7 @@ func ConflictList[T any](
 type conflictScope struct {
 	sync.Mutex
 	// listed is nil until the scope is listed.
-	listed func(d ResourceData) bool
+	listed func(d protocore.ResourceData) bool
 	// taken overrides listed: true when claimed, false when released.
 	taken map[string]bool
 }
@@ -59,7 +59,7 @@ func getConflictScope(key string) *conflictScope {
 	return v.(*conflictScope)
 }
 
-func conflictKeys(typeName string, opts *ConflictOptions, d ResourceData) (scope, key string) {
+func conflictKeys(typeName string, opts *ConflictOptions, d protocore.ResourceData) (scope, key string) {
 	values := func(attrs []string) []string {
 		result := make([]string, len(attrs))
 		for i, k := range attrs {
@@ -80,7 +80,7 @@ func conflictKey(values []string) string {
 }
 
 // claimConflict fails with ErrConflict when the resource exists, otherwise claims its Keys.
-func claimConflict(ctx context.Context, client avngen.Client, typeName string, opts *ConflictOptions, d ResourceData) error {
+func claimConflict(ctx context.Context, client avngen.Client, typeName string, opts *ConflictOptions, d protocore.ResourceData) error {
 	scopeKey, key := conflictKeys(typeName, opts, d)
 	scope := getConflictScope(scopeKey)
 	scope.Lock()
@@ -105,7 +105,7 @@ func claimConflict(ctx context.Context, client avngen.Client, typeName string, o
 	return nil
 }
 
-func releaseConflict(typeName string, opts *ConflictOptions, d ResourceData) {
+func releaseConflict(typeName string, opts *ConflictOptions, d protocore.ResourceData) {
 	scopeKey, key := conflictKeys(typeName, opts, d)
 	forgetKey(scopeKey, key)
 }

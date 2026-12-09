@@ -276,21 +276,21 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 
 		switch {
 		case def.Resource.ValidateConfig && def.UserConfigDiscriminator != "":
-			return nil, fmt.Errorf("validateConfig: call terraform.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
+			return nil, fmt.Errorf("validateConfig: call modifiers.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
 		case def.Resource.ValidateConfig:
 			values["ValidateConfig"] = jen.Id(validateConfig)
 		case def.UserConfigDiscriminator != "":
-			values["ValidateConfig"] = jen.Qual(adapterPackage, validateUserConfig).Call(jen.Lit(def.UserConfigDiscriminator))
+			values["ValidateConfig"] = jen.Qual(modifiersPackage, validateUserConfig).Call(jen.Lit(def.UserConfigDiscriminator))
 		}
 
 		kinds := requiredUserConfigTypes(item)
 		switch {
 		case def.Resource.ModifyPlan && len(kinds) > 0:
-			return nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to terraform.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
+			return nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to modifiers.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
 		case def.Resource.ModifyPlan:
 			values["ModifyPlan"] = jen.Id(modifyPlan)
 		case len(kinds) > 0:
-			values["ModifyPlan"] = jen.Qual(adapterPackage, requireUserConfig).CallFunc(func(g *jen.Group) {
+			values["ModifyPlan"] = jen.Qual(modifiersPackage, requireUserConfig).CallFunc(func(g *jen.Group) {
 				g.Lit(def.UserConfigDiscriminator)
 				for _, k := range kinds {
 					g.Lit(k)
@@ -384,7 +384,7 @@ func genGenericView(def *Definition, item *Item, operation OperationType) (jen.C
 	view.ParamsFunc(func(g *jen.Group) {
 		g.Id("ctx").Qual("context", "Context")
 		g.Id("client").Qual(avnGenPackage, "Client")
-		g.Id("d").Qual(adapterPackage, resourceData)
+		g.Id("d").Qual(protocorePackage, resourceData)
 	})
 
 	// The return value
@@ -653,7 +653,7 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 		return err
 	}
 	g.List(jen.Id(matchName), jen.Err()).Op(":=").
-		Qual(adapterPackage, "FindOne").
+		Qual(protocorePackage, "FindOne").
 		CallFunc(func(g *jen.Group) {
 			g.Add(rspCode)
 			g.Func().Params(jen.Id("i").Int()).Bool().Block(jen.Return(fieldsMatch))
@@ -688,7 +688,7 @@ func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen
 		if i > 0 {
 			match.Op("&&")
 		}
-		match.Qual(adapterPackage, "Equal").Call(elem.Clone().Dot(key), jen.Id("d").Dot("Get").Call(jen.Lit(field.Name)))
+		match.Qual(protocorePackage, "Equal").Call(elem.Clone().Dot(key), jen.Id("d").Dot("Get").Call(jen.Lit(field.Name)))
 	}
 	return match, nil
 }
@@ -779,7 +779,7 @@ func genPageMatch(def *Definition, item *Item, operation *Operation) (jen.Code, 
 		return jen.Func().Params(jen.Id("item").Add(listItemType(def, operation))).Bool()
 	}
 	return jen.Func().Id(pageMatchName).
-		Params(jen.Id("d").Qual(adapterPackage, resourceData)).
+		Params(jen.Id("d").Qual(protocorePackage, resourceData)).
 		Add(predicate()).
 		Block(jen.Return(predicate().Block(jen.Return(match)))), nil
 }
@@ -809,7 +809,7 @@ func genPageView(def *Definition, item *Item, operation *Operation) jen.Code {
 		Params(
 			jen.Id("ctx").Qual("context", "Context"),
 			jen.Id("client").Qual(avnGenPackage, "Client"),
-			jen.Id("d").Qual(adapterPackage, resourceData),
+			jen.Id("d").Qual(protocorePackage, resourceData),
 		).
 		Func().Params(jen.Id("cursor").String()).Params(jen.Index().Add(itemType), jen.Op("*").String(), jen.Error()).
 		Block(jen.Return(fetch))
@@ -956,7 +956,7 @@ func renameFieldsArg(rename map[string]string, schema *OASchema, forExpand bool)
 	if len(dict) == 0 {
 		return nil
 	}
-	return jen.Qual(adapterPackage, renameFieldsModifier).Call(
+	return jen.Qual(modifiersPackage, renameFieldsModifier).Call(
 		jen.Map(jen.String()).String().Values(dict),
 	)
 }
@@ -970,7 +970,7 @@ func fixedValuesArg(values map[string]string) jen.Code {
 	for _, k := range sortedKeys(values) {
 		dict[jen.Lit(k)] = jen.Lit(values[k])
 	}
-	return jen.Qual(adapterPackage, setFixedValuesModifier).Call(
+	return jen.Qual(modifiersPackage, setFixedValuesModifier).Call(
 		jen.Map(jen.String()).String().Values(dict),
 	)
 }

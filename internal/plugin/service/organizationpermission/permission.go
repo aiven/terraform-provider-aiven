@@ -14,6 +14,7 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
 
@@ -52,7 +53,7 @@ func patchedSchema(ctx context.Context) schema.Schema {
 	return s
 }
 
-func createPermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	permissionLock.Lock()
 	defer permissionLock.Unlock()
 	err := validateConflict(ctx, client, d)
@@ -63,7 +64,7 @@ func createPermission(ctx context.Context, client avngen.Client, d terraform.Res
 	return updatePermission(ctx, client, d)
 }
 
-func updatePermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updatePermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	var req organization.PermissionsSetIn
 	err := d.Expand(&req)
 	if err != nil {
@@ -86,7 +87,7 @@ func updatePermission(ctx context.Context, client avngen.Client, d terraform.Res
 	return readPermission(ctx, client, d)
 }
 
-func readPermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.PermissionsGet(
 		ctx,
 		d.Get("organization_id").(string),
@@ -99,7 +100,7 @@ func readPermission(ctx context.Context, client avngen.Client, d terraform.Resou
 	return d.Flatten(&map[string]any{"permissions": rsp})
 }
 
-func deletePermission(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deletePermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	orgID := d.Get("organization_id").(string)
 	resourceType := d.Get("resource_type").(string)
 	resourceID := d.Get("resource_id").(string)
@@ -108,7 +109,7 @@ func deletePermission(ctx context.Context, client avngen.Client, d terraform.Res
 	})
 }
 
-func validateConflict(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func validateConflict(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	orgID := d.Get("organization_id").(string)
 	resourceType := d.Get("resource_type").(string)
 	resourceID := d.Get("resource_id").(string)

@@ -3,11 +3,9 @@ package serviceutil
 import (
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -21,7 +19,7 @@ func TestStaticIPsChanged(t *testing.T) {
 			},
 		},
 	}
-	unknown := tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	unknown := protocore.Unknown
 
 	cases := []struct {
 		name  string
@@ -36,19 +34,19 @@ func TestStaticIPsChanged(t *testing.T) {
 		{name: "unknown item", plan: []any{"a", unknown}, state: []any{"a", "b"}, want: true},
 		{
 			name:  "unknown list",
-			plan:  tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, tftypes.UnknownValue),
+			plan:  protocore.Unknown,
 			state: []any{},
 			want:  true,
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := terraform.NewResourceData(
+			d, err := protocore.NewData(
 				sch,
 				nil,
-				terraform.WithPreservePlanValues(),
-				terraform.WithTestPlan(map[string]any{"static_ips": c.plan}),
-				terraform.WithTestState(map[string]any{"static_ips": c.state}),
+				protocore.WithPreservePlanValues(),
+				protocore.WithPlan(map[string]any{"static_ips": c.plan}),
+				protocore.WithState(map[string]any{"static_ips": c.state}),
 			)
 			require.NoError(t, err)
 			assert.Equal(t, c.want, staticIPsChanged(d))

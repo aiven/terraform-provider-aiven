@@ -22,7 +22,7 @@ func TestResourceAdapterMetadataMutableIdentity(t *testing.T) {
 }
 
 func TestResourceIdentitySchema(t *testing.T) {
-	noop := func(context.Context, avngen.Client, ResourceData) error { return nil }
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
 	r := NewResource(ResourceOptions{
 		IdentityFields:         []string{"project", "id", "region"},
 		IdentityFieldsOptional: []string{"region"},
@@ -37,21 +37,6 @@ func TestResourceIdentitySchema(t *testing.T) {
 	require.True(t, rsp.IdentitySchema.Attributes["id"].IsRequiredForImport())
 	require.True(t, rsp.IdentitySchema.Attributes["region"].IsOptionalForImport())
 	require.False(t, rsp.IdentitySchema.Attributes["region"].IsRequiredForImport())
-}
-
-func TestSplitID(t *testing.T) {
-	fields, optional := []string{"foo", "bar", "baz"}, []string{"bar", "baz"}
-	for id, want := range map[string][]string{
-		"a/b/c": {"a", "b", "c"},
-		"a/b":   {"a", "b", ""},
-		"a":     {"a", "", ""},
-	} {
-		got, err := splitID(id, fields, optional)
-		require.NoError(t, err)
-		require.Equal(t, want, got, id)
-	}
-	_, err := splitID("a", fields, []string{"baz"})
-	require.Error(t, err)
 }
 
 func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
@@ -87,7 +72,7 @@ func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
 				resource: ResourceOptions{
 					SchemaInternal: schema,
 					IdentityFields: []string{"id"},
-					ModifyPlan: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					ModifyPlan: func(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
 						d.RequiresReplace(tt.replace...)
 						return d.Set("checksum", "new")
 					},
@@ -117,79 +102,6 @@ func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
 	}
 }
 
-func TestEqual(t *testing.T) {
-	t.Parallel()
-
-	type fooType string
-	var fooVar fooType = "foo"
-	require.True(t, Equal(fooVar, "foo"))
-	require.True(t, Equal(new(fooVar), "foo"))
-}
-
-func TestFindOne(t *testing.T) {
-	t.Parallel()
-
-	t.Run("returns the matching element", func(t *testing.T) {
-		list := []string{"a", "b", "c"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "b" })
-		require.NoError(t, err)
-		require.Equal(t, "b", got)
-	})
-
-	t.Run("predicate uses index, not value", func(t *testing.T) {
-		list := []int{10, 20, 30}
-		got, err := FindOne(list, func(i int) bool { return i == 2 })
-		require.NoError(t, err)
-		require.Equal(t, 30, got)
-	})
-
-	t.Run("works with struct slices", func(t *testing.T) {
-		type item struct {
-			id   int
-			name string
-		}
-		list := []item{{1, "alpha"}, {2, "beta"}, {3, "gamma"}}
-		got, err := FindOne(list, func(i int) bool { return list[i].id == 2 })
-		require.NoError(t, err)
-		require.Equal(t, item{2, "beta"}, got)
-	})
-
-	t.Run("returns ErrNotFound when no match", func(t *testing.T) {
-		list := []string{"a", "b", "c"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "z" })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Empty(t, got)
-	})
-
-	t.Run("returns ErrNotFound for empty list", func(t *testing.T) {
-		got, err := FindOne([]int{}, func(_ int) bool { return true })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, 0, got)
-	})
-
-	t.Run("returns ErrNotFound for nil list", func(t *testing.T) {
-		got, err := FindOne[int](nil, func(_ int) bool { return true })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, 0, got)
-	})
-
-	t.Run("returns ErrMultiple wrapped with count when more than one match", func(t *testing.T) {
-		list := []string{"a", "b", "a", "c", "a"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "a" })
-		require.ErrorIs(t, err, protocore.ErrMultiple)
-		require.Contains(t, err.Error(), "3")
-		require.Empty(t, got)
-	})
-
-	t.Run("returns zero value of struct on error", func(t *testing.T) {
-		type item struct{ id int }
-		list := []item{{1}, {2}}
-		got, err := FindOne(list, func(_ int) bool { return false })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, item{}, got)
-	})
-}
-
 func conflictResourceSchema() *protocore.Schema {
 	return &protocore.Schema{
 		Type: protocore.SchemaTypeObject,
@@ -211,7 +123,7 @@ func conflictResourceSchema() *protocore.Schema {
 func TestNewResourceInvalidOptions(t *testing.T) {
 	t.Parallel()
 
-	noop := func(context.Context, avngen.Client, ResourceData) error { return nil }
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
 	for _, tt := range []struct {
 		name    string
 		options ResourceOptions

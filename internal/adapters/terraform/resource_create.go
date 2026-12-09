@@ -17,12 +17,11 @@ func (a *resourceAdapter) Create(
 
 	diags := &rsp.Diagnostics
 	ctx, d, cancel, err := a.begin(
-		ctx,
+		withPrivate(ctx, rsp.Private),
 		diags,
 		timeoutCreate,
 		WithPlan(req.Plan),
 		WithConfig(req.Config),
-		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to create resource", err.Error())
@@ -58,7 +57,7 @@ func (a *resourceAdapter) Create(
 		// A failed Create call made the resource only if the create response set the ID.
 		// The tainted resource keeps its conflict keys.
 		if keep && d.ID() != "" {
-			rsp.State.Raw = d.tfValue()
+			rsp.State.Raw = tfValue(d)
 		} else if mode == AlreadyExistsConflict {
 			releaseConflict(a.resource.TypeName, a.resource.Conflict, d)
 		}
@@ -68,27 +67,27 @@ func (a *resourceAdapter) Create(
 
 	if a.resource.RefreshState != nil {
 		// Checkpoint before the refresh: a failed Read may leave partial data in d.
-		checkpointed := keep && ensurePostCreateID(d)
+		checkpointed := keep && a.ensurePostCreateID(d)
 		if checkpointed {
-			rsp.State.Raw = d.tfValue()
+			rsp.State.Raw = tfValue(d)
 		}
 		if err := a.refreshState(ctx, d); err != nil {
 			// A Read may set a server-assigned ID the checkpoint didn't have.
-			if keep && !checkpointed && ensurePostCreateID(d) {
-				rsp.State.Raw = d.tfValue()
+			if keep && !checkpointed && a.ensurePostCreateID(d) {
+				rsp.State.Raw = tfValue(d)
 			}
 			diags.AddError("failed to refresh state", err.Error())
 			return
 		}
 	}
 
-	rsp.State.Raw = d.tfValue()
+	rsp.State.Raw = tfValue(d)
 }
 
 // ensurePostCreateID reports whether d has a complete ID that is safe to checkpoint. Generated
 // Create operations without a response rely on the subsequent Read to set the ID, even when every
 // component is already known from configuration. Build that ID here so a refresh failure does not
 // lose an otherwise successful Create.
-func ensurePostCreateID(d ResourceData) bool {
-	return d.ID() != "" || (d.setIDFromFields() == nil && d.ID() != "")
+func (a *resourceAdapter) ensurePostCreateID(d protocore.ResourceData) bool {
+	return d.ID() != "" || (protocore.SetIDFromFields(d, a.resource.IdentityFields, a.resource.IdentityFieldsOptional) == nil && d.ID() != "")
 }

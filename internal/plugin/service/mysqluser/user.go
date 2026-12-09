@@ -6,16 +6,17 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func init() {
 	ResourceOptions.RefreshState.Check = serviceuser.PasswordIsReady
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if err := serviceuser.CreateUser(ctx, client, d); err != nil {
 		return err
 	}
@@ -23,14 +24,14 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return resetPassword(ctx, client, d)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return serviceuser.UpdateWith(ctx, client, d, resetPassword)
 }
 
 // resetPassword resets the MySQL service user credentials. Unlike the shared
 // serviceuser.ResetPassword, MySQL also manages the authentication mechanism, so
 // it is sent alongside the password (and a change to it triggers a reset).
-func resetPassword(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func resetPassword(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	authentication := d.Get("authentication").(string)
 	password := util.NilIfZero(d.Get("password").(string), d.Get("password_wo").(string))
 	if d.IsNewResource() && password == nil && authentication == "" {
@@ -41,7 +42,7 @@ func resetPassword(ctx context.Context, client avngen.Client, d terraform.Resour
 
 	if !d.HasChange("password") && !d.HasChange("password_wo_version") && !d.HasChange("authentication") {
 		// The authentication or password has not changed, so no need to reset it.
-		return terraform.ErrNoChanges
+		return protocore.ErrNoChanges
 	}
 
 	req := service.ServiceUserCredentialsModifyIn{
@@ -56,11 +57,11 @@ func resetPassword(ctx context.Context, client avngen.Client, d terraform.Resour
 
 // flattenModifier keeps the planned authentication value, then runs the shared
 // password reconciliation.
-func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return terraform.ComposeMapModifiers(flattenAuthentication, serviceuser.PasswordFlatten)
+func flattenModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return modifiers.ComposeMapModifiers(flattenAuthentication, serviceuser.PasswordFlatten)
 }
 
-func flattenAuthentication(d terraform.ResourceData, dto map[string]any) error {
+func flattenAuthentication(d protocore.ResourceData, dto map[string]any) error {
 	// authentication: use plan value if known, otherwise let the API value through.
 	if v := d.Get("authentication").(string); v != "" {
 		dto["authentication"] = v

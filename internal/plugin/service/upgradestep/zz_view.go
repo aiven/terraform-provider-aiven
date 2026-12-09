@@ -10,6 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/upgradepipeline"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_upgrade_step"
@@ -25,7 +26,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	Update:         updateView,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(upgradepipeline.UpgradePipelineStepCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -38,7 +39,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.UpgradePipelineStepGet(ctx, d.Get("organization_id").(string), d.Get("step_id").(string))
 	if err != nil {
 		return err
@@ -46,7 +47,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(upgradepipeline.UpgradePipelineStepUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -59,6 +60,6 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.UpgradePipelineStepDelete(ctx, d.Get("organization_id").(string), d.Get("step_id").(string))
 }

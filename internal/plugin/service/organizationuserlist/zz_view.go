@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_list"
@@ -26,14 +27,14 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:         typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("id").(string) == "" {
 		rsp, err := client.UserOrganizationsList(ctx)
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].OrganizationName, d.Get("name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].OrganizationName, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_organization_user_list` by `name`: %w", err)

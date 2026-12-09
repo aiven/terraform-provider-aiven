@@ -9,16 +9,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestCreateViewSendsEmptyPeeringConnections(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":      "example-project",
 			"cloud_name":   "google-europe-west2",
 			"network_cidr": "192.168.0.0/24",

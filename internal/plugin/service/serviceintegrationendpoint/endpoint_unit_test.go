@@ -10,15 +10,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func newResourceData(t *testing.T) terraform.ResourceData {
-	d, err := terraform.NewResourceData(
+func newResourceData(t *testing.T) *protocore.Data {
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"id":          "my-project/endpoint-id",
 			"project":     "my-project",
 			"endpoint_id": "endpoint-id",
@@ -95,10 +95,10 @@ func TestUserConfigEmptyString(t *testing.T) {
 	create := values()
 	delete(create, "id")
 	delete(create, "endpoint_id")
-	plan, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(create))
+	plan, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(create))
 	require.NoError(t, err)
 	req := new(service.ServiceIntegrationEndpointCreateIn)
-	require.NoError(t, plan.Expand(req, terraform.ExpandUserConfig("endpoint_type")))
+	require.NoError(t, plan.Expand(req, modifiers.ExpandUserConfig("endpoint_type")))
 	require.Equal(t, map[string]any{
 		"datadog_api_key":   "11111111222233334444555555555555",
 		"extra_tags_prefix": "",
@@ -110,34 +110,34 @@ func TestUserConfigEmptyString(t *testing.T) {
 		EndpointType: "datadog",
 		UserConfig:   req.UserConfig,
 	}
-	for name, opt := range map[string]func(map[string]any) terraform.ResourceDataOpt{
-		"create": terraform.WithTestPlan,
-		"read":   terraform.WithTestState,
+	for name, opt := range map[string]func(map[string]any) protocore.DataOpt{
+		"create": protocore.WithPlan,
+		"read":   protocore.WithState,
 	} {
 		t.Run(name, func(t *testing.T) {
-			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opt(values()))
+			d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opt(values()))
 			require.NoError(t, err)
-			require.NoError(t, d.Flatten(rsp, terraform.FlattenUserConfig("endpoint_type")))
+			require.NoError(t, d.Flatten(rsp, modifiers.FlattenUserConfig("endpoint_type")))
 			assert.Equal(t, values()["datadog_user_config"], d.Get("datadog_user_config"))
 
 			state := values()
 			state["datadog_user_config"] = d.Get("datadog_user_config")
 			update := func(plan map[string]any) (*service.ServiceIntegrationEndpointUpdateIn, error) {
-				rd, err := terraform.NewResourceData(
+				rd, err := protocore.NewData(
 					resourceSchemaInternal(),
 					ResourceOptions.IdentityFields,
-					terraform.WithTestPlan(plan),
-					terraform.WithTestState(state),
-					terraform.WithTestConfig(plan),
+					protocore.WithPlan(plan),
+					protocore.WithState(state),
+					protocore.WithConfig(plan, plan),
 				)
 				require.NoError(t, err)
 				out := new(service.ServiceIntegrationEndpointUpdateIn)
-				return out, rd.Expand(out, terraform.ExpandUserConfig("endpoint_type"))
+				return out, rd.Expand(out, modifiers.ExpandUserConfig("endpoint_type"))
 			}
 
 			// The next plan matches the flattened state
 			_, err = update(values())
-			require.ErrorIs(t, err, terraform.ErrNoChanges)
+			require.ErrorIs(t, err, protocore.ErrNoChanges)
 
 			// A changed API key sends the empty string again
 			changed := values()
@@ -165,13 +165,13 @@ func TestUpdateWithoutUserConfig(t *testing.T) {
 	}
 	state := values()
 	state["datadog_user_config"] = []any{map[string]any{"datadog_api_key": "11111111222233334444555555555555"}}
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(values()),
-		terraform.WithTestState(state),
+		protocore.WithPlan(values()),
+		protocore.WithState(state),
 	)
 	require.NoError(t, err)
 	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, terraform.ErrNoChanges)
+	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }

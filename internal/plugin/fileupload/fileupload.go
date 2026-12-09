@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // ModifyPlan hashes the file at sourceField and marks the resource for replacement when the
@@ -20,7 +20,7 @@ import (
 //
 // Both fields must be top-level string attributes. If the backend only exposes the hash nested
 // inside a block, mirror it to a flat computed attribute during Read.
-func ModifyPlan(d terraform.ResourceData, sourceField, shaField string) error {
+func ModifyPlan(d protocore.PlanData, sourceField, shaField string) error {
 	source, _ := d.Get(sourceField).(string)
 
 	// Hash a known source; leave empty for Unknown (a terraform_data output, etc.). Upload

@@ -2,104 +2,19 @@ package terraform
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// AllowIPFilterPurge confirms sending an empty ip_filter, which blocks all the traffic to the service.
-const AllowIPFilterPurge = "AIVEN_ALLOW_IP_FILTER_PURGE"
-
-// ipFilterOptions set the same "ip_filter" field of a user config.
-var ipFilterOptions = []string{"ip_filter", "ip_filter_string", "ip_filter_object"}
-
-// clearsIPFilter tells if an update sends "ip_filter": [] for an option the config removes, which the state has,
-// unless it's a default list, which the API keeps, see IsDefaultIPFilter.
-// The plan has no blocks for removed ip_filter_object, as in SDKv2, and IPFilterPlanModifier clears a removed list.
-func clearsIPFilter(name string, plan, config, state map[string]any) bool {
-	if v, ok := plan[name].(tftypes.Value); ok && !v.IsKnown() {
-		return false
-	}
-	p, _ := asAnySlice(plan[name])
-	s, _ := asAnySlice(state[name])
-	return slices.Contains(ipFilterOptions, name) &&
-		isMapValueUnsetOrEmpty(config, name) &&
-		len(p) == 0 &&
-		len(s) > 0 &&
-		!IsDefaultIPFilter(s)
-}
-
-// checkIPFilterPurge requires AllowIPFilterPurge to send an empty ip_filter.
-func checkIPFilterPurge(config map[string]any) error {
-	if v, ok := config["ip_filter"].([]any); !ok || len(v) > 0 {
-		return nil
-	}
-	if _, ok := os.LookupEnv(AllowIPFilterPurge); ok {
-		return nil
-	}
-	return fmt.Errorf(
-		"ip_filter list is empty, but %[1]s is not set. Please set %[1]s to confirm that you want "+
-			"to remove all IP filters, which is going to block all traffic to the service",
-		AllowIPFilterPurge,
-	)
-}
-
-// convertIPFilter fits the items to the option: the API returns them as sent, strings or objects,
-// e.g., "10.0.0.0/8" is {"network": "10.0.0.0/8"} in ip_filter_object, and the other way round.
-func convertIPFilter(sch *protocore.Schema, v any) any {
-	list, ok := asAnySlice(v)
-	if !ok || sch.Items == nil {
-		return v
-	}
-
-	result := make([]any, len(list))
-	for i, item := range list {
-		m, isObject := asAnyMap(item)
-		switch {
-		case isObject && sch.Items.Type == protocore.SchemaTypeString:
-			item = m["network"]
-		case !isObject && sch.Items.Type == protocore.SchemaTypeObject:
-			item = map[string]any{"network": item}
-		}
-		result[i] = item
-	}
-	return result
-}
-
-// ipFilterDefaults are the lists the API sets when ip_filter is not sent, sorted.
-var ipFilterDefaults = [][]string{
-	{"0.0.0.0/0"},
-	{"0.0.0.0/0", "::/0"},
-}
-
-// IsDefaultIPFilter tells if the items are a list the API sets when ip_filter is not sent, in any order.
-// An item is a CIDR or an object with the network, e.g., "0.0.0.0/0" or {"network": "0.0.0.0/0"}.
-func IsDefaultIPFilter(items []any) bool {
-	cidrs := make([]string, len(items))
-	for i, v := range items {
-		if m, ok := asAnyMap(v); ok {
-			v = m["network"]
-		}
-		cidrs[i], _ = v.(string)
-	}
-	slices.Sort(cidrs)
-	equal := func(d []string) bool {
-		return slices.Equal(d, cidrs)
-	}
-	return slices.ContainsFunc(ipFilterDefaults, equal)
-}
-
 // IPFilterPlanModifier plans an IP filter removed from the config as SDKv2 did:
 // a default list or null keeps the state value, any other is cleared, which sends "ip_filter": [].
-// Skipped on create, when the config sets the field, or another of ipFilterOptions replaces a state value.
+// Skipped on create, when the config sets the field, or another of protocore.IPFilterOptions replaces a state value.
 // The state value is kept when the other option has the same CIDRs.
 func IPFilterPlanModifier() planmodifier.Set {
 	return ipFilterPlanModifier{}
@@ -135,7 +50,7 @@ func (ipFilterPlanModifier) PlanModifySet(ctx context.Context, req planmodifier.
 	// SDKv2 stored the API value in every option: unknown would update a service the configured option doesn't change
 	name := req.Path.Steps()[len(req.Path.Steps())-1].String()
 	for k, v := range parent.Attributes() {
-		if k != name && slices.Contains(ipFilterOptions, k) && isSetValue(v) {
+		if k != name && slices.Contains(protocore.IPFilterOptions, k) && isSetValue(v) {
 			if sameNetworks(v, req.StateValue) {
 				rsp.PlanValue = req.StateValue
 			}
@@ -149,7 +64,7 @@ func (ipFilterPlanModifier) PlanModifySet(ctx context.Context, req planmodifier.
 			list = append(list, s.ValueString())
 		}
 	}
-	if len(list) > 0 && !IsDefaultIPFilter(list) {
+	if len(list) > 0 && !protocore.IsDefaultIPFilter(list) {
 		rsp.PlanValue = types.SetValueMust(req.StateValue.ElementType(ctx), []attr.Value{})
 		return
 	}

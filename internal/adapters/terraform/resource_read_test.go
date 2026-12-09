@@ -36,7 +36,7 @@ func TestRetryNotFound(t *testing.T) {
 			t.Parallel()
 
 			attempts := 0
-			read := retryNotFound(func(context.Context, avngen.Client, ResourceData) error {
+			read := retryNotFound(func(context.Context, avngen.Client, protocore.ResourceData) error {
 				attempts++
 				return tt.errs[attempts-1]
 			}, time.Microsecond)
@@ -59,7 +59,7 @@ func TestRetryNotFoundTimeout(t *testing.T) {
 	defer cancel()
 
 	notFound := avngen.Error{Status: http.StatusNotFound}
-	read := retryNotFound(func(context.Context, avngen.Client, ResourceData) error {
+	read := retryNotFound(func(context.Context, avngen.Client, protocore.ResourceData) error {
 		return notFound
 	}, time.Hour)
 
@@ -80,7 +80,7 @@ func TestResourceAdapterReadKeepsStateWhenCanceled(t *testing.T) {
 	a := &resourceAdapter{resource: ResourceOptions{
 		SchemaInternal: schema,
 		RemoveMissing:  true,
-		Read: func(context.Context, avngen.Client, ResourceData) error {
+		Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
 			cancel()
 			return fmt.Errorf("%w: %w", context.Canceled, avngen.Error{Status: http.StatusNotFound})
 		},

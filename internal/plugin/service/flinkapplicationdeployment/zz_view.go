@@ -10,6 +10,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/flinkapplicationdeployment"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_flink_application_deployment"
@@ -26,7 +28,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(flinkapplicationdeployment.ServiceFlinkCreateApplicationDeploymentIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -36,10 +38,10 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "deployment_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "deployment_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	err := readModifier(ctx, client, d)
 	if err != nil {
 		return err
@@ -48,5 +50,5 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "deployment_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "deployment_id"}))
 }

@@ -12,16 +12,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestCreateViewEndpointIDs(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":                 "my-project",
 			"integration_type":        "autoscaler",
 			"source_service_name":     "my-pg",
@@ -59,10 +59,10 @@ func TestCreateViewEndpointIDs(t *testing.T) {
 func TestCreateViewUserConfig(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":                  "my-project",
 			"integration_type":         "logs",
 			"source_service_name":      "my-pg",
@@ -108,24 +108,24 @@ func TestUpdateWithoutUserConfig(t *testing.T) {
 	}
 	state := values()
 	state["logs_user_config"] = []any{map[string]any{"elasticsearch_index_days_max": 5}}
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(values()),
-		terraform.WithTestState(state),
+		protocore.WithPlan(values()),
+		protocore.WithState(state),
 	)
 	require.NoError(t, err)
 	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, terraform.ErrNoChanges)
+	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }
 
 func TestReadViewClearsEmptyStrings(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"id":                       "my-project/integration-id",
 			"project":                  "my-project",
 			"integration_id":           "integration-id",
@@ -161,10 +161,10 @@ func TestReadViewClearsEmptyStrings(t *testing.T) {
 func TestAdoptReadReplica(t *testing.T) {
 	ctx := context.Background()
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":                  "my-project",
 			"integration_type":         "read_replica",
 			"source_service_name":      "my-pg",
@@ -191,7 +191,7 @@ func TestAdoptReadReplica(t *testing.T) {
 		}, nil).
 		Once()
 
-	create := func(context.Context, avngen.Client, terraform.ResourceData) error {
+	create := func(context.Context, avngen.Client, protocore.ResourceData) error {
 		t.Fatal("a preexisting read_replica integration is not created")
 		return nil
 	}

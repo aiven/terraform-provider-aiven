@@ -26,11 +26,10 @@ func (a *resourceAdapter) Read(
 
 	diags := &rsp.Diagnostics
 	ctx, d, cancel, err := a.begin(
-		ctx,
+		withPrivate(ctx, rsp.Private),
 		diags,
 		timeoutRead,
 		WithState(req.State),
-		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to read resource", err.Error())
@@ -62,7 +61,7 @@ func (a *resourceAdapter) Read(
 		return
 	}
 
-	rsp.State.Raw = d.tfValue()
+	rsp.State.Raw = tfValue(d)
 }
 
 const (
@@ -73,10 +72,10 @@ const (
 // retryNotFound retries read on 404 for RequireServiceReady resources: right after
 // creation, the API may not return them yet due to eventual consistency.
 func retryNotFound(
-	read func(ctx context.Context, client avngen.Client, d ResourceData) error,
+	read func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error,
 	delay time.Duration,
-) func(ctx context.Context, client avngen.Client, d ResourceData) error {
-	return func(ctx context.Context, client avngen.Client, d ResourceData) error {
+) func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		retries := readNotFoundRetries
 		return poll(ctx, delay, func(ctx context.Context) (pollResult, error) {
 			err := read(ctx, client, d)

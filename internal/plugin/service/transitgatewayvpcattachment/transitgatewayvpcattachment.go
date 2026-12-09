@@ -12,8 +12,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/vpc"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -43,7 +43,7 @@ func parsePeeringID(value string) (*pluginvpc.ProjectPeeringID, error) {
 	return id, nil
 }
 
-func expandPeeringID(d terraform.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
+func expandPeeringID(d protocore.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
 	id, err := pluginvpc.NewProjectPeeringID(d, "peer_cloud_account", "peer_vpc")
 	if err != nil {
 		return nil, err
@@ -54,7 +54,7 @@ func expandPeeringID(d terraform.ResourceData) (*pluginvpc.ProjectPeeringID, err
 	return id, nil
 }
 
-func createView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
 	id, err := expandPeeringID(d)
 	if err != nil {
 		return err
@@ -77,7 +77,7 @@ func createView(ctx context.Context, cl avngen.Client, d terraform.ResourceData)
 	return d.SetID(id.String())
 }
 
-func readView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
 	id, err := parsePeeringID(d.ID())
 	if d.ID() == "" {
 		id, err = expandPeeringID(d)
@@ -99,7 +99,7 @@ func readView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) e
 		return err
 	}
 	// Private state is also persisted when the subsequent readiness check fails.
-	if err := d.SetPrivate(ctx, peerRegionPrivateKey, region); err != nil {
+	if err := protocore.SetPrivate(ctx, peerRegionPrivateKey, region); err != nil {
 		return err
 	}
 	if err := pluginvpc.PendingPeerWarning(ctx, "")(d, map[string]any{"state": conn.State, "state_info": conn.StateInfo}); err != nil {
@@ -128,7 +128,7 @@ func readView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) e
 	return setConnectionState(d, id, conn)
 }
 
-func datasourceReadView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) error {
+func datasourceReadView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
 	id, err := expandPeeringID(d)
 	if err != nil {
 		return err
@@ -145,7 +145,7 @@ func datasourceReadView(ctx context.Context, cl avngen.Client, d terraform.Resou
 	return setConnectionState(d, id, conn)
 }
 
-func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
 	if err := pluginvpc.PlanProjectVPC(d); err != nil {
 		return err
 	}
@@ -171,7 +171,7 @@ func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) er
 	return d.Set("user_peer_network_cidrs", d.GetState("user_peer_network_cidrs"))
 }
 
-func updateView(ctx context.Context, cl avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
 	// Only explicitly configured CIDRs can be written back to the API.
 	if _, configured := d.GetConfigOk("user_peer_network_cidrs"); !configured {
 		return nil
@@ -234,19 +234,19 @@ func updateCIDRs(ctx context.Context, cl avngen.Client, id *pluginvpc.ProjectPee
 	return nil
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	id, err := parsePeeringID(d.ID())
 	if err != nil {
-		return fmt.Errorf("%w: invalid peering ID: %w", terraform.ErrDeleteStateFailed, err)
+		return fmt.Errorf("%w: invalid peering ID: %w", protocore.ErrDeleteStateFailed, err)
 	}
 	if err := restorePeerRegion(ctx, d, id); err != nil {
-		return fmt.Errorf("%w: %w", terraform.ErrDeleteStateFailed, err)
+		return fmt.Errorf("%w: %w", protocore.ErrDeleteStateFailed, err)
 	}
 	if id.PeerRegion == nil {
 		return fmt.Errorf("%w: the region of %q was not saved. "+
 			"For a current instance, refresh it before replacing or deleting it. "+
 			"A deposed instance requires manual recovery of its original region; "+
-			"inferring it from the remaining connections could delete its replacement", terraform.ErrDeleteStateFailed, d.ID())
+			"inferring it from the remaining connections could delete its replacement", protocore.ErrDeleteStateFailed, d.ID())
 	}
 	// An empty saved region identifies a regionless connection during lookup,
 	// but DELETE requires the endpoint without a region path component.
@@ -256,11 +256,11 @@ func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return id.Delete(ctx, client, nil)
 }
 
-func restorePeerRegion(ctx context.Context, d terraform.ResourceData, id *pluginvpc.ProjectPeeringID) error {
+func restorePeerRegion(ctx context.Context, d protocore.ResourceData, id *pluginvpc.ProjectPeeringID) error {
 	if id.PeerRegion != nil {
 		return nil
 	}
-	value, err := d.GetPrivate(ctx, peerRegionPrivateKey)
+	value, err := protocore.GetPrivate(ctx, peerRegionPrivateKey)
 	if err != nil {
 		return err
 	}
@@ -277,7 +277,7 @@ func restorePeerRegion(ctx context.Context, d terraform.ResourceData, id *plugin
 	return nil
 }
 
-func setConnectionState(d terraform.ResourceData, id *pluginvpc.ProjectPeeringID, conn *vpc.PeeringConnectionOut) error {
+func setConnectionState(d protocore.ResourceData, id *pluginvpc.ProjectPeeringID, conn *vpc.PeeringConnectionOut) error {
 	values := map[string]any{
 		"peer_cloud_account":      conn.PeerCloudAccount,
 		"peer_vpc":                conn.PeerVpc,

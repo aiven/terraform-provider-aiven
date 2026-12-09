@@ -12,10 +12,13 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
-type operation = func(context.Context, avngen.Client, terraform.ResourceData) error
+type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
+
+type planOperation = func(context.Context, avngen.Client, protocore.PlanData) error
 
 // Service is the logic of a service type. Its methods are the hooks the generated code calls:
 //
@@ -44,7 +47,7 @@ func (s Service) Wrap(r *terraform.ResourceOptions, ds *terraform.DataSourceOpti
 // readImportedFork restores the create-only fork options on the first resource read after import.
 // The read flattens no user config on import, and it sets the ID, so the import is checked before it.
 func (s Service) readImportedFork(read operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		imported := d.IsNewResource()
 		if err := read(ctx, client, d); err != nil || !imported {
 			return err
@@ -57,7 +60,7 @@ func (s Service) readImportedFork(read operation) operation {
 	}
 }
 
-func (s Service) restoreImportedFork(d terraform.ResourceData, options map[string]any) error {
+func (s Service) restoreImportedFork(d protocore.ResourceData, options map[string]any) error {
 	fork := make(map[string]any)
 	fields := d.Schema().Properties[s.userConfig()].Items.Properties
 	for _, key := range []string{"service_to_fork_from", "project_to_fork_from", "pg_service_to_fork_from", "recovery_target_time"} {
@@ -97,8 +100,8 @@ var accessOptions = []string{"public_access", "private_access", "privatelink_acc
 var pgStableOptions = []string{"backup_hour", "backup_minute"}
 
 // resetComputed marks the computed-only values unknown on a change that can reset them.
-func (s Service) resetComputed(modifyPlan operation, computed []string) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func (s Service) resetComputed(modifyPlan planOperation, computed []string) planOperation {
+	return func(ctx context.Context, client avngen.Client, d protocore.PlanData) error {
 		if err := modifyPlan(ctx, client, d); err != nil || d.IsNewResource() {
 			return err
 		}
@@ -115,7 +118,7 @@ func (s Service) resetComputed(modifyPlan operation, computed []string) operatio
 		changes := d.UserConfigChanges(s.userConfig())
 		userConfig := len(changes) > 0
 		access := slices.ContainsFunc(changes, func(k string) bool { return slices.Contains(accessOptions, k) })
-		if terraform.IsPlanUnknown(d, s.userConfig()) {
+		if d.IsUnknown(s.userConfig()) {
 			access = true
 		}
 
@@ -155,7 +158,7 @@ func (s Service) urisOnly() bool {
 
 // waitCreate waits for the service and sets the tags.
 func waitCreate(create operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		// The create view stores the response, which has no tags and static IPs yet
 		tags, ips := d.Get("tag"), toStrings(d.Get("static_ips"))
 		if err := create(ctx, client, d); err != nil {
@@ -176,7 +179,7 @@ func waitCreate(create operation) operation {
 
 // waitUpdate associates the new static IPs, waits for the service, dissociates the removed ones and sets the tags.
 func waitUpdate(update operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		tags, ips := d.Get("tag"), toStrings(d.Get("static_ips"))
 		have, err := serviceStaticIPs(ctx, client, project, name)
@@ -242,7 +245,7 @@ func waitUpdate(update operation) operation {
 
 // waitDelete waits until the service is gone and its static IPs are released.
 func waitDelete(del operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		ips := toStrings(d.Get("static_ips"))
 		if err := del(ctx, client, d); common.IsCritical(err) {
@@ -286,7 +289,7 @@ func waitDelete(del operation) operation {
 // checkRedactedCreds fails when the read returns redacted credentials, though it requests secrets.
 // Only the read requests secrets, so the Create and Update responses aren't checked.
 func (s Service) checkRedactedCreds(read operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		if err := read(ctx, client, d); err != nil || !common.ReadSecrets() {
 			return err
 		}

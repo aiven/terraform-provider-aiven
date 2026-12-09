@@ -304,15 +304,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 }
 
 func TestIsZeroValue(t *testing.T) {
-	zero := []any{
-		nil,
-		"",
-		false,
-		0,
-		int64(0),
-		0.0,
-		[]any{},
-		map[string]any{},
+	zero := []attr.Value{
 		types.StringValue(""),
 		types.BoolValue(false),
 		types.Int64Value(0),
@@ -325,12 +317,7 @@ func TestIsZeroValue(t *testing.T) {
 		require.True(t, isZeroValue(v), "%#v", v)
 	}
 
-	nonZero := []any{
-		"a",
-		true,
-		1,
-		[]any{"a"},
-		map[string]any{"a": "b"},
+	nonZero := []attr.Value{
 		types.StringValue("a"),
 		types.StringNull(),
 		types.StringUnknown(),

@@ -7,7 +7,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -20,8 +20,8 @@ import (
 //	additional_disk_space: "30GiB"             → disk_space_mb: 112640
 //	service_integrations: [{source_service_name: "foo", ...}]
 //	                                           → service_integrations: [{source_service: "foo", user_config: {}, ...}]
-func (s Service) ExpandModifier(ctx context.Context, client avngen.Client) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func (s Service) ExpandModifier(ctx context.Context, client avngen.Client) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		dto["powered"] = true
 		dto["project_vpc_id"] = nil
 		if v := d.Get("project_vpc_id").(string); v != "" {

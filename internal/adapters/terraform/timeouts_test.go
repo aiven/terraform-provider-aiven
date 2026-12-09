@@ -113,8 +113,8 @@ func TestGetTimeoutValue(t *testing.T) {
 				"id":       "test-id",
 				"timeouts": tt.timeouts,
 			}
-			d, err := NewResourceData(timeoutsTestSchema(), []string{"id"},
-				WithTestPlan(plan),
+			d, err := protocore.NewData(timeoutsTestSchema(), []string{"id"},
+				protocore.WithPlan(plan),
 			)
 			require.NoError(t, err)
 
@@ -146,7 +146,7 @@ func TestTimeoutWithDefault(t *testing.T) {
 			"id":       "test-id",
 			"timeouts": map[string]any{"update": "45s"},
 		}
-		d, err := NewResourceData(schema, []string{"id"}, WithTestPlan(plan))
+		d, err := protocore.NewData(schema, []string{"id"}, protocore.WithPlan(plan))
 		require.NoError(t, err)
 
 		got, err := getTimeoutValue(t.Context(), d, timeoutCreate, fallbackTimeout)
@@ -159,7 +159,7 @@ func TestTimeoutWithDefault(t *testing.T) {
 			"id":       "test-id",
 			"timeouts": map[string]any{"update": "45s", "default": "90s"},
 		}
-		d, err := NewResourceData(timeoutsTestSchema(), []string{"id"}, WithTestPlan(plan))
+		d, err := protocore.NewData(timeoutsTestSchema(), []string{"id"}, protocore.WithPlan(plan))
 		require.NoError(t, err)
 
 		got, err := getTimeoutValue(t.Context(), d, timeoutCreate, fallbackTimeout)

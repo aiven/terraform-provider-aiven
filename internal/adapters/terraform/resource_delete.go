@@ -26,11 +26,10 @@ func (a *resourceAdapter) Delete(
 
 	diags := &rsp.Diagnostics
 	ctx, d, cancel, err := a.begin(
-		ctx,
+		withPrivate(ctx, rsp.Private),
 		diags,
 		timeoutDelete,
 		WithState(req.State),
-		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to delete resource", err.Error())
@@ -48,7 +47,7 @@ func (a *resourceAdapter) Delete(
 	} else {
 		err = a.resource.Delete(ctx, a.client, d)
 	}
-	if err != nil && (errors.Is(err, ErrDeleteStateFailed) || !protocore.IsNotFound(err)) {
+	if err != nil && (errors.Is(err, protocore.ErrDeleteStateFailed) || !protocore.IsNotFound(err)) {
 		diags.AddError("failed to delete resource", err.Error())
 		return
 	}
@@ -73,9 +72,6 @@ type DeleteStateOptions struct {
 	retryDelay time.Duration
 }
 
-// ErrDeleteStateFailed stops deletion immediately, without polling Read or retrying Delete.
-var ErrDeleteStateFailed = errors.New("resource deletion cannot continue")
-
 // errDeleteStateDesired indicates the delete poller's terminal state was not yet reached after a Read.
 var errDeleteStateDesired = errors.New("resource has not reached the desired deleted state")
 
@@ -90,14 +86,14 @@ const defaultDeleteStateRetryDelay = time.Second * 5
 // (404 = already gone, 409 = dependents still detaching) it is re-issued and the Read decides:
 // a 404 completes the delete, any other Read error fails it. A timeout reports the last Delete error.
 // ErrDeleteStateFailed from Delete stops deletion before Read.
-func (a *resourceAdapter) deleteState(ctx context.Context, rd ResourceData) error {
+func (a *resourceAdapter) deleteState(ctx context.Context, rd protocore.ResourceData) error {
 	opts := a.resource.DeleteState
 	deleted := false
 	return poll(ctx, cmp.Or(opts.retryDelay, defaultDeleteStateRetryDelay), func(ctx context.Context) (pollResult, error) {
 		var deleteErr error
 		if !deleted {
 			deleteErr = a.resource.Delete(ctx, a.client, rd)
-			if errors.Is(deleteErr, ErrDeleteStateFailed) {
+			if errors.Is(deleteErr, protocore.ErrDeleteStateFailed) {
 				return pollFail, deleteErr
 			}
 			deleted = deleteErr == nil
@@ -121,7 +117,7 @@ func (a *resourceAdapter) deleteState(ctx context.Context, rd ResourceData) erro
 			)
 		}
 		value, ok := rd.GetOk(opts.Attribute)
-		if ok && slices.ContainsFunc(opts.Desired, func(desired string) bool { return Equal(value, desired) }) {
+		if ok && slices.ContainsFunc(opts.Desired, func(desired string) bool { return protocore.Equal(value, desired) }) {
 			return pollDone, nil
 		}
 		return pollRetry, errors.Join(

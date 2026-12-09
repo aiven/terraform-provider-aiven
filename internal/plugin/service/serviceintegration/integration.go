@@ -7,12 +7,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
-type operation = func(context.Context, avngen.Client, terraform.ResourceData) error
+type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
 
 func init() {
 	ResourceOptions.Create = adoptReadReplica(ResourceOptions.Create)
@@ -24,8 +24,8 @@ var endpointFields = map[string]string{
 }
 
 // expandModifier sends the endpoint IDs without the project.
-func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return func(_ terraform.ResourceData, dto map[string]any) error {
+func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return func(_ protocore.ResourceData, dto map[string]any) error {
 		for k := range endpointFields {
 			v, ok := dto[k].(string)
 			if !ok {
@@ -44,8 +44,8 @@ func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
 
 // flattenModifier sets either the endpoint ID ("project/endpoint_id") or the service name of each side.
 // The other field keeps its state value, unless it is empty.
-func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func flattenModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		project := d.Get("project").(string)
 		for endpoint, svc := range endpointFields {
 			if id, _ := dto[endpoint].(string); id != "" {
@@ -75,7 +75,7 @@ func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
 // adoptReadReplica adopts the read_replica integration that is created along with the replica service.
 // The replica is promoted by deleting the integration, so it is adopted rather than imported.
 func adoptReadReplica(create operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		if d.Get("integration_type").(string) != string(service.IntegrationTypeReadReplica) {
 			return create(ctx, client, d)
 		}

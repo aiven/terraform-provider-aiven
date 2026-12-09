@@ -1,7 +1,6 @@
 package terraform
 
 import (
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -144,57 +143,6 @@ func TestSameNetworks(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			assert.Equal(t, tc.want, sameNetworks(tc.option, tc.state))
-		})
-	}
-}
-
-func TestIsDefaultIPFilter(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		cidrs []any
-		want  bool
-	}{
-		{cidrs: []any{"0.0.0.0/0"}, want: true},
-		{cidrs: []any{"::/0", "0.0.0.0/0"}, want: true},
-		{cidrs: []any{map[string]any{"network": "::/0"}, map[string]any{"network": "0.0.0.0/0"}}, want: true},
-		{cidrs: []any{map[string]any{"network": "10.0.0.0/8"}}, want: false},
-		{cidrs: []any{"10.0.0.0/8"}, want: false},
-		{cidrs: []any{}, want: false},
-		{cidrs: nil, want: false},
-	}
-	for _, tc := range cases {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-			assert.Equal(t, tc.want, IsDefaultIPFilter(tc.cidrs))
-		})
-	}
-}
-
-func TestCheckIPFilterPurge(t *testing.T) {
-	cases := []struct {
-		name    string
-		config  map[string]any
-		allow   bool
-		wantErr bool
-	}{
-		{name: "no ip_filter", config: map[string]any{}},
-		{name: "networks", config: map[string]any{"ip_filter": []any{"10.0.0.0/8"}}},
-		{name: "empty list", config: map[string]any{"ip_filter": []any{}}, wantErr: true},
-		{name: "empty list allowed", config: map[string]any{"ip_filter": []any{}}, allow: true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(AllowIPFilterPurge, "")
-			if !tc.allow {
-				require.NoError(t, os.Unsetenv(AllowIPFilterPurge))
-			}
-			err := checkIPFilterPurge(tc.config)
-			if tc.wantErr {
-				require.ErrorContains(t, err, AllowIPFilterPurge)
-				return
-			}
-			require.NoError(t, err)
 		})
 	}
 }

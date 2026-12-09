@@ -11,6 +11,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_azure_org_vpc_peering_connection"
@@ -44,9 +46,9 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organizationvpc.OrganizationVpcPeeringConnectionCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{
 		"azure_subscription_id": "peer_cloud_account",
 		"vnet_name":             "peer_vpc",
 	}))
@@ -57,24 +59,24 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"peer_cloud_account": "azure_subscription_id",
 		"peer_vpc":           "vnet_name",
 	}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.OrganizationVpcGet(ctx, d.Get("organization_id").(string), d.Get("organization_vpc_id").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp.PeeringConnections, func(i int) bool {
-		return terraform.Equal(rsp.PeeringConnections[i].PeerCloudAccount, d.Get("azure_subscription_id")) && terraform.Equal(rsp.PeeringConnections[i].PeerResourceGroup, d.Get("peer_resource_group")) && terraform.Equal(rsp.PeeringConnections[i].PeerVpc, d.Get("vnet_name"))
+	match, err := protocore.FindOne(rsp.PeeringConnections, func(i int) bool {
+		return protocore.Equal(rsp.PeeringConnections[i].PeerCloudAccount, d.Get("azure_subscription_id")) && protocore.Equal(rsp.PeeringConnections[i].PeerResourceGroup, d.Get("peer_resource_group")) && protocore.Equal(rsp.PeeringConnections[i].PeerVpc, d.Get("vnet_name"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_azure_org_vpc_peering_connection` by `azure_subscription_id`, `peer_resource_group` and `vnet_name`: %w", err)
 	}
-	return d.Flatten(&match, terraform.RenameFields(map[string]string{
+	return d.Flatten(&match, modifiers.RenameFields(map[string]string{
 		"peer_cloud_account": "azure_subscription_id",
 		"peer_vpc":           "vnet_name",
 	}), flattenModifier(ctx, client))

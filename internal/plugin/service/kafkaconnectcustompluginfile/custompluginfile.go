@@ -8,8 +8,8 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaconnectcustomplugin"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/fileupload"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // fileSha256Field is both the API-reported hash and the plan-time replacement trigger.
@@ -21,12 +21,12 @@ func init() {
 
 // waitForReady keeps the post-create/update refresh polling until the backend has verified
 // the upload and reported its sha256.
-func waitForReady(d terraform.ResourceData) error {
+func waitForReady(d protocore.ResourceData) error {
 	status, _ := d.Get("file_status").(string)
 	switch kafkaconnectcustomplugin.FileStatusType(status) {
 	case kafkaconnectcustomplugin.FileStatusTypeFailed:
 		message, _ := d.Get("verify_error_message").(string)
-		return fmt.Errorf("%w: plugin file verification failed: %s", terraform.ErrRefreshStateFailed, message)
+		return fmt.Errorf("%w: plugin file verification failed: %s", protocore.ErrRefreshStateFailed, message)
 	case kafkaconnectcustomplugin.FileStatusTypeReady:
 		if sha, _ := d.Get(fileSha256Field).(string); sha != "" {
 			return nil
@@ -36,13 +36,13 @@ func waitForReady(d terraform.ResourceData) error {
 }
 
 // modifyPlan hashes the local file so a content edit shows up in the plan.
-func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
 	return fileupload.ModifyPlan(d, "source", fileSha256Field)
 }
 
 // createView creates the plugin file record and uploads to the pre-signed URL.
 // The framework then polls readView until file_status reaches READY or FAILED.
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	organizationID := d.Get("organization_id").(string)
 
 	in := &kafkaconnectcustomplugin.KafkaConnectCustomPluginFileCreateIn{

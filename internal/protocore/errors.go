@@ -14,20 +14,34 @@ import (
 // e.g., IsConflict, and only this file reads statuses and messages. So every assumption about API
 // errors is reviewed in one place, which the adapter-api-errors semgrep rule enforces.
 //
-// Sentinel errors. Hooks, the per-resource Create, Read, Update, Delete and RefreshState.Check,
+// Sentinel errors. Views, the per-resource Create, Read, Update, Delete and RefreshState.Check,
 // return only an error, but some must tell the adapter more than "failed":
 //   - ErrRefreshStateDesired: not ready yet, keep polling.
 //   - ErrRefreshStateFailed, ErrDeleteStateFailed: stop now, don't retry.
 //   - ErrNoChanges: nothing to update, keep the state.
 //
-// A sentinel carries that message through the error: the hook wraps it with %w to add details, and
-// the adapter finds it with errors.Is. A hook returning a status instead would change the signature
-// of every generated and hand-written hook. Each sentinel is checked only in the operation it
+// A sentinel carries that message through the error: the view wraps it with %w to add details, and
+// the adapter finds it with errors.Is. A view returning a status instead would change the signature
+// of every generated and hand-written view. Each sentinel is checked only in the operation it
 // belongs to; anywhere else it's a plain error.
 
 var (
 	ErrNotFound = errors.New("not found")
 	ErrMultiple = errors.New("multiple found")
+
+	// ErrNoChanges tells that the update has nothing to send, see ResourceData.Expand.
+	ErrNoChanges = errors.New("the update has no changes")
+
+	// ErrRefreshStateDesired indicates a refresh attribute did not match any configured desired value.
+	// Read and RefreshStateOptions.Check return it to keep the refresh polling.
+	ErrRefreshStateDesired = errors.New("resource is not in the desired state")
+
+	// ErrRefreshStateFailed indicates a refresh attribute reached a configured terminal failure value.
+	// Read and RefreshStateOptions.Check return it to stop the refresh.
+	ErrRefreshStateFailed = errors.New("resource reached a failed state")
+
+	// ErrDeleteStateFailed stops deletion immediately, without polling Read or retrying Delete.
+	ErrDeleteStateFailed = errors.New("resource deletion cannot continue")
 )
 
 // IsNotFound reports whether err is a "not found" error: either the local

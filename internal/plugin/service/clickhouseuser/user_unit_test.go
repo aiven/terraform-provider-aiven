@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // An update without a password change would reset the password: the mock fails on any call.
@@ -26,15 +26,15 @@ func TestUpdateWithoutPasswordChange(t *testing.T) {
 	plan := values()
 	plan["timeouts"] = map[string]any{"update": "20m"}
 	state := values()
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(plan),
-		terraform.WithTestState(state),
+		protocore.WithPlan(plan),
+		protocore.WithState(state),
 	)
 	require.NoError(t, err)
 	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, terraform.ErrNoChanges)
+	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }
 
 // Removing the write-only password sends the reset without a password: the API generates one.
@@ -49,11 +49,11 @@ func TestUpdateToGeneratedPassword(t *testing.T) {
 	}
 	state := values()
 	state["password_wo_version"] = 2
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(values()),
-		terraform.WithTestState(state),
+		protocore.WithPlan(values()),
+		protocore.WithState(state),
 	)
 	require.NoError(t, err)
 

@@ -11,6 +11,8 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_grafana"
@@ -28,7 +30,7 @@ var ResourceOptions = terraform.ResourceOptions{
 	TerminationProtection: true,
 	TypeName:              typeName,
 	Update:                updateView,
-	ValidateConfig:        terraform.ValidateUserConfig("service_type"),
+	ValidateConfig:        modifiers.ValidateUserConfig("service_type"),
 }
 
 var DataSourceOptions = terraform.DataSourceOptions{
@@ -39,9 +41,9 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"cloud_name": "cloud"}), terraform.SetFixedValues(map[string]string{"service_type": "grafana"}), terraform.ExpandUserConfig("service_type"))
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{"cloud_name": "cloud"}), modifiers.SetFixedValues(map[string]string{"service_type": "grafana"}), modifiers.ExpandUserConfig("service_type"))
 	if err != nil {
 		return err
 	}
@@ -49,20 +51,20 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string), common.IncludeSecrets())
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"cloud_name": "cloud"}), terraform.ExpandUserConfig("service_type"))
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{"cloud_name": "cloud"}), modifiers.ExpandUserConfig("service_type"))
 	if err != nil {
 		return err
 	}
@@ -70,9 +72,9 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceDelete(ctx, d.Get("project").(string), d.Get("service_name").(string))
 }

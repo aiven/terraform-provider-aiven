@@ -5,7 +5,7 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -13,14 +13,14 @@ func init() {
 	DataSourceOptions.Read = datasourceReadView
 }
 
-func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return func(_ terraform.ResourceData, dto map[string]any) error {
+func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return func(_ protocore.ResourceData, dto map[string]any) error {
 		dto["peering_connections"] = []any{}
 		return nil
 	}
 }
 
-func datasourceReadView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func datasourceReadView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	vpcID := d.Get("vpc_id").(string)
 	if vpcID != "" {
 		project, vpcID, err := schemautil.SplitResourceID2(vpcID)

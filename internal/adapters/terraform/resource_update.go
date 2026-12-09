@@ -8,6 +8,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func (a *resourceAdapter) Update(
@@ -19,13 +21,12 @@ func (a *resourceAdapter) Update(
 
 	diags := &rsp.Diagnostics
 	ctx, d, cancel, err := a.begin(
-		ctx,
+		withPrivate(ctx, rsp.Private),
 		diags,
 		timeoutUpdate,
 		WithPlan(req.Plan),
 		WithState(req.State),
 		WithConfig(req.Config),
-		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to update resource", err.Error())
@@ -43,7 +44,7 @@ func (a *resourceAdapter) Update(
 	// So we skip the Update call if it's not implemented.
 	if a.resource.Update != nil {
 		err := a.resource.Update(ctx, a.client, d)
-		if errors.Is(err, ErrNoChanges) {
+		if errors.Is(err, protocore.ErrNoChanges) {
 			// The API keeps the values: there is nothing to wait for, e.g., an inactive integration stays inactive
 			state, err := unchangedState(req.Plan.Raw, req.State.Raw)
 			if err != nil {
@@ -63,7 +64,7 @@ func (a *resourceAdapter) Update(
 	if a.resource.RefreshState != nil {
 		// Terraform keeps the prior state if a failed refresh returns none, though the API applied the update.
 		// Checkpoint before the refresh: a failed Read may leave partial data in d.
-		checkpoint := d.tfValue()
+		checkpoint := tfValue(d)
 		if err := a.refreshState(ctx, d); err != nil {
 			rsp.State.Raw = checkpoint
 			diags.AddError("failed to refresh state", err.Error())
@@ -71,7 +72,7 @@ func (a *resourceAdapter) Update(
 		}
 	}
 
-	rsp.State.Raw = d.tfValue()
+	rsp.State.Raw = tfValue(d)
 }
 
 // unchangedState returns the plan with the unknown values taken from the state, for an update that changes nothing

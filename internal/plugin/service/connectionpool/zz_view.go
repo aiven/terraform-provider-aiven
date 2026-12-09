@@ -12,6 +12,8 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_connection_pool"
@@ -39,38 +41,38 @@ var DataSourceOptions = terraform.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(postgresql.ServicePGBouncerCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"database_name": "database"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"database_name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServicePGBouncerCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string), common.IncludeSecrets())
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp.ConnectionPools, func(i int) bool {
-		return terraform.Equal(rsp.ConnectionPools[i].PoolName, d.Get("pool_name"))
+	match, err := protocore.FindOne(rsp.ConnectionPools, func(i int) bool {
+		return protocore.Equal(rsp.ConnectionPools[i].PoolName, d.Get("pool_name"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_connection_pool` by `pool_name`: %w", err)
 	}
-	return d.Flatten(&match, terraform.RenameFields(map[string]string{"database": "database_name"}))
+	return d.Flatten(&match, modifiers.RenameFields(map[string]string{"database": "database_name"}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(postgresql.ServicePGBouncerUpdateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"database_name": "database"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"database_name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServicePGBouncerUpdate(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("pool_name").(string), req)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServicePGBouncerDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("pool_name").(string))
 }

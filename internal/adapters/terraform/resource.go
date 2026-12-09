@@ -7,7 +7,6 @@ package terraform
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"slices"
 	"time"
 
@@ -46,7 +45,7 @@ type RefreshStateOptions struct {
 	// same delay as transient Read errors.
 	// Runs only during the post-Create/Update refresh, never during plain Read, import,
 	// or datasource reads.
-	Check func(d ResourceData) error
+	Check func(d protocore.ResourceData) error
 
 	// retryDelay is the fixed delay between Read attempts. Zero falls back to
 	// defaultRefreshStateRetryDelay. Unexported: for tests in the adapter package only.
@@ -116,21 +115,21 @@ type ResourceOptions struct {
 	// NOTE3: Update returns ErrNoChanges when there is nothing to send, see ResourceData.Expand.
 	// The state keeps its values then, without RefreshState.
 
-	Create func(ctx context.Context, client avngen.Client, d ResourceData) error
-	Update func(ctx context.Context, client avngen.Client, d ResourceData) error
-	Delete func(ctx context.Context, client avngen.Client, d ResourceData) error
-	Read   func(ctx context.Context, client avngen.Client, d ResourceData) error
+	Create func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+	Update func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+	Delete func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+	Read   func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 
 	// ImportState overrides string-ID import for resources with legacy or nonstandard identifiers.
 	ImportState func(context.Context, avngen.Client, resource.ImportStateRequest, *resource.ImportStateResponse)
 
 	// ModifyPlan implements resource.ResourceWithModifyPlan.
 	// https://developer.hashicorp.com/terraform/plugin/framework/resources/plan-modification#resource-plan-modification
-	ModifyPlan func(ctx context.Context, client avngen.Client, d ResourceData) error
+	ModifyPlan func(ctx context.Context, client avngen.Client, d protocore.PlanData) error
 
 	// ValidateConfig implements resource.ResourceWithValidateConfig.
 	// https://developer.hashicorp.com/terraform/plugin/framework/resources/validate-configuration#validateconfig-method
-	ValidateConfig func(ctx context.Context, client avngen.Client, d ResourceData) error
+	ValidateConfig func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 
 	// ConfigValidators implements resource.ResourceWithConfigValidators.
 	// https://developer.hashicorp.com/terraform/plugin/framework/resources/validate-configuration#configvalidators-method
@@ -278,10 +277,10 @@ func (a *resourceAdapter) begin(
 	ctx context.Context,
 	diags *diag.Diagnostics,
 	timeout timeoutType,
-	opts ...ResourceDataOpt,
-) (context.Context, ResourceData, func(), error) {
-	opts = append([]ResourceDataOpt{WithIdentityFieldsOptional(a.resource.IdentityFieldsOptional)}, opts...)
-	d, err := NewResourceData(a.resource.SchemaInternal, a.resource.IdentityFields, opts...)
+	opts ...protocore.DataOpt,
+) (context.Context, *protocore.Data, func(), error) {
+	opts = append([]protocore.DataOpt{protocore.WithIdentityFieldsOptional(a.resource.IdentityFieldsOptional)}, opts...)
+	d, err := protocore.NewData(a.resource.SchemaInternal, a.resource.IdentityFields, opts...)
 	if err != nil {
 		return ctx, nil, nil, fmt.Errorf("failed to create ResourceData: %w", err)
 	}
@@ -295,7 +294,7 @@ func (a *resourceAdapter) begin(
 }
 
 // checkServiceReady runs schemautil.CheckServiceReady for RequireServiceReady resources.
-func (a *resourceAdapter) checkServiceReady(ctx context.Context, d ResourceData) error {
+func (a *resourceAdapter) checkServiceReady(ctx context.Context, d protocore.ResourceData) error {
 	if len(a.resource.RequireServiceReady) == 0 {
 		return nil
 	}
@@ -324,7 +323,7 @@ func (a *resourceAdapter) ImportState(
 		a.resource.ImportState(ctx, a.client, req, rsp)
 	default:
 		// Set only ID fields here; Terraform runs Read afterward to populate full state.
-		values, err := splitID(req.ID, a.resource.IdentityFields, a.resource.IdentityFieldsOptional)
+		values, err := protocore.SplitID(req.ID, a.resource.IdentityFields, a.resource.IdentityFieldsOptional)
 		if err != nil {
 			importPath := schemautil.BuildResourceID(a.resource.IdentityFields...)
 			rsp.Diagnostics.AddError(
@@ -443,14 +442,13 @@ func (a *resourceAdapter) ModifyPlan(
 
 	diags := &rsp.Diagnostics
 	ctx, d, cancel, err := a.begin(
-		ctx,
+		withPrivate(ctx, rsp.Private),
 		diags,
 		timeoutRead,
-		WithPreservePlanValues(),
+		protocore.WithPreservePlanValues(),
 		WithPlan(req.Plan),
 		WithState(req.State),
 		WithConfig(req.Config),
-		WithPrivate(rsp.Private),
 	)
 	if err != nil {
 		diags.AddError("failed to modify plan", err.Error())
@@ -464,11 +462,11 @@ func (a *resourceAdapter) ModifyPlan(
 		return
 	}
 
-	for _, key := range d.requiresReplaceKeys() {
+	for _, key := range d.RequiresReplaceKeys() {
 		rsp.RequiresReplace = append(rsp.RequiresReplace, path.Root(key))
 	}
 
-	rsp.Plan.Raw = d.tfValue()
+	rsp.Plan.Raw = tfValue(d)
 }
 
 func MustParseDuration(s string) time.Duration {
@@ -477,49 +475,4 @@ func MustParseDuration(s string) time.Duration {
 		panic(fmt.Errorf("failed to parse duration: %w", err))
 	}
 	return d
-}
-
-// Equal compares two values for equality, dereferencing pointers as needed.
-// Can compare an enum value with its string representation.
-func Equal(a, b any) bool {
-	return fmt.Sprint(deref(a)) == fmt.Sprint(deref(b))
-}
-
-func deref(a any) any {
-	if a == nil {
-		return nil
-	}
-	v := reflect.ValueOf(a)
-	if v.Kind() == reflect.Ptr && !v.IsNil() {
-		return v.Elem().Interface()
-	}
-	return a
-}
-
-// FindOne returns the single element of list for which pred(index) is true. Returns
-// ErrNotFound when no element matches; on multiple matches it returns a zero T and an
-// error wrapping ErrMultiple with the total count.
-func FindOne[T any](list []T, pred func(int) bool) (T, error) {
-	var (
-		zero  T
-		index int
-		count int
-	)
-	for i := range list {
-		if !pred(i) {
-			continue
-		}
-		if count == 0 {
-			index = i
-		}
-		count++
-	}
-	switch count {
-	case 0:
-		return zero, protocore.ErrNotFound
-	case 1:
-		return list[index], nil
-	default:
-		return zero, fmt.Errorf("%w: %d", protocore.ErrMultiple, count)
-	}
 }
