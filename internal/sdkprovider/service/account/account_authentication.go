@@ -12,6 +12,7 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -169,7 +170,7 @@ func resourceAccountAuthenticationCreate(_ context.Context, _ *schema.ResourceDa
 }
 
 func resourceAccountAuthenticationRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, authID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, authID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -253,7 +254,7 @@ func flattenSAMLFieldMapping(s *accountauthentication.SamlFieldMappingOut) []map
 }
 
 func resourceAccountAuthenticationUpdate(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, authID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, authID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -284,13 +285,13 @@ func resourceAccountAuthenticationUpdate(ctx context.Context, d *schema.Resource
 		return err
 	}
 
-	d.SetId(schemautil.BuildResourceID(accountID, authID))
+	d.SetId(protocore.BuildResourceID(accountID, authID))
 
 	return resourceAccountAuthenticationRead(ctx, d, client)
 }
 
 func resourceAccountAuthenticationDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, teamID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, teamID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}

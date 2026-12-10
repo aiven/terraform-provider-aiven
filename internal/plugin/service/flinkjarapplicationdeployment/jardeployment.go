@@ -10,9 +10,9 @@ import (
 )
 
 func init() {
-	ResourceOptions.Create = createViewRestartEnabled
-	ResourceOptions.Delete = deleteView
-	ResourceOptions.Read = readViewRestartEnabled
+	Resource.Create = createViewRestartEnabled
+	Resource.Delete = deleteView
+	Resource.Read = readViewRestartEnabled
 }
 
 // createViewRestartEnabled materializes the API default when the configuration omits restart_enabled.

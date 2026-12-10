@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // GCPPrivatelinkFixture creates an Aiven VPC, Kafka service and PrivateLink producer.
@@ -98,7 +98,7 @@ func TestAccCheckGCPPrivatelinkDestroyed(s *terraform.State) error {
 			continue
 		}
 
-		project, serviceName, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		project, serviceName, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

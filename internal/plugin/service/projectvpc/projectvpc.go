@@ -6,11 +6,10 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func init() {
-	DataSourceOptions.Read = datasourceReadView
+	DataSource.Read = datasourceReadView
 }
 
 func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
@@ -23,7 +22,7 @@ func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
 func datasourceReadView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	vpcID := d.Get("vpc_id").(string)
 	if vpcID != "" {
-		project, vpcID, err := schemautil.SplitResourceID2(vpcID)
+		project, vpcID, err := protocore.SplitResourceID2(vpcID)
 		if err != nil {
 			return err
 		}

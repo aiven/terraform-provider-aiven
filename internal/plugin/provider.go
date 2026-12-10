@@ -18,9 +18,9 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/providerdata"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/externalidentity"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organization"
+	organizationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organization/tf"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationgroupproject"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationpermission"
+	organizationpermissiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationpermission/tf"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -177,9 +177,9 @@ func New(version string) provider.Provider {
 // ResourcesMap used to generate PLUGIN_MIGRATION.md report. See usage.
 func ResourcesMap() map[string]func() resource.Resource {
 	result := map[string]func() resource.Resource{
-		"aiven_organization":               organization.NewResource,
+		"aiven_organization":               organizationtf.NewResource,
 		"aiven_organization_group_project": organizationgroupproject.NewResource,
-		"aiven_organization_permission":    organizationpermission.NewResource,
+		"aiven_organization_permission":    organizationpermissiontf.NewResource,
 	}
 
 	return lo.Assign(result, Resources())
@@ -188,7 +188,7 @@ func ResourcesMap() map[string]func() resource.Resource {
 // DataSourcesMap used to generate PLUGIN_MIGRATION.md report. See usage.
 func DataSourcesMap() map[string]func() datasource.DataSource {
 	result := map[string]func() datasource.DataSource{
-		"aiven_organization": organization.NewDataSource,
+		"aiven_organization": organizationtf.NewDataSource,
 	}
 
 	if util.IsBeta() {

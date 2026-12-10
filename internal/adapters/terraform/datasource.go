@@ -108,7 +108,7 @@ func (a *datasourceAdapter) Read(
 		return
 	}
 
-	ctx = WithWarnings(ctx, diags)
+	ctx = withRequest(ctx, diags)
 	_, err = a.hub.Read(ctx, a.datasource.Resource, d)
 	if err != nil {
 		diags.AddError("failed to read datasource", err.Error())
@@ -139,7 +139,7 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 
 	diags := &rsp.Diagnostics
 	// Some datasources might run API calls to validate the configuration.
-	ctx = WithWarnings(ctx, diags)
+	ctx = withRequest(ctx, diags)
 
 	err = a.hub.Validate(ctx, a.datasource.Resource, d)
 	if err != nil {

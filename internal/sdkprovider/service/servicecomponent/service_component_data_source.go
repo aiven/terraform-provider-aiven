@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
 
@@ -154,7 +154,7 @@ func datasourceServiceComponentRead(ctx context.Context, d *schema.ResourceData,
 
 	// There should NOT be more than one result returned.
 	c := filteredResult[0]
-	d.SetId(schemautil.BuildResourceID(c.Host, strconv.Itoa(c.Port)))
+	d.SetId(protocore.BuildResourceID(c.Host, strconv.Itoa(c.Port)))
 
 	if err := d.Set("project", projectName); err != nil {
 		return diag.FromErr(err)

@@ -8,10 +8,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/require"
 
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/pg"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/pg/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip/tf"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/sdkprovider/provider"
 	_ "github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/account"
@@ -26,14 +26,14 @@ import (
 	_ "github.com/aiven/terraform-provider-aiven/internal/sdkprovider/service/vpc"
 
 	// Plugin framework sweepers
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationaddress"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationusertoken"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroup"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmember"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep"
-	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationaddress/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationusertoken/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroup/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmember/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep/tf"
+	_ "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc/tf"
 	"github.com/aiven/terraform-provider-aiven/internal/sweep"
 )
 

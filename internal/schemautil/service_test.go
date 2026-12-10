@@ -12,37 +12,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/mocks"
 )
 
-func TestContainsRedactedCreds(t *testing.T) {
-	cases := []struct {
-		name     string
-		hash     map[string]any
-		expected error
-	}{
-		{
-			name:     "contains redacted",
-			hash:     map[string]any{"password": "<redacted>"},
-			expected: errContainsRedactedCreds,
-		},
-		{
-			name:     "contains invalid redacted",
-			hash:     map[string]any{"password": "<REDACTED>"},
-			expected: nil,
-		},
-		{
-			name:     "does not contain redacted",
-			hash:     map[string]any{"password": "123"},
-			expected: nil,
-		},
-	}
-
-	for _, opt := range cases {
-		t.Run(opt.name, func(t *testing.T) {
-			err := ContainsRedactedCreds(opt.hash)
-			assert.Equal(t, opt.expected, err)
-		})
-	}
-}
-
 func TestUpsertServicePassword(t *testing.T) {
 	t.Skip("This test will be enabled once service support write-only passwords")
 

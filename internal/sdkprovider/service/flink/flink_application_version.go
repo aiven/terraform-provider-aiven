@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -225,7 +226,7 @@ func resourceFlinkApplicationVersionCreate(ctx context.Context, d *schema.Resour
 		)
 	}
 
-	d.SetId(schemautil.BuildResourceID(project, serviceName, applicationID, r.ID))
+	d.SetId(protocore.BuildResourceID(project, serviceName, applicationID, r.ID))
 
 	return resourceFlinkApplicationVersionRead(ctx, d, m)
 }

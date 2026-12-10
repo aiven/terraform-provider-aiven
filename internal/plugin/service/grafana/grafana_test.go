@@ -16,7 +16,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAiven_grafana(t *testing.T) {
@@ -845,7 +845,7 @@ resource "aiven_grafana" "foo" {
 							return fmt.Errorf("expected service %q to have a project VPC ID", serviceName)
 						}
 
-						projectVPC := schemautil.BuildResourceID(project, service.ProjectVpcId)
+						projectVPC := protocore.BuildResourceID(project, service.ProjectVpcId)
 						return resource.TestCheckResourceAttr(resourceName, "project_vpc_id", projectVPC)(s)
 					},
 				),

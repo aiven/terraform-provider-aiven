@@ -511,6 +511,7 @@ func TestResourceDataFlattenRemovesEmptyComputedBlocks(t *testing.T) {
 
 	t.Run("resource omits unconfigured computed block", func(t *testing.T) {
 		rd, err := NewData(sch, []string{"name"},
+			WithDeclaredOnly(),
 			WithState(map[string]any{"name": "my-resource"}),
 			withTestConfig(map[string]any{"name": "my-resource"}),
 		)
@@ -519,6 +520,18 @@ func TestResourceDataFlattenRemovesEmptyComputedBlocks(t *testing.T) {
 
 		_, ok := rd.GetOk("metadata")
 		require.False(t, ok)
+	})
+
+	t.Run("resource keeps unconfigured computed block without WithDeclaredOnly", func(t *testing.T) {
+		rd, err := NewData(sch, []string{"name"},
+			WithState(map[string]any{"name": "my-resource"}),
+			withTestConfig(map[string]any{"name": "my-resource"}),
+		)
+		require.NoError(t, err)
+		require.NoError(t, rd.Flatten(flattenIn))
+
+		_, ok := rd.GetOk("metadata")
+		require.True(t, ok)
 	})
 
 	t.Run("resource removes stale unconfigured computed block", func(t *testing.T) {

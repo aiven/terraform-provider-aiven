@@ -9,18 +9,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// forbidden matches Terraform's libraries and the provider packages that pull them in transitively.
+// forbidden matches Terraform's libraries, the "tf" halves of resource packages,
+// and the provider packages that pull them in transitively.
 var forbidden = regexp.MustCompile(
 	`^github\.com/hashicorp/(terraform-|hcl)|` +
 		`^github\.com/aiven/terraform-provider-aiven/internal/(adapters/terraform|sdkprovider|schemautil|common)\b|` +
-		`^github\.com/aiven/terraform-provider-aiven/internal/plugin$`,
+		`^github\.com/aiven/terraform-provider-aiven/internal/plugin$|` +
+		`/tf$`,
 )
 
 // TestBulkhead checks the packages every tool shares.
 func TestBulkhead(t *testing.T) {
 	t.Parallel()
 
-	for _, pkg := range []string{".", "../plugin/modifiers"} {
+	for _, pkg := range []string{".", "./registry", "../plugin/modifiers"} {
 		t.Run(pkg, func(t *testing.T) {
 			t.Parallel()
 			out, err := exec.CommandContext(t.Context(), "go", "list", "-deps", pkg).Output()

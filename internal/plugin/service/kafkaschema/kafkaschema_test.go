@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // TestAccAivenKafkaSchema_schema_registry_lifecycle tests the complete lifecycle of managing
@@ -864,7 +864,7 @@ func testAccCheckAivenKafkaSchemaResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		projectName, serviceName, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		projectName, serviceName, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

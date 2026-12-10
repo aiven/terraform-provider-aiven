@@ -1,9 +1,7 @@
 package schemautil
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -467,7 +465,7 @@ func ResourceServiceDelete(ctx context.Context, d *schema.ResourceData, m any) d
 }
 
 func resourceServiceRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) diag.Diagnostics {
-	projectName, serviceName, err := SplitResourceID2(d.Id())
+	projectName, serviceName, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.Errorf("error splitting service ID: %s", err)
 	}
@@ -481,7 +479,7 @@ func resourceServiceRead(ctx context.Context, d *schema.ResourceData, client avn
 	}
 
 	// The GET with include_secrets=true must not return redacted creds
-	err = ContainsRedactedCreds(s.UserConfig)
+	err = protocore.ContainsRedactedCreds(s.UserConfig)
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -612,7 +610,7 @@ func resourceServiceCreate(ctx context.Context, d *schema.ResourceData, client a
 		return diag.Errorf("error setting service tags: %s", err)
 	}
 
-	d.SetId(BuildResourceID(project, s.ServiceName))
+	d.SetId(protocore.BuildResourceID(project, s.ServiceName))
 
 	return ResourceServiceRead(ctx, d, client)
 }
@@ -625,7 +623,7 @@ func resourceServiceUpdate(ctx context.Context, d *schema.ResourceData, client a
 		}
 	}
 
-	projectName, serviceName, err := SplitResourceID2(d.Id())
+	projectName, serviceName, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.Errorf("error splitting service id (%s): %s", d.Id(), err)
 	}
@@ -802,7 +800,7 @@ func flattenIntegrations(integrations []service.ServiceIntegrationOut, kinds ...
 }
 
 func resourceServiceDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) diag.Diagnostics {
-	projectName, serviceName, err := SplitResourceID2(d.Id())
+	projectName, serviceName, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.Errorf("error splitting service ID: %s", err)
 	}
@@ -902,7 +900,7 @@ func copyServicePropertiesFromAPIResponseToTerraform(
 
 	if s.ProjectVpcId != "" {
 		// Historically, the project VPC ID was stored as a full resource ID.
-		if err := d.Set("project_vpc_id", BuildResourceID(project, s.ProjectVpcId)); err != nil {
+		if err := d.Set("project_vpc_id", protocore.BuildResourceID(project, s.ProjectVpcId)); err != nil {
 			return err
 		}
 	} else {
@@ -1273,7 +1271,7 @@ func DatasourceServiceRead(ctx context.Context, d *schema.ResourceData, m any) d
 func datasourceServiceRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) diag.Diagnostics {
 	projectName := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
-	d.SetId(BuildResourceID(projectName, serviceName))
+	d.SetId(protocore.BuildResourceID(projectName, serviceName))
 
 	diags := ResourceServiceRead(ctx, d, client)
 	if diags.HasError() {
@@ -1290,7 +1288,7 @@ func datasourceServiceRead(ctx context.Context, d *schema.ResourceData, client a
 func getContactEmailListForAPI(d ResourceData) (*[]service.TechEmailIn, error) {
 	if valuesInterface, ok := d.GetOk("tech_emails"); ok {
 		var emails []service.TechEmailIn
-		err := Remarshal(valuesInterface.(*schema.Set).List(), &emails)
+		err := protocore.Remarshal(valuesInterface.(*schema.Set).List(), &emails)
 		if err != nil {
 			return nil, err // Handle error appropriately
 		}
@@ -1305,21 +1303,4 @@ func ExpandService(name string, d ResourceData) (map[string]any, error) {
 
 func FlattenService(name string, d ResourceData, dto map[string]any) error {
 	return converters.Flatten(converters.ServiceUserConfig, name, d, dto)
-}
-
-const redactedSubstr = `\u003credacted\u003e`
-
-var errContainsRedactedCreds = fmt.Errorf("unexpected redacted credentials")
-
-// ContainsRedactedCreds looks for redactedSubstr in the given config
-func ContainsRedactedCreds(config map[string]any) error {
-	b, err := json.Marshal(&config)
-	if err != nil {
-		return err
-	}
-
-	if bytes.Contains(b, []byte(redactedSubstr)) {
-		return errContainsRedactedCreds
-	}
-	return nil
 }

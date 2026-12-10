@@ -27,12 +27,16 @@ The generator creates Terraform resources by combining:
 **Note**: This skill is the canonical reference for YAML syntax, adapter API, and implementation patterns. The **tf-resource-migration** skill builds on this for migrating existing SDK resources.
 
 **Generated outputs per resource:**
-- `zz_resource.go` / `zz_datasource.go` - Terraform schema + internal schema
-- `zz_view.go` - CRUD operation handlers, `ResourceOptions`, `DataSourceOptions`
+Each package is split in two. The parent is tool-neutral and links no Terraform code, so the CLI and MCP can use it.
+The `tf` subpackage holds the Terraform half and imports its parent, never the other way round.
+- `<pkg>/zz_view.go` - `typeName`, `Resource`, `DataSource` (`*protocore.Resource`) and the CRUD operation handlers
+- `<pkg>/zz_schema.go` - internal (neutral) schemas, `resourceSchemaInternal()`, `datasourceSchemaInternal()`
+- `<pkg>/tf/zz_resource.go` / `<pkg>/tf/zz_datasource.go` - Terraform schemas, `ResourceOptions`, `DataSourceOptions`
 - `examples/resources/*/import.sh` - Import command examples
 
 **Generated aggregated output:**
-- `internal/plugin/zz_provider.go` - Provider resource/datasource registry
+- `internal/plugin/zz_provider.go` - Provider resource/datasource registry, imports each `<pkg>/tf` as `<pkg>tf`
+- `internal/protocore/registry/zz_registry.go` - `Resources()`, every neutral `Resource` and `DataSource` sorted by type name; links no Terraform code
 
 ## User Interaction Pattern
 
@@ -215,7 +219,7 @@ until the operation timeout. If the refresh after Update fails, the state keeps 
 
 `stateAttribute` names a **top-level** computed-only attribute; the generator rejects anything else.
 When the value to wait for lives elsewhere — nested in a collection, spread over several attributes,
-or derived — set `ResourceOptions.RefreshStateCheck` in `init()`. It
+or derived — set `Resource.RefreshStateCheck` in `init()`. It
 runs after each Read of the post-Create/Update refresh only (never during plain Read,
 import, or a data source read), and its error decides what happens next: an error wrapping
 `protocore.ErrRefreshStateDesired` polls again with the same backoff as a transient Read error, and any
@@ -230,7 +234,7 @@ return `ErrRefreshStateDesired` or `ErrRefreshStateFailed`, `Update` returns `Er
 // The status lives inside a nested collection, out of reach of the declarative condition.
 // Do not index with Get("file_info.0.file_status"): Get panics when the list is still empty.
 func init() {
-    ResourceOptions.RefreshStateCheck = fileIsReady
+    Resource.RefreshStateCheck = fileIsReady
 }
 
 func fileIsReady(d protocore.ResourceData) error {
@@ -620,52 +624,77 @@ SDK deprecation isn't checked, so verify it in `docs/resources/<name>.md`.
 
 ## Generated View Structure
 
-The generator produces `zz_view.go` with this structure:
+The generator splits each package. The parent gets `zz_view.go` with the neutral half:
 
 ```go
 const typeName = "aiven_my_resource"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
     Create:         createView,
     Delete:         deleteView,
     IdentityFields: []string{"project", "service_name", "resource_name"},
     Read:           readView,
-    RefreshState: &terraform.RefreshStateOptions{
+    RefreshState: &protocore.RefreshStateOptions{
         Attribute: "state",
-        Delay:     terraform.MustParseDuration("15s"),
+        Delay:     protocore.MustParseDuration("15s"),
         Desired:   []string{"ACTIVE", "PENDING_PEER"},
         Failed:    []string{"ERROR", "DELETED"},
     },
-    RemoveMissing:  true,
-    Schema:         resourceSchema,
-    SchemaInternal: resourceSchemaInternal(),
-    TypeName:       typeName,
+    RemoveMissing: true,
+    Schema:        resourceSchemaInternal(),
+    TypeName:      typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+    DataSource:     true,
     IdentityFields: []string{"project", "service_name", "resource_name"},
     Read:           readView,
-    Schema:         datasourceSchema,
-    SchemaInternal: datasourceSchemaInternal(),
+    Schema:         datasourceSchemaInternal(),
     TypeName:       typeName,
 }
 ```
 
+`zz_schema.go` holds `resourceSchemaInternal()` and `datasourceSchemaInternal()`.
+
+The `tf` subpackage gets `zz_resource.go` and `zz_datasource.go` with the Terraform schemas and options:
+
+```go
+package tf
+
+var ResourceOptions = terraform.ResourceOptions{
+    Resource: mypkg.Resource,
+    Schema:   resourceSchema,
+}
+
+var DataSourceOptions = terraform.DataSourceOptions{
+    Resource: mypkg.DataSource,
+    Schema:   datasourceSchema,
+}
+```
+
+`ResourceOptions` embeds `*protocore.Resource`, so it shares the parent's `Resource`.
+Set the protocore fields (`Create`, `RefreshStateCheck`, `ModifyPlan`, ...) in the parent's `init()` as `Resource.X`.
+Put Terraform-only code (`ImportState`, `ConfigValidators`, framework types, sweepers) in `tf/`
+and set `ResourceOptions.X` in a `tf` `init()`.
+The parent must not import `tf` or any package that links Terraform libraries; `TestBulkhead` in `internal/protocore` enforces it.
+A test that needs `ResourceOptions` or `resourceSchema` lives in `tf/` and reaches the parent through its exported names,
+e.g. `mypkg.Resource.Create`.
+
 **CRUD function signature** (all views follow this pattern):
 ```go
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error
 ```
 
 ### ResourceOptions Additional Fields
 
-Beyond basic CRUD, `ResourceOptions` supports:
+Beyond basic CRUD, `Resource` and `ResourceOptions` support:
 - `ModifyPlan` — implements `resource.ResourceWithModifyPlan`
 - `ValidateConfig` — implements `resource.ResourceWithValidateConfig`
-- `ConfigValidators` — implements `resource.ResourceWithConfigValidators`
-- `ImportState` — overrides string-ID import, for example to normalize legacy IDs before Read
+- `ConfigValidators` — Terraform only, set on `ResourceOptions` in `tf/`
+- `ImportState` — Terraform only, set on `ResourceOptions` in `tf/`; overrides string-ID import, for example to normalize legacy IDs before Read
 - `IdentityFieldsOptional` — generated from top-level `identityFieldsOptional` in the definition YAML
 - `MutableIdentity` — inferred when an identity field is sent in the Update request body
 - `RefreshStateCheck` — post-Create/Update convergence check that `refreshState` can't express (see [Resource Configuration](#resource-configuration))
@@ -833,16 +862,16 @@ Two ways to plug a handwritten view in; pick one per operation:
 - **Keep the generated view, override in `init()`** — the generated `<op>View` stays (possibly unused),
   your function can have any name. Used by `pgdatabase` for `read`.
 - **`disableView: true` on the op** — the generator omits `<op>View` but still emits `<Op>: <op>View` in
-  `ResourceOptions`/`DataSourceOptions`, so you **must** define a function with exactly that name
+  `Resource`/`DataSource`, so you **must** define a function with exactly that name
   (`createView`, `readView`, ...) or the package does not compile. No `init()` assignment needed.
   Used by `pg_user` for `create`.
 
 **Override pattern (first way):**
 ```go
 func init() {
-    ResourceOptions.Create = createView   // Custom create
-    ResourceOptions.Update = updateView   // Custom update
-    ResourceOptions.Delete = deleteView   // Custom delete
+    Resource.Create = createView   // Custom create
+    Resource.Update = updateView   // Custom update
+    Resource.Delete = deleteView   // Custom delete
 }
 ```
 
@@ -931,8 +960,8 @@ replacement deletes the resource, and then Create fails.
      rg -o '^\s*"[a-z0-9_]+": schema\.\w+|ElementType:\s+\S+|(Computed|Optional|Required):\s+true|RequiresReplace|UseStateForUnknown'; }
    base=$(git merge-base origin/main HEAD)
    pkg=internal/plugin/service/billinggroup
-   diff <(git show "$base:$pkg/zz_resource.go" | flags /dev/stdin resource) <(flags $pkg/zz_resource.go resource)
-   diff <(git show "$base:$pkg/zz_datasource.go" | flags /dev/stdin datasource) <(flags $pkg/zz_datasource.go datasource)
+   diff <(git show "$base:$pkg/zz_resource.go" | flags /dev/stdin resource) <(flags $pkg/tf/zz_resource.go resource)
+   diff <(git show "$base:$pkg/zz_datasource.go" | flags /dev/stdin datasource) <(flags $pkg/tf/zz_datasource.go datasource)
    ```
 7. Set the resource `description` to what it still does, e.g. "Reads and deletes existing
    ...", and add "This resource can't be created or updated" to its `deprecationMessage`.

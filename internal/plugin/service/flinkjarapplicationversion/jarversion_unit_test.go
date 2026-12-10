@@ -14,7 +14,7 @@ func TestModifyPlanUnknownSource(t *testing.T) {
 	t.Run("new resource does not require replacement", func(t *testing.T) {
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
+			Resource.IdentityFields,
 			protocore.WithPlan(map[string]any{
 				"source": protocore.Unknown,
 			}),
@@ -28,7 +28,7 @@ func TestModifyPlanUnknownSource(t *testing.T) {
 	t.Run("existing resource requires replacement", func(t *testing.T) {
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
+			Resource.IdentityFields,
 			protocore.WithPlan(map[string]any{
 				"source": protocore.Unknown,
 			}),

@@ -24,7 +24,7 @@ func TestUpdateView(t *testing.T) {
 	newResourceData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
+			Resource.IdentityFields,
 			protocore.WithPlan(plan),
 			protocore.WithState(state),
 		)
@@ -37,7 +37,7 @@ func TestUpdateView(t *testing.T) {
 		plan := values("secret")
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values("secret"))
-		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+		err := Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 		require.ErrorIs(t, err, protocore.ErrNoChanges)
 	})
 
@@ -51,6 +51,6 @@ func TestUpdateView(t *testing.T) {
 			Return(&opensearch.ServiceOpenSearchSecurityResetOut{}, nil).
 			Once()
 		d := newResourceData(t, values("new"), values("old"))
-		require.NoError(t, ResourceOptions.Update(context.Background(), client, d))
+		require.NoError(t, Resource.Update(context.Background(), client, d))
 	})
 }

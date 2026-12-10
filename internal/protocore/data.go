@@ -30,6 +30,8 @@ type ResourceData interface {
 	IsResource() bool
 	// HasPlan is false on Read and Delete: Get returns the stored values.
 	HasPlan() bool
+	// DeclaredOnly tells Flatten to keep only the values the config or the state declares, see WithDeclaredOnly.
+	DeclaredOnly() bool
 
 	// Get returns the value of key, or the zero value of its type, see GetOk.
 	Get(key string) any
@@ -110,6 +112,24 @@ func SetIDFromFields(d ResourceData, fields, optional []string) error {
 // omits the last ones, which get "". Each part is path-unescaped.
 func SplitID(id string, idFields, optional []string) ([]string, error) {
 	n := min(max(strings.Count(id, "/")+1, len(idFields)-len(optional)), len(idFields))
+	parts, err := SplitResourceID(id, n)
+	if err != nil {
+		return nil, err
+	}
+	return append(parts, make([]string, len(idFields)-n)...), nil
+}
+
+// BuildResourceID joins the parts into an ID, path-escaping each one.
+func BuildResourceID(parts ...string) string {
+	escaped := make([]string, len(parts))
+	for i, part := range parts {
+		escaped[i] = url.PathEscape(part)
+	}
+	return strings.Join(escaped, "/")
+}
+
+// SplitResourceID splits id into exactly n path-unescaped parts.
+func SplitResourceID(id string, n int) ([]string, error) {
 	parts := strings.SplitN(id, "/", n)
 	for i, part := range parts {
 		parts[i], _ = url.PathUnescape(part)
@@ -117,5 +137,14 @@ func SplitID(id string, idFields, optional []string) ([]string, error) {
 	if len(parts) != n {
 		return nil, fmt.Errorf("invalid resource id: %s", id)
 	}
-	return append(parts, make([]string, len(idFields)-n)...), nil
+	return parts, nil
+}
+
+// SplitResourceID2 splits id into exactly two path-unescaped parts, see SplitResourceID.
+func SplitResourceID2(id string) (string, string, error) {
+	parts, err := SplitResourceID(id, 2)
+	if err != nil {
+		return "", "", err
+	}
+	return parts[0], parts[1], nil
 }

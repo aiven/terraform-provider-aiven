@@ -16,7 +16,7 @@ var errRegistryDisabled = errors.New("schema registry is disabled")
 
 func init() {
 	// A read right after the PUT can still return the previous level.
-	ResourceOptions.RefreshStateCheck = func(d protocore.ResourceData) error {
+	Resource.RefreshStateCheck = func(d protocore.ResourceData) error {
 		want, ok := d.GetConfigOk("compatibility_level")
 		if got := d.Get("compatibility_level"); ok && got != want {
 			return fmt.Errorf("%w: compatibility level is %q, want %q", protocore.ErrRefreshStateDesired, got, want)

@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func ResourceServiceUserCreate(ctx context.Context, d *schema.ResourceData, client avngen.Client) diag.Diagnostics {
@@ -41,7 +42,7 @@ func ResourceServiceUserCreate(ctx context.Context, d *schema.ResourceData, clie
 
 	// Retry because the user may not be immediately available
 	// todo: Retry NotFound user might be not available immediately
-	d.SetId(BuildResourceID(projectName, serviceName, username))
+	d.SetId(protocore.BuildResourceID(projectName, serviceName, username))
 
 	return ResourceServiceUserRead(ctx, d, client)
 }
@@ -119,7 +120,7 @@ func DatasourceServiceUserRead(ctx context.Context, d *schema.ResourceData, clie
 
 	for _, u := range svc.Users {
 		if u.Username == userName {
-			d.SetId(BuildResourceID(projectName, serviceName, userName))
+			d.SetId(protocore.BuildResourceID(projectName, serviceName, userName))
 			return ResourceServiceUserRead(ctx, d, client)
 		}
 	}

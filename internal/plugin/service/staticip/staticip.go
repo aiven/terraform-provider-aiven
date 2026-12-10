@@ -10,7 +10,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.Delete = deleteWithDissociate
+	Resource.Delete = deleteWithDissociate
 }
 
 // deleteWithDissociate first attempts to dissociate the static IP before deleting it.

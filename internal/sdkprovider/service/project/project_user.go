@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -62,7 +63,7 @@ func resourceProjectUserCreate(_ context.Context, _ *schema.ResourceData, _ avng
 }
 
 func resourceProjectUserRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	projectName, email, err := schemautil.SplitResourceID2(d.Id())
+	projectName, email, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -112,7 +113,7 @@ func resourceProjectUserUpdate(_ context.Context, _ *schema.ResourceData, _ avng
 }
 
 func resourceProjectUserDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	projectName, email, err := schemautil.SplitResourceID2(d.Id())
+	projectName, email, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}

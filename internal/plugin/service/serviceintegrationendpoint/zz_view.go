@@ -10,7 +10,6 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -67,7 +66,7 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 			return err
 		}
 	}
-	rsp, err := client.ServiceIntegrationEndpointGet(ctx, d.Get("project").(string), d.Get("endpoint_id").(string), common.IncludeSecrets())
+	rsp, err := client.ServiceIntegrationEndpointGet(ctx, d.Get("project").(string), d.Get("endpoint_id").(string), protocore.IncludeSecrets(ctx))
 	if err != nil {
 		return err
 	}

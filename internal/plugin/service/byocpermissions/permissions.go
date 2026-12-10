@@ -10,7 +10,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.Delete = deletePermissions
+	Resource.Delete = deletePermissions
 }
 
 func deletePermissions(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

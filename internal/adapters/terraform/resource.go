@@ -17,11 +17,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/providerdata"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // ResourceOptions is a Terraform resource: the tool-neutral Resource and the Terraform-only hooks.
@@ -147,11 +147,17 @@ func (a *resourceAdapter) begin(
 	diags *diag.Diagnostics,
 	opts ...protocore.DataOpt,
 ) (context.Context, *protocore.Data, error) {
-	d, err := a.resource.NewData(opts...)
+	d, err := a.resource.NewData(append([]protocore.DataOpt{protocore.WithDeclaredOnly()}, opts...)...)
 	if err != nil {
 		return ctx, nil, fmt.Errorf("failed to create ResourceData: %w", err)
 	}
-	return WithWarnings(ctx, diags), d, nil
+	return withRequest(ctx, diags), d, nil
+}
+
+// withRequest returns ctx for one Terraform request: warnings go to diags, and reads include secrets
+// unless common.IncludeSecretsEnv is false.
+func withRequest(ctx context.Context, diags *diag.Diagnostics) context.Context {
+	return protocore.WithSecrets(WithWarnings(ctx, diags), common.ReadSecrets())
 }
 
 func (a *resourceAdapter) ImportState(
@@ -172,7 +178,7 @@ func (a *resourceAdapter) ImportState(
 		// Set only ID fields here; Terraform runs Read afterward to populate full state.
 		values, err := protocore.SplitID(req.ID, a.resource.IdentityFields, a.resource.IdentityFieldsOptional)
 		if err != nil {
-			importPath := schemautil.BuildResourceID(a.resource.IdentityFields...)
+			importPath := protocore.BuildResourceID(a.resource.IdentityFields...)
 			rsp.Diagnostics.AddError(
 				"Unexpected Read Identifier",
 				fmt.Sprintf("Expected import identifier with format: %q. Got: %q", importPath, req.ID),

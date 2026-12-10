@@ -11,5 +11,5 @@ var (
 )
 
 func init() {
-	svc.Wrap(&ResourceOptions, &DataSourceOptions)
+	svc.Wrap(Resource, DataSource)
 }

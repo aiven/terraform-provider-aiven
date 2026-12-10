@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -32,7 +33,7 @@ func datasourceAccountAuthenticationRead(ctx context.Context, d *schema.Resource
 
 	for _, am := range resp {
 		if am.AuthenticationMethodName != nil && *am.AuthenticationMethodName == name {
-			d.SetId(schemautil.BuildResourceID(am.AccountId, am.AuthenticationMethodId))
+			d.SetId(protocore.BuildResourceID(am.AccountId, am.AuthenticationMethodId))
 
 			return resourceAccountAuthenticationRead(ctx, d, client)
 		}

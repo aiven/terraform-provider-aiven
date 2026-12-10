@@ -11,9 +11,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // zeroCMKID removes the CMK, the API returns null then
@@ -31,7 +29,7 @@ const zeroCMKID = "00000000-0000-0000-0000-000000000000"
 func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) protocore.MapModifier {
 	return func(d protocore.ResourceData, dto map[string]any) error {
 		rsp := new(service.ServiceGetOut)
-		if err := schemautil.Remarshal(dto, rsp); err != nil {
+		if err := protocore.Remarshal(dto, rsp); err != nil {
 			return err
 		}
 
@@ -42,7 +40,7 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) prot
 			return fmt.Errorf(msg, protocore.ErrServiceTypeMismatch, project, name, rsp.ServiceType, s.Type)
 		}
 
-		s.keepSecrets(d, dto)
+		s.keepSecrets(ctx, d, dto)
 
 		// A create that fails below keeps the service in the state as tainted
 		if d.IsResource() && d.IsNewResource() {
@@ -64,7 +62,7 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) prot
 		// No VPC keeps the prior null or "", see emptyIsNull. An empty string is stored as null.
 		switch {
 		case rsp.ProjectVpcId != "":
-			dto["project_vpc_id"] = schemautil.BuildResourceID(project, rsp.ProjectVpcId)
+			dto["project_vpc_id"] = protocore.BuildResourceID(project, rsp.ProjectVpcId)
 		case d.Get("project_vpc_id") == "":
 			delete(dto, "project_vpc_id")
 		default:
@@ -166,8 +164,8 @@ const redacted = "<redacted>"
 // keepSecrets keeps the secret user config options of a resource when the reads don't request secrets.
 // The API returns them redacted, so the state keeps the value the resource set or read before.
 // A change made outside Terraform isn't detected. A data source returns the redacted value.
-func (s Service) keepSecrets(d protocore.ResourceData, dto map[string]any) {
-	if d.IsResource() && !common.ReadSecrets() {
+func (s Service) keepSecrets(ctx context.Context, d protocore.ResourceData, dto map[string]any) {
+	if d.IsResource() && !protocore.SecretsIncluded(ctx) {
 		keepRedacted(dto[s.userConfig()], d.Get(s.userConfig()))
 	}
 }

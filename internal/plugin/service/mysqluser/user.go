@@ -13,7 +13,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = serviceuser.PasswordIsReady
+	Resource.RefreshStateCheck = serviceuser.PasswordIsReady
 }
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

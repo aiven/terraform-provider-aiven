@@ -10,10 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/aiven/go-client-codegen/handler/staticip"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
@@ -35,7 +32,7 @@ func (s Service) userConfig() string {
 
 // Wrap adds the steps around the generated operations, see resetComputed, waitCreate, waitUpdate, waitDelete
 // and checkRedactedCreds.
-func (s Service) Wrap(r *terraform.ResourceOptions, ds *terraform.DataSourceOptions) {
+func (s Service) Wrap(r, ds *protocore.Resource) {
 	r.ModifyPlan = s.resetComputed(r.ModifyPlan, computedOnly(r))
 	r.Create = waitCreate(r.Create)
 	r.Update = waitUpdate(r.Update)
@@ -80,10 +77,10 @@ func (s Service) restoreImportedFork(d protocore.ResourceData, options map[strin
 }
 
 // computedOnly returns the computed-only attributes, e.g., service_host and disk_space_used. The ID and service_type never change.
-func computedOnly(r *terraform.ResourceOptions) []string {
+func computedOnly(r *protocore.Resource) []string {
 	var computed []string
-	for k, v := range r.Schema(context.Background()).Attributes {
-		if v.IsComputed() && !v.IsOptional() && k != "id" && k != "service_type" {
+	for k, v := range r.Schema.Properties {
+		if v.ReadOnly && k != "id" && k != "service_type" {
 			computed = append(computed, k)
 		}
 	}
@@ -248,7 +245,7 @@ func waitDelete(del operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		ips := toStrings(d.Get("static_ips"))
-		if err := del(ctx, client, d); common.IsCritical(err) {
+		if err := del(ctx, client, d); err != nil && !avngen.IsNotFound(err) {
 			return err
 		}
 		protocore.SharedCache.ForgetService(project, name)
@@ -259,7 +256,7 @@ func waitDelete(del operation) operation {
 			switch {
 			case err == nil:
 				return false, nil
-			case common.IsCritical(err):
+			case !avngen.IsNotFound(err):
 				return false, fmt.Errorf("unable to check if service is gone: %w", err)
 			}
 
@@ -290,10 +287,10 @@ func waitDelete(del operation) operation {
 // Only the read requests secrets, so the Create and Update responses aren't checked.
 func (s Service) checkRedactedCreds(read operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-		if err := read(ctx, client, d); err != nil || !common.ReadSecrets() {
+		if err := read(ctx, client, d); err != nil || !protocore.SecretsIncluded(ctx) {
 			return err
 		}
-		return schemautil.ContainsRedactedCreds(map[string]any{"config": d.Get(s.userConfig())})
+		return protocore.ContainsRedactedCreds(map[string]any{"config": d.Get(s.userConfig())})
 	}
 }
 

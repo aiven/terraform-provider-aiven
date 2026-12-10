@@ -111,7 +111,7 @@ func newTestResourceData(t *testing.T) *protocore.Data {
 		"peering_connection_id": testConnectionID,
 	}
 
-	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(values))
+	d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, protocore.WithState(values))
 	require.NoError(t, err)
 	return d
 }

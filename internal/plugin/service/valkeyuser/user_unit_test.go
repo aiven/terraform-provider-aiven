@@ -32,7 +32,7 @@ func TestCreateView(t *testing.T) {
 		Once()
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":               "my-project",
 			"service_name":          "my-valkey",
@@ -43,11 +43,11 @@ func TestCreateView(t *testing.T) {
 		}),
 	)
 	require.NoError(t, err)
-	require.NoError(t, ResourceOptions.Create(ctx, client, d))
+	require.NoError(t, Resource.Create(ctx, client, d))
 }
 
 func TestForceACLSlices(t *testing.T) {
-	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields)
+	d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields)
 	require.NoError(t, err)
 	dto := map[string]any{"valkey_acl_keys": []any{"*"}}
 	require.NoError(t, forceACLSlices(d, dto))
@@ -62,7 +62,7 @@ func TestForceACLSlices(t *testing.T) {
 	t.Run("skips the hoisted non-list fields", func(t *testing.T) {
 		sch := resourceSchemaInternal()
 		sch.Properties["valkey_acl_flag"] = &protocore.Schema{Type: protocore.SchemaTypeBool, HoistedFrom: serviceuser.AccessControlField}
-		d, err := protocore.NewData(sch, ResourceOptions.IdentityFields)
+		d, err := protocore.NewData(sch, Resource.IdentityFields)
 		require.NoError(t, err)
 		dto := map[string]any{}
 		require.NoError(t, forceACLSlices(d, dto))
@@ -73,7 +73,7 @@ func TestForceACLSlices(t *testing.T) {
 func TestFlattenModifier(t *testing.T) {
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"project":         "my-project",
 			"service_name":    "my-valkey",
@@ -101,7 +101,7 @@ func TestUpdateView(t *testing.T) {
 	newResourceData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
+			Resource.IdentityFields,
 			protocore.WithPlan(plan),
 			protocore.WithState(state),
 		)
@@ -114,7 +114,7 @@ func TestUpdateView(t *testing.T) {
 		plan := values([]any{"+@all"})
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values([]any{"+@all"}))
-		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+		err := Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 		require.ErrorIs(t, err, protocore.ErrNoChanges)
 	})
 
@@ -134,7 +134,7 @@ func TestUpdateView(t *testing.T) {
 			Return(&service.ServiceUserCredentialsModifyOut{}, nil).
 			Once()
 		d := newResourceData(t, values([]any{"-@all"}), values([]any{"+@all"}))
-		require.NoError(t, ResourceOptions.Update(ctx, client, d))
+		require.NoError(t, Resource.Update(ctx, client, d))
 	})
 
 	t.Run("databases change", func(t *testing.T) {
@@ -157,6 +157,6 @@ func TestUpdateView(t *testing.T) {
 		plan := values([]any{"+@all"})
 		plan["valkey_acl_databases"] = []any{"0", "3"}
 		d := newResourceData(t, plan, values([]any{"+@all"}))
-		require.NoError(t, ResourceOptions.Update(ctx, client, d))
+		require.NoError(t, Resource.Update(ctx, client, d))
 	})
 }

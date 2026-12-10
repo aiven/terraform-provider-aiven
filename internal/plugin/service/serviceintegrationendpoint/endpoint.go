@@ -15,9 +15,9 @@ import (
 type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
 
 func init() {
-	ResourceOptions.Read = notFound(ResourceOptions.Read)
-	ResourceOptions.Delete = notFound(ResourceOptions.Delete)
-	DataSourceOptions.Read = notFound(DataSourceOptions.Read)
+	Resource.Read = notFound(Resource.Read)
+	Resource.Delete = notFound(Resource.Delete)
+	DataSource.Read = notFound(DataSource.Read)
 }
 
 // notFound returns protocore.ErrNotFound for a missing endpoint: the API responds with 400, not 404.

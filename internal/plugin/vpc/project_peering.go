@@ -10,12 +10,9 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/vpc"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // ProjectPeeringID preserves the SDK's project VPC peering identifier, including
@@ -43,30 +40,12 @@ func ParseProjectPeeringID(value string) (*ProjectPeeringID, error) {
 	return id, nil
 }
 
-// ImportProjectPeering preserves the optional legacy region suffix during string
-// import. Read uses it to find the connection before returning a four-part ID.
-func ImportProjectPeering(accountField, peerField string) func(context.Context, avngen.Client, resource.ImportStateRequest, *resource.ImportStateResponse) {
-	return func(ctx context.Context, _ avngen.Client, req resource.ImportStateRequest, rsp *resource.ImportStateResponse) {
-		id, err := ParseProjectPeeringID(req.ID)
-		if err != nil {
-			rsp.Diagnostics.AddError("Invalid peering ID", err.Error())
-			return
-		}
-		for name, value := range map[string]string{
-			"id": req.ID, "project": id.Project, "project_vpc_id": id.ProjectVPCID,
-			accountField: id.PeerCloudAccount, peerField: id.PeerVPC,
-		} {
-			rsp.Diagnostics.Append(rsp.State.SetAttribute(ctx, path.Root(name), value)...)
-		}
-	}
-}
-
 func (id *ProjectPeeringID) String() string {
 	parts := []string{id.Project, id.ProjectVPCID, id.PeerCloudAccount, id.PeerVPC}
 	if id.PeerRegion != nil {
 		parts = append(parts, *id.PeerRegion)
 	}
-	return schemautil.BuildResourceID(parts...)
+	return protocore.BuildResourceID(parts...)
 }
 
 // Find requires a unique natural-key match. A missing region is a wildcard.
@@ -174,7 +153,7 @@ func NewProjectPeeringID(d protocore.ResourceData, accountField, networkField st
 	var project, vpcID string
 	if value, ok := d.GetOk("vpc_id"); ok {
 		var err error
-		project, vpcID, err = schemautil.SplitResourceID2(value.(string))
+		project, vpcID, err = protocore.SplitResourceID2(value.(string))
 		if err != nil {
 			return nil, err
 		}
@@ -202,7 +181,7 @@ func PlanProjectVPC(d protocore.PlanData) error {
 	if !projectOK && !vpcIDOK {
 		if compound, ok := configString(d, "vpc_id"); ok {
 			var err error
-			project, vpcID, err = schemautil.SplitResourceID2(compound)
+			project, vpcID, err = protocore.SplitResourceID2(compound)
 			if err != nil {
 				return err
 			}
@@ -217,7 +196,7 @@ func PlanProjectVPC(d protocore.PlanData) error {
 		return nil
 	}
 	for key, value := range map[string]string{
-		"project": project, "project_vpc_id": vpcID, "vpc_id": schemautil.BuildResourceID(project, vpcID),
+		"project": project, "project_vpc_id": vpcID, "vpc_id": protocore.BuildResourceID(project, vpcID),
 	} {
 		if err := d.Set(key, value); err != nil {
 			return err
@@ -231,7 +210,7 @@ func PlanProjectVPC(d protocore.PlanData) error {
 	if stateProject == "" || stateVPCID == "" {
 		// State from before the separate VPC fields, planned without a refresh.
 		var err error
-		stateProject, stateVPCID, err = schemautil.SplitResourceID2(d.GetState("vpc_id").(string))
+		stateProject, stateVPCID, err = protocore.SplitResourceID2(d.GetState("vpc_id").(string))
 		if err != nil {
 			return err
 		}
@@ -276,7 +255,7 @@ func ProjectPeeringFields(ctx context.Context, id *ProjectPeeringID, cloud strin
 			}
 			dto["project"] = id.Project
 			dto["project_vpc_id"] = id.ProjectVPCID
-			dto["vpc_id"] = schemautil.BuildResourceID(id.Project, id.ProjectVPCID)
+			dto["vpc_id"] = protocore.BuildResourceID(id.Project, id.ProjectVPCID)
 			info, _ := dto["state_info"].(map[string]any)
 			dto["state_info"] = StateInfoMap(info)
 			return nil

@@ -228,9 +228,9 @@ func RequireUserConfig(discriminator string, kinds ...string) func(context.Conte
 const userConfigField = "user_config"
 
 // FlattenUserConfig is the reverse of ExpandUserConfig.
-// The API returns the defaults too, so a resource keeps only the options set in the plan or the state,
-// and no block when none is set. Otherwise, the defaults show up as diffs, or as blocks missing in the config.
-// A data source keeps all the options, and sets no block for an empty field.
+// The API returns the defaults too. With protocore.WithDeclaredOnly, a resource keeps only the options set
+// in the plan or the state, and no block when none is set. Otherwise, it keeps all the options,
+// and sets no block for an empty field.
 func FlattenUserConfig(discriminator string) protocore.MapModifier {
 	return func(d protocore.ResourceData, dto map[string]any) error {
 		config, _ := dto[userConfigField].(map[string]any)
@@ -248,7 +248,7 @@ func FlattenUserConfig(discriminator string) protocore.MapModifier {
 		}
 
 		config = flattenOptions(sch.Items, config)
-		if d.IsResource() {
+		if d.IsResource() && d.DeclaredOnly() {
 			if v, ok := keepSetValues(sch, config, d.Get(name), !d.HasPlan()); ok {
 				dto[name] = v
 			}

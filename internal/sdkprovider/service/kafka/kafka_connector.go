@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -254,7 +255,7 @@ func resourceKafkaConnectorCreate(ctx context.Context, d *schema.ResourceData, c
 		return diag.FromErr(fmt.Errorf("kafka connector create error: %w", err))
 	}
 
-	d.SetId(schemautil.BuildResourceID(project, serviceName, connectorName))
+	d.SetId(protocore.BuildResourceID(project, serviceName, connectorName))
 
 	// Wait for connector to appear in the list after creation
 	stateChangeConf := &retry.StateChangeConf{

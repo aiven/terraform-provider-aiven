@@ -23,20 +23,16 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/vpc"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
-	ResourceOptions.ImportState = importState
-	DataSourceOptions.Read = datasourceReadView
+	Resource.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	DataSource.Read = datasourceReadView
 }
 
 func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
@@ -154,24 +150,4 @@ func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	}
 	id.PeerRegion = util.NilIfZero(region)
 	return id.Delete(ctx, client, nil)
-}
-
-func importState(ctx context.Context, client avngen.Client, req resource.ImportStateRequest, rsp *resource.ImportStateResponse) {
-	id, err := pluginvpc.ParseProjectPeeringID(req.ID)
-	if err != nil {
-		rsp.Diagnostics.AddError("Invalid peering ID", err.Error())
-		return
-	}
-	region, err := id.ResolveRegion(ctx, client)
-	if err != nil {
-		rsp.Diagnostics.AddError("Unable to resolve peering region", err.Error())
-		return
-	}
-	for name, value := range map[string]string{
-		"id": req.ID, "project": id.Project, "project_vpc_id": id.ProjectVPCID,
-		"vpc_id":         schemautil.BuildResourceID(id.Project, id.ProjectVPCID),
-		"aws_account_id": id.PeerCloudAccount, "aws_vpc_id": id.PeerVPC, "aws_vpc_region": region,
-	} {
-		rsp.Diagnostics.Append(rsp.State.SetAttribute(ctx, path.Root(name), value)...)
-	}
 }

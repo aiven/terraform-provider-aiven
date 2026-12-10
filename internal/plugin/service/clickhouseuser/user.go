@@ -9,7 +9,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.Update = updateViewPasswordOnly
+	Resource.Update = updateViewPasswordOnly
 }
 
 func updateViewPasswordOnly(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -384,7 +385,7 @@ func extractResourceInfo(rs *terraform.ResourceState) (*resourceInfo, error) {
 	}
 
 	// service resource has 2-part ID
-	projectName, serviceName, err := schemautil.SplitResourceID2(rs.Primary.ID)
+	projectName, serviceName, err := protocore.SplitResourceID2(rs.Primary.ID)
 	if err != nil {
 		return nil, fmt.Errorf("error parsing service ID: %w", err)
 	}

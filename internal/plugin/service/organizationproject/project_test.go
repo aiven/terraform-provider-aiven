@@ -11,7 +11,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 var aivenOrganizationProjectResource = "aiven_organization_project"
@@ -589,7 +589,7 @@ func testAccCheckAivenOrganizationProjectResourceDestroy(s *terraform.State) err
 			continue
 		}
 
-		orgID, projectID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		orgID, projectID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("error parsing resource ID: %w", err)
 		}

@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -35,7 +36,7 @@ func datasourceAccountTeamRead(ctx context.Context, d *schema.ResourceData, clie
 				return fmt.Errorf("account team %q not found", name)
 			}
 
-			d.SetId(schemautil.BuildResourceID(*at.AccountId, at.TeamId))
+			d.SetId(protocore.BuildResourceID(*at.AccountId, at.TeamId))
 
 			return resourceAccountTeamRead(ctx, d, client)
 		}

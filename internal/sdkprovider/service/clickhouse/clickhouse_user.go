@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -77,7 +78,7 @@ func resourceClickhouseUserCreate(ctx context.Context, d *schema.ResourceData, c
 		return err
 	}
 
-	d.SetId(schemautil.BuildResourceID(projectName, serviceName, u.Uuid))
+	d.SetId(protocore.BuildResourceID(projectName, serviceName, u.Uuid))
 
 	return resourceClickhouseUserRead(ctx, d, client)
 }

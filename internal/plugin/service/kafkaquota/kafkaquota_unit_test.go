@@ -15,8 +15,8 @@ import (
 
 func newResourceData(t *testing.T, opts ...protocore.DataOpt) *protocore.Data {
 	t.Helper()
-	opts = append(opts, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional))
-	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+	opts = append(opts, protocore.WithIdentityFieldsOptional(Resource.IdentityFieldsOptional))
+	d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, opts...)
 	require.NoError(t, err)
 	return d
 }

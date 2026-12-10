@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -34,7 +35,7 @@ func datasourceFlinkApplicationVersionRead(ctx context.Context, d *schema.Resour
 		return diag.Errorf("error getting flink application version %s: %s", versionID, err)
 	}
 
-	d.SetId(schemautil.BuildResourceID(project, serviceName, appID, versionID))
+	d.SetId(protocore.BuildResourceID(project, serviceName, appID, versionID))
 
 	return resourceFlinkApplicationVersionRead(ctx, d, m)
 }

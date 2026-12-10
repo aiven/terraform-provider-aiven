@@ -31,7 +31,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/kafkatopicrepository"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // deleteView delegates to kafkatopicrepository.Delete so the topic cache
@@ -198,7 +197,7 @@ func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData)
 func flattenConfig(rsp *kafkatopic.ServiceKafkaTopicGetOut) protocore.MapModifier {
 	return func(d protocore.ResourceData, dto map[string]any) error {
 		rspConfig := new(kafkaTopicConfig)
-		if err := schemautil.Remarshal(rsp, rspConfig); err != nil {
+		if err := protocore.Remarshal(rsp, rspConfig); err != nil {
 			return err
 		}
 

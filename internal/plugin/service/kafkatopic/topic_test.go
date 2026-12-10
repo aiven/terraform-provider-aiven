@@ -21,6 +21,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/kafkatopicrepository"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -777,7 +778,7 @@ func testAccCheckAivenKafkaTopicResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		orgID, userGroupID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		orgID, userGroupID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

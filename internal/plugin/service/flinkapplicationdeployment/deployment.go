@@ -11,7 +11,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.Delete = deleteView
+	Resource.Delete = deleteView
 }
 
 // readModifier extracts deployment_id from the composite ID if it's not set,

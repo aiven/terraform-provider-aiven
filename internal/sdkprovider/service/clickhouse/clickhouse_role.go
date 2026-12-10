@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -49,7 +50,7 @@ func resourceClickhouseRoleCreate(ctx context.Context, d *schema.ResourceData, m
 		return diag.FromErr(err)
 	}
 
-	d.SetId(schemautil.BuildResourceID(projectName, serviceName, roleName))
+	d.SetId(protocore.BuildResourceID(projectName, serviceName, roleName))
 
 	return resourceClickhouseRoleRead(ctx, d, m)
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // ExpandModifier maps the fields SDKv2 stored in its own shape, e.g.,
@@ -25,7 +24,7 @@ func (s Service) ExpandModifier(ctx context.Context, client avngen.Client) proto
 		dto["powered"] = true
 		dto["project_vpc_id"] = nil
 		if v := d.Get("project_vpc_id").(string); v != "" {
-			_, id, err := schemautil.SplitResourceID2(v)
+			_, id, err := protocore.SplitResourceID2(v)
 			if err != nil {
 				return fmt.Errorf("invalid project_vpc_id, should have the following format {project_name}/{project_vpc_id}")
 			}

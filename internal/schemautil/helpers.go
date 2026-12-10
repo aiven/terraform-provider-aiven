@@ -7,13 +7,14 @@ import (
 
 	"github.com/aiven/aiven-go-client/v2"
 	avngen "github.com/aiven/go-client-codegen"
-	"github.com/aiven/go-client-codegen/handler/organization"
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/docker/go-units"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // ResourceStateOrResourceDiff either *schema.ResourceState or *schema.ResourceDiff
@@ -150,41 +151,17 @@ func HumanReadableByteSizeMB(s int) string {
 	return humanReadableByteSize(s * units.MiB)
 }
 
-// IsOrganizationID is a helper function that returns true if the string is an organization ID.
-func IsOrganizationID(s string) bool {
-	return strings.HasPrefix(s, "org")
-}
-
 // NormalizeOrganizationID is a helper function that returns the ID to use for the API call.
 // If the ID is an organization ID, it will be converted to an account ID via the API.
 // If the ID is an account ID, it will be returned as is, without performing any API calls.
 func NormalizeOrganizationID(ctx context.Context, client *aiven.Client, id string) (string, error) {
-	if IsOrganizationID(id) {
+	if protocore.IsOrganizationID(id) {
 		r, err := client.Organization.Get(ctx, id)
 		if err != nil {
 			return "", err
 		}
 
 		id = r.AccountID
-	}
-
-	return id, nil
-}
-
-// organizationGetter helper type to shrinks the avngen.Client interface size.
-type organizationGetter interface {
-	OrganizationGet(ctx context.Context, id string) (*organization.OrganizationGetOut, error)
-}
-
-// ConvertOrganizationToAccountID transforms provided ID to an account ID via API call if it is an organization ID.
-func ConvertOrganizationToAccountID(ctx context.Context, id string, client organizationGetter) (string, error) {
-	if IsOrganizationID(id) {
-		resp, err := client.OrganizationGet(ctx, id)
-		if err != nil {
-			return "", fmt.Errorf("error converting organization ID %q to account ID: %w", id, err)
-		}
-
-		return resp.AccountId, nil
 	}
 
 	return id, nil

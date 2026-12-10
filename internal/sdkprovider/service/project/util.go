@@ -6,6 +6,7 @@ import (
 	"github.com/aiven/aiven-go-client/v2"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -52,7 +53,7 @@ func determineMixedOrganizationConstraintIDToStore(
 		return "", nil
 	}
 
-	if !schemautil.IsOrganizationID(stateID) {
+	if !protocore.IsOrganizationID(stateID) {
 		return accountID, nil
 	}
 

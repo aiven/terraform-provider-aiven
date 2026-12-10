@@ -16,9 +16,9 @@ import (
 const fileSha256Field = "file_sha256"
 
 func init() {
-	ResourceOptions.Create = createViewUploadJar
-	ResourceOptions.Read = readViewMirrorHash
-	ResourceOptions.RefreshStateCheck = fileIsReady
+	Resource.Create = createViewUploadJar
+	Resource.Read = readViewMirrorHash
+	Resource.RefreshStateCheck = fileIsReady
 }
 
 // modifyPlan hashes the local jar and marks the resource for replacement when the content

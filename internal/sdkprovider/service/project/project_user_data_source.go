@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -33,7 +34,7 @@ func datasourceProjectUserRead(ctx context.Context, d *schema.ResourceData, clie
 
 	for _, user := range pul.Users {
 		if user.UserEmail == email {
-			d.SetId(schemautil.BuildResourceID(projectName, email))
+			d.SetId(protocore.BuildResourceID(projectName, email))
 
 			return resourceProjectUserRead(ctx, d, client)
 		}
@@ -41,7 +42,7 @@ func datasourceProjectUserRead(ctx context.Context, d *schema.ResourceData, clie
 
 	for _, invitation := range pul.Invitations {
 		if invitation.InvitedUserEmail == email {
-			d.SetId(schemautil.BuildResourceID(projectName, email))
+			d.SetId(protocore.BuildResourceID(projectName, email))
 
 			return resourceProjectUserRead(ctx, d, client)
 		}

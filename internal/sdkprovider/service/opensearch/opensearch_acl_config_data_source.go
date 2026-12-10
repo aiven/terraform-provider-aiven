@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -30,7 +31,7 @@ func datasourceOpenSearchACLConfigRead(ctx context.Context, d *schema.ResourceDa
 	}
 
 	if acl != nil {
-		d.SetId(schemautil.BuildResourceID(projectName, serviceName))
+		d.SetId(protocore.BuildResourceID(projectName, serviceName))
 
 		return resourceOpenSearchACLConfigRead(ctx, d, m)
 	}

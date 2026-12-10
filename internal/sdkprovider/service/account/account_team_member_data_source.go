@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -24,7 +25,7 @@ func datasourceAccountTeamMemberRead(ctx context.Context, d *schema.ResourceData
 	teamID := d.Get("team_id").(string)
 	userEmail := d.Get("user_email").(string)
 
-	d.SetId(schemautil.BuildResourceID(accountID, teamID, userEmail))
+	d.SetId(protocore.BuildResourceID(accountID, teamID, userEmail))
 
 	return resourceAccountTeamMemberRead(ctx, d, client)
 }

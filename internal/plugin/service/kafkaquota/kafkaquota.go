@@ -11,7 +11,6 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 var errRatesNotUpdated = errors.New("the API returns the previous quota rates")
@@ -30,7 +29,7 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 
 // setID keeps the SDK format: escaped parts, an unset client_id or user is an empty one.
 func setID(d protocore.ResourceData) error {
-	return d.Set("id", schemautil.BuildResourceID(
+	return d.Set("id", protocore.BuildResourceID(
 		d.Get("project").(string),
 		d.Get("service_name").(string),
 		d.Get("client_id").(string),
