@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	adapter "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 

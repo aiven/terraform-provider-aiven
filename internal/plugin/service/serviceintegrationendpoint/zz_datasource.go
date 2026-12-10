@@ -12,8 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -641,748 +641,748 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Gets information about an integration endpoint.",
 	}
 }
-func datasourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"autoscaler_user_config": &adapter.Schema{
+func datasourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"autoscaler_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{"autoscaling": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{"autoscaling": &protocore.Schema{
 						Computed: true,
-						Items: &adapter.Schema{
+						Items: &protocore.Schema{
 							Computed: true,
-							Properties: map[string]*adapter.Schema{
-								"cap_gb": &adapter.Schema{
+							Properties: map[string]*protocore.Schema{
+								"cap_gb": &protocore.Schema{
 									Computed: true,
-									Type:     adapter.SchemaTypeInt,
+									Type:     protocore.SchemaTypeInt,
 								},
-								"type": &adapter.Schema{
+								"type": &protocore.Schema{
 									Computed: true,
-									Type:     adapter.SchemaTypeString,
+									Type:     protocore.SchemaTypeString,
 								},
 							},
-							Type: adapter.SchemaTypeObject,
+							Type: protocore.SchemaTypeObject,
 						},
-						Type: adapter.SchemaTypeList,
+						Type: protocore.SchemaTypeList,
 					}},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"datadog_user_config": &adapter.Schema{
+			"datadog_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"datadog_api_key": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"datadog_api_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"datadog_tags": &adapter.Schema{
+						"datadog_tags": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"comment": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"comment": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"tag": &adapter.Schema{
+									"tag": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"disable_consumer_stats": &adapter.Schema{
+						"disable_consumer_stats": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"extra_tags_prefix": &adapter.Schema{
+						"extra_tags_prefix": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"kafka_consumer_check_instances": &adapter.Schema{
+						"kafka_consumer_check_instances": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"kafka_consumer_stats_timeout": &adapter.Schema{
+						"kafka_consumer_stats_timeout": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"max_partition_contexts": &adapter.Schema{
+						"max_partition_contexts": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"site": &adapter.Schema{
+						"site": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-					},
-					Type: adapter.SchemaTypeObject,
-				},
-				Type: adapter.SchemaTypeList,
-			},
-			"endpoint_config": &adapter.Schema{
-				Computed: true,
-				Items: &adapter.Schema{
-					Computed: true,
-					Type:     adapter.SchemaTypeString,
-				},
-				Type: adapter.SchemaTypeMap,
-			},
-			"endpoint_id": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"endpoint_name": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"endpoint_type": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"external_aws_cloudwatch_logs_user_config": &adapter.Schema{
-				Computed: true,
-				IsObject: true,
-				Items: &adapter.Schema{
-					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"access_key": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"log_group_name": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"region": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"secret_key": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_aws_cloudwatch_metrics_user_config": &adapter.Schema{
+			"endpoint_config": &protocore.Schema{
+				Computed: true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Type:     protocore.SchemaTypeString,
+				},
+				Type: protocore.SchemaTypeMap,
+			},
+			"endpoint_id": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"endpoint_name": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"endpoint_type": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"external_aws_cloudwatch_logs_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"access_key": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"access_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"namespace": &adapter.Schema{
+						"log_group_name": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"region": &adapter.Schema{
+						"region": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"secret_key": &adapter.Schema{
+						"secret_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_aws_s3_user_config": &adapter.Schema{
+			"external_aws_cloudwatch_metrics_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"access_key_id": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"access_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"secret_access_key": &adapter.Schema{
+						"namespace": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"url": &adapter.Schema{
+						"region": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
+						},
+						"secret_key": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_azure_blob_storage_user_config": &adapter.Schema{
+			"external_aws_s3_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"blob_path": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"access_key_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"connection_string": &adapter.Schema{
+						"secret_access_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"container": &adapter.Schema{
+						"url": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_clickhouse_user_config": &adapter.Schema{
+			"external_azure_blob_storage_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"host": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"blob_path": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"password": &adapter.Schema{
+						"connection_string": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"port": &adapter.Schema{
+						"container": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
-						},
-						"username": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_elasticsearch_logs_user_config": &adapter.Schema{
+			"external_clickhouse_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"ca": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"host": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"index_days_max": &adapter.Schema{
+						"password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeString,
 						},
-						"index_prefix": &adapter.Schema{
+						"port": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"timeout": &adapter.Schema{
+						"username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeFloat,
-						},
-						"url": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_google_cloud_bigquery": &adapter.Schema{
+			"external_elasticsearch_logs_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"project_id": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"ca": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"service_account_credentials": &adapter.Schema{
+						"index_days_max": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeInt,
+						},
+						"index_prefix": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"timeout": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeFloat,
+						},
+						"url": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_google_cloud_logging_user_config": &adapter.Schema{
+			"external_google_cloud_bigquery": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"log_id": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"project_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"project_id": &adapter.Schema{
+						"service_account_credentials": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"service_account_credentials": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_kafka_user_config": &adapter.Schema{
+			"external_google_cloud_logging_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"bootstrap_servers": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"log_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"sasl_mechanism": &adapter.Schema{
+						"project_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"sasl_plain_password": &adapter.Schema{
+						"service_account_credentials": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"sasl_plain_username": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"security_protocol": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_ca_cert": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_client_cert": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_client_key": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_endpoint_identification_algorithm": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_mysql_user_config": &adapter.Schema{
+			"external_kafka_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"host": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"bootstrap_servers": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"password": &adapter.Schema{
+						"sasl_mechanism": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"port": &adapter.Schema{
+						"sasl_plain_password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeString,
 						},
-						"ssl_mode": &adapter.Schema{
+						"sasl_plain_username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"ssl_root_cert": &adapter.Schema{
+						"security_protocol": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"username": &adapter.Schema{
+						"ssl_ca_cert": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_client_cert": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_client_key": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_endpoint_identification_algorithm": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_object_storage_config_user_config": &adapter.Schema{
+			"external_mysql_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"account_key": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"host": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"account_name": &adapter.Schema{
+						"password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"aws_access_key_id": &adapter.Schema{
+						"port": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"aws_secret_access_key": &adapter.Schema{
+						"ssl_mode": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"bucket_name": &adapter.Schema{
+						"ssl_root_cert": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"credentials": &adapter.Schema{
+						"username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"host": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"port": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeInt,
-						},
-						"prefix": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"project_id": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"region": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"storage_type": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_opensearch_logs_user_config": &adapter.Schema{
+			"external_object_storage_config_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"ca": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"account_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"index_days_max": &adapter.Schema{
+						"account_name": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeString,
 						},
-						"index_prefix": &adapter.Schema{
+						"aws_access_key_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"timeout": &adapter.Schema{
+						"aws_secret_access_key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeFloat,
+							Type:     protocore.SchemaTypeString,
 						},
-						"url": &adapter.Schema{
+						"bucket_name": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
+						},
+						"credentials": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"host": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"port": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeInt,
+						},
+						"prefix": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"project_id": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"region": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"storage_type": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_postgresql": &adapter.Schema{
+			"external_opensearch_logs_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"default_database": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"ca": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"host": &adapter.Schema{
+						"index_days_max": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"password": &adapter.Schema{
+						"index_prefix": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"port": &adapter.Schema{
+						"timeout": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeFloat,
 						},
-						"ssl_client_certificate": &adapter.Schema{
+						"url": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_client_key": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_mode": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"ssl_root_cert": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"username": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_prometheus_user_config": &adapter.Schema{
+			"external_postgresql": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"basic_auth_password": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"default_database": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"basic_auth_username": &adapter.Schema{
+						"host": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"service_uri": &adapter.Schema{
+						"password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
+						},
+						"port": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeInt,
+						},
+						"ssl_client_certificate": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_client_key": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_mode": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"ssl_root_cert": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"username": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"external_schema_registry_user_config": &adapter.Schema{
+			"external_prometheus_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"authentication": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"basic_auth_password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"basic_auth_password": &adapter.Schema{
+						"basic_auth_username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"basic_auth_username": &adapter.Schema{
+						"service_uri": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"url": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"id": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"jolokia_user_config": &adapter.Schema{
+			"external_schema_registry_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"basic_auth_password": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"authentication": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"basic_auth_username": &adapter.Schema{
+						"basic_auth_password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
+						},
+						"basic_auth_username": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"url": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"opentelemetry_user_config": &adapter.Schema{
+			"id": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"jolokia_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"attributes": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"basic_auth_password": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Type:     protocore.SchemaTypeString,
+						},
+						"basic_auth_username": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+					},
+					Type: protocore.SchemaTypeObject,
+				},
+				Type: protocore.SchemaTypeList,
+			},
+			"opentelemetry_user_config": &protocore.Schema{
+				Computed: true,
+				IsObject: true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Properties: map[string]*protocore.Schema{
+						"attributes": &protocore.Schema{
+							Computed: true,
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeMap,
+							Type: protocore.SchemaTypeMap,
 						},
-						"compression": &adapter.Schema{
+						"compression": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"encoding_type": &adapter.Schema{
+						"encoding_type": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"filter_measurements": &adapter.Schema{
+						"filter_measurements": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"headers": &adapter.Schema{
+						"headers": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeMap,
+							Type: protocore.SchemaTypeMap,
 						},
-						"override_measurements": &adapter.Schema{
+						"override_measurements": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeMap,
+							Type: protocore.SchemaTypeMap,
 						},
-						"service_address": &adapter.Schema{
+						"service_address": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"timeout": &adapter.Schema{
+						"timeout": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"prometheus_user_config": &adapter.Schema{
+			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"prometheus_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"basic_auth_password": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"basic_auth_password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"basic_auth_username": &adapter.Schema{
+						"basic_auth_username": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"rsyslog_user_config": &adapter.Schema{
+			"rsyslog_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"ca": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"ca": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"cert": &adapter.Schema{
+						"cert": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"escape_newlines": &adapter.Schema{
+						"escape_newlines": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"format": &adapter.Schema{
+						"format": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"key": &adapter.Schema{
+						"key": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"logline": &adapter.Schema{
+						"logline": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"max_message_size": &adapter.Schema{
+						"max_message_size": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"octet_counted_framing": &adapter.Schema{
+						"octet_counted_framing": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"port": &adapter.Schema{
+						"port": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"sd": &adapter.Schema{
+						"sd": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"server": &adapter.Schema{
+						"server": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"tls": &adapter.Schema{
+						"tls": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{"read": &adapter.Schema{Type: adapter.SchemaTypeString}},
-				Type:       adapter.SchemaTypeObject,
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
+				Type:       protocore.SchemaTypeObject,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

@@ -19,8 +19,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -154,102 +154,102 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages an [Aiven for Apache Kafka® MirrorMaker 2](https://aiven.io/docs/products/kafka/kafka-mirrormaker) replication flow. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"config_properties_exclude": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeSet,
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"config_properties_exclude": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeSet,
 			},
-			"diskless_az_enabled": &adapter.Schema{
+			"diskless_az_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"emit_backward_heartbeats_enabled": &adapter.Schema{
+			"emit_backward_heartbeats_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"emit_heartbeats_enabled": &adapter.Schema{
+			"emit_heartbeats_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"enable": &adapter.Schema{
+			"enable": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"exactly_once_delivery_enabled": &adapter.Schema{
+			"exactly_once_delivery_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"follower_fetching_enabled": &adapter.Schema{
+			"follower_fetching_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"offset_lag_max": &adapter.Schema{
+			"offset_lag_max": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeInt,
+				Type:     protocore.SchemaTypeInt,
 			},
-			"offset_syncs_topic_location": &adapter.Schema{
+			"offset_syncs_topic_location": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"project": &adapter.Schema{
+			"project": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"replication_factor": &adapter.Schema{
+			"replication_factor": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeInt,
+				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"replication_policy_class": &adapter.Schema{
+			"replication_policy_class": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"service_name": &adapter.Schema{
+			"service_name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"source_cluster": &adapter.Schema{
+			"source_cluster": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"sync_group_offsets_enabled": &adapter.Schema{
+			"sync_group_offsets_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"sync_group_offsets_interval_seconds": &adapter.Schema{
+			"sync_group_offsets_interval_seconds": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeInt,
+				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"target_cluster": &adapter.Schema{
+			"target_cluster": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"default": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":    &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update":  &adapter.Schema{Type: adapter.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"default": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":    &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update":  &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"topics": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeList,
+			"topics": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeList,
 			},
-			"topics_blacklist": &adapter.Schema{
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:  adapter.SchemaTypeList,
+			"topics_blacklist": &protocore.Schema{
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:  protocore.SchemaTypeList,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

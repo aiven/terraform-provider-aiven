@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 func TestUpdateView(t *testing.T) {
@@ -21,12 +21,12 @@ func TestUpdateView(t *testing.T) {
 			"admin_password": password,
 		}
 	}
-	newResourceData := func(t *testing.T, plan, state map[string]any) adapter.ResourceData {
-		d, err := adapter.NewResourceData(
+	newResourceData := func(t *testing.T, plan, state map[string]any) terraform.ResourceData {
+		d, err := terraform.NewResourceData(
 			resourceSchemaInternal(),
 			ResourceOptions.IdentityFields,
-			adapter.WithTestPlan(plan),
-			adapter.WithTestState(state),
+			terraform.WithTestPlan(plan),
+			terraform.WithTestState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -38,7 +38,7 @@ func TestUpdateView(t *testing.T) {
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values("secret"))
 		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-		require.ErrorIs(t, err, adapter.ErrNoChanges)
+		require.ErrorIs(t, err, terraform.ErrNoChanges)
 	})
 
 	t.Run("password change", func(t *testing.T) {

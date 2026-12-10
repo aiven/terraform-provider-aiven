@@ -27,8 +27,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -141,7 +142,7 @@ func TestCreateViewRejectsAmbiguousRegion(t *testing.T) {
 }
 
 func TestSetConnectionStatePeerRegion(t *testing.T) {
-	f := func(d adapter.ResourceData, id *pluginvpc.ProjectPeeringID, wantValue string, wantOK bool) {
+	f := func(d terraform.ResourceData, id *pluginvpc.ProjectPeeringID, wantValue string, wantOK bool) {
 		t.Helper()
 
 		connection := newConnection(testPeerRegion, vpc.VpcPeeringConnectionStateTypeActive, nil, nil)
@@ -158,7 +159,7 @@ func TestSetConnectionStatePeerRegion(t *testing.T) {
 		}
 		require.Equal(t, id.String(), d.ID())
 	}
-	read := func(state map[string]any) (adapter.ResourceData, *pluginvpc.ProjectPeeringID) {
+	read := func(state map[string]any) (terraform.ResourceData, *pluginvpc.ProjectPeeringID) {
 		d := newReadResourceData(t, state)
 		id, err := parsePeeringID(d.ID())
 		require.NoError(t, err)
@@ -186,10 +187,10 @@ func TestImportPreservesID(t *testing.T) {
 			Schema: schema,
 			Raw:    tftypes.NewValue(schema.Type().TerraformType(ctx), nil),
 		}}
-		adapter.NewResource(ResourceOptions).(resource.ResourceWithImportState).ImportState(ctx,
+		terraform.NewResource(ResourceOptions).(resource.ResourceWithImportState).ImportState(ctx,
 			resource.ImportStateRequest{ID: idValue}, &rsp)
 		require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional), adapter.WithState(rsp.State))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional), terraform.WithState(rsp.State))
 		require.NoError(t, err)
 
 		client := avngen.NewMockClient(t)
@@ -255,7 +256,7 @@ func TestReadViewCIDRReconciliationGuards(t *testing.T) {
 			peerVpc = testLegacyPeerVpc
 		}
 		plan := map[string]any{"user_peer_network_cidrs": lo.ToAnySlice(configured)}
-		var d adapter.ResourceData
+		var d terraform.ResourceData
 		if postUpdate {
 			d = newUpdateResourceData(t, plan, map[string]any{
 				"id":                      id,
@@ -332,7 +333,7 @@ func TestReadViewAddsPendingPeerWarning(t *testing.T) {
 	))
 
 	var diagnostics diag.Diagnostics
-	ctx := adapter.WithWarnings(t.Context(), &diagnostics)
+	ctx := terraform.WithWarnings(t.Context(), &diagnostics)
 	require.NoError(t, readView(ctx, client, d))
 
 	require.Equal(t, 1, diagnostics.WarningsCount())
@@ -471,7 +472,7 @@ func TestReadViewSelectsConnection(t *testing.T) {
 	emptyRegion := correct
 	emptyRegion.PeerRegion = new("")
 	f(testFourPartID, []vpc.PeeringConnectionOut{wrong}, "10.1.0.0/24", nil)
-	f(testFourPartID, []vpc.PeeringConnectionOut{wrong, correct}, "", adapter.ErrMultiple)
+	f(testFourPartID, []vpc.PeeringConnectionOut{wrong, correct}, "", protocore.ErrMultiple)
 	f(
 		testFivePartID,
 		[]vpc.PeeringConnectionOut{wrong, wrongAccount, wrongVpc, missingRegion, emptyRegion, correct},
@@ -525,18 +526,18 @@ func TestModifyPlanCIDRs(t *testing.T) {
 	f := func(state string, prior, planned, want []string) {
 		t.Helper()
 
-		d, err := adapter.NewResourceData(
+		d, err := terraform.NewResourceData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-			adapter.WithTestPlan(map[string]any{
+			ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+			terraform.WithTestPlan(map[string]any{
 				"user_peer_network_cidrs": lo.ToAnySlice(planned),
 			}),
-			adapter.WithTestState(map[string]any{
+			terraform.WithTestState(map[string]any{
 				"id":                      testFourPartID,
 				"state":                   state,
 				"user_peer_network_cidrs": lo.ToAnySlice(prior),
 			}),
-			adapter.WithTestConfig(map[string]any{
+			terraform.WithTestConfig(map[string]any{
 				"user_peer_network_cidrs": lo.ToAnySlice(planned),
 			}),
 		)
@@ -566,18 +567,18 @@ func TestModifyPlanCIDRs(t *testing.T) {
 		tftypes.Set{ElementType: tftypes.String},
 		tftypes.UnknownValue,
 	)
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		adapter.WithTestPlan(map[string]any{
+		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		terraform.WithTestPlan(map[string]any{
 			"user_peer_network_cidrs": unknown,
 		}),
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":                      testFourPartID,
 			"state":                   "REJECTED_BY_PEER",
 			"user_peer_network_cidrs": lo.ToAnySlice(empty),
 		}),
-		adapter.WithTestConfig(map[string]any{
+		terraform.WithTestConfig(map[string]any{
 			"user_peer_network_cidrs": unknown,
 		}),
 	)
@@ -781,7 +782,7 @@ func TestDeleteViewSelectsEndpointFromRegion(t *testing.T) {
 	t.Run("missing region cannot be inferred during deletion", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
 		d := newReadResourceData(t, map[string]any{"id": testFourPartID})
-		require.ErrorIs(t, deleteView(t.Context(), client, d), adapter.ErrDeleteStateFailed)
+		require.ErrorIs(t, deleteView(t.Context(), client, d), terraform.ErrDeleteStateFailed)
 	})
 }
 
@@ -804,7 +805,7 @@ func TestMigrationWithoutRefreshRejectedConnection(t *testing.T) {
 	state := tfsdk.State{Raw: attachmentStateValue(t, values), Schema: sch}
 	plan := tfsdk.Plan{Raw: state.Raw, Schema: sch}
 	client := avngen.NewMockClient(t)
-	r := adapter.NewResource(ResourceOptions)
+	r := terraform.NewResource(ResourceOptions)
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: migrationProviderData{client}}, &resource.ConfigureResponse{})
 	planned := resource.ModifyPlanResponse{Plan: plan}
 	r.(resource.ResourceWithModifyPlan).ModifyPlan(t.Context(), resource.ModifyPlanRequest{
@@ -858,7 +859,7 @@ func TestMigrationWithoutRefreshUnconfiguredCIDRs(t *testing.T) {
 	state := tfsdk.State{Raw: attachmentStateValue(t, values), Schema: sch}
 	plan := tfsdk.Plan{Raw: state.Raw, Schema: sch}
 	client := avngen.NewMockClient(t)
-	r := adapter.NewResource(ResourceOptions)
+	r := terraform.NewResource(ResourceOptions)
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: migrationProviderData{client}}, &resource.ConfigureResponse{})
 	planned := resource.ModifyPlanResponse{Plan: plan}
 	r.(resource.ResourceWithModifyPlan).ModifyPlan(t.Context(), resource.ModifyPlanRequest{
@@ -910,7 +911,7 @@ func TestUpdateDoesNotWaitForReadinessAfterCIDRWrite(t *testing.T) {
 		values["user_peer_network_cidrs"] = []tftypes.Value{tftypes.NewValue(tftypes.String, "10.20.0.0/24")}
 		plan := tfsdk.Plan{Raw: attachmentStateValue(t, values), Schema: sch}
 		client := avngen.NewMockClient(t)
-		r := adapter.NewResource(ResourceOptions)
+		r := terraform.NewResource(ResourceOptions)
 		r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: migrationProviderData{client}}, &resource.ConfigureResponse{})
 		client.EXPECT().VpcGet(mock.Anything, testProject, testProjectVpcID).Return(&vpc.VpcGetOut{
 			PeeringConnections: []vpc.PeeringConnectionOut{newConnection(testPeerRegion, vpc.VpcPeeringConnectionStateTypeApproved, []string{"10.10.0.0/24"}, nil)},
@@ -950,7 +951,7 @@ func TestUpdateDoesNotWaitForReadinessAfterReadReconcilesCIDRs(t *testing.T) {
 	client.EXPECT().VpcPeeringConnectionUpdate(mock.Anything, testProject, testProjectVpcID, cidrUpdateMatcher(
 		new(testPeerRegion), []string{"10.20.0.0/24"}, []string{"10.10.0.0/24"},
 	)).Return(&vpc.VpcPeeringConnectionUpdateOut{}, nil).Once()
-	r := adapter.NewResource(ResourceOptions)
+	r := terraform.NewResource(ResourceOptions)
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: migrationProviderData{client}}, &resource.ConfigureResponse{})
 	updated := resource.UpdateResponse{State: state}
 	r.Update(ctx, resource.UpdateRequest{
@@ -1092,7 +1093,7 @@ func (p *attachmentProtocolProvider) Configure(_ context.Context, _ provider.Con
 }
 
 func (*attachmentProtocolProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{adapter.NewLazyResource(ResourceOptions)}
+	return []func() resource.Resource{terraform.NewLazyResource(ResourceOptions)}
 }
 
 func (*attachmentProtocolProvider) DataSources(context.Context) []func() datasource.DataSource {
@@ -1177,46 +1178,46 @@ func parseID(t *testing.T, value string) *pluginvpc.ProjectPeeringID {
 	return id
 }
 
-func newCreateResourceData(t *testing.T, plan map[string]any) adapter.ResourceData {
+func newCreateResourceData(t *testing.T, plan map[string]any) terraform.ResourceData {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		adapter.WithTestPlan(plan),
-		adapter.WithTestConfig(maps.Clone(plan)),
+		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		terraform.WithTestPlan(plan),
+		terraform.WithTestConfig(maps.Clone(plan)),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newUpdateResourceData(t *testing.T, plan, state map[string]any) adapter.ResourceData {
+func newUpdateResourceData(t *testing.T, plan, state map[string]any) terraform.ResourceData {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		adapter.WithTestPlan(plan),
-		adapter.WithTestState(state),
-		adapter.WithTestConfig(maps.Clone(plan)),
+		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		terraform.WithTestPlan(plan),
+		terraform.WithTestState(state),
+		terraform.WithTestConfig(maps.Clone(plan)),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newReadResourceData(t *testing.T, state map[string]any) adapter.ResourceData {
+func newReadResourceData(t *testing.T, state map[string]any) terraform.ResourceData {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		adapter.WithTestState(state),
+		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		terraform.WithTestState(state),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newDatasourceData(t *testing.T, peerRegion *string) adapter.ResourceData {
+func newDatasourceData(t *testing.T, peerRegion *string) terraform.ResourceData {
 	t.Helper()
 
 	config := map[string]any{
@@ -1227,11 +1228,11 @@ func newDatasourceData(t *testing.T, peerRegion *string) adapter.ResourceData {
 	if peerRegion != nil {
 		config["peer_region"] = *peerRegion
 	}
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		datasourceSchemaInternal(),
-		ResourceOptions.IdentityFields, adapter.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		adapter.WithIsDataSource(),
-		adapter.WithTestConfig(config),
+		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		terraform.WithIsDataSource(),
+		terraform.WithTestConfig(config),
 	)
 	require.NoError(t, err)
 	return d

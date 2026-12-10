@@ -9,17 +9,18 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// newReadResourceData builds an adapter.ResourceData for a Read operation, seeded with the identifiers.
-func newReadResourceData(t *testing.T, project, serviceName, databaseName string) adapter.ResourceData {
+// newReadResourceData builds an terraform.ResourceData for a Read operation, seeded with the identifiers.
+func newReadResourceData(t *testing.T, project, serviceName, databaseName string) terraform.ResourceData {
 	t.Helper()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"project":       project,
 			"service_name":  serviceName,
 			"database_name": databaseName,
@@ -148,7 +149,7 @@ func TestRead_ErrorOnSecondPage(t *testing.T) {
 }
 
 // TestRead_NotFoundAfterPagination asserts that when the target database is absent
-// from every page, the FindOne returns adapter.ErrNotFound to the caller.
+// from every page, the FindOne returns protocore.ErrNotFound to the caller.
 func TestRead_NotFoundAfterPagination(t *testing.T) {
 	t.Parallel()
 
@@ -186,7 +187,7 @@ func TestRead_NotFoundAfterPagination(t *testing.T) {
 	d := newReadResourceData(t, project, serviceName, "missing-db")
 
 	err := readView(ctx, mockClient, d)
-	require.ErrorIs(t, err, adapter.ErrNotFound)
+	require.ErrorIs(t, err, protocore.ErrNotFound)
 }
 
 // TestRead_EmptyFirstPage asserts accumulation starting from an empty page-1 slice:

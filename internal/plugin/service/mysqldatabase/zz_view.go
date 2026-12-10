@@ -10,24 +10,25 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_mysql_database"
 
-var ResourceOptions = adapter.ResourceOptions{
-	AlreadyExists: adapter.AlreadyExistsConflict,
-	Conflict: &adapter.ConflictOptions{
+var ResourceOptions = terraform.ResourceOptions{
+	AlreadyExists: terraform.AlreadyExistsConflict,
+	Conflict: &terraform.ConflictOptions{
 		Keys:   []string{"database_name"},
-		Load:   adapter.ConflictList(pageView, pageMatch),
+		Load:   terraform.ConflictList(pageView, pageMatch),
 		Parent: []string{"project", "service_name"},
 	},
 	Create:                createView,
 	Delete:                deleteView,
-	DeleteState:           &adapter.DeleteStateOptions{},
+	DeleteState:           &terraform.DeleteStateOptions{},
 	IdentityFields:        []string{"project", "service_name", "database_name"},
 	Read:                  readView,
-	RefreshState:          &adapter.RefreshStateOptions{},
+	RefreshState:          &terraform.RefreshStateOptions{},
 	RemoveMissing:         true,
 	RequireServiceReady:   []string{"mysql"},
 	Schema:                resourceSchema,
@@ -36,7 +37,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:              typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "database_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"mysql"},
@@ -45,28 +46,28 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(service.ServiceDatabaseCreateIn)
-	err := d.Expand(req, adapter.RenameFields(map[string]string{"database_name": "database"}))
+	err := d.Expand(req, terraform.RenameFields(map[string]string{"database_name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServiceDatabaseCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	match, err := adapter.PaginateFind(pageView(ctx, client, d), pageMatch(d))
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	match, err := protocore.PaginateFind(pageView(ctx, client, d), pageMatch(d))
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_mysql_database` by `database_name`: %w", err)
 	}
 	return d.Flatten(&match)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ServiceDatabaseDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("database_name").(string))
 }
 
-func pageView(ctx context.Context, client avngen.Client, d adapter.ResourceData) func(cursor string) ([]service.DatabaseOut, *string, error) {
+func pageView(ctx context.Context, client avngen.Client, d terraform.ResourceData) func(cursor string) ([]service.DatabaseOut, *string, error) {
 	return func(string) ([]service.DatabaseOut, *string, error) {
 		rsp, err := client.ServiceDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
@@ -76,8 +77,8 @@ func pageView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	}
 }
 
-func pageMatch(d adapter.ResourceData) func(item service.DatabaseOut) bool {
+func pageMatch(d terraform.ResourceData) func(item service.DatabaseOut) bool {
 	return func(item service.DatabaseOut) bool {
-		return adapter.Equal(item.DatabaseName, d.Get("database_name"))
+		return terraform.Equal(item.DatabaseName, d.Get("database_name"))
 	}
 }

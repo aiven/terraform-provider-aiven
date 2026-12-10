@@ -10,13 +10,13 @@ import (
 	"github.com/docker/go-units"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 var ErrAutoscalerConflict = errors.New("autoscaler integration is enabled, additional_disk_space cannot be set")
 
 // modifyDiskPlan checks the disk sizes, and sets additional_disk_space removed from the config to "0B", as SDKv2 did.
-func (s Service) modifyDiskPlan(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func (s Service) modifyDiskPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	project, name := d.Get("project").(string), d.Get("service_name").(string)
 
 	_, diskSet := d.GetConfigOk("disk_space")
@@ -59,7 +59,7 @@ func (s Service) modifyDiskPlan(ctx context.Context, client avngen.Client, d ada
 }
 
 // expandDisk sends disk_space_mb, unless the autoscaler manages the disk.
-func (s Service) expandDisk(ctx context.Context, client avngen.Client, d adapter.ResourceData, dto map[string]any) error {
+func (s Service) expandDisk(ctx context.Context, client avngen.Client, d terraform.ResourceData, dto map[string]any) error {
 	project := d.Get("project").(string)
 
 	// The autoscaler manages the disk
@@ -89,7 +89,7 @@ func (s Service) expandDisk(ctx context.Context, client avngen.Client, d adapter
 }
 
 // flattenDisk sets the disk sizes from the API disk and the plan specs, e.g., disk_space_used and additional_disk_space.
-func (s Service) flattenDisk(ctx context.Context, client avngen.Client, d adapter.ResourceData, dto map[string]any, rsp *service.ServiceGetOut) error {
+func (s Service) flattenDisk(ctx context.Context, client avngen.Client, d terraform.ResourceData, dto map[string]any, rsp *service.ServiceGetOut) error {
 	project := d.Get("project").(string)
 
 	spec, err := s.planSpecs(ctx, client, project, rsp.Plan)
@@ -122,7 +122,7 @@ func (s Service) flattenDisk(ctx context.Context, client avngen.Client, d adapte
 }
 
 // checkDiskSpace checks the requested disk fits the plan, e.g., "startup-4" has 80GiB by default, up to 1TiB, in steps of 30GiB.
-func (s Service) checkDiskSpace(ctx context.Context, client avngen.Client, d adapter.ResourceData, spec planSpec) error {
+func (s Service) checkDiskSpace(ctx context.Context, client avngen.Client, d terraform.ResourceData, spec planSpec) error {
 	if spec.isEmpty() {
 		return nil
 	}
@@ -160,7 +160,7 @@ func (s Service) checkDiskSpace(ctx context.Context, client avngen.Client, d ada
 
 // diskSpaceMB returns disk_space, or the plan default + additional_disk_space, e.g., 80GiB + 30GiB = 112640.
 // Zero for a plan without specs.
-func diskSpaceMB(d adapter.ResourceData, spec planSpec) (int, error) {
+func diskSpaceMB(d terraform.ResourceData, spec planSpec) (int, error) {
 	// Either size may have been added, changed or removed in config under lifecycle.ignore_changes.
 	if disk, _ := d.Get("disk_space").(string); disk != "" {
 		return toMB(disk), nil

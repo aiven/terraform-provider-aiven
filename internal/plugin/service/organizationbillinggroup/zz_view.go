@@ -9,12 +9,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationbilling"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_organization_billing_group"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "billing_group_id"},
@@ -25,7 +25,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:         updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"organization_id", "billing_group_id"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -33,7 +33,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(organizationbilling.OrganizationBillingGroupCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -46,7 +46,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.OrganizationBillingGroupGet(ctx, d.Get("organization_id").(string), d.Get("billing_group_id").(string))
 	if err != nil {
 		return err
@@ -54,7 +54,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(rsp)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(organizationbilling.OrganizationBillingGroupUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -67,6 +67,6 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.OrganizationBillingGroupDelete(ctx, d.Get("organization_id").(string), d.Get("billing_group_id").(string))
 }

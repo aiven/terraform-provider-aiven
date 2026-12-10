@@ -3,11 +3,11 @@
 
 package kafkatopic
 
-import "github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 
 const typeName = "aiven_kafka_topic"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:                createView,
 	Delete:                deleteView,
 	IdentityFields:        []string{"project", "service_name", "topic_name"},
@@ -23,7 +23,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	ValidateConfig:        validateConfig,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields:      []string{"project", "service_name", "topic_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka"},

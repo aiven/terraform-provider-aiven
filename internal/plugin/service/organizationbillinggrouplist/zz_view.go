@@ -9,12 +9,13 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationbilling"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_billing_group_list"
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"organization_id"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -22,17 +23,17 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
-	items, err := adapter.Paginate(pageView(ctx, client, d))
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	items, err := protocore.Paginate(pageView(ctx, client, d))
 	if err != nil {
 		return err
 	}
 	return d.Flatten(&map[string]any{"billing_groups": items})
 }
 
-func pageView(ctx context.Context, client avngen.Client, d adapter.ResourceData) func(cursor string) ([]organizationbilling.BillingGroupOut, *string, error) {
+func pageView(ctx context.Context, client avngen.Client, d terraform.ResourceData) func(cursor string) ([]organizationbilling.BillingGroupOut, *string, error) {
 	return func(cursor string) ([]organizationbilling.BillingGroupOut, *string, error) {
-		rsp, err := client.OrganizationBillingGroupList(ctx, d.Get("organization_id").(string), adapter.QueryParams("limit", "999", "cursor", cursor)...)
+		rsp, err := client.OrganizationBillingGroupList(ctx, d.Get("organization_id").(string), protocore.QueryParams("limit", "999", "cursor", cursor)...)
 		if err != nil {
 			return nil, nil, err
 		}

@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -96,7 +96,7 @@ func (id *ProjectPeeringID) FindMatching(ctx context.Context, client avngen.Clie
 	if err != nil {
 		return nil, err
 	}
-	connection, err := adapter.FindOne(rsp.PeeringConnections, func(i int) bool {
+	connection, err := terraform.FindOne(rsp.PeeringConnections, func(i int) bool {
 		connection := &rsp.PeeringConnections[i]
 		return connection.PeerCloudAccount == id.PeerCloudAccount && connection.PeerVpc == id.PeerVPC &&
 			(id.PeerRegion == nil || equalPeerRegions(connection.PeerRegion, id.PeerRegion)) &&
@@ -168,7 +168,7 @@ func (id *ProjectPeeringID) Delete(ctx context.Context, client avngen.Client, re
 
 // NewProjectPeeringID builds the API path components from the resource fields.
 // The cloud-specific resource adds its region when applicable.
-func NewProjectPeeringID(d adapter.ResourceData, accountField, networkField string) (*ProjectPeeringID, error) {
+func NewProjectPeeringID(d terraform.ResourceData, accountField, networkField string) (*ProjectPeeringID, error) {
 	// vpc_id also supports configurations and SDKv2 state without separate fields.
 	var project, vpcID string
 	if value, ok := d.GetOk("vpc_id"); ok {
@@ -193,7 +193,7 @@ func NewProjectPeeringID(d adapter.ResourceData, accountField, networkField stri
 // the configuration uses. It replaces the resource only when the Aiven VPC changes:
 // schema-level RequiresReplace would also fire when switching forms, because the
 // form left out of the configuration is planned as unknown.
-func PlanProjectVPC(d adapter.ResourceData) error {
+func PlanProjectVPC(d terraform.ResourceData) error {
 	// Config validators guarantee that one of the forms is set.
 	project, projectOK := configString(d, "project")
 	vpcID, vpcIDOK := configString(d, "project_vpc_id")
@@ -255,7 +255,7 @@ func PlanProjectVPC(d adapter.ResourceData) error {
 }
 
 // configString returns a known, non-null configuration value.
-func configString(d adapter.ResourceData, key string) (string, bool) {
+func configString(d terraform.ResourceData, key string) (string, bool) {
 	value, ok := d.GetConfigOk(key)
 	if !ok {
 		return "", false
@@ -264,10 +264,10 @@ func configString(d adapter.ResourceData, key string) (string, bool) {
 }
 
 // ProjectPeeringFields fills every form of the Aiven VPC and restores the legacy state_info format.
-func ProjectPeeringFields(ctx context.Context, id *ProjectPeeringID, cloud string) adapter.MapModifier {
-	return adapter.ComposeMapModifiers(
+func ProjectPeeringFields(ctx context.Context, id *ProjectPeeringID, cloud string) terraform.MapModifier {
+	return terraform.ComposeMapModifiers(
 		PendingPeerWarning(ctx, cloud),
-		func(_ adapter.ResourceData, dto map[string]any) error {
+		func(_ terraform.ResourceData, dto map[string]any) error {
 			// Legacy AWS/GCP connections can have a null create_time, decoded as time.Time{}.
 			// Flatten converts empty strings to Terraform null.
 			if dto["create_time"] == (time.Time{}).Format(time.RFC3339Nano) {
@@ -308,7 +308,7 @@ func formatStateInfo(info map[string]string) string {
 
 // PeeringCreateStateCheck waits for creation to finish and includes cloud error
 // details in diagnostics. Updates only refresh state without checking readiness.
-func PeeringCreateStateCheck(d adapter.ResourceData) error {
+func PeeringCreateStateCheck(d terraform.ResourceData) error {
 	if _, exists := d.GetStateOk("id"); exists {
 		return nil
 	}
@@ -325,15 +325,15 @@ func PeeringCreateStateCheck(d adapter.ResourceData) error {
 	case vpc.VpcPeeringConnectionStateTypeApproved, vpc.VpcPeeringConnectionStateTypeApprovedPeerRequested:
 		return fmt.Errorf("VPC peering connection is still in transient state %q%s", state, detail)
 	case vpc.VpcPeeringConnectionStateTypeDeleted, vpc.VpcPeeringConnectionStateTypeDeleting:
-		return fmt.Errorf("%w: VPC peering connection was deleted and cannot become active%s", adapter.ErrRefreshStateFailed, detail)
+		return fmt.Errorf("%w: VPC peering connection was deleted and cannot become active%s", terraform.ErrRefreshStateFailed, detail)
 	case vpc.VpcPeeringConnectionStateTypeDeletedByPeer:
-		return fmt.Errorf("%w: peer cloud resource was deleted%s", adapter.ErrRefreshStateFailed, detail)
+		return fmt.Errorf("%w: peer cloud resource was deleted%s", terraform.ErrRefreshStateFailed, detail)
 	case vpc.VpcPeeringConnectionStateTypeRejectedByPeer:
-		return fmt.Errorf("%w: VPC peering connection request was rejected by the peer%s", adapter.ErrRefreshStateFailed, detail)
+		return fmt.Errorf("%w: VPC peering connection request was rejected by the peer%s", terraform.ErrRefreshStateFailed, detail)
 	case vpc.VpcPeeringConnectionStateTypeInvalidSpecification:
-		return fmt.Errorf("%w: VPC peering connection specification is invalid%s", adapter.ErrRefreshStateFailed, detail)
+		return fmt.Errorf("%w: VPC peering connection specification is invalid%s", terraform.ErrRefreshStateFailed, detail)
 	case vpc.VpcPeeringConnectionStateTypeError:
-		return fmt.Errorf("%w: VPC peering connection reached ERROR%s", adapter.ErrRefreshStateFailed, detail)
+		return fmt.Errorf("%w: VPC peering connection reached ERROR%s", terraform.ErrRefreshStateFailed, detail)
 	default:
 		// A newly introduced backend state isn't proof that the connection is terminal.
 		// Keep polling and preserve the checkpointed resource.

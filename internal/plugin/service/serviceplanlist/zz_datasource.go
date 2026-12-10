@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -109,104 +109,104 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "A list of service plans for a given project and service type.",
 	}
 }
-func datasourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"id": &adapter.Schema{
+func datasourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_plans": &adapter.Schema{
+			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"service_plans": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"is_cluster_plan": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"is_cluster_plan": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"managed_cluster_plan": &adapter.Schema{
+						"managed_cluster_plan": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"max_memory_percent": &adapter.Schema{
+						"max_memory_percent": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"node_count": &adapter.Schema{
+						"node_count": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"primary_count": &adapter.Schema{
+						"primary_count": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"regions": &adapter.Schema{
+						"regions": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"disk_space_cap_mb": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"disk_space_cap_mb": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"disk_space_gb_price_usd": &adapter.Schema{
+									"disk_space_gb_price_usd": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"disk_space_mb": &adapter.Schema{
+									"disk_space_mb": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"disk_space_step_mb": &adapter.Schema{
+									"disk_space_step_mb": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"node_cpu_count": &adapter.Schema{
+									"node_cpu_count": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"node_memory_mb": &adapter.Schema{
+									"node_memory_mb": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"object_storage_gb_price_usd": &adapter.Schema{
+									"object_storage_gb_price_usd": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"price_usd": &adapter.Schema{
+									"price_usd": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeMap,
+							Type: protocore.SchemaTypeMap,
 						},
-						"service_plan": &adapter.Schema{
+						"service_plan": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"service_type": &adapter.Schema{
+						"service_type": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"shard_count": &adapter.Schema{
+						"shard_count": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"service_type": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{"read": &adapter.Schema{Type: adapter.SchemaTypeString}},
-				Type:       adapter.SchemaTypeObject,
+			"service_type": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
+				Type:       protocore.SchemaTypeObject,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

@@ -7,7 +7,7 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 func init() {
@@ -21,7 +21,7 @@ func init() {
 // an explicit false instead of forcing replacement. A new deployment has no value to preserve.
 // todo: remove this create override in v5.0.0 together with dropDefault and useStateForUnknown,
 // and let the schema apply the default.
-func createViewRestartEnabled(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createViewRestartEnabled(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if _, ok := d.GetOk("restart_enabled"); !ok {
 		if err := d.Set("restart_enabled", true); err != nil {
 			return err
@@ -39,7 +39,7 @@ func createViewRestartEnabled(ctx context.Context, client avngen.Client, d adapt
 // An import can only assume the API default, so importing a deployment created with
 // restart_enabled = false and declaring that value plans a replacement. Storing a null instead
 // would plan one for either value, since the attribute forces replacement when it changes.
-func readViewRestartEnabled(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readViewRestartEnabled(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	err := readView(ctx, client, d)
 	if err != nil {
 		return err
@@ -56,7 +56,7 @@ func readViewRestartEnabled(ctx context.Context, client avngen.Client, d adapter
 // deleteView handles the complex state machine for Flink Jar Application Deployment deletion.
 // The deployment must be canceled before it can be deleted.
 // Retries until the deployment is gone or the context times out.
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	applicationID := d.Get("application_id").(string)

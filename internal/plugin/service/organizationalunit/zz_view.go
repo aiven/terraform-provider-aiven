@@ -13,12 +13,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_organizational_unit"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"id"},
@@ -29,7 +29,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:         updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	ConfigValidators: datasourceConfigValidators,
 	IdentityFields:   []string{"id"},
 	Read:             readView,
@@ -38,9 +38,9 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:         typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(account.AccountCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
 		"name":      "account_name",
 		"parent_id": "parent_account_id",
 	}))
@@ -51,26 +51,26 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if d.Get("id").(string) == "" {
 		rsp, err := client.AccountList(ctx)
 		if err != nil {
 			return err
 		}
-		match, err := adapter.FindOne(rsp, func(i int) bool {
-			return adapter.Equal(rsp[i].AccountName, d.Get("name"))
+		match, err := terraform.FindOne(rsp, func(i int) bool {
+			return terraform.Equal(rsp[i].AccountName, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_organizational_unit` by `name`: %w", err)
 		}
-		return d.Flatten(&match, adapter.RenameFields(map[string]string{
+		return d.Flatten(&match, terraform.RenameFields(map[string]string{
 			"account_id":        "id",
 			"account_name":      "name",
 			"parent_account_id": "parent_id",
@@ -80,16 +80,16 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(account.AccountUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), adapter.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -97,14 +97,14 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.AccountDelete(ctx, d.Get("id").(string))
 }
 

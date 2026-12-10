@@ -6,15 +6,15 @@ import (
 
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // PendingPeerWarning warns that the cloud-side VPC peering setup still needs to be completed.
 // A newly created resource is skipped because its initial Flatten happens before refreshState;
 // the subsequent Read reports the final state and emits the warning when needed.
-func PendingPeerWarning(ctx context.Context, cloud string) adapter.MapModifier {
-	return func(d adapter.ResourceData, dto map[string]any) error {
-		if !d.IsResource() || d.IsNewResource() || !adapter.Equal(dto["state"], organizationvpc.VpcPeeringConnectionStateTypePendingPeer) {
+func PendingPeerWarning(ctx context.Context, cloud string) terraform.MapModifier {
+	return func(d terraform.ResourceData, dto map[string]any) error {
+		if !d.IsResource() || d.IsNewResource() || !terraform.Equal(dto["state"], organizationvpc.VpcPeeringConnectionStateTypePendingPeer) {
 			return nil
 		}
 
@@ -42,7 +42,7 @@ func PendingPeerWarning(ctx context.Context, cloud string) adapter.MapModifier {
 			}
 		}
 
-		adapter.AddWarning(ctx, summary, detail)
+		terraform.AddWarning(ctx, summary, detail)
 		return nil
 	}
 }

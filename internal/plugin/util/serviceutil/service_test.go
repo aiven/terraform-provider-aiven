@@ -13,31 +13,32 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // With AIVEN_INCLUDE_SECRETS=false the API returns a secret redacted: the resource keeps the value it has,
 // so a configured secret doesn't differ from the plan after the apply, nor on the next plan.
 func TestKeepSecrets(t *testing.T) {
-	sch := &adapter.Schema{
-		Type: adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
 			"grafana_user_config": {
-				Type:     adapter.SchemaTypeList,
+				Type:     protocore.SchemaTypeList,
 				IsObject: true,
-				Items: &adapter.Schema{
-					Type: adapter.SchemaTypeObject,
-					Properties: map[string]*adapter.Schema{
+				Items: &protocore.Schema{
+					Type: protocore.SchemaTypeObject,
+					Properties: map[string]*protocore.Schema{
 						"smtp_server": {
-							Type:     adapter.SchemaTypeList,
+							Type:     protocore.SchemaTypeList,
 							IsObject: true,
-							Items: &adapter.Schema{
-								Type: adapter.SchemaTypeObject,
-								Properties: map[string]*adapter.Schema{
-									"host":     {Type: adapter.SchemaTypeString},
-									"password": {Type: adapter.SchemaTypeString},
+							Items: &protocore.Schema{
+								Type: protocore.SchemaTypeObject,
+								Properties: map[string]*protocore.Schema{
+									"host":     {Type: protocore.SchemaTypeString},
+									"password": {Type: protocore.SchemaTypeString},
 								},
 							},
 						},
@@ -57,46 +58,46 @@ func TestKeepSecrets(t *testing.T) {
 	cases := []struct {
 		name string
 		env  string
-		opts []adapter.ResourceDataOpt
+		opts []terraform.ResourceDataOpt
 		want string
 	}{
 		{
 			name: "create or update response",
 			env:  "false",
-			opts: []adapter.ResourceDataOpt{adapter.WithTestPlan(smtp("new")), adapter.WithTestState(smtp("old"))},
+			opts: []terraform.ResourceDataOpt{terraform.WithTestPlan(smtp("new")), terraform.WithTestState(smtp("old"))},
 			want: "new",
 		},
 		{
 			name: "read",
 			env:  "false",
-			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old"))},
+			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old"))},
 			want: "old",
 		},
 		{
 			// E.g., an import: the plan that sets the secret shows the change
 			name: "no known value",
 			env:  "false",
-			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp(""))},
+			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp(""))},
 			want: redacted,
 		},
 		{
 			name: "data source",
 			env:  "false",
-			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old")), adapter.WithIsDataSource()},
+			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old")), terraform.WithIsDataSource()},
 			want: redacted,
 		},
 		{
 			// checkRedactedCreds fails the read
 			name: "secrets are read",
 			env:  "true",
-			opts: []adapter.ResourceDataOpt{adapter.WithTestState(smtp("old"))},
+			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old"))},
 			want: redacted,
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv(common.IncludeSecretsEnv, c.env)
-			d, err := adapter.NewResourceData(sch, nil, c.opts...)
+			d, err := terraform.NewResourceData(sch, nil, c.opts...)
 			require.NoError(t, err)
 
 			// The response has a block as an object
@@ -108,12 +109,12 @@ func TestKeepSecrets(t *testing.T) {
 	}
 }
 
-func forkSchema(svc Service) *adapter.Schema {
-	str := &adapter.Schema{Type: adapter.SchemaTypeString}
-	return &adapter.Schema{Type: adapter.SchemaTypeObject, Properties: map[string]*adapter.Schema{
+func forkSchema(svc Service) *protocore.Schema {
+	str := &protocore.Schema{Type: protocore.SchemaTypeString}
+	return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
 		"id": str, "project": str, "service_name": str,
-		svc.userConfig(): {Type: adapter.SchemaTypeList, IsObject: true, Items: &adapter.Schema{
-			Type: adapter.SchemaTypeObject, Properties: map[string]*adapter.Schema{
+		svc.userConfig(): {Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+			Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
 				"service_to_fork_from": str,
 				"project_to_fork_from": str,
 				"custom_domain":        str,
@@ -128,7 +129,7 @@ func TestRestoreImportedGrafanaFork(t *testing.T) {
 	block := svc.userConfig()
 	options := map[string]any{"custom_domain": "grafana.example.com", "grafana_version": "11"}
 	state := map[string]any{}
-	d, err := adapter.NewResourceData(forkSchema(svc), nil, adapter.WithTestState(state))
+	d, err := terraform.NewResourceData(forkSchema(svc), nil, terraform.WithTestState(state))
 	require.NoError(t, err)
 	require.NoError(t, svc.restoreImportedFork(d, options))
 	assert.Empty(t, state)
@@ -149,10 +150,10 @@ func TestReadImportedFork(t *testing.T) {
 			if !imported {
 				state["id"] = "my-project/my-grafana"
 			}
-			d, err := adapter.NewResourceData(
+			d, err := terraform.NewResourceData(
 				forkSchema(svc),
 				[]string{"project", "service_name"},
-				adapter.WithTestState(state),
+				terraform.WithTestState(state),
 			)
 			require.NoError(t, err)
 
@@ -164,7 +165,7 @@ func TestReadImportedFork(t *testing.T) {
 			}
 
 			var read bool
-			readView := func(_ context.Context, _ avngen.Client, d adapter.ResourceData) error {
+			readView := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
 				read = true
 				return d.SetID("my-project", "my-grafana")
 			}
@@ -180,14 +181,14 @@ func TestReadImportedFork(t *testing.T) {
 // Consumers can use connection values in triggers_replace. Keep the values known
 // whenever the settings in the plan leave them unchanged.
 func TestResetComputed(t *testing.T) {
-	list := func(items *adapter.Schema) *adapter.Schema {
-		return &adapter.Schema{Type: adapter.SchemaTypeList, Computed: true, Items: items}
+	list := func(items *protocore.Schema) *protocore.Schema {
+		return &protocore.Schema{Type: protocore.SchemaTypeList, Computed: true, Items: items}
 	}
-	object := func(properties map[string]*adapter.Schema) *adapter.Schema {
-		return &adapter.Schema{Type: adapter.SchemaTypeObject, Properties: properties}
+	object := func(properties map[string]*protocore.Schema) *protocore.Schema {
+		return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: properties}
 	}
-	str := func() *adapter.Schema { return &adapter.Schema{Type: adapter.SchemaTypeString, Computed: true} }
-	sch := object(map[string]*adapter.Schema{
+	str := func() *protocore.Schema { return &protocore.Schema{Type: protocore.SchemaTypeString, Computed: true} }
+	sch := object(map[string]*protocore.Schema{
 		"id":                    str(),
 		"cloud_name":            str(),
 		"project_vpc_id":        str(),
@@ -195,29 +196,29 @@ func TestResetComputed(t *testing.T) {
 		"additional_disk_space": str(),
 		"service_uri":           str(),
 		"components":            list(str()),
-		"pg":                    list(object(map[string]*adapter.Schema{"uris": list(str())})),
+		"pg":                    list(object(map[string]*protocore.Schema{"uris": list(str())})),
 		"pg_user_config": {
-			Type:     adapter.SchemaTypeList,
+			Type:     protocore.SchemaTypeList,
 			IsObject: true,
-			Items: object(map[string]*adapter.Schema{
-				"backup_hour":            {Type: adapter.SchemaTypeInt},
-				"enable_ha_replica_dns":  {Type: adapter.SchemaTypeBool},
-				"pg_stat_monitor_enable": {Type: adapter.SchemaTypeBool},
-				"pg": {Type: adapter.SchemaTypeList, IsObject: true, Items: object(map[string]*adapter.Schema{
-					"max_connections": {Type: adapter.SchemaTypeInt},
+			Items: object(map[string]*protocore.Schema{
+				"backup_hour":            {Type: protocore.SchemaTypeInt},
+				"enable_ha_replica_dns":  {Type: protocore.SchemaTypeBool},
+				"pg_stat_monitor_enable": {Type: protocore.SchemaTypeBool},
+				"pg": {Type: protocore.SchemaTypeList, IsObject: true, Items: object(map[string]*protocore.Schema{
+					"max_connections": {Type: protocore.SchemaTypeInt},
 				})},
 			}),
 		},
-		"grafana": list(object(map[string]*adapter.Schema{"uris": list(str())})),
+		"grafana": list(object(map[string]*protocore.Schema{"uris": list(str())})),
 		"grafana_user_config": {
-			Type:     adapter.SchemaTypeList,
+			Type:     protocore.SchemaTypeList,
 			IsObject: true,
-			Items: object(map[string]*adapter.Schema{
-				"allow_embedding": {Type: adapter.SchemaTypeBool},
+			Items: object(map[string]*protocore.Schema{
+				"allow_embedding": {Type: protocore.SchemaTypeBool},
 				"public_access": {
-					Type:     adapter.SchemaTypeList,
+					Type:     protocore.SchemaTypeList,
 					IsObject: true,
-					Items:    object(map[string]*adapter.Schema{"grafana": {Type: adapter.SchemaTypeBool}}),
+					Items:    object(map[string]*protocore.Schema{"grafana": {Type: protocore.SchemaTypeBool}}),
 				},
 			}),
 		},
@@ -309,17 +310,17 @@ func TestResetComputed(t *testing.T) {
 			if c.disk != "" {
 				plan["additional_disk_space"], config["additional_disk_space"] = c.disk, c.disk
 			}
-			d, err := adapter.NewResourceData(
+			d, err := terraform.NewResourceData(
 				sch,
 				nil,
-				adapter.WithPreservePlanValues(),
-				adapter.WithTestPlan(plan),
-				adapter.WithTestState(values(map[string]any{})),
-				adapter.WithTestConfig(config),
+				terraform.WithPreservePlanValues(),
+				terraform.WithTestPlan(plan),
+				terraform.WithTestState(values(map[string]any{})),
+				terraform.WithTestConfig(config),
 			)
 			require.NoError(t, err)
 
-			noop := func(context.Context, avngen.Client, adapter.ResourceData) error { return nil }
+			noop := func(context.Context, avngen.Client, terraform.ResourceData) error { return nil }
 			computed := []string{"service_uri", "components", s.Type}
 			require.NoError(t, s.resetComputed(noop, computed)(t.Context(), nil, d))
 
@@ -340,13 +341,13 @@ func TestResetComputed(t *testing.T) {
 
 // SDKv2 failed to store the user config of another service type, e.g., on an import of a pg as a grafana.
 func TestFlattenModifierServiceType(t *testing.T) {
-	str := &adapter.Schema{Type: adapter.SchemaTypeString}
-	sch := &adapter.Schema{
-		Type:       adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{"id": str, "project": str, "service_name": str},
+	str := &protocore.Schema{Type: protocore.SchemaTypeString}
+	sch := &protocore.Schema{
+		Type:       protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{"id": str, "project": str, "service_name": str},
 	}
 	state := map[string]any{"project": "my-project", "service_name": "my-pg"}
-	d, err := adapter.NewResourceData(sch, []string{"project", "service_name"}, adapter.WithTestState(state))
+	d, err := terraform.NewResourceData(sch, []string{"project", "service_name"}, terraform.WithTestState(state))
 	require.NoError(t, err)
 
 	// The mock fails on a request: the modifier must return before it reads the disk and the static IPs
@@ -361,10 +362,10 @@ func TestFlattenModifierServiceType(t *testing.T) {
 // A disk resized outside Terraform must show as a disk_space change: the update sends the configured size,
 // and a plan without the change would promise the old disk_space_used.
 func TestFlattenDiskSpace(t *testing.T) {
-	str := &adapter.Schema{Type: adapter.SchemaTypeString}
-	sch := &adapter.Schema{
-		Type: adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{
+	str := &protocore.Schema{Type: protocore.SchemaTypeString}
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
 			"project":               str,
 			"disk_space":            str,
 			"additional_disk_space": str,
@@ -387,7 +388,7 @@ func TestFlattenDiskSpace(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			state := map[string]any{"project": "my-project", "disk_space": c.diskSpace}
-			d, err := adapter.NewResourceData(sch, nil, adapter.WithTestState(state))
+			d, err := terraform.NewResourceData(sch, nil, terraform.WithTestState(state))
 			require.NoError(t, err)
 
 			client := avngen.NewMockClient(t)

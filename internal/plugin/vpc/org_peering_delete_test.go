@@ -9,7 +9,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -77,7 +77,7 @@ func TestDeleteOrgVPCPeeringConnection(t *testing.T) {
 			"AWS",
 			match,
 		)
-		require.True(t, adapter.IsNotFound(err))
+		require.True(t, protocore.IsNotFound(err))
 	})
 
 	t.Run("propagates get error", func(t *testing.T) {
@@ -114,7 +114,7 @@ func TestDeleteOrgVPCPeeringConnection(t *testing.T) {
 			"AWS",
 			match,
 		)
-		require.ErrorIs(t, err, adapter.ErrNotFound)
+		require.ErrorIs(t, err, protocore.ErrNotFound)
 	})
 
 	t.Run("rejects the first matching connection without an API ID", func(t *testing.T) {
@@ -141,7 +141,7 @@ func TestDeleteOrgVPCPeeringConnection(t *testing.T) {
 			match,
 		)
 		require.EqualError(t, err, "AWS organization VPC peering connection API response has no peering connection ID")
-		require.NotErrorIs(t, err, adapter.ErrNotFound)
+		require.NotErrorIs(t, err, protocore.ErrNotFound)
 	})
 
 	t.Run("propagates delete error", func(t *testing.T) {

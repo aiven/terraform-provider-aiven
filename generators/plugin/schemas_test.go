@@ -126,8 +126,8 @@ func TestGenSchemaInternalMarksReadOnlyCollectionsAsAttributes(t *testing.T) {
 	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
 	require.NoError(t, err)
 	got := strings.Join(strings.Fields(renderCode(t, code)), " ")
-	require.Contains(t, got, `"current_deployment": &adapter.Schema{ Computed: true, IsAttribute: true,`)
-	require.Contains(t, got, `"application_versions": &adapter.Schema{ Computed: true, IsAttribute: true,`)
+	require.Contains(t, got, `"current_deployment": &protocore.Schema{ Computed: true, IsAttribute: true,`)
+	require.Contains(t, got, `"application_versions": &protocore.Schema{ Computed: true, IsAttribute: true,`)
 }
 
 // Only the resource's user config block is marked, not its nested blocks or the data source's block.
@@ -200,7 +200,7 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	code, err := genSchema(def, resourceType, root)
 	require.NoError(t, err)
 	got := renderCode(t, code)
-	require.Equal(t, 3, strings.Count(got, "adapter.UserConfigItemsPlanModifier()"), got)
+	require.Equal(t, 3, strings.Count(got, "terraform.UserConfigItemsPlanModifier()"), got)
 
 	code, err = genSchema(def, datasourceType, root)
 	require.NoError(t, err)

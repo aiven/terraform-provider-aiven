@@ -16,7 +16,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const testID = "aiven-project/aiven-vpc/gcp-project/peer-network"
@@ -24,7 +25,7 @@ const testID = "aiven-project/aiven-vpc/gcp-project/peer-network"
 func TestCreateView(t *testing.T) {
 	t.Run("creates a regionless peering", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -43,7 +44,7 @@ func TestCreateView(t *testing.T) {
 
 	t.Run("fails on create error", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -59,7 +60,7 @@ func TestCreateView(t *testing.T) {
 
 	t.Run("does not adopt an existing peering", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(map[string]any{
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -71,7 +72,7 @@ func TestCreateView(t *testing.T) {
 }
 
 func TestReadViewLegacyStateAndImport(t *testing.T) {
-	checkRead := func(t *testing.T, d adapter.ResourceData) {
+	checkRead := func(t *testing.T, d terraform.ResourceData) {
 		t.Helper()
 		client := avngen.NewMockClient(t)
 		connection := testConnection()
@@ -102,7 +103,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 		// Legacy imports accept a fifth component; GCP connections have no region.
 		for _, id := range []string{testID, testID + "/"} {
 			t.Run(id, func(t *testing.T) {
-				r := adapter.NewResource(ResourceOptions).(resource.ResourceWithImportState)
+				r := terraform.NewResource(ResourceOptions).(resource.ResourceWithImportState)
 				sch := resourceSchema(t.Context())
 				imported := resource.ImportStateResponse{State: tfsdk.State{
 					Schema: sch,
@@ -110,7 +111,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 				}}
 				r.ImportState(t.Context(), resource.ImportStateRequest{ID: id}, &imported)
 				require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-				d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(imported.State))
+				d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 				require.NoError(t, err)
 				checkRead(t, d)
 			})
@@ -118,7 +119,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 	})
 
 	t.Run("identity import", func(t *testing.T) {
-		r := adapter.NewResource(ResourceOptions)
+		r := terraform.NewResource(ResourceOptions)
 		var identitySchema resource.IdentitySchemaResponse
 		r.(resource.ResourceWithIdentity).IdentitySchema(t.Context(), resource.IdentitySchemaRequest{}, &identitySchema)
 		identity := &tfsdk.ResourceIdentity{
@@ -135,7 +136,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 		}}
 		r.(resource.ResourceWithImportState).ImportState(t.Context(), resource.ImportStateRequest{Identity: identity}, &imported)
 		require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-		d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithState(imported.State))
+		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 		require.NoError(t, err)
 		checkRead(t, d)
 	})
@@ -167,12 +168,12 @@ func TestReadViewPreservesKnownSelfLink(t *testing.T) {
 
 func TestReadViewPreservesSelfLinkDuringUpdate(t *testing.T) {
 	client := avngen.NewMockClient(t)
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+		terraform.WithTestState(map[string]any{
 			"id": testID, "self_link": "old-link", "state": "PENDING_PEER",
 			"state_info": map[string]any{"to_project_id": "aiven-gcp-project", "to_vpc_network": "aiven-network"},
 		}),
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"id": testID, "self_link": tftypes.UnknownValue,
 		}),
 	)
@@ -206,7 +207,7 @@ func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
 		connection := testConnection()
 		connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
 		var diagnostics diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &diagnostics)
+		ctx := terraform.WithWarnings(t.Context(), &diagnostics)
 		client.EXPECT().VpcGet(ctx, "aiven-project", "aiven-vpc").
 			Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 		require.NoError(t, ResourceOptions.Read(ctx, client, d))
@@ -216,14 +217,14 @@ func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
 
 	t.Run("data source", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := adapter.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, adapter.WithIsDataSource(), adapter.WithTestConfig(map[string]any{
+		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
 		connection := testConnection()
 		connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
 		var diagnostics diag.Diagnostics
-		ctx := adapter.WithWarnings(t.Context(), &diagnostics)
+		ctx := terraform.WithWarnings(t.Context(), &diagnostics)
 		client.EXPECT().VpcGet(ctx, "aiven-project", "aiven-vpc").
 			Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 		require.NoError(t, DataSourceOptions.Read(ctx, client, d))
@@ -247,7 +248,7 @@ func TestReadViewMissing(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d := newReadData(t, map[string]any{"id": testID})
 	client.EXPECT().VpcGet(t.Context(), "aiven-project", "aiven-vpc").Return(&vpc.VpcGetOut{}, nil).Once()
-	require.ErrorIs(t, ResourceOptions.Read(t.Context(), client, d), adapter.ErrNotFound)
+	require.ErrorIs(t, ResourceOptions.Read(t.Context(), client, d), protocore.ErrNotFound)
 }
 
 func TestDeleteViewUsesLegacyID(t *testing.T) {
@@ -286,7 +287,7 @@ func TestModifyPlanProjectVPC(t *testing.T) {
 				Plan: tfsdk.Plan{Raw: plan}, State: tfsdk.State{Raw: planValue(t, tc.state, nil)}, Config: tfsdk.Config{Raw: config},
 			}
 			rsp := resource.ModifyPlanResponse{Plan: tfsdk.Plan{Raw: plan}}
-			adapter.NewResource(ResourceOptions).(resource.ResourceWithModifyPlan).ModifyPlan(t.Context(), req, &rsp)
+			terraform.NewResource(ResourceOptions).(resource.ResourceWithModifyPlan).ModifyPlan(t.Context(), req, &rsp)
 			require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)
 			if tc.replace {
 				require.Equal(t, path.Paths{path.Root("project"), path.Root("project_vpc_id"), path.Root("vpc_id")}, rsp.RequiresReplace)
@@ -324,10 +325,10 @@ func TestMigrationWithoutRefreshComputedFields(t *testing.T) {
 
 	client := avngen.NewMockClient(t)
 	options := ResourceOptions
-	options.Read = func(ctx context.Context, _ avngen.Client, d adapter.ResourceData) error {
+	options.Read = func(ctx context.Context, _ avngen.Client, d terraform.ResourceData) error {
 		return readView(ctx, client, d)
 	}
-	r := adapter.NewResource(options)
+	r := terraform.NewResource(options)
 	planned := resource.ModifyPlanResponse{Plan: plan}
 	r.(resource.ResourceWithModifyPlan).ModifyPlan(t.Context(), resource.ModifyPlanRequest{
 		State: state, Plan: plan, Config: config,
@@ -384,9 +385,9 @@ func testConnection() vpc.PeeringConnectionOut {
 	return vpc.PeeringConnectionOut{PeerCloudAccount: "gcp-project", PeerVpc: "peer-network", State: vpc.VpcPeeringConnectionStateTypeActive}
 }
 
-func newReadData(t *testing.T, state map[string]any) adapter.ResourceData {
+func newReadData(t *testing.T, state map[string]any) terraform.ResourceData {
 	t.Helper()
-	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestState(state))
+	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(state))
 	require.NoError(t, err)
 	return d
 }

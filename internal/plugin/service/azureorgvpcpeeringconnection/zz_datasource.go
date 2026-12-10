@@ -11,8 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -67,39 +67,39 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Gets information about an Azure VPC peering connection.",
 	}
 }
-func datasourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"azure_subscription_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"id": &adapter.Schema{
+func datasourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"azure_subscription_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"organization_id":     &adapter.Schema{Type: adapter.SchemaTypeString},
-			"organization_vpc_id": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peer_azure_app_id": &adapter.Schema{
+			"organization_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_vpc_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_azure_app_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"peer_azure_tenant_id": &adapter.Schema{
+			"peer_azure_tenant_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"peer_resource_group": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"peering_connection_id": &adapter.Schema{
+			"peer_resource_group": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peering_connection_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"state": &adapter.Schema{
+			"state": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{"read": &adapter.Schema{Type: adapter.SchemaTypeString}},
-				Type:       adapter.SchemaTypeObject,
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
+				Type:       protocore.SchemaTypeObject,
 			},
-			"vnet_name": &adapter.Schema{Type: adapter.SchemaTypeString},
+			"vnet_name": &protocore.Schema{Type: protocore.SchemaTypeString},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

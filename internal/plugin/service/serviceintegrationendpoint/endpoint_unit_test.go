@@ -10,14 +10,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func newResourceData(t *testing.T) adapter.ResourceData {
-	d, err := adapter.NewResourceData(
+func newResourceData(t *testing.T) terraform.ResourceData {
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":          "my-project/endpoint-id",
 			"project":     "my-project",
 			"endpoint_id": "endpoint-id",
@@ -57,7 +58,7 @@ func TestNotFound(t *testing.T) {
 
 			err := ResourceOptions.Read(ctx, client, newResourceData(t))
 			require.ErrorIs(t, err, c.err)
-			assert.Equal(t, c.notFound, adapter.IsNotFound(err))
+			assert.Equal(t, c.notFound, protocore.IsNotFound(err))
 		})
 
 		t.Run("delete "+c.name, func(t *testing.T) {
@@ -70,7 +71,7 @@ func TestNotFound(t *testing.T) {
 
 			err := ResourceOptions.Delete(ctx, client, newResourceData(t))
 			require.ErrorIs(t, err, c.err)
-			assert.Equal(t, c.notFound, adapter.IsNotFound(err))
+			assert.Equal(t, c.notFound, protocore.IsNotFound(err))
 		})
 	}
 }
@@ -94,10 +95,10 @@ func TestUserConfigEmptyString(t *testing.T) {
 	create := values()
 	delete(create, "id")
 	delete(create, "endpoint_id")
-	plan, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, adapter.WithTestPlan(create))
+	plan, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(create))
 	require.NoError(t, err)
 	req := new(service.ServiceIntegrationEndpointCreateIn)
-	require.NoError(t, plan.Expand(req, adapter.ExpandUserConfig("endpoint_type")))
+	require.NoError(t, plan.Expand(req, terraform.ExpandUserConfig("endpoint_type")))
 	require.Equal(t, map[string]any{
 		"datadog_api_key":   "11111111222233334444555555555555",
 		"extra_tags_prefix": "",
@@ -109,34 +110,34 @@ func TestUserConfigEmptyString(t *testing.T) {
 		EndpointType: "datadog",
 		UserConfig:   req.UserConfig,
 	}
-	for name, opt := range map[string]func(map[string]any) adapter.ResourceDataOpt{
-		"create": adapter.WithTestPlan,
-		"read":   adapter.WithTestState,
+	for name, opt := range map[string]func(map[string]any) terraform.ResourceDataOpt{
+		"create": terraform.WithTestPlan,
+		"read":   terraform.WithTestState,
 	} {
 		t.Run(name, func(t *testing.T) {
-			d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opt(values()))
+			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opt(values()))
 			require.NoError(t, err)
-			require.NoError(t, d.Flatten(rsp, adapter.FlattenUserConfig("endpoint_type")))
+			require.NoError(t, d.Flatten(rsp, terraform.FlattenUserConfig("endpoint_type")))
 			assert.Equal(t, values()["datadog_user_config"], d.Get("datadog_user_config"))
 
 			state := values()
 			state["datadog_user_config"] = d.Get("datadog_user_config")
 			update := func(plan map[string]any) (*service.ServiceIntegrationEndpointUpdateIn, error) {
-				rd, err := adapter.NewResourceData(
+				rd, err := terraform.NewResourceData(
 					resourceSchemaInternal(),
 					ResourceOptions.IdentityFields,
-					adapter.WithTestPlan(plan),
-					adapter.WithTestState(state),
-					adapter.WithTestConfig(plan),
+					terraform.WithTestPlan(plan),
+					terraform.WithTestState(state),
+					terraform.WithTestConfig(plan),
 				)
 				require.NoError(t, err)
 				out := new(service.ServiceIntegrationEndpointUpdateIn)
-				return out, rd.Expand(out, adapter.ExpandUserConfig("endpoint_type"))
+				return out, rd.Expand(out, terraform.ExpandUserConfig("endpoint_type"))
 			}
 
 			// The next plan matches the flattened state
 			_, err = update(values())
-			require.ErrorIs(t, err, adapter.ErrNoChanges)
+			require.ErrorIs(t, err, terraform.ErrNoChanges)
 
 			// A changed API key sends the empty string again
 			changed := values()
@@ -164,13 +165,13 @@ func TestUpdateWithoutUserConfig(t *testing.T) {
 	}
 	state := values()
 	state["datadog_user_config"] = []any{map[string]any{"datadog_api_key": "11111111222233334444555555555555"}}
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(values()),
-		adapter.WithTestState(state),
+		terraform.WithTestPlan(values()),
+		terraform.WithTestState(state),
 	)
 	require.NoError(t, err)
 	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, adapter.ErrNoChanges)
+	require.ErrorIs(t, err, terraform.ErrNoChanges)
 }

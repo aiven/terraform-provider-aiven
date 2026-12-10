@@ -17,8 +17,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -107,83 +107,83 @@ func resourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Creates and manages an [Aiven for Valkey™](https://aiven.io/docs/products/valkey) service user. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
-func resourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"id": &adapter.Schema{
+func resourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"password": &adapter.Schema{
+			"password": &protocore.Schema{
 				Computed:       true,
-				Type:           adapter.SchemaTypeString,
+				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"password_encryption_type": &adapter.Schema{
+			"password_encryption_type": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"password_wo": &adapter.Schema{
-				Type:           adapter.SchemaTypeString,
+			"password_wo": &protocore.Schema{
+				Type:           protocore.SchemaTypeString,
 				WriteOnly:      true,
 				ZeroNotAllowed: true,
 			},
-			"password_wo_version": &adapter.Schema{
-				Type:           adapter.SchemaTypeInt,
+			"password_wo_version": &protocore.Schema{
+				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
-			"project": &adapter.Schema{
+			"project": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"service_name": &adapter.Schema{
+			"service_name": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{
-					"create":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"default": &adapter.Schema{Type: adapter.SchemaTypeString},
-					"delete":  &adapter.Schema{Type: adapter.SchemaTypeString},
-					"read":    &adapter.Schema{Type: adapter.SchemaTypeString},
-					"update":  &adapter.Schema{Type: adapter.SchemaTypeString},
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{
+					"create":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"default": &protocore.Schema{Type: protocore.SchemaTypeString},
+					"delete":  &protocore.Schema{Type: protocore.SchemaTypeString},
+					"read":    &protocore.Schema{Type: protocore.SchemaTypeString},
+					"update":  &protocore.Schema{Type: protocore.SchemaTypeString},
 				},
-				Type: adapter.SchemaTypeObject,
+				Type: protocore.SchemaTypeObject,
 			},
-			"type": &adapter.Schema{
+			"type": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"username": &adapter.Schema{
+			"username": &protocore.Schema{
 				Required: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"valkey_acl_categories": &adapter.Schema{
+			"valkey_acl_categories": &protocore.Schema{
 				HoistedFrom: "access_control",
-				Items:       &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:        adapter.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
-			"valkey_acl_channels": &adapter.Schema{
+			"valkey_acl_channels": &protocore.Schema{
 				HoistedFrom: "access_control",
-				Items:       &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:        adapter.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
-			"valkey_acl_commands": &adapter.Schema{
+			"valkey_acl_commands": &protocore.Schema{
 				HoistedFrom: "access_control",
-				Items:       &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:        adapter.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
-			"valkey_acl_databases": &adapter.Schema{
+			"valkey_acl_databases": &protocore.Schema{
 				HoistedFrom: "access_control",
-				Items:       &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:        adapter.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
-			"valkey_acl_keys": &adapter.Schema{
+			"valkey_acl_keys": &protocore.Schema{
 				HoistedFrom: "access_control",
-				Items:       &adapter.Schema{Type: adapter.SchemaTypeString},
-				Type:        adapter.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

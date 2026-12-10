@@ -7,7 +7,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/vpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 )
@@ -18,11 +18,11 @@ func init() {
 	DataSourceOptions.Read = datasourceReadView
 }
 
-func modifyPlan(_ context.Context, _ avngen.Client, d adapter.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
 	return pluginvpc.PlanProjectVPC(d)
 }
 
-func configuredID(d adapter.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
+func configuredID(d terraform.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
 	return pluginvpc.NewProjectPeeringID(d, "azure_subscription_id", "vnet_name")
 }
 
@@ -32,7 +32,7 @@ func matchResourceGroup(group string) func(*vpc.PeeringConnectionOut) bool {
 	}
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := configuredID(d)
 	if err != nil {
 		return err
@@ -50,7 +50,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.SetID(id.String())
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := pluginvpc.ParseProjectPeeringID(d.ID())
 	if d.ID() == "" {
 		id, err = configuredID(d)
@@ -65,7 +65,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return setConnectionState(ctx, d, id, connection)
 }
 
-func datasourceReadView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func datasourceReadView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := configuredID(d)
 	if err != nil {
 		return err
@@ -82,15 +82,15 @@ func datasourceReadView(ctx context.Context, client avngen.Client, d adapter.Res
 	return setConnectionState(ctx, d, id, connection)
 }
 
-func setConnectionState(ctx context.Context, d adapter.ResourceData, id *pluginvpc.ProjectPeeringID, connection *vpc.PeeringConnectionOut) error {
+func setConnectionState(ctx context.Context, d terraform.ResourceData, id *pluginvpc.ProjectPeeringID, connection *vpc.PeeringConnectionOut) error {
 	id.PeerRegion = nil
 	if err := d.SetID(id.String()); err != nil {
 		return err
 	}
 	return d.Flatten(connection,
-		adapter.RenameFields(map[string]string{"peer_cloud_account": "azure_subscription_id", "peer_vpc": "vnet_name"}),
+		terraform.RenameFields(map[string]string{"peer_cloud_account": "azure_subscription_id", "peer_vpc": "vnet_name"}),
 		pluginvpc.ProjectPeeringFields(ctx, id, "Azure"),
-		func(_ adapter.ResourceData, dto map[string]any) error {
+		func(_ terraform.ResourceData, dto map[string]any) error {
 			// Project VpcGet has no top-level peering ID. Preserve this legacy field;
 			// an organization-scoped Aiven ID would not be an Azure cloud ID either.
 			delete(dto, "peering_connection_id")
@@ -99,7 +99,7 @@ func setConnectionState(ctx context.Context, d adapter.ResourceData, id *pluginv
 	)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := pluginvpc.ParseProjectPeeringID(d.ID())
 	if err != nil {
 		return err

@@ -11,7 +11,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/staticip"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // dial is replaced by the tests
@@ -100,14 +100,14 @@ func backupsReady(s *service.ServiceGetOut) bool {
 	return len(s.Backups) > 0
 }
 
-// grafanaReady dials the public grafana, unless the ip_filter blocks it, i.e., isn't a default list, see adapter.IsDefaultIPFilter.
+// grafanaReady dials the public grafana, unless the ip_filter blocks it, i.e., isn't a default list, see terraform.IsDefaultIPFilter.
 func grafanaReady(s *service.ServiceGetOut) bool {
 	if s.ServiceType != "grafana" {
 		return true
 	}
 
 	if v, ok := s.UserConfig["ip_filter"]; ok {
-		if list, _ := v.([]any); !adapter.IsDefaultIPFilter(list) {
+		if list, _ := v.([]any); !terraform.IsDefaultIPFilter(list) {
 			return true
 		}
 	}

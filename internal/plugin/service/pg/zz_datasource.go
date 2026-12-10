@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -940,1040 +940,1040 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Gets information about an Aiven for PostgreSQL® service.",
 	}
 }
-func datasourceSchemaInternal() *adapter.Schema {
-	return &adapter.Schema{
-		Properties: map[string]*adapter.Schema{
-			"additional_disk_space": &adapter.Schema{
+func datasourceSchemaInternal() *protocore.Schema {
+	return &protocore.Schema{
+		Properties: map[string]*protocore.Schema{
+			"additional_disk_space": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"cloud_name": &adapter.Schema{
+			"cloud_name": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"cmk_id": &adapter.Schema{
+			"cmk_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"components": &adapter.Schema{
+			"components": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"component": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"component": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"connection_uri": &adapter.Schema{
+						"connection_uri": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"host": &adapter.Schema{
+						"host": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"kafka_authentication_method": &adapter.Schema{
+						"kafka_authentication_method": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"kafka_ssl_ca": &adapter.Schema{
+						"kafka_ssl_ca": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"port": &adapter.Schema{
+						"port": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"privatelink_connection_id": &adapter.Schema{
+						"privatelink_connection_id": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"route": &adapter.Schema{
+						"route": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"ssl": &adapter.Schema{
+						"ssl": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"usage": &adapter.Schema{
+						"usage": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"disk_space": &adapter.Schema{
+			"disk_space": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"disk_space_cap": &adapter.Schema{
+			"disk_space_cap": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"disk_space_default": &adapter.Schema{
+			"disk_space_default": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"disk_space_step": &adapter.Schema{
+			"disk_space_step": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"disk_space_used": &adapter.Schema{
+			"disk_space_used": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"id": &adapter.Schema{
+			"id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"maintenance_window_dow": &adapter.Schema{
+			"maintenance_window_dow": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"maintenance_window_enabled": &adapter.Schema{
+			"maintenance_window_enabled": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"maintenance_window_time": &adapter.Schema{
+			"maintenance_window_time": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"pg": &adapter.Schema{
+			"pg": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"bouncer": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"bouncer": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"dbname": &adapter.Schema{
+						"dbname": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"host": &adapter.Schema{
+						"host": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"max_connections": &adapter.Schema{
+						"max_connections": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"params": &adapter.Schema{
+						"params": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"database_name": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"database_name": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"host": &adapter.Schema{
+									"host": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"password": &adapter.Schema{
+									"password": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"port": &adapter.Schema{
+									"port": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"sslmode": &adapter.Schema{
+									"sslmode": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"user": &adapter.Schema{
+									"user": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"password": &adapter.Schema{
+						"password": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"port": &adapter.Schema{
+						"port": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"replica_uri": &adapter.Schema{
+						"replica_uri": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"sslmode": &adapter.Schema{
+						"sslmode": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"standby_uris": &adapter.Schema{
+						"standby_uris": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"syncing_uris": &adapter.Schema{
+						"syncing_uris": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"uri": &adapter.Schema{
+						"uri": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"uris": &adapter.Schema{
+						"uris": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"user": &adapter.Schema{
+						"user": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"pg_user_config": &adapter.Schema{
+			"pg_user_config": &protocore.Schema{
 				Computed: true,
 				IsObject: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"additional_backup_regions": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"additional_backup_regions": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"admin_password": &adapter.Schema{
+						"admin_password": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"admin_username": &adapter.Schema{
+						"admin_username": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"backup_hour": &adapter.Schema{
+						"backup_hour": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"backup_interval_hours": &adapter.Schema{
+						"backup_interval_hours": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"backup_minute": &adapter.Schema{
+						"backup_minute": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"backup_retention_days": &adapter.Schema{
+						"backup_retention_days": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"enable_ha_replica_dns": &adapter.Schema{
+						"enable_ha_replica_dns": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"enable_ipv6": &adapter.Schema{
+						"enable_ipv6": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"ip_filter": &adapter.Schema{
+						"ip_filter": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
-							Type: adapter.SchemaTypeSet,
+							Type: protocore.SchemaTypeSet,
 						},
-						"ip_filter_object": &adapter.Schema{
+						"ip_filter_object": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"description": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"description": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"network": &adapter.Schema{
+									"network": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
 							JSONName: "ip_filter",
-							Type:     adapter.SchemaTypeSet,
+							Type:     protocore.SchemaTypeSet,
 						},
-						"ip_filter_string": &adapter.Schema{
+						"ip_filter_string": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Type:     adapter.SchemaTypeString,
+								Type:     protocore.SchemaTypeString,
 							},
 							JSONName: "ip_filter",
-							Type:     adapter.SchemaTypeSet,
+							Type:     protocore.SchemaTypeSet,
 						},
-						"migration": &adapter.Schema{
+						"migration": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"dbname": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"dbname": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"host": &adapter.Schema{
+									"host": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"ignore_dbs": &adapter.Schema{
+									"ignore_dbs": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"ignore_roles": &adapter.Schema{
+									"ignore_roles": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"method": &adapter.Schema{
+									"method": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"password": &adapter.Schema{
+									"password": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"port": &adapter.Schema{
+									"port": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"ssl": &adapter.Schema{
+									"ssl": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"username": &adapter.Schema{
+									"username": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"node_count": &adapter.Schema{
+						"node_count": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
-						"pg": &adapter.Schema{
+						"pg": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"autovacuum_analyze_scale_factor": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"autovacuum_analyze_scale_factor": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeFloat,
+										Type:     protocore.SchemaTypeFloat,
 									},
-									"autovacuum_analyze_threshold": &adapter.Schema{
+									"autovacuum_analyze_threshold": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_freeze_max_age": &adapter.Schema{
+									"autovacuum_freeze_max_age": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_max_workers": &adapter.Schema{
+									"autovacuum_max_workers": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_naptime": &adapter.Schema{
+									"autovacuum_naptime": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_vacuum_cost_delay": &adapter.Schema{
+									"autovacuum_vacuum_cost_delay": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_vacuum_cost_limit": &adapter.Schema{
+									"autovacuum_vacuum_cost_limit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autovacuum_vacuum_scale_factor": &adapter.Schema{
+									"autovacuum_vacuum_scale_factor": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeFloat,
+										Type:     protocore.SchemaTypeFloat,
 									},
-									"autovacuum_vacuum_threshold": &adapter.Schema{
+									"autovacuum_vacuum_threshold": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"bgwriter_delay": &adapter.Schema{
+									"bgwriter_delay": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"bgwriter_flush_after": &adapter.Schema{
+									"bgwriter_flush_after": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"bgwriter_lru_maxpages": &adapter.Schema{
+									"bgwriter_lru_maxpages": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"bgwriter_lru_multiplier": &adapter.Schema{
+									"bgwriter_lru_multiplier": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeFloat,
+										Type:     protocore.SchemaTypeFloat,
 									},
-									"deadlock_timeout": &adapter.Schema{
+									"deadlock_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"default_toast_compression": &adapter.Schema{
+									"default_toast_compression": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"idle_in_transaction_session_timeout": &adapter.Schema{
+									"idle_in_transaction_session_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"io_combine_limit": &adapter.Schema{
+									"io_combine_limit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"io_max_combine_limit": &adapter.Schema{
+									"io_max_combine_limit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"io_max_concurrency": &adapter.Schema{
+									"io_max_concurrency": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"io_method": &adapter.Schema{
+									"io_method": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"io_workers": &adapter.Schema{
+									"io_workers": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"jit": &adapter.Schema{
+									"jit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_autovacuum_min_duration": &adapter.Schema{
+									"log_autovacuum_min_duration": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"log_error_verbosity": &adapter.Schema{
+									"log_error_verbosity": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"log_line_prefix": &adapter.Schema{
+									"log_line_prefix": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"log_min_duration_statement": &adapter.Schema{
+									"log_min_duration_statement": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"log_temp_files": &adapter.Schema{
+									"log_temp_files": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_connections": &adapter.Schema{
+									"max_connections": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_files_per_process": &adapter.Schema{
+									"max_files_per_process": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_locks_per_transaction": &adapter.Schema{
+									"max_locks_per_transaction": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_logical_replication_workers": &adapter.Schema{
+									"max_logical_replication_workers": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_parallel_workers": &adapter.Schema{
+									"max_parallel_workers": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_parallel_workers_per_gather": &adapter.Schema{
+									"max_parallel_workers_per_gather": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_pred_locks_per_transaction": &adapter.Schema{
+									"max_pred_locks_per_transaction": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_prepared_transactions": &adapter.Schema{
+									"max_prepared_transactions": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_replication_slots": &adapter.Schema{
+									"max_replication_slots": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_slot_wal_keep_size": &adapter.Schema{
+									"max_slot_wal_keep_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_stack_depth": &adapter.Schema{
+									"max_stack_depth": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_standby_archive_delay": &adapter.Schema{
+									"max_standby_archive_delay": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_standby_streaming_delay": &adapter.Schema{
+									"max_standby_streaming_delay": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_sync_workers_per_subscription": &adapter.Schema{
+									"max_sync_workers_per_subscription": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_wal_senders": &adapter.Schema{
+									"max_wal_senders": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"max_worker_processes": &adapter.Schema{
+									"max_worker_processes": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"password_encryption": &adapter.Schema{
+									"password_encryption": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"pg_partman_bgw__dot__interval": &adapter.Schema{
+									"pg_partman_bgw__dot__interval": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_partman_bgw.interval",
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"pg_partman_bgw__dot__role": &adapter.Schema{
+									"pg_partman_bgw__dot__role": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_partman_bgw.role",
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"pg_stat_monitor__dot__pgsm_enable_query_plan": &adapter.Schema{
+									"pg_stat_monitor__dot__pgsm_enable_query_plan": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_stat_monitor.pgsm_enable_query_plan",
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"pg_stat_monitor__dot__pgsm_max_buckets": &adapter.Schema{
+									"pg_stat_monitor__dot__pgsm_max_buckets": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_stat_monitor.pgsm_max_buckets",
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"pg_stat_plans__dot__track": &adapter.Schema{
+									"pg_stat_plans__dot__track": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_stat_plans.track",
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"pg_stat_statements__dot__track": &adapter.Schema{
+									"pg_stat_statements__dot__track": &protocore.Schema{
 										Computed: true,
 										JSONName: "pg_stat_statements.track",
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"synchronous_commit": &adapter.Schema{
+									"synchronous_commit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"temp_file_limit": &adapter.Schema{
+									"temp_file_limit": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"timezone": &adapter.Schema{
+									"timezone": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"track_activity_query_size": &adapter.Schema{
+									"track_activity_query_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"track_commit_timestamp": &adapter.Schema{
+									"track_commit_timestamp": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"track_functions": &adapter.Schema{
+									"track_functions": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"track_io_timing": &adapter.Schema{
+									"track_io_timing": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"wal_sender_timeout": &adapter.Schema{
+									"wal_sender_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"wal_writer_delay": &adapter.Schema{
+									"wal_writer_delay": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"pg_cron": &adapter.Schema{
+						"pg_cron": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{"max_running_jobs": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{"max_running_jobs": &protocore.Schema{
 									Computed: true,
-									Type:     adapter.SchemaTypeInt,
+									Type:     protocore.SchemaTypeInt,
 								}},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"pg_read_replica": &adapter.Schema{
+						"pg_read_replica": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"pg_service_to_fork_from": &adapter.Schema{
+						"pg_service_to_fork_from": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"pg_stat_monitor_enable": &adapter.Schema{
+						"pg_stat_monitor_enable": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"pg_stat_plans_enable": &adapter.Schema{
+						"pg_stat_plans_enable": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"pg_version": &adapter.Schema{
+						"pg_version": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"pgaudit": &adapter.Schema{
+						"pgaudit": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"feature_enabled": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"feature_enabled": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log": &adapter.Schema{
+									"log": &protocore.Schema{
 										Computed: true,
-										Items: &adapter.Schema{
+										Items: &protocore.Schema{
 											Computed: true,
-											Type:     adapter.SchemaTypeString,
+											Type:     protocore.SchemaTypeString,
 										},
-										Type: adapter.SchemaTypeList,
+										Type: protocore.SchemaTypeList,
 									},
-									"log_catalog": &adapter.Schema{
+									"log_catalog": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_client": &adapter.Schema{
+									"log_client": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_level": &adapter.Schema{
+									"log_level": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"log_max_string_length": &adapter.Schema{
+									"log_max_string_length": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"log_nested_statements": &adapter.Schema{
+									"log_nested_statements": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_parameter": &adapter.Schema{
+									"log_parameter": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_parameter_max_size": &adapter.Schema{
+									"log_parameter_max_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"log_relation": &adapter.Schema{
+									"log_relation": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_rows": &adapter.Schema{
+									"log_rows": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_statement": &adapter.Schema{
+									"log_statement": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"log_statement_once": &adapter.Schema{
+									"log_statement_once": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"role": &adapter.Schema{
+									"role": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"pgbouncer": &adapter.Schema{
+						"pgbouncer": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"autodb_idle_timeout": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"autodb_idle_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autodb_max_db_connections": &adapter.Schema{
+									"autodb_max_db_connections": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"autodb_pool_mode": &adapter.Schema{
+									"autodb_pool_mode": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"autodb_pool_size": &adapter.Schema{
+									"autodb_pool_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"ignore_startup_parameters": &adapter.Schema{
+									"ignore_startup_parameters": &protocore.Schema{
 										Computed: true,
-										Items: &adapter.Schema{
+										Items: &protocore.Schema{
 											Computed: true,
-											Type:     adapter.SchemaTypeString,
+											Type:     protocore.SchemaTypeString,
 										},
-										Type: adapter.SchemaTypeList,
+										Type: protocore.SchemaTypeList,
 									},
-									"max_prepared_statements": &adapter.Schema{
+									"max_prepared_statements": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"min_pool_size": &adapter.Schema{
+									"min_pool_size": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"server_connect_timeout": &adapter.Schema{
+									"server_connect_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeFloat,
+										Type:     protocore.SchemaTypeFloat,
 									},
-									"server_idle_timeout": &adapter.Schema{
+									"server_idle_timeout": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"server_lifetime": &adapter.Schema{
+									"server_lifetime": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeInt,
+										Type:     protocore.SchemaTypeInt,
 									},
-									"server_login_retry": &adapter.Schema{
+									"server_login_retry": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeFloat,
+										Type:     protocore.SchemaTypeFloat,
 									},
-									"server_reset_query_always": &adapter.Schema{
+									"server_reset_query_always": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"pglookout": &adapter.Schema{
+						"pglookout": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{"max_failover_replication_time_lag": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{"max_failover_replication_time_lag": &protocore.Schema{
 									Computed: true,
-									Type:     adapter.SchemaTypeInt,
+									Type:     protocore.SchemaTypeInt,
 								}},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"private_access": &adapter.Schema{
+						"private_access": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"pg": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"pg": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"pgbouncer": &adapter.Schema{
+									"pgbouncer": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"prometheus": &adapter.Schema{
+									"prometheus": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"privatelink_access": &adapter.Schema{
+						"privatelink_access": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"pg": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"pg": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"pgbouncer": &adapter.Schema{
+									"pgbouncer": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"prometheus": &adapter.Schema{
+									"prometheus": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"project_to_fork_from": &adapter.Schema{
+						"project_to_fork_from": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"public_access": &adapter.Schema{
+						"public_access": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"pg": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"pg": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"pgbouncer": &adapter.Schema{
+									"pgbouncer": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
-									"prometheus": &adapter.Schema{
+									"prometheus": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeBool,
+										Type:     protocore.SchemaTypeBool,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"recovery_target_time": &adapter.Schema{
+						"recovery_target_time": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"service_architecture": &adapter.Schema{
+						"service_architecture": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"service_log": &adapter.Schema{
+						"service_log": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"service_to_fork_from": &adapter.Schema{
+						"service_to_fork_from": &protocore.Schema{
 							Computed:   true,
 							CreateOnly: true,
-							Type:       adapter.SchemaTypeString,
+							Type:       protocore.SchemaTypeString,
 						},
-						"shared_buffers_percentage": &adapter.Schema{
+						"shared_buffers_percentage": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeFloat,
+							Type:     protocore.SchemaTypeFloat,
 						},
-						"static_ips": &adapter.Schema{
+						"static_ips": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeBool,
+							Type:     protocore.SchemaTypeBool,
 						},
-						"switchover_windows": &adapter.Schema{
+						"switchover_windows": &protocore.Schema{
 							Computed: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{
-									"dow": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{
+									"dow": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"end_time": &adapter.Schema{
+									"end_time": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
-									"start_time": &adapter.Schema{
+									"start_time": &protocore.Schema{
 										Computed: true,
-										Type:     adapter.SchemaTypeString,
+										Type:     protocore.SchemaTypeString,
 									},
 								},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"synchronous_replication": &adapter.Schema{
+						"synchronous_replication": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"timescaledb": &adapter.Schema{
+						"timescaledb": &protocore.Schema{
 							Computed: true,
 							IsObject: true,
-							Items: &adapter.Schema{
+							Items: &protocore.Schema{
 								Computed: true,
-								Properties: map[string]*adapter.Schema{"max_background_workers": &adapter.Schema{
+								Properties: map[string]*protocore.Schema{"max_background_workers": &protocore.Schema{
 									Computed: true,
-									Type:     adapter.SchemaTypeInt,
+									Type:     protocore.SchemaTypeInt,
 								}},
-								Type: adapter.SchemaTypeObject,
+								Type: protocore.SchemaTypeObject,
 							},
-							Type: adapter.SchemaTypeList,
+							Type: protocore.SchemaTypeList,
 						},
-						"variant": &adapter.Schema{
+						"variant": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"work_mem": &adapter.Schema{
+						"work_mem": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeInt,
+							Type:     protocore.SchemaTypeInt,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeList,
+				Type: protocore.SchemaTypeList,
 			},
-			"plan": &adapter.Schema{
+			"plan": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"project": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"project_vpc_id": &adapter.Schema{
+			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project_vpc_id": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"service_host": &adapter.Schema{
+			"service_host": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeString,
+				Type:     protocore.SchemaTypeString,
 			},
-			"service_integrations": &adapter.Schema{
+			"service_integrations": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"integration_type": &adapter.Schema{
+					Properties: map[string]*protocore.Schema{
+						"integration_type": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
-						"source_service_name": &adapter.Schema{
+						"source_service_name": &protocore.Schema{
 							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-					},
-					Type: adapter.SchemaTypeObject,
-				},
-				Type: adapter.SchemaTypeSet,
-			},
-			"service_name": &adapter.Schema{Type: adapter.SchemaTypeString},
-			"service_password": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"service_port": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeInt,
-			},
-			"service_type": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"service_uri": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"service_username": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"state": &adapter.Schema{
-				Computed: true,
-				Type:     adapter.SchemaTypeString,
-			},
-			"static_ips": &adapter.Schema{
-				Computed: true,
-				Items: &adapter.Schema{
-					Computed: true,
-					Type:     adapter.SchemaTypeString,
-				},
-				Type: adapter.SchemaTypeSet,
-			},
-			"tag": &adapter.Schema{
-				Computed: true,
-				Items: &adapter.Schema{
-					Computed: true,
-					Properties: map[string]*adapter.Schema{
-						"key": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
-						},
-						"value": &adapter.Schema{
-							Computed: true,
-							Type:     adapter.SchemaTypeString,
+							Type:     protocore.SchemaTypeString,
 						},
 					},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"tech_emails": &adapter.Schema{
+			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"service_password": &protocore.Schema{
 				Computed: true,
-				Items: &adapter.Schema{
+				Type:     protocore.SchemaTypeString,
+			},
+			"service_port": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeInt,
+			},
+			"service_type": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"service_uri": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"service_username": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"state": &protocore.Schema{
+				Computed: true,
+				Type:     protocore.SchemaTypeString,
+			},
+			"static_ips": &protocore.Schema{
+				Computed: true,
+				Items: &protocore.Schema{
 					Computed: true,
-					Properties: map[string]*adapter.Schema{"email": &adapter.Schema{
+					Type:     protocore.SchemaTypeString,
+				},
+				Type: protocore.SchemaTypeSet,
+			},
+			"tag": &protocore.Schema{
+				Computed: true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Properties: map[string]*protocore.Schema{
+						"key": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+						"value": &protocore.Schema{
+							Computed: true,
+							Type:     protocore.SchemaTypeString,
+						},
+					},
+					Type: protocore.SchemaTypeObject,
+				},
+				Type: protocore.SchemaTypeSet,
+			},
+			"tech_emails": &protocore.Schema{
+				Computed: true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
 						Computed: true,
-						Type:     adapter.SchemaTypeString,
+						Type:     protocore.SchemaTypeString,
 					}},
-					Type: adapter.SchemaTypeObject,
+					Type: protocore.SchemaTypeObject,
 				},
-				Type: adapter.SchemaTypeSet,
+				Type: protocore.SchemaTypeSet,
 			},
-			"termination_protection": &adapter.Schema{
+			"termination_protection": &protocore.Schema{
 				Computed: true,
-				Type:     adapter.SchemaTypeBool,
+				Type:     protocore.SchemaTypeBool,
 			},
-			"timeouts": &adapter.Schema{
-				Properties: map[string]*adapter.Schema{"read": &adapter.Schema{Type: adapter.SchemaTypeString}},
-				Type:       adapter.SchemaTypeObject,
+			"timeouts": &protocore.Schema{
+				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
+				Type:       protocore.SchemaTypeObject,
 			},
 		},
-		Type: adapter.SchemaTypeObject,
+		Type: protocore.SchemaTypeObject,
 	}
 }

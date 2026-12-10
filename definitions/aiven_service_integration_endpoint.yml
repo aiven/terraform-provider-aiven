@@ -20,7 +20,7 @@ version: 1
 userConfigDiscriminator: endpoint_type
 rename:
   integration_endpoint_id: endpoint_id
-  # The SDKv2 names, hardcoded in adapter.userConfigBlock
+  # The SDKv2 names, hardcoded in terraform.userConfigBlock
   external_google_cloud_bigquery_user_config: external_google_cloud_bigquery
   external_postgresql_user_config: external_postgresql
 operations:

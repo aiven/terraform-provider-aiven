@@ -218,7 +218,7 @@ When the value to wait for lives elsewhere — nested in a collection, spread ov
 or derived — keep `refreshState: true` and set `ResourceOptions.RefreshState.Check` in `init()`. It
 runs after each Read of the post-Create/Update refresh only (never during plain Read,
 import, or a data source read), and its error decides what happens next:
-`adapter.ErrRefreshStateFailed` stops the refresh, and any other error means "not converged yet" and
+`terraform.ErrRefreshStateFailed` stops the refresh, and any other error means "not converged yet" and
 is retried with the same backoff as a transient Read error.
 
 Each sentinel error works only in its own hook: `Read` during the refresh and `RefreshState.Check`
@@ -232,7 +232,7 @@ func init() {
     ResourceOptions.RefreshState.Check = fileIsReady
 }
 
-func fileIsReady(d adapter.ResourceData) error {
+func fileIsReady(d terraform.ResourceData) error {
     list, _ := d.Get("file_info").([]any)
     if len(list) == 0 {
         return fmt.Errorf("jar file status is not ready: %q", "")
@@ -243,7 +243,7 @@ func fileIsReady(d adapter.ResourceData) error {
     case "READY":
         return nil
     case "FAILED":
-        return fmt.Errorf("%w: jar file verification failed", adapter.ErrRefreshStateFailed)
+        return fmt.Errorf("%w: jar file verification failed", terraform.ErrRefreshStateFailed)
     }
     return fmt.Errorf("jar file status is not ready: %q", status)
 }
@@ -354,7 +354,7 @@ operations:
     resultListLookupKeys:            # For list responses
       APIField: terraform_field      # Match items by field
     fixedValues:                     # Request fields always sent with these values (create only),
-      cloud_provider: azure          # rendered as adapter.SetFixedValues(map[string]string{"cloud_provider": "azure"}) in Expand
+      cloud_provider: azure          # rendered as terraform.SetFixedValues(map[string]string{"cloud_provider": "azure"}) in Expand
     queryParams:                     # Query parameters sent with every call of the operation,
       include_secrets: "true"        # rendered as [2]string{"include_secrets", "true"} client args
     pagination:                      # Read only: follow nextField until it's empty, merge the pages.
@@ -376,7 +376,7 @@ the field into one optional `<value>_user_config` block per schema, as SDKv2 use
 
 ```yaml
 userConfigDiscriminator: endpoint_type
-rename: # Legacy SDKv2 names, hardcoded in adapter.userConfigBlock: never add more
+rename: # Legacy SDKv2 names, hardcoded in terraform.userConfigBlock: never add more
   external_postgresql_user_config: external_postgresql
 ```
 
@@ -385,9 +385,9 @@ rename: # Legacy SDKv2 names, hardcoded in adapter.userConfigBlock: never add mo
 - A fixed value of the attribute limits the blocks to it. A service resource has one type:
   `fixedValues: {service_type: pg}` on the create operation gets `pg_user_config` only.
 - The `oneOf` field must be `user_config`. Expand sends the block of the attribute's value as `user_config`,
-  or `{}` without the block, as SDKv2 does. Flatten sets it back. See `adapter.ExpandUserConfig`
-  and `adapter.FlattenUserConfig`. A block of another value fails the config validation, see
-  `adapter.ValidateUserConfig`.
+  or `{}` without the block, as SDKv2 does. Flatten sets it back. See `terraform.ExpandUserConfig`
+  and `terraform.FlattenUserConfig`. A block of another value fails the config validation, see
+  `terraform.ValidateUserConfig`.
 - The API returns the defaults too. For resources, Flatten keeps only the options set in the plan or the state,
   and no block when none is set. The objects of a list are matched by index, the objects beyond the plan
   or the state are dropped, e.g. a default list item. On Read, a nonempty list keeps them, so the plan shows
@@ -624,14 +624,14 @@ The generator produces `zz_view.go` with this structure:
 ```go
 const typeName = "aiven_my_resource"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
     Create:         createView,
     Delete:         deleteView,
     IdentityFields: []string{"project", "service_name", "resource_name"},
     Read:           readView,
-    RefreshState: &adapter.RefreshStateOptions{
+    RefreshState: &terraform.RefreshStateOptions{
         Attribute: "state",
-        Delay:     adapter.MustParseDuration("15s"),
+        Delay:     terraform.MustParseDuration("15s"),
         Desired:   []string{"ACTIVE", "PENDING_PEER"},
         Failed:    []string{"ERROR", "DELETED"},
     },
@@ -641,7 +641,7 @@ var ResourceOptions = adapter.ResourceOptions{
     TypeName:       typeName,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
     IdentityFields: []string{"project", "service_name", "resource_name"},
     Read:           readView,
     Schema:         datasourceSchema,
@@ -652,10 +652,10 @@ var DataSourceOptions = adapter.DataSourceOptions{
 
 **CRUD function signature** (all views follow this pattern):
 ```go
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
 ```
 
 ### ResourceOptions Additional Fields
@@ -672,7 +672,7 @@ Beyond basic CRUD, `ResourceOptions` supports:
 
 ## ResourceData Interface
 
-All views and modifiers interact with Terraform state through `adapter.ResourceData`:
+All views and modifiers interact with Terraform state through `terraform.ResourceData`:
 ```go
 type ResourceData interface {
     Get(key string) any              // Plan, plus config for write-only fields; without a plan, config, then state
@@ -723,8 +723,8 @@ Transform data between Terraform state and API request/response formats.
 
 **Signature:**
 ```go
-func expandModifier(ctx context.Context, client avngen.Client) adapter.MapModifier
-func flattenModifier(ctx context.Context, client avngen.Client) adapter.MapModifier
+func expandModifier(ctx context.Context, client avngen.Client) terraform.MapModifier
+func flattenModifier(ctx context.Context, client avngen.Client) terraform.MapModifier
 ```
 
 Where `MapModifier` is:
@@ -732,15 +732,15 @@ Where `MapModifier` is:
 type MapModifier func(d ResourceData, dto map[string]any) error
 ```
 
-- `d` — the `adapter.ResourceData` interface for accessing plan/state/config values
+- `d` — the `terraform.ResourceData` interface for accessing plan/state/config values
 - `dto` — the raw map being sent to or received from the API
 
 Nested API fields exposed top-level in TF need no modifier: use `hoist`, e.g. `access_control` in `.service_user.yml`.
 
-**Composing multiple modifiers** with `adapter.ComposeMapModifiers()`:
+**Composing multiple modifiers** with `terraform.ComposeMapModifiers()`:
 ```go
-func expandModifier(ctx context.Context, client avngen.Client) adapter.MapModifier {
-    return adapter.ComposeMapModifiers(
+func expandModifier(ctx context.Context, client avngen.Client) terraform.MapModifier {
+    return terraform.ComposeMapModifiers(
         getFullCardID(ctx, client),
         expandParentID(ctx, client),
         ExpandEmails("billing_emails"),
@@ -756,7 +756,7 @@ Runs at the start of the generated `readView`, **before** the API call. Use it t
 
 **Signature:**
 ```go
-func readModifier(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
+func readModifier(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
 ```
 
 **When to use:**
@@ -767,7 +767,7 @@ func readModifier(ctx context.Context, client avngen.Client, d adapter.ResourceD
 **How it works:** Setting `readModifier: true` in YAML causes the generator to insert `readModifier(ctx, client, d)` at the top of `readView`:
 ```go
 // generated readView
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
     err := readModifier(ctx, client, d)  // <-- inserted by generator
     if err != nil {
         return err
@@ -788,7 +788,7 @@ For name -> ID resolution in data sources, use the generated `datasourceLookup` 
 
 **Signature:**
 ```go
-func modifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceData) error
+func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData) error
 ```
 
 **When to use:**
@@ -802,14 +802,14 @@ Whatever `modifyPlan` writes with `d.Set` becomes the planned value, which is th
 Values unknown until apply, e.g. `version = aiven_kafka_schema.ref.version`, read as zero or missing, at the top
 level and inside lists, sets and objects; an ID field reads its prior state instead. Neither is the final value. At
 the top level, use `d.HasChange`, which counts an unknown value as a change. Inside lists, sets and objects, treat a
-zero or missing value as "changed". To unit-test it, build the data with `adapter.WithPreservePlanValues()` and put
+zero or missing value as "changed". To unit-test it, build the data with `terraform.WithPreservePlanValues()` and put
 `tftypes.NewValue(tftypes.Number, tftypes.UnknownValue)` in `WithTestPlan`.
 
 ```go
 // A version is immutable, so edited file content can only go into a new one. The shared helper
 // hashes the file at d.Get("source"), compares against the sha stored in state under
 // fileSha256Field, and triggers RequiresReplace when they differ.
-func modifyPlan(_ context.Context, _ avngen.Client, d adapter.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
     return fileupload.ModifyPlan(d, "source", fileSha256Field)
 }
 ```
@@ -847,7 +847,7 @@ func init() {
 
 **Example — custom update with multiple API operations** (`mysql_user`, see `serviceuser.UpdateWith`):
 ```go
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
     // Sends access_control if a hoisted field changed, then resets the password
     return serviceuser.UpdateWith(ctx, client, d, resetPassword)
 }
@@ -855,7 +855,7 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 
 **Example — custom delete with state machine** (`flink_application_deployment`):
 ```go
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
     project := d.Get("project").(string)
     serviceName := d.Get("service_name").(string)
     applicationID := d.Get("application_id").(string)
@@ -904,11 +904,11 @@ replacement deletes the resource, and then Create fails.
        "aiven_billing_group can't be created or updated: use aiven_organization_billing_group instead",
    )
 
-   func createView(context.Context, avngen.Client, adapter.ResourceData) error {
+   func createView(context.Context, avngen.Client, terraform.ResourceData) error {
        return errReadOnly
    }
 
-   func updateView(context.Context, avngen.Client, adapter.ResourceData) error {
+   func updateView(context.Context, avngen.Client, terraform.ResourceData) error {
        return errReadOnly
    }
    ```
@@ -950,9 +950,9 @@ replacement deletes the resource, and then Create fails.
 ### Paginated list reads
 
 Set `pagination` on the read op (see Operations Configuration). The generator emits
-`pageView(ctx, client, d)`, which returns the fetch for `adapter.Paginate`, and, when
+`pageView(ctx, client, d)`, which returns the fetch for `protocore.Paginate`, and, when
 `resultListLookupKeys` is set, `pageMatch(d)`, which returns the predicate for
-`adapter.PaginateFind`. Only one operation per definition can be paginated.
+`protocore.PaginateFind`. Only one operation per definition can be paginated.
 
 The spec doesn't say which service types an endpoint paginates. `ServiceDatabaseList` paginates
 PostgreSQL only, `maxItems` included, so `aiven_mysql_database` sets no `pagination`.
@@ -970,11 +970,11 @@ returns that 409: a successful refresh adopts it, and a later destroy deletes it
 after the 409 saves no state, since replacing a tainted resource would delete it. Requires
 `refreshState`.
 
-Use `alreadyExists: adopt`, emitted as `AlreadyExists: adapter.AlreadyExistsAdopt`, for an
+Use `alreadyExists: adopt`, emitted as `AlreadyExists: terraform.AlreadyExistsAdopt`, for an
 idempotent Create: it adopts an existing resource on any 409, and a failed Create or refresh leaves
 no state, so the next apply runs Create again instead of replacing a tainted resource. A 409 returns
 no ID, so Read must find the resource by identity fields from the configuration.
-Tests that delete a resource outside Terraform call `adapter.ForgetConflict`.
+Tests that delete a resource outside Terraform call `terraform.ForgetConflict`.
 
 **Reference**: `definitions/aiven_pg_database.yml`, and `definitions/aiven_mysql_database.yml` for an
 unpaginated list.
@@ -1040,7 +1040,7 @@ schema:
 When a data source should look up by a field that's NOT in `identityFields` (e.g., lookup by `name` but resource ID uses `application_id`), add a second `read` operation marked `datasourceLookup: true` with `resultListLookupKeys`. The generator inlines the lookup body into `readView` as an id-empty branch:
 
 ```go
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
     // readModifier (if enabled) runs first
     if d.Get("<id-attr>").(string) == "" {
         // ... datasourceLookup list call + FindOne by resultListLookupKeys ...

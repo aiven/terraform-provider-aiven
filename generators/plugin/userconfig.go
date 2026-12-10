@@ -264,7 +264,7 @@ func isUserConfigSet(item *Item) bool {
 }
 
 // isUserConfigItems tells if the item is an outermost user config list or set of objects,
-// see adapter.UserConfigItemsPlanModifier.
+// see terraform.UserConfigItemsPlanModifier.
 func isUserConfigItems(item *Item) bool {
 	if !item.InUserConfig() || !item.IsArray() || !item.Items.IsObject() {
 		return false
@@ -316,7 +316,7 @@ func userConfigArg(def *Definition, root *Item, appearsIn AppearsIn, modifier st
 	return jen.Qual(adapterPackage, modifier).Call(jen.Lit(def.UserConfigDiscriminator))
 }
 
-// requiredUserConfigTypes returns the user config types with required options, see adapter.RequireUserConfig.
+// requiredUserConfigTypes returns the user config types with required options, see terraform.RequireUserConfig.
 func requiredUserConfigTypes(root *Item) []string {
 	var kinds []string
 	for _, k := range sortedKeys(root.Properties) {

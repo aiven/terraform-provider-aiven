@@ -9,16 +9,16 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/flinkapplicationdeployment"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_flink_application_deployment"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name", "application_id", "deployment_id"},
 	Read:                readView,
-	RefreshState:        &adapter.RefreshStateOptions{},
+	RefreshState:        &terraform.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
 	Schema:              resourceSchema,
@@ -26,7 +26,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(flinkapplicationdeployment.ServiceFlinkCreateApplicationDeploymentIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -36,10 +36,10 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "deployment_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "deployment_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	err := readModifier(ctx, client, d)
 	if err != nil {
 		return err
@@ -48,5 +48,5 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"id": "deployment_id"}))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "deployment_id"}))
 }

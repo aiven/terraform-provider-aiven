@@ -8,12 +8,12 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_billing_group"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"billing_group_id"},
@@ -24,7 +24,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:         updateView,
 }
 
-var DataSourceOptions = adapter.DataSourceOptions{
+var DataSourceOptions = terraform.DataSourceOptions{
 	IdentityFields: []string{"billing_group_id"},
 	Read:           readView,
 	Schema:         datasourceSchema,
@@ -32,7 +32,7 @@ var DataSourceOptions = adapter.DataSourceOptions{
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	err := readModifier(ctx, client, d)
 	if err != nil {
 		return err
@@ -41,9 +41,9 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, adapter.RenameFields(map[string]string{"billing_group_name": "name"}), flattenModifier(ctx, client))
+	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"billing_group_name": "name"}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.BillingGroupDelete(ctx, d.Get("billing_group_id").(string))
 }

@@ -16,7 +16,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -33,7 +34,7 @@ func init() {
 	ResourceOptions.ImportState = importState
 }
 
-func modifyPlan(_ context.Context, _ avngen.Client, d adapter.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
 	if d.IsNewResource() || !d.HasChange("psc_connection_id") {
 		return nil
 	}
@@ -47,7 +48,7 @@ func modifyPlan(_ context.Context, _ avngen.Client, d adapter.ResourceData) erro
 	return nil
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	userIPAddress := d.Get("user_ip_address").(string)
@@ -74,7 +75,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 			return err
 		}
 		connection, err := findConnection(connections, connectionID, pscID)
-		if errors.Is(err, adapter.ErrNotFound) {
+		if errors.Is(err, protocore.ErrNotFound) {
 			if !time.Now().Before(nextRefresh) {
 				if err := client.ServicePrivatelinkGoogleRefresh(ctx, project, serviceName); err != nil {
 					return err
@@ -156,16 +157,16 @@ func checkApproval(connection privatelink.ServicePrivatelinkGoogleConnectionList
 	}
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if !d.HasChange("user_ip_address") {
-		return adapter.ErrNoChanges
+		return terraform.ErrNoChanges
 	}
 	// Keep SDKv2's updatable schema, but surface an immutable-IP error instead of
 	// silently returning the old IP. Pending connections can still be approved.
 	return createView(ctx, client, d)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	// List is the only connection read endpoint. Refresh requires write permissions
 	// and queues cloud changes, so it belongs only to Create/Update discovery.
 	connections, err := client.ServicePrivatelinkGoogleConnectionList(ctx, d.Get("project").(string), d.Get("service_name").(string))
@@ -183,7 +184,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 			// Singleflight may share a GET started before approval committed. Retry
 			// without flattening its stale, empty IP over the planned value.
 			return fmt.Errorf("%w: waiting for approval of GCP Private Service Connect connection %q",
-				adapter.ErrRefreshStateDesired, connection.PrivatelinkConnectionId)
+				terraform.ErrRefreshStateDesired, connection.PrivatelinkConnectionId)
 		}
 		if err := checkApproval(connection, configuredIP.(string)); err != nil {
 			return err
@@ -193,8 +194,8 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return flattenConnection(d, &connection)
 }
 
-func flattenConnection(d adapter.ResourceData, connection any) error {
-	return d.Flatten(connection, func(d adapter.ResourceData, dto map[string]any) error {
+func flattenConnection(d terraform.ResourceData, connection any) error {
+	return d.Flatten(connection, func(d terraform.ResourceData, dto map[string]any) error {
 		// An explicitly empty selector must stay empty in Terraform. Omitting the
 		// response key preserves it; writing "" here would normalize it to null.
 		if selector, ok := d.GetOk("psc_connection_id"); ok && selector.(string) == "" {
@@ -206,10 +207,10 @@ func flattenConnection(d adapter.ResourceData, connection any) error {
 
 func findConnection(connections []privatelink.ServicePrivatelinkGoogleConnectionListOut, connectionID, pscID string) (privatelink.ServicePrivatelinkGoogleConnectionListOut, error) {
 	if connectionID != "" {
-		connection, err := adapter.FindOne(connections, func(i int) bool {
+		connection, err := terraform.FindOne(connections, func(i int) bool {
 			return connections[i].PrivatelinkConnectionId == connectionID
 		})
-		if !errors.Is(err, adapter.ErrNotFound) || pscID == "" {
+		if !errors.Is(err, protocore.ErrNotFound) || pscID == "" {
 			if err != nil {
 				return connection, fmt.Errorf("lookup privatelink_connection_id %q: %w", connectionID, err)
 			}
@@ -217,10 +218,10 @@ func findConnection(connections []privatelink.ServicePrivatelinkGoogleConnection
 		}
 	}
 
-	connection, err := adapter.FindOne(connections, func(i int) bool {
+	connection, err := terraform.FindOne(connections, func(i int) bool {
 		return pscID == "" || connections[i].PscConnectionId == pscID
 	})
-	if errors.Is(err, adapter.ErrMultiple) {
+	if errors.Is(err, protocore.ErrMultiple) {
 		if pscID == "" {
 			return connection, fmt.Errorf("multiple privatelink connections found; set psc_connection_id to select one: %w", err)
 		}

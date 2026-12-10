@@ -15,8 +15,8 @@ import (
 	"github.com/kelseyhightower/envconfig"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const peeringResource = "aiven_azure_vpc_peering_connection.peering_connection"
@@ -229,7 +229,7 @@ func checkAzurePeeringDeleted(ctx context.Context, value, group string) error {
 		return err
 	}
 	connection, err := id.FindMatching(ctx, client, func(connection *vpc.PeeringConnectionOut) bool { return connection.PeerResourceGroup == group })
-	if adapter.IsNotFound(err) {
+	if protocore.IsNotFound(err) {
 		return nil
 	}
 	if err != nil {

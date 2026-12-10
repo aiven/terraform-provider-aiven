@@ -9,7 +9,8 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestCreateView_withLevel(t *testing.T) {
@@ -37,10 +38,10 @@ func TestCreateView_withLevel(t *testing.T) {
 		Return(kafkaschemaregistry.CompatibilityTypeForward, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"project":             project,
 			"service_name":        serviceName,
 			"compatibility_level": "FORWARD",
@@ -65,10 +66,10 @@ func TestCreateView_withoutLevel(t *testing.T) {
 		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": true}}, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"project":      project,
 			"service_name": serviceName,
 		}),
@@ -92,10 +93,10 @@ func TestCreateView_schemaRegistryDisabled(t *testing.T) {
 		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": false}}, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestPlan(map[string]any{
+		terraform.WithTestPlan(map[string]any{
 			"project":      project,
 			"service_name": serviceName,
 		}),
@@ -118,10 +119,10 @@ func TestReadView_schemaRegistryDisabled(t *testing.T) {
 		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": false}}, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":           project + "/" + serviceName,
 			"project":      project,
 			"service_name": serviceName,
@@ -130,7 +131,7 @@ func TestReadView_schemaRegistryDisabled(t *testing.T) {
 	require.NoError(t, err)
 	err = readView(ctx, mockClient, d)
 	require.Error(t, err)
-	require.True(t, adapter.IsNotFound(err))
+	require.True(t, protocore.IsNotFound(err))
 }
 
 func TestDeleteView_resetsBackward(t *testing.T) {
@@ -158,10 +159,10 @@ func TestDeleteView_resetsBackward(t *testing.T) {
 		Return(kafkaschemaregistry.CompatibilityTypeBackward, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":                  project + "/" + serviceName,
 			"project":             project,
 			"service_name":        serviceName,
@@ -186,10 +187,10 @@ func TestDeleteView_schemaRegistryDisabled(t *testing.T) {
 		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": false}}, nil).
 		Once()
 
-	d, err := adapter.NewResourceData(
+	d, err := terraform.NewResourceData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		adapter.WithTestState(map[string]any{
+		terraform.WithTestState(map[string]any{
 			"id":           project + "/" + serviceName,
 			"project":      project,
 			"service_name": serviceName,

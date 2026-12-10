@@ -276,7 +276,7 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 
 		switch {
 		case def.Resource.ValidateConfig && def.UserConfigDiscriminator != "":
-			return nil, fmt.Errorf("validateConfig: call adapter.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
+			return nil, fmt.Errorf("validateConfig: call terraform.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
 		case def.Resource.ValidateConfig:
 			values["ValidateConfig"] = jen.Id(validateConfig)
 		case def.UserConfigDiscriminator != "":
@@ -286,7 +286,7 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		kinds := requiredUserConfigTypes(item)
 		switch {
 		case def.Resource.ModifyPlan && len(kinds) > 0:
-			return nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to adapter.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
+			return nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to terraform.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
 		case def.Resource.ModifyPlan:
 			values["ModifyPlan"] = jen.Id(modifyPlan)
 		case len(kinds) > 0:
@@ -355,7 +355,7 @@ func stringSliceLiteral(values []string) *jen.Statement {
 }
 
 // enumContainsString reports whether enum contains want under fmt.Sprint comparison. Matches the
-// runtime semantics of adapter.Equal so generator-time validation and runtime state checks agree.
+// runtime semantics of terraform.Equal so generator-time validation and runtime state checks agree.
 func enumContainsString(enum []any, want string) bool {
 	return slices.ContainsFunc(enum, func(v any) bool { return fmt.Sprint(v) == want })
 }
@@ -581,7 +581,7 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 		g.Add(flatten(jen.Op("&").Id(matchName)))
 	}
 
-	// The pageView read fetches the pages with adapter.Paginate, or stops at the match with adapter.PaginateFind
+	// The pageView read fetches the pages with protocore.Paginate, or stops at the match with protocore.PaginateFind
 	list, err := listOperation(def)
 	if err != nil {
 		return err
@@ -593,14 +593,14 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 			if funcIndex == 0 {
 				itemsVar = "items"
 			}
-			g.List(jen.Id(itemsVar), jen.Err()).Op(":=").Qual(adapterPackage, "Paginate").Call(fetch)
+			g.List(jen.Id(itemsVar), jen.Err()).Op(":=").Qual(protocorePackage, "Paginate").Call(fetch)
 			g.If(jen.Err().Op("!=").Nil()).Block(jen.Return().Err())
 			g.Add(flatten(jen.Op("&").Map(jen.String()).Any().Values(jen.Dict{jen.Lit(operation.Pagination.ItemsKey): jen.Id(itemsVar)})))
 			return nil
 		}
 
 		found := jen.Id(pageMatchName).Call(jen.Id("d"))
-		g.List(jen.Id(matchName), jen.Err()).Op(":=").Qual(adapterPackage, "PaginateFind").Call(fetch, found)
+		g.List(jen.Id(matchName), jen.Err()).Op(":=").Qual(protocorePackage, "PaginateFind").Call(fetch, found)
 		flattenMatch()
 		return nil
 	}
@@ -676,7 +676,7 @@ func pathFields(def *Definition, item *Item, operation *Operation) []*Item {
 }
 
 // genLookupMatch matches the element against the state by resultListLookupKeys,
-// e.g. adapter.Equal(rsp[i].Foo, d.Get("foo")) && ...
+// e.g. terraform.Equal(rsp[i].Foo, d.Get("foo")) && ...
 func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen.Statement, error) {
 	match := jen.Null()
 	for i, key := range sortedKeys(operation.ResultListLookupKeys) {
@@ -693,8 +693,8 @@ func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen
 	return match, nil
 }
 
-// pageViewName returns the fetch for adapter.Paginate, pageMatchName returns the predicate for
-// adapter.PaginateFind. Both are shared by readView and ConflictOptions.Load, see listOperation.
+// pageViewName returns the fetch for protocore.Paginate, pageMatchName returns the predicate for
+// protocore.PaginateFind. Both are shared by readView and ConflictOptions.Load, see listOperation.
 const (
 	pageViewName  = "pageView"
 	pageMatchName = "pageMatch"
@@ -737,7 +737,7 @@ func listOperation(def *Definition) (*Operation, error) {
 	return found, nil
 }
 
-// genConflictOptions renders adapter.ConflictOptions that list the scope with pageView and match it with pageMatch.
+// genConflictOptions renders terraform.ConflictOptions that list the scope with pageView and match it with pageMatch.
 // The scope is the list read's path, the keys are its resultListLookupKeys.
 func genConflictOptions(def *Definition, item *Item) (jen.Code, error) {
 	op, err := listOperation(def)
@@ -815,7 +815,7 @@ func genPageView(def *Definition, item *Item, operation *Operation) jen.Code {
 		Block(jen.Return(fetch))
 }
 
-// genPageFetch renders the adapter.Paginate fetch function and the client's list item type.
+// genPageFetch renders the protocore.Paginate fetch function and the client's list item type.
 // An unpaginated list is one page with no next cursor.
 func genPageFetch(def *Definition, operation *Operation, positionalArgs func(*jen.Group)) (fetch, itemType *jen.Statement) {
 	pg := operation.Pagination
@@ -843,10 +843,10 @@ func genPageFetch(def *Definition, operation *Operation, positionalArgs func(*je
 	return fetch, itemType
 }
 
-// pageQuery renders adapter.QueryParams with the page size, the query params and the cursor.
+// pageQuery renders protocore.QueryParams with the page size, the query params and the cursor.
 func pageQuery(operation *Operation) *jen.Statement {
 	pg := operation.Pagination
-	query := jen.Qual(adapterPackage, "QueryParams").CallFunc(func(params *jen.Group) {
+	query := jen.Qual(protocorePackage, "QueryParams").CallFunc(func(params *jen.Group) {
 		if pg.PageSizeParam != "" {
 			params.Lit(pg.PageSizeParam)
 			params.Lit(strconv.Itoa(pg.PageSize))
@@ -934,7 +934,7 @@ func filterAppearsIn(items []*Item, appearsIn AppearsIn) []*Item {
 	return props
 }
 
-// renameFieldsArg builds the adapter.RenameFields(...) modifier for the subset of
+// renameFieldsArg builds the terraform.RenameFields(...) modifier for the subset of
 // def.Rename that the schema actually carries. Returns nil when nothing applies.
 // forExpand=true emits {tfName: jsonName} (Expand: TF -> request); otherwise
 // {jsonName: tfName} (Flatten: response -> TF).
@@ -961,7 +961,7 @@ func renameFieldsArg(rename map[string]string, schema *OASchema, forExpand bool)
 	)
 }
 
-// fixedValuesArg emits adapter.SetFixedValues with the values.
+// fixedValuesArg emits terraform.SetFixedValues with the values.
 func fixedValuesArg(values map[string]string) jen.Code {
 	if len(values) == 0 {
 		return nil

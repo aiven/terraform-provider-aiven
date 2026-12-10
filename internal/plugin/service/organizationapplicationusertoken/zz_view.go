@@ -10,23 +10,23 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/applicationuser"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_organization_application_user_token"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "user_id", "token_prefix"},
 	Read:           readView,
-	RefreshState:   &adapter.RefreshStateOptions{},
+	RefreshState:   &terraform.RefreshStateOptions{},
 	Schema:         resourceSchema,
 	SchemaInternal: resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(applicationuser.ApplicationUserAccessTokenCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -39,13 +39,13 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.ApplicationUserAccessTokensList(ctx, d.Get("organization_id").(string), d.Get("user_id").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].TokenPrefix, d.Get("token_prefix"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].TokenPrefix, d.Get("token_prefix"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_organization_application_user_token` by `token_prefix`: %w", err)
@@ -53,6 +53,6 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(&match)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return client.ApplicationUserAccessTokenDelete(ctx, d.Get("organization_id").(string), d.Get("user_id").(string), d.Get("token_prefix").(string))
 }

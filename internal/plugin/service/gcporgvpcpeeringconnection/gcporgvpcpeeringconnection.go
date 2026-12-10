@@ -7,15 +7,15 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 )
 
 const gcpAPI = "https://www.googleapis.com/compute/v1"
 
-func flattenModifier(ctx context.Context, _ avngen.Client) adapter.MapModifier {
-	return adapter.ComposeMapModifiers(
-		func(_ adapter.ResourceData, dto map[string]any) error {
+func flattenModifier(ctx context.Context, _ avngen.Client) terraform.MapModifier {
+	return terraform.ComposeMapModifiers(
+		func(_ terraform.ResourceData, dto map[string]any) error {
 			stateInfo, ok := dto["state_info"].(map[string]any)
 			if ok {
 				projectID, projectOK := stateInfo["to_project_id"].(string)
@@ -32,7 +32,7 @@ func flattenModifier(ctx context.Context, _ avngen.Client) adapter.MapModifier {
 }
 
 // deleteView resolves the API-only peering connection ID before deleting.
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	organizationID := d.Get("organization_id").(string)
 	organizationVPCID := d.Get("organization_vpc_id").(string)
 	gcpProjectID := d.Get("gcp_project_id").(string)

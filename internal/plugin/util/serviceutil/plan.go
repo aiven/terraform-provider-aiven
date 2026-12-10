@@ -8,11 +8,11 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 // ModifyPlan validates the plan, as SDKv2 CustomizeDiff did.
-func (s Service) ModifyPlan(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func (s Service) ModifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	if err := d.Set("service_type", s.Type); err != nil {
 		return err
 	}
@@ -68,8 +68,8 @@ func (s Service) ModifyPlan(ctx context.Context, client avngen.Client, d adapter
 
 // staticIPsChanged compares the static IPs as a set: the read returns them in any order.
 // An unknown IP reads as "", which the state doesn't have.
-func staticIPsChanged(d adapter.ResourceData) bool {
-	if adapter.IsPlanUnknown(d, "static_ips") {
+func staticIPsChanged(d terraform.ResourceData) bool {
+	if terraform.IsPlanUnknown(d, "static_ips") {
 		return true
 	}
 

@@ -5,7 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // TestExpandConfigPropertiesExclude verifies the set is joined into the single
@@ -15,12 +16,12 @@ import (
 func TestExpandConfigPropertiesExclude(t *testing.T) {
 	t.Parallel()
 
-	sch := &adapter.Schema{
-		Type: adapter.SchemaTypeObject,
-		Properties: map[string]*adapter.Schema{
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
 			configPropertiesExclude: {
-				Type:  adapter.SchemaTypeSet,
-				Items: &adapter.Schema{Type: adapter.SchemaTypeString},
+				Type:  protocore.SchemaTypeSet,
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
 			},
 		},
 	}
@@ -55,12 +56,12 @@ func TestExpandConfigPropertiesExclude(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			opts := []adapter.ResourceDataOpt{adapter.WithTestPlan(tt.plan)}
+			opts := []terraform.ResourceDataOpt{terraform.WithTestPlan(tt.plan)}
 			if tt.state != nil {
-				opts = append(opts, adapter.WithTestState(tt.state))
+				opts = append(opts, terraform.WithTestState(tt.state))
 			}
 
-			d, err := adapter.NewResourceData(sch, nil, opts...)
+			d, err := terraform.NewResourceData(sch, nil, opts...)
 			require.NoError(t, err)
 
 			dto := make(map[string]any)

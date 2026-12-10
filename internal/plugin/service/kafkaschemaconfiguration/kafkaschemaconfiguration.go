@@ -9,14 +9,15 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 var errRegistryDisabled = errors.New("schema registry is disabled")
 
 func init() {
 	// A read right after the PUT can still return the previous level.
-	ResourceOptions.RefreshState.Check = func(d adapter.ResourceData) error {
+	ResourceOptions.RefreshState.Check = func(d terraform.ResourceData) error {
 		want, ok := d.GetConfigOk("compatibility_level")
 		if got := d.Get("compatibility_level"); ok && got != want {
 			return fmt.Errorf("compatibility level is %q, want %q", got, want)
@@ -27,7 +28,7 @@ func init() {
 
 // registryEnabled reads the service, not the cached readiness check: the registry may have been
 // enabled earlier in the same apply.
-func registryEnabled(ctx context.Context, client avngen.Client, d adapter.ResourceData) (bool, error) {
+func registryEnabled(ctx context.Context, client avngen.Client, d terraform.ResourceData) (bool, error) {
 	svc, err := client.ServiceGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return false, err
@@ -35,7 +36,7 @@ func registryEnabled(ctx context.Context, client avngen.Client, d adapter.Resour
 	return svc.UserConfig["schema_registry"] == true, nil
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	// Without a level, Create makes no API call, and Read would poll a disabled registry until the timeout.
 	enabled, err := registryEnabled(ctx, client, d)
 	if err != nil {
@@ -53,11 +54,11 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	return putCompatibilityLevel(ctx, client, d)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 
@@ -66,7 +67,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 		return err
 	}
 	if !enabled {
-		return fmt.Errorf("%w: %w", adapter.ErrNotFound, errRegistryDisabled)
+		return fmt.Errorf("%w: %w", protocore.ErrNotFound, errRegistryDisabled)
 	}
 
 	level, err := client.ServiceSchemaRegistryGlobalConfigGet(ctx, project, serviceName)
@@ -86,7 +87,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.SetID(project, serviceName)
 }
 
-func putCompatibilityLevel(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func putCompatibilityLevel(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	level := d.Get("compatibility_level").(string)
 	if level == "" {
 		return nil
@@ -105,7 +106,7 @@ func putCompatibilityLevel(ctx context.Context, client avngen.Client, d adapter.
 }
 
 // deleteView resets the global compatibility level to BACKWARD. The API has no delete endpoint.
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 

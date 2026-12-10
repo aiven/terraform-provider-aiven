@@ -10,17 +10,17 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/staticip"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 )
 
 const typeName = "aiven_static_ip"
 
-var ResourceOptions = adapter.ResourceOptions{
+var ResourceOptions = terraform.ResourceOptions{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"project", "static_ip_address_id"},
 	Read:           readView,
-	RefreshState: &adapter.RefreshStateOptions{
+	RefreshState: &terraform.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"created"},
 	},
@@ -31,7 +31,7 @@ var ResourceOptions = adapter.ResourceOptions{
 	Update:                updateView,
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(staticip.StaticIPCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -44,13 +44,13 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	rsp, err := client.StaticIPList(ctx, d.Get("project").(string))
 	if err != nil {
 		return err
 	}
-	match, err := adapter.FindOne(rsp, func(i int) bool {
-		return adapter.Equal(rsp[i].StaticIPAddressId, d.Get("static_ip_address_id"))
+	match, err := terraform.FindOne(rsp, func(i int) bool {
+		return terraform.Equal(rsp[i].StaticIPAddressId, d.Get("static_ip_address_id"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_static_ip` by `static_ip_address_id`: %w", err)
@@ -58,7 +58,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return d.Flatten(&match)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	req := new(staticip.ProjectStaticIPPatchIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -71,7 +71,7 @@ func updateView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	_, err := client.StaticIPDelete(ctx, d.Get("project").(string), d.Get("static_ip_address_id").(string))
 	return err
 }

@@ -26,7 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/adapter"
+	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
@@ -38,12 +38,12 @@ func init() {
 	DataSourceOptions.Read = datasourceReadView
 }
 
-func modifyPlan(_ context.Context, _ avngen.Client, d adapter.ResourceData) error {
+func modifyPlan(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
 	// Normalize vpc_id and project/project_vpc_id so switching input forms for the same VPC doesn't replace the connection.
 	return pluginvpc.PlanProjectVPC(d)
 }
 
-func connectionID(d adapter.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
+func connectionID(d terraform.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
 	if value := d.ID(); value != "" {
 		id, err := pluginvpc.ParseProjectPeeringID(value)
 		if err != nil {
@@ -64,7 +64,7 @@ func connectionID(d adapter.ResourceData) (*pluginvpc.ProjectPeeringID, error) {
 	}, nil
 }
 
-func createView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := connectionID(d)
 	if err != nil {
 		return err
@@ -81,7 +81,7 @@ func createView(ctx context.Context, client avngen.Client, d adapter.ResourceDat
 	return d.SetID(id.String())
 }
 
-func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := connectionID(d)
 	if err != nil {
 		return err
@@ -93,7 +93,7 @@ func readView(ctx context.Context, client avngen.Client, d adapter.ResourceData)
 	return setConnectionState(ctx, d, id, connection)
 }
 
-func datasourceReadView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func datasourceReadView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := pluginvpc.NewProjectPeeringID(d, "aws_account_id", "aws_vpc_id")
 	if err != nil {
 		return err
@@ -106,16 +106,16 @@ func datasourceReadView(ctx context.Context, client avngen.Client, d adapter.Res
 	return setConnectionState(ctx, d, id, connection)
 }
 
-func setConnectionState(ctx context.Context, d adapter.ResourceData, id *pluginvpc.ProjectPeeringID, connection *vpc.PeeringConnectionOut) error {
+func setConnectionState(ctx context.Context, d terraform.ResourceData, id *pluginvpc.ProjectPeeringID, connection *vpc.PeeringConnectionOut) error {
 	previousID := d.ID()
 	err := d.Flatten(connection,
-		adapter.RenameFields(map[string]string{
+		terraform.RenameFields(map[string]string{
 			"peer_cloud_account": "aws_account_id",
 			"peer_vpc":           "aws_vpc_id",
 			"peer_region":        "aws_vpc_region",
 		}),
 		pluginvpc.ProjectPeeringFields(ctx, id, "AWS"),
-		func(_ adapter.ResourceData, dto map[string]any) error {
+		func(_ terraform.ResourceData, dto map[string]any) error {
 			// The API can omit the AWS pcx ID after rejection. Clear any stale value;
 			// Flatten normalizes an empty string to Terraform null.
 			dto["aws_vpc_peering_connection_id"] = ""
@@ -136,7 +136,7 @@ func setConnectionState(ctx context.Context, d adapter.ResourceData, id *pluginv
 	return nil
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d adapter.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
 	id, err := connectionID(d)
 	if err != nil {
 		return err
