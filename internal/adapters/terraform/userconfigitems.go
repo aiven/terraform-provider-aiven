@@ -3,13 +3,17 @@ package terraform
 import (
 	"context"
 	"maps"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // UserConfigItemsPlanModifier plans the items of a user config list or set of objects, e.g., ip_filter_object,
@@ -33,7 +37,7 @@ import (
 //	| ip_filter*: remove the default, e.g., 0.0.0.0/0      | no diff, a block: dropped | nothing             | kept       |
 //	| ip_filter*: remove another list                      | [], a block: dropped      | ip_filter: []       | cleared    |
 //	| Item: remove a field, e.g., description = "office"   | unknown                   | the item without it | cleared    |
-//	| Item: remove a field the state has as zero, e.g., "" | no diff                   | the state value     | kept       |
+//	| Item: remove a field the state has unset, e.g., ""   | no diff                   | the state value     | kept       |
 //	| Item: a nested list or object loses a field          | unknown                   | the item without it | cleared    |
 //	| Item: remove a nested block                          | the state drops it        | the item without it | cleared    |
 //	| Item: unknown field                                  | unknown                   | the resolved value  | that value |
@@ -48,22 +52,25 @@ import (
 //
 // The item rows are this modifier's, the others are the plan of Terraform with UserConfigChanges,
 // IPFilterPlanModifier and keepConfigured. "Remote" is what the API keeps.
-// SDKv2 stored zero, i.e., "", 0, false or [], for an unset field of an item: the plan keeps it to avoid a diff,
-// and an update sends it, which the API may reject, e.g., 0 below a minimum.
+// SDKv2 stored zero, i.e., "", 0, false or [], or the API default, see protocore.Schema.Default, for an unset field of an item:
+// the plan keeps it to avoid a diff, and an update sends it, which the API may reject, e.g., 0 below a minimum.
 // Any other removed field is unknown, not null: the API might set a default.
 // A list item gets the state at its index. A set item gets the first state item with its known configured scalars,
-// preferably without a removed non-zero one; nested collections don't count. With an unknown scalar, it might get
+// preferably without a removed field other than an unset one; nested collections don't count. With an unknown scalar, it might get
 // any state item at apply, or none, so its removed fields are unknown.
 // The nested plan modifiers can't do it: the framework matches the set items of the config, plan and state by index.
 // A read keeps the unset fields of a set item, but drops them from a list item, see keepSetValues.
-func UserConfigItemsPlanModifier() interface {
+// The internal schema of the resource has the API defaults.
+func UserConfigItemsPlanModifier(schemaInternal func() *protocore.Schema) interface {
 	planmodifier.List
 	planmodifier.Set
 } {
-	return userConfigItemsPlanModifier{}
+	return userConfigItemsPlanModifier{schemaInternal: sync.OnceValue(schemaInternal)}
 }
 
-type userConfigItemsPlanModifier struct{}
+type userConfigItemsPlanModifier struct {
+	schemaInternal func() *protocore.Schema
+}
 
 func (userConfigItemsPlanModifier) Description(context.Context) string {
 	return "Plans the user config items from the config, as the update replaces them."
@@ -73,33 +80,52 @@ func (m userConfigItemsPlanModifier) MarkdownDescription(ctx context.Context) st
 	return m.Description(ctx)
 }
 
-func (userConfigItemsPlanModifier) PlanModifyList(ctx context.Context, req planmodifier.ListRequest, rsp *planmodifier.ListResponse) {
+func (m userConfigItemsPlanModifier) PlanModifyList(ctx context.Context, req planmodifier.ListRequest, rsp *planmodifier.ListResponse) {
 	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
 		return
 	}
-	v, diags := planItem(ctx, req.ConfigValue, req.StateValue)
+	v, diags := planItem(ctx, req.ConfigValue, req.StateValue, m.schemaAt(req.Path))
 	rsp.Diagnostics.Append(diags...)
 	if l, ok := v.(basetypes.ListValue); ok && !rsp.Diagnostics.HasError() {
 		rsp.PlanValue = l
 	}
 }
 
-func (userConfigItemsPlanModifier) PlanModifySet(ctx context.Context, req planmodifier.SetRequest, rsp *planmodifier.SetResponse) {
+func (m userConfigItemsPlanModifier) PlanModifySet(ctx context.Context, req planmodifier.SetRequest, rsp *planmodifier.SetResponse) {
 	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
 		return
 	}
-	v, diags := planItem(ctx, req.ConfigValue, req.StateValue)
+	v, diags := planItem(ctx, req.ConfigValue, req.StateValue, m.schemaAt(req.Path))
 	rsp.Diagnostics.Append(diags...)
 	if s, ok := v.(basetypes.SetValue); ok && !rsp.Diagnostics.HasError() {
 		rsp.PlanValue = s
 	}
 }
 
+// schemaAt returns the internal schema of the value at the path, or nil.
+func (m userConfigItemsPlanModifier) schemaAt(p path.Path) *protocore.Schema {
+	sch := m.schemaInternal()
+	for _, step := range p.Steps() {
+		if sch == nil {
+			return nil
+		}
+		if name, ok := step.(path.PathStepAttributeName); ok {
+			sch = sch.Properties[string(name)]
+		} else {
+			sch = sch.Items
+		}
+	}
+	return sch
+}
+
 // planItem plans a config value of a list item with its state, see UserConfigItemsPlanModifier.
 // The state is nil or null for a new item, and unknown for a set item that can't be matched until apply.
-func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.Diagnostics) {
+func planItem(ctx context.Context, config, state attr.Value, sch *protocore.Schema) (attr.Value, diag.Diagnostics) {
 	if config.IsNull() || config.IsUnknown() {
 		return config, nil
+	}
+	if sch == nil {
+		sch = new(protocore.Schema)
 	}
 
 	unknownState := state != nil && state.IsUnknown()
@@ -126,10 +152,10 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 			switch {
 			case !v.IsNull():
 				var d diag.Diagnostics
-				attrs[k], d = planItem(ctx, v, st)
+				attrs[k], d = planItem(ctx, v, st, sch.Properties[k])
 				diags.Append(d...)
 			case st == nil || st.IsNull() || block:
-			case isZeroValue(st):
+			case isUnset(sch.Properties[k], st):
 				attrs[k] = st
 			default:
 				attrs[k] = unknownOf(ctx, v)
@@ -154,7 +180,7 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 				st = states[i]
 			}
 			var d diag.Diagnostics
-			items[i], d = planItem(ctx, v, st)
+			items[i], d = planItem(ctx, v, st, sch.Items)
 			diags.Append(d...)
 		}
 		v, d := types.ListValue(c.ElementType(ctx), items)
@@ -166,6 +192,11 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 			states = s.Elements()
 		}
 
+		item := sch.Items
+		if item == nil {
+			item = new(protocore.Schema)
+		}
+
 		items := make([]attr.Value, len(c.Elements()))
 		for i, v := range c.Elements() {
 			var st attr.Value
@@ -173,7 +204,7 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 				st = unknownOf(ctx, v)
 			}
 
-			// A state item with the known configured scalars of the item, preferably without a removed non-zero one,
+			// A state item with the known configured scalars of the item, preferably without a removed field, see isUnset,
 			// e.g., {network = "10.0.0.0/8"} gets {"10.0.0.0/8", null} rather than {"10.0.0.0/8", "office"}
 			o, _ := v.(basetypes.ObjectValue)
 			var first attr.Value
@@ -191,7 +222,7 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 						unknown = true
 					case !a.IsNull():
 						match = match && a.Equal(sa)
-					case sa != nil && !sa.IsNull() && !isZeroValue(sa):
+					case sa != nil && !sa.IsNull() && !isUnset(item.Properties[k], sa):
 						removed = true
 					}
 				}
@@ -215,7 +246,7 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 			}
 
 			var d diag.Diagnostics
-			items[i], d = planItem(ctx, v, st)
+			items[i], d = planItem(ctx, v, st, item)
 			diags.Append(d...)
 		}
 		v, d := types.SetValue(c.ElementType(ctx), items)
@@ -223,6 +254,29 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 		return v, diags
 	}
 	return config, nil
+}
+
+// isUnset tells if the state value of an item field is one an update without the field leaves:
+// zero, or the API default, e.g., auto_offset_reset = "earliest". SDKv2 stored either for an unset field.
+func isUnset(sch *protocore.Schema, v attr.Value) bool {
+	if isZeroValue(v) {
+		return true
+	}
+	if v.IsNull() || v.IsUnknown() {
+		return false
+	}
+
+	switch x := v.(type) {
+	case basetypes.StringValue:
+		return sch.IsDefault(x.ValueString())
+	case basetypes.BoolValue:
+		return sch.IsDefault(x.ValueBool())
+	case basetypes.Int64Value:
+		return sch.IsDefault(x.ValueInt64())
+	case basetypes.Float64Value:
+		return sch.IsDefault(x.ValueFloat64())
+	}
+	return false
 }
 
 // isZeroValue tells if the state value is "", 0, false or an empty collection, which SDKv2 stored for unset.

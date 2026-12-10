@@ -592,7 +592,7 @@ func TestUserConfigChanges(t *testing.T) {
 					Type: SchemaTypeObject,
 					Properties: map[string]*Schema{
 						"name":    {Type: SchemaTypeString, Required: true},
-						"port":    {Type: SchemaTypeInt},
+						"port":    {Type: SchemaTypeInt, Default: 8080},
 						"enabled": {Type: SchemaTypeBool},
 						"match": {
 							Type:     SchemaTypeList,
@@ -774,6 +774,19 @@ func TestUserConfigChanges(t *testing.T) {
 			},
 			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
 				map[string]any{"name": "a", "port": 0, "enabled": false},
+			}}}},
+		},
+		{
+			name: "list item without a field matches the API default SDKv2 stored",
+			config: map[string]any{
+				"id": "svc",
+				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
+					"name": "a",
+					"port": Null,
+				}}}},
+			},
+			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"rules": []any{
+				map[string]any{"name": "a", "port": 8080},
 			}}}},
 		},
 		{

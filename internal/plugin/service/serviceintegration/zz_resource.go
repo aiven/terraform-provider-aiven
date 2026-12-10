@@ -128,7 +128,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Required:            true,
 						Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 					}}},
-					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 					Validators:    []validator.List{listvalidator.SizeBetween(1, 64)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -350,7 +350,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							},
 						},
 					},
-					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 					Validators:    []validator.List{listvalidator.SizeAtMost(400)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -373,7 +373,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Validators:          []validator.String{stringvalidator.LengthBetween(1, 63)},
 						},
 					}},
-					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 					Validators:    []validator.List{listvalidator.SizeAtMost(10)},
 				}}},
 				Validators: []validator.List{listvalidator.SizeAtMost(1)},
@@ -494,7 +494,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.List{listvalidator.SizeAtMost(8)},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 							Validators:    []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"datadog_tags": schema.ListNestedBlock{
@@ -512,7 +512,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 								},
 							}},
-							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 							Validators:    []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"opensearch": schema.ListNestedBlock{
@@ -588,7 +588,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
-						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 						Validators:    []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 					"extra_metrics": schema.ListNestedBlock{
@@ -605,7 +605,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
-						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier()},
+						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)},
 						Validators:    []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 				}},
@@ -1169,10 +1169,12 @@ func resourceSchemaInternal() *protocore.Schema {
 							Properties: map[string]*protocore.Schema{
 								"auto_offset_reset": &protocore.Schema{
 									Computed: true,
+									Default:  "earliest",
 									Type:     protocore.SchemaTypeString,
 								},
 								"auto_offset_reset_by_duration_ms": &protocore.Schema{
 									Computed: true,
+									Default:  0,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"columns": &protocore.Schema{
@@ -1202,6 +1204,7 @@ func resourceSchemaInternal() *protocore.Schema {
 								},
 								"date_time_input_format": &protocore.Schema{
 									Computed: true,
+									Default:  "basic",
 									Type:     protocore.SchemaTypeString,
 								},
 								"group_name": &protocore.Schema{
@@ -1211,6 +1214,7 @@ func resourceSchemaInternal() *protocore.Schema {
 								},
 								"handle_error_mode": &protocore.Schema{
 									Computed: true,
+									Default:  "default",
 									Type:     protocore.SchemaTypeString,
 								},
 								"materialized_view": &protocore.Schema{
@@ -1221,11 +1225,13 @@ func resourceSchemaInternal() *protocore.Schema {
 										Properties: map[string]*protocore.Schema{
 											"database_name": &protocore.Schema{
 												Computed:       true,
+												Default:        "default",
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"engine": &protocore.Schema{
 												Computed: true,
+												Default:  "MergeTree",
 												Type:     protocore.SchemaTypeString,
 											},
 											"engine_params": &protocore.Schema{
@@ -1274,10 +1280,12 @@ func resourceSchemaInternal() *protocore.Schema {
 								},
 								"max_block_size": &protocore.Schema{
 									Computed: true,
+									Default:  0,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"max_rows_per_message": &protocore.Schema{
 									Computed:       true,
+									Default:        1,
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
@@ -1288,56 +1296,69 @@ func resourceSchemaInternal() *protocore.Schema {
 								},
 								"num_consumers": &protocore.Schema{
 									Computed:       true,
+									Default:        1,
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"poll_max_batch_size": &protocore.Schema{
 									Computed: true,
+									Default:  0,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"poll_max_timeout_ms": &protocore.Schema{
 									Computed: true,
+									Default:  0,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_batch_num_messages": &protocore.Schema{
 									Computed:       true,
+									Default:        10000,
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"producer_batch_size": &protocore.Schema{
 									Computed: true,
+									Default:  1000000,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_compression_codec": &protocore.Schema{
 									Computed: true,
+									Default:  "none",
 									Type:     protocore.SchemaTypeString,
 								},
 								"producer_compression_level": &protocore.Schema{
 									Computed: true,
+									Default:  -1,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_linger_ms": &protocore.Schema{
 									Computed: true,
+									Default:  5,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_kbytes": &protocore.Schema{
 									Computed: true,
+									Default:  1048576,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_messages": &protocore.Schema{
 									Computed: true,
+									Default:  100000,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"producer_request_required_acks": &protocore.Schema{
 									Computed: true,
+									Default:  -1,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"skip_broken_messages": &protocore.Schema{
 									Computed: true,
+									Default:  0,
 									Type:     protocore.SchemaTypeInt,
 								},
 								"thread_per_consumer": &protocore.Schema{
 									Computed: true,
+									Default:  false,
 									Type:     protocore.SchemaTypeBool,
 								},
 								"topics": &protocore.Schema{
@@ -1376,11 +1397,13 @@ func resourceSchemaInternal() *protocore.Schema {
 							Properties: map[string]*protocore.Schema{
 								"database": &protocore.Schema{
 									Computed:       true,
+									Default:        "defaultdb",
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
 								"schema": &protocore.Schema{
 									Computed:       true,
+									Default:        "public",
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},

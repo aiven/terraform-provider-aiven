@@ -197,8 +197,9 @@ func genSetNestedBlock(def *Definition, entity entityType, item *Item) (jen.Code
 	}
 
 	if entity.isResource() && isUserConfigItems(item) {
+		schemaInternal := jen.Id(fmt.Sprintf(schemaInternalFmt, entity))
 		values["PlanModifiers"] = jen.Index().Qual(entity.Import(planmodifierPackageFmt), item.TFType()).
-			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call())
+			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call(schemaInternal))
 	}
 
 	// Blocks can't be sensitive, their attributes are (see recalcDeep)
@@ -359,6 +360,14 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		if item.Nullable {
 			params[jen.Id("Nullable")] = jen.True()
 		}
+	}
+
+	if entity.isResource() && item.IsScalar() && !item.Required && item.DocDefault != nil && inUserConfigItem(item) {
+		value := item.DocDefault
+		if f, ok := value.(float64); ok && item.Type == SchemaTypeInteger {
+			value = int(f)
+		}
+		params[jen.Id("Default")] = jen.Lit(value)
 	}
 
 	properties := make(jen.Dict)

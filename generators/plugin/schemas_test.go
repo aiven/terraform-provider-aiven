@@ -161,6 +161,57 @@ func TestGenSchemaInternalMarksUserConfig(t *testing.T) {
 	}
 }
 
+// Only the optional fields of a user config list item get their API default, an integer as an int.
+func TestGenSchemaInternalSetsUserConfigItemDefaults(t *testing.T) {
+	scalar := func(name string, typ SchemaType, value any) *Item {
+		return &Item{Name: name, Type: typ, Optional: true, Computed: true, DocDefault: value}
+	}
+	userConfig := &Item{
+		Name:           "foo_user_config",
+		Type:           SchemaTypeObject,
+		UserConfigType: "foo",
+		Optional:       true,
+		Computed:       true,
+		Properties: map[string]*Item{
+			"option": scalar("option", SchemaTypeString, "top"),
+			"tables": {
+				Name:     "tables",
+				Type:     SchemaTypeArrayOrdered,
+				Optional: true,
+				Computed: true,
+				Items: &Item{
+					Name:     "tables",
+					Type:     SchemaTypeObject,
+					Optional: true,
+					Computed: true,
+					Properties: map[string]*Item{
+						"mode":  scalar("mode", SchemaTypeString, "earliest"),
+						"size":  scalar("size", SchemaTypeInteger, float64(1000000)),
+						"ratio": scalar("ratio", SchemaTypeNumber, 0.5),
+						"group": {Name: "group", Type: SchemaTypeString, Required: true, DocDefault: "clickhouse"},
+					},
+				},
+			},
+		},
+	}
+	root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"foo_user_config": userConfig}}
+	setParents(root, nil)
+
+	def := &Definition{Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}}
+	code, err := genSchemaInternal(def, resourceType, root)
+	require.NoError(t, err)
+	got := strings.Join(strings.Fields(renderCode(t, code)), " ")
+	require.Contains(t, got, `Default: "earliest"`)
+	require.Contains(t, got, `Default: 1000000,`)
+	require.Contains(t, got, `Default: 0.5`)
+	require.NotContains(t, got, `"top"`)
+	require.NotContains(t, got, `"clickhouse"`)
+
+	code, err = genSchemaInternal(def, datasourceType, root)
+	require.NoError(t, err)
+	require.NotContains(t, renderCode(t, code), "Default")
+}
+
 // The outermost user config lists of objects get the items modifier, a list in a list item doesn't: the outer one plans it.
 func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	objects := func(name string, props map[string]*Item) *Item {
@@ -200,7 +251,7 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	code, err := genSchema(def, resourceType, root)
 	require.NoError(t, err)
 	got := renderCode(t, code)
-	require.Equal(t, 3, strings.Count(got, "terraform.UserConfigItemsPlanModifier()"), got)
+	require.Equal(t, 3, strings.Count(got, "terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)"), got)
 
 	code, err = genSchema(def, datasourceType, root)
 	require.NoError(t, err)

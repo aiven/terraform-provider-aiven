@@ -277,6 +277,18 @@ func isUserConfigItems(item *Item) bool {
 	return true
 }
 
+// inUserConfigItem tells if the item is in a user config list or set item, see adapter.Schema.Default.
+func inUserConfigItem(item *Item) bool {
+	inArray := false
+	for p := item.Parent; p != nil; p = p.Parent {
+		if p.UserConfigType != "" {
+			return inArray
+		}
+		inArray = inArray || p.IsArray()
+	}
+	return false
+}
+
 // isLegacyUserConfigName tells if SDKv2 names the option with "__dot__" instead of "_" for dots.
 func isLegacyUserConfigName(name string) bool {
 	return strings.HasPrefix(name, "pg_partman_bgw") || strings.HasPrefix(name, "pg_stat_")

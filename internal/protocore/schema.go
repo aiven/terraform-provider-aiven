@@ -1,5 +1,7 @@
 package protocore
 
+import "fmt"
+
 type SchemaType string
 
 const (
@@ -53,6 +55,10 @@ type Schema struct {
 	Required bool
 	Nullable bool
 
+	// Default is the API default of a user config list item field, which an update without the field restores,
+	// see UserConfigItemsPlanModifier.
+	Default any
+
 	// IsUserConfig marks a user config block of a resource. The API merges it on update: the options missing
 	// in the request keep their values, so removing its nested blocks changes only the state, see UserConfigChanges.
 	IsUserConfig bool
@@ -71,4 +77,17 @@ type Schema struct {
 
 	// WriteOnly fields are always null in the plan and the state, so Get reads them from the config.
 	WriteOnly bool
+}
+
+// IsDefault tells if v, a string, bool or number, is the field's Default.
+func (s *Schema) IsDefault(v any) bool {
+	if s == nil || s.Default == nil {
+		return false
+	}
+	switch v.(type) {
+	case string, bool, int, int64, float64:
+		// Sprint compares across numeric types: the default is an int or a float64, the value an int64.
+		return fmt.Sprint(v) == fmt.Sprint(s.Default)
+	}
+	return false
 }
