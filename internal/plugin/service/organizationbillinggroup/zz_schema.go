@@ -7,66 +7,85 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about a billing group.",
 		Properties: map[string]*protocore.Schema{
 			"billing_address_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing address ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"billing_contact_emails": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of billing contact emails.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "Email.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_emails": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of billing contact emails.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "Email.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
-			"billing_group_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"billing_group_id": &protocore.Schema{
+				Description: "Billing group ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"billing_group_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing Group Name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The date when this billing group was created.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"custom_invoice_text": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Extra billing text.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/billing_group_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"payment_method": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Payment method.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"payment_method_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Payment method ID.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"payment_method_type": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "An enumeration. The possible values are `aws_subscription`, `azure_subscription`, `bank_transfer`, `credit_card`, `custom` and `gcp_subscription`.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -74,16 +93,18 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"shipping_address_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Shipping address ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vat_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "VAT ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -91,16 +112,20 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an organization billing group.",
 		Properties: map[string]*protocore.Schema{
 			"billing_address_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Billing address ID. Maximum length: `36`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"billing_contact_emails": &protocore.Schema{
+				Description: "List of billing contact emails.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Required: true,
-						Type:     protocore.SchemaTypeString,
+						Description: "Email. Maximum length: `254`.",
+						Required:    true,
+						Type:        protocore.SchemaTypeString,
 					}},
 					Required: true,
 					Type:     protocore.SchemaTypeObject,
@@ -109,10 +134,12 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"billing_emails": &protocore.Schema{
+				Description: "List of billing contact emails.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Required: true,
-						Type:     protocore.SchemaTypeString,
+						Description: "Email. Maximum length: `254`.",
+						Required:    true,
+						Type:        protocore.SchemaTypeString,
 					}},
 					Required: true,
 					Type:     protocore.SchemaTypeObject,
@@ -121,41 +148,52 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"billing_group_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing group ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"billing_group_name": &protocore.Schema{
+				Description:    "Billing Group Name. Length must be between `1` and `128`.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The date when this billing group was created.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"custom_invoice_text": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"custom_invoice_text": &protocore.Schema{
+				Description: "Extra billing text. Maximum length: `256`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/billing_group_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"payment_method": &protocore.Schema{
-				IsObject: true,
+				Description: "Payment method.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{
 						"payment_method_id": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "Payment method ID. Maximum length: `36`.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 						"payment_method_type": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "An enumeration. The possible values are `aws_subscription`, `azure_subscription`, `bank_transfer`, `credit_card`, `custom` and `gcp_subscription`.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Required: true,
@@ -164,8 +202,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"shipping_address_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Shipping address ID. Maximum length: `36`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -176,7 +215,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				},
 				Type: protocore.SchemaTypeObject,
 			},
-			"vat_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"vat_id": &protocore.Schema{
+				Description: "VAT ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}

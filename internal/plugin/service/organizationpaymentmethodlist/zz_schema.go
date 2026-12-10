@@ -7,24 +7,32 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Lists payment methods for an organization.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID, equal to `organization_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"payment_methods": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Payment Methods.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"payment_method_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Payment method ID.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"payment_method_type": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "An enumeration. The possible values are `aws_subscription`, `azure_subscription`, `bank_transfer`, `credit_card`, `custom` and `gcp_subscription`.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,

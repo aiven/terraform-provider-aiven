@@ -7,93 +7,114 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Returns a list of [users in the organization](https://aiven.io/docs/platform/concepts/user-access-management), their profile details, and other data . This includes users you add to your organization and application users.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "ID of an organization. Exactly one of the fields must be specified: `id` or `name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the organization. Exactly one of the fields must be specified: `id` or `name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"users": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of users of the organization.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"is_super_admin": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Super admin state of the organization user.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"join_time": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Join time.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"last_activity_time": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Last activity time.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"state": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "An enumeration. The possible values are `active`, `deactivated` and `deleted`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User ID.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_info": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "OrganizationUserInfo.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"city": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "City.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"country": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Country.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"create_time": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Creation time.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"department": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Department.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"is_application_user": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Is Application User.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"job_title": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Job Title.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"managed_by_scim": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Managed By Scim.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"managing_organization_id": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Managing Organization ID.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"real_name": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Real Name.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"state": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "State.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"user_email": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "User Email.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,

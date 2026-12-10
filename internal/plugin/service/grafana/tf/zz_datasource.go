@@ -22,7 +22,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"additional_disk_space": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Add [disk storage](https://aiven.io/docs/platform/howto/add-storage-space) to the default disk space defined by the `plan`. The increment size depends on the service type, cloud provider and plan; see the `disk_space_step` attribute for the value that applies to your service. The maximum value also depends on the service type and cloud provider. Removing additional storage causes the service nodes to go through a rolling restart, and there might be a short downtime for services without an autoscaler integration or high availability capabilities. The field can be safely removed when autoscaler is enabled without causing any changes. The field conflicts with `disk_space`.",
+				MarkdownDescription: "Add [disk storage](https://aiven.io/docs/platform/howto/add-storage-space) to the default disk space defined by the `plan`. The increment size depends on the service type, cloud provider and plan; see the `disk_space_step` attribute for the value that applies to your service. The maximum value also depends on the service type and cloud provider. Removing additional storage causes the service nodes to go through a rolling restart, and there might be a short downtime for services without an autoscaler integration or high availability capabilities. The field can be safely removed when autoscaler is enabled without causing any changes.",
 			},
 			"cloud_name": schema.StringAttribute{
 				Computed:            true,
@@ -34,7 +34,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"disk_space": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Service disk space to set. Possible values depend on the service type, the cloud provider and the project. Reducing will result in the service rebalancing. The field conflicts with `additional_disk_space`.",
+				MarkdownDescription: "Service disk space to set. Possible values depend on the service type, the cloud provider and the project. Reducing will result in the service rebalancing.",
 			},
 			"disk_space_cap": schema.StringAttribute{
 				Computed:            true,
@@ -79,7 +79,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. When set, the value should be given as a reference to set up dependencies correctly, and the VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data.",
+				MarkdownDescription: "Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. The VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data.",
 			},
 			"service_host": schema.StringAttribute{
 				Computed:            true,
@@ -114,12 +114,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Service state. Services cannot be powered on or off with Terraform. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle). The possible values are `POWEROFF`, `REBALANCING`, `REBUILDING` and `RUNNING`.",
+				MarkdownDescription: "Service state. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle). The possible values are `POWEROFF`, `REBALANCING`, `REBUILDING` and `RUNNING`.",
 			},
 			"static_ips": schema.SetAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Static IPs that are going to be associated with this service. Please assign a value using the `toset` function. Once a static ip resource is in the `assigned` state it cannot be unbound from the node again. The default value is `[]`.",
+				MarkdownDescription: "Static IPs that are going to be associated with this service. Once a static ip resource is in the `assigned` state it cannot be unbound from the node again. The default value is `[]`.",
 			},
 			"termination_protection": schema.BoolAttribute{
 				Computed:            true,
@@ -269,12 +269,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							DeprecationMessage:  "Deprecated. Use `ip_filter_string` instead.",
 							ElementType:         types.StringType,
-							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter_object` and `ip_filter_string`. The default value is `[0.0.0.0/0 ::/0]`. **Deprecated**: Deprecated. Use `ip_filter_string` instead.",
+							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The default value is `[0.0.0.0/0 ::/0]`. **Deprecated**: Deprecated. Use `ip_filter_string` instead.",
 						},
 						"ip_filter_string": schema.SetAttribute{
 							Computed:            true,
 							ElementType:         types.StringType,
-							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter` and `ip_filter_object`. The default value is `[0.0.0.0/0 ::/0]`.",
+							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The default value is `[0.0.0.0/0 ::/0]`.",
 						},
 						"metrics_disable_total_stats": schema.BoolAttribute{
 							Computed:            true,
@@ -586,7 +586,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 							}},
 						},
 						"ip_filter_object": schema.SetNestedBlock{
-							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter` and `ip_filter_string`. The default value is `[0.0.0.0/0 ::/0]`.",
+							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The default value is `[0.0.0.0/0 ::/0]`.",
 							NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
 								"description": schema.StringAttribute{
 									Computed:            true,

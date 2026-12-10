@@ -7,32 +7,44 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven for Apache Kafka® Schema Registry ACL entry.",
 		Properties: map[string]*protocore.Schema{
 			"acl_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Kafka Schema Registry ACL ID. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/acl_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"permission": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"resource": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Schema Registry ACL entry resource name pattern. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"username": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Username. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -40,33 +52,40 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an Aiven for Apache Kafka® Schema Registry ACL entry.",
 		Properties: map[string]*protocore.Schema{
 			"acl_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Kafka Schema Registry ACL ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/acl_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"permission": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"resource": &protocore.Schema{
+				Description:    "Schema Registry ACL entry resource name pattern. Length must be between `1` and `249`. Can't be changed after creation.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -79,6 +98,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"username": &protocore.Schema{
+				Description:    "Username. Length must be between `1` and `64`. Can't be changed after creation.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,

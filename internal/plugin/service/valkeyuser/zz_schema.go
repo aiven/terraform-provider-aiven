@@ -7,32 +7,48 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven for Valkey™ service user.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/username`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"password": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password of the service user (auto-generated if not provided).",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"password_encryption_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Account type.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"username": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"username": &protocore.Schema{
+				Description: "Service username.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"valkey_acl_categories": &protocore.Schema{
 				Computed:    true,
+				Description: "Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -42,6 +58,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"valkey_acl_channels": &protocore.Schema{
 				Computed:    true,
+				Description: "Allows and disallows access to pub/sub channels. Entries are defined as standard glob patterns.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -51,6 +68,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"valkey_acl_commands": &protocore.Schema{
 				Computed:    true,
+				Description: "Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -60,6 +78,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"valkey_acl_databases": &protocore.Schema{
 				Computed:    true,
+				Description: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -69,6 +88,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"valkey_acl_keys": &protocore.Schema{
 				Computed:    true,
+				Description: "Key access rules. Entries are defined as standard glob patterns.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -82,38 +102,48 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an [Aiven for Valkey™](https://aiven.io/docs/products/valkey) service user.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/username`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"password": &protocore.Schema{
 				Computed:       true,
+				Description:    "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`. Length must be between `8` and `256`.",
+				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"password_encryption_type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"password_wo": &protocore.Schema{
+				Description:    "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
+				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				WriteOnly:      true,
 				ZeroNotAllowed: true,
 			},
 			"password_wo_version": &protocore.Schema{
+				Description:    "Version number for `password_wo`. Increment this to rotate the password. The field is required with `password_wo`. Minimum value: `1`.",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -126,35 +156,42 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Account type.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"username": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service username. Maximum length: `64`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"valkey_acl_categories": &protocore.Schema{
+				Description: "Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature. The field is required with `valkey_acl_commands` and `valkey_acl_keys`.",
 				HoistedFrom: "access_control",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
 				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_channels": &protocore.Schema{
+				Description: "Allows and disallows access to pub/sub channels. Entries are defined as standard glob patterns.",
 				HoistedFrom: "access_control",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
 				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_commands": &protocore.Schema{
+				Description: "Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`. The field is required with `valkey_acl_categories` and `valkey_acl_keys`.",
 				HoistedFrom: "access_control",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
 				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_databases": &protocore.Schema{
+				Description: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 				HoistedFrom: "access_control",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
 				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_keys": &protocore.Schema{
+				Description: "Key access rules. Entries are defined as standard glob patterns. The field is required with `valkey_acl_categories` and `valkey_acl_commands`.",
 				HoistedFrom: "access_control",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
 				Type:        protocore.SchemaTypeList,

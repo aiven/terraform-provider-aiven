@@ -7,25 +7,33 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven for MySQL® service user.",
 		Properties: map[string]*protocore.Schema{
 			"access_cert": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Access certificate for TLS client authentication.",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"access_key": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Access key for TLS client authentication.",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"authentication": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service specific authentication details. Currently only used for MySQL where accepted options are `mysql_native_password` and `caching_sha2_password`, latter being default when this is not explicitly set. The possible values are `caching_sha2_password` and `mysql_native_password`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/username`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"mysql_grants": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "MySQL grants for the service user.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -33,80 +41,109 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"password": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password of the service user (auto-generated if not provided).",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"password_encryption_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "The name of the MySQL® service.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "User account type, such as primary or regular account.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"username": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"username": &protocore.Schema{
+				Description: "The name of the MySQL® service user.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an Aiven for MySQL® service user.",
 		Properties: map[string]*protocore.Schema{
 			"access_cert": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Access certificate for TLS client authentication.",
+				ReadOnly:    true,
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"access_key": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Access key for TLS client authentication.",
+				ReadOnly:    true,
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"authentication": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service specific authentication details. Currently only used for MySQL where accepted options are `mysql_native_password` and `caching_sha2_password`, latter being default when this is not explicitly set. The possible values are `caching_sha2_password` and `mysql_native_password`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/username`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"mysql_grants": &protocore.Schema{
-				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
-				Type:  protocore.SchemaTypeSet,
+				Description: "MySQL grants for the service user. Can't be changed after creation.",
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeSet,
 			},
 			"password": &protocore.Schema{
 				Computed:       true,
+				Description:    "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`. Length must be between `8` and `256`.",
+				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"password_encryption_type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"password_wo": &protocore.Schema{
+				Description:    "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
+				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				WriteOnly:      true,
 				ZeroNotAllowed: true,
 			},
 			"password_wo_version": &protocore.Schema{
+				Description:    "Version number for `password_wo`. Increment this to rotate the password. The field is required with `password_wo`. Minimum value: `1`.",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The name of the MySQL® service. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -119,13 +156,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "User account type, such as primary or regular account.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"username": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The name of the MySQL® service user. Maximum length: `64`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

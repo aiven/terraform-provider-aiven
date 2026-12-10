@@ -7,33 +7,40 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Approve a new Google Private Service Connect connection.\n\nDestroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"privatelink_connection_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Privatelink connection ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"psc_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Google Private Service Connect connection ID for this connection. An empty string keeps the currently managed connection. Can't be changed to another nonempty ID after creation.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The Aiven connection state. The Google endpoint status has a separate value. The possible values are `active`, `connected`, `pending-user-approval` and `user-approved`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -46,9 +53,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"user_ip_address": &protocore.Schema{
-				Nullable: true,
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Frontend IP address of the consumer forwarding rule. Changing this address on an approved connection fails during apply. To use a different IP, recreate the forwarding rule and approve the new connection using its new `psc_connection_id`. Must be a valid IPv4 address.",
+				Nullable:    true,
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

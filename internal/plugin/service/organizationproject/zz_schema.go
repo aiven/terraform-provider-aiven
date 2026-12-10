@@ -7,41 +7,57 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven project.",
 		Properties: map[string]*protocore.Schema{
 			"base_port": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeInt,
+				Computed:    true,
+				Description: "Valid port number (10000-30000) to use as a base for service port allocation.",
+				Type:        protocore.SchemaTypeInt,
 			},
 			"billing_group_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing group ID to assign to the project. It's required when moving projects between organizations.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"ca_cert": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "PEM encoded certificate.",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/project_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"parent_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project_id": &protocore.Schema{
+				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"tag": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Tags are key-value pairs that allow you to categorize projects.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"key": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Project tag key.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"value": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Project tag value.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -49,7 +65,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"technical_emails": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "The email addresses for [project contacts](https://aiven.io/docs/platform/howto/technical-emails), who will receive important alerts and updates about this project and its services. You can also set email contacts at the service level. It's good practice to keep these up-to-date to be aware of any potential issues with your project.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -66,49 +83,61 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an [Aiven project](https://aiven.io/docs/platform/concepts/orgs-units-projects#projects).",
 		Properties: map[string]*protocore.Schema{
 			"base_port": &protocore.Schema{
 				Computed:       true,
+				Description:    "Valid port number (10000-30000) to use as a base for service port allocation. Value must be between `10000` and `30000`.",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"billing_group_id": &protocore.Schema{
+				Description:    "Billing group ID to assign to the project. It's required when moving projects between organizations. Must be a valid UUID.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"ca_cert": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "PEM encoded certificate.",
+				ReadOnly:    true,
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/project_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Maximum length: `36`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"parent_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"tag": &protocore.Schema{
+				Description: "Tags are key-value pairs that allow you to categorize projects.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{
 						"key": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "Project tag key.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 						"value": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "Project tag value.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -116,8 +145,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"technical_emails": &protocore.Schema{
-				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
-				Type:  protocore.SchemaTypeSet,
+				Description: "The email addresses for [project contacts](https://aiven.io/docs/platform/howto/technical-emails), who will receive important alerts and updates about this project and its services. You can also set email contacts at the service level. It's good practice to keep these up-to-date to be aware of any potential issues with your project.",
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeSet,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

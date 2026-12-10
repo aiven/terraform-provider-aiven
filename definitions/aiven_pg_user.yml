@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=.schema.yml
 include: .service_user.yml
 resource:
-  description: Creates and manages an Aiven for PostgreSQL® service user. The built-in admin user belongs to the service itself. Write-only password management is not supported.
+  description: Creates and manages an Aiven for PostgreSQL® service user. The built-in admin user belongs to the service itself.
 datasource:
   description: Gets information about an Aiven for PostgreSQL® service user.
 requireServiceReady: [pg]

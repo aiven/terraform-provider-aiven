@@ -7,48 +7,61 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "List all user groups within an organization.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID, equal to `organization_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"user_groups": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "User Groups.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"create_time": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User group creation time.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"description": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Description.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"managed_by_scim": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Managed By Scim.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"member_count": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Member Count.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"update_time": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User group last update time.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_group_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User Group ID.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_group_name": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User Group Name.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,

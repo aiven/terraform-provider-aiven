@@ -84,7 +84,8 @@ schema:
     emptyIsNull: true
     example: my-project/1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d
     disableExample: true
-    description: Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. When set, the value should be given as a reference to set up dependencies correctly, and the VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data.
+    description: Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. The VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data.
+    terraformDescription: When set, give the value as a reference to set up dependencies correctly.
   cmk_id:
     computed: true
     useStateForUnknown: true
@@ -179,7 +180,8 @@ schema:
     description: Username used for connecting to the service, if applicable
   state:
     # Unknown on an update, which can rebuild the service or power it on, and doesn't wait for it to run
-    description: Service state. Services cannot be powered on or off with Terraform. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle).
+    description: Service state. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle).
+    terraformDescription: Services cannot be powered on or off with Terraform.
   service_integrations:
     type: array
     optional: true
@@ -202,7 +204,8 @@ schema:
     disableExample: true
     # SDKv2 stored an empty set, and a null fails length() and for expressions
     default: []
-    description: Static IPs that are going to be associated with this service. Please assign a value using the 'toset' function. Once a static ip resource is in the 'assigned' state it cannot be unbound from the node again
+    description: Static IPs that are going to be associated with this service. Once a static ip resource is in the 'assigned' state it cannot be unbound from the node again.
+    terraformDescription: Please assign a value using the 'toset' function.
   components:
     type: arrayOrdered
     useStateForUnknown: true

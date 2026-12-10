@@ -87,7 +87,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"sync_group_offsets_interval_seconds": schema.Int64Attribute{
 				Computed:            true,
-				MarkdownDescription: "Frequency at which consumer group offsets are synced (default: 60, every minute). The default value is `1`.",
+				MarkdownDescription: "Frequency at which consumer group offsets are synced. The default value is `60`.",
 			},
 			"target_cluster": schema.StringAttribute{
 				MarkdownDescription: "The alias of the target cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`.",

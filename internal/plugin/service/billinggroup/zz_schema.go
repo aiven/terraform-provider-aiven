@@ -7,13 +7,16 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about a billing group.",
 		Properties: map[string]*protocore.Schema{
 			"account_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Account ID. **Deprecated**: Use `parent_id` instead. This field will be removed in the next major release.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"address_lines": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Address lines 1 and 2. For example, street, PO box, or building.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -21,85 +24,105 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_contact_emails": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of billing groups contact email addresses.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "User email address.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeString,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_currency": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing currency. The possible values are `AUD`, `CAD`, `CHF`, `DKK`, `EUR`, `GBP`, `JPY`, `NOK`, `NZD`, `SEK`, `SGD` and `USD`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"billing_emails": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of project billing email addresses.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "User email address.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeString,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_extra_text": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Extra text to be included in all project invoices, e.g. purchase order or cost center number.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"billing_group_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"billing_group_id": &protocore.Schema{
+				Description: "The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id).",
+				Type:        protocore.SchemaTypeString,
+			},
 			"card_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Credit card ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"city": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Address city.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"company": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Name of a company.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"copy_from_billing_group": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing group ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"country_code": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Two letter ISO country code.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID, equal to `billing_group_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing group name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"parent_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Link a billing group to an existing organization by using its ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Address state or province.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vat_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "EU VAT Identification Number.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"zip_code": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Address zip code.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -107,12 +130,15 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Reads and deletes existing [billing groups](https://aiven.io/docs/platform/concepts/billing-groups).",
 		Properties: map[string]*protocore.Schema{
 			"account_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Account ID. Maximum length: `36`. **Deprecated**: Use `parent_id` instead. This field will be removed in the next major release.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"address_lines": &protocore.Schema{
+				Description: "Address lines 1 and 2. For example, street, PO box, or building.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -121,12 +147,14 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_contact_emails": &protocore.Schema{
+				Description: "List of billing groups contact email addresses.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						ReadOnly: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "User email address.",
+						ReadOnly:    true,
+						Type:        protocore.SchemaTypeString,
 					}},
 					ReadOnly: true,
 					Type:     protocore.SchemaTypeString,
@@ -134,57 +162,79 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"billing_currency": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Billing currency. The possible values are `AUD`, `CAD`, `CHF`, `DKK`, `EUR`, `GBP`, `JPY`, `NOK`, `NZD`, `SEK`, `SGD` and `USD`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"billing_emails": &protocore.Schema{
+				Description: "List of project billing email addresses.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
-						Computed: true,
-						ReadOnly: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "User email address.",
+						ReadOnly:    true,
+						Type:        protocore.SchemaTypeString,
 					}},
 					ReadOnly: true,
 					Type:     protocore.SchemaTypeString,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
-			"billing_extra_text": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"billing_extra_text": &protocore.Schema{
+				Description: "Extra text to be included in all project invoices, e.g. purchase order or cost center number. Maximum length: `1000`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"billing_group_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id).",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
-			"card_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"card_id": &protocore.Schema{
+				Description: "Credit card ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"city": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Address city. Maximum length: `50`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"company": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Name of a company. Maximum length: `83`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"copy_from_billing_group": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"copy_from_billing_group": &protocore.Schema{
+				Description: "Billing group ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"country_code": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Two letter ISO country code. Maximum length: `2`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID, equal to `billing_group_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Billing group name. Maximum length: `128`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"parent_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Link a billing group to an existing organization by using its ID.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"state": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"state": &protocore.Schema{
+				Description: "Address state or province. Maximum length: `30`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
 					"create":  &protocore.Schema{Type: protocore.SchemaTypeString},
@@ -196,10 +246,14 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"vat_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "EU VAT Identification Number. Maximum length: `64`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"zip_code": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"zip_code": &protocore.Schema{
+				Description: "Address zip code. Maximum length: `36`.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}

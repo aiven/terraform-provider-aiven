@@ -2,14 +2,16 @@
 page_title: "aiven_gcp_privatelink_connection_approval Resource - terraform-provider-aiven"
 subcategory: ""
 description: |-
-  Approve a new Google Private Service Connect connection. Destroying this resource removes it from Terraform state only. It does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent aiven_gcp_privatelink resource removes service-level PrivateLink and can disrupt other PSC connections for the service. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
+  Approve a new Google Private Service Connect connection. Destroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent aiven_gcp_privatelink resource removes service-level PrivateLink and can disrupt other PSC connections for the service. Destroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
 ---
 
 # aiven_gcp_privatelink_connection_approval (Resource)
 
 Approve a new Google Private Service Connect connection.
 
-Destroying this resource removes it from Terraform state only. It does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
+Destroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.
+
+Destroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
 
 ## Example Usage
 
@@ -83,7 +85,7 @@ resource "aiven_gcp_privatelink_connection_approval" "example" {
 
 ### Optional
 
-- `psc_connection_id` (String) Google Private Service Connect connection ID for this connection. Changing to a different nonempty ID forces recreation of the resource. An empty string keeps the currently managed connection.
+- `psc_connection_id` (String) Google Private Service Connect connection ID for this connection. An empty string keeps the currently managed connection. Can't be changed to another nonempty ID after creation. A change forces recreation of the resource.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

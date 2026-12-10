@@ -43,10 +43,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"parent_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID. To set up proper dependencies please refer to this variable as a reference.",
+				MarkdownDescription: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID.",
 			},
 			"project_id": schema.StringAttribute{
-				MarkdownDescription: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix.",
 				Required:            true,
 				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},

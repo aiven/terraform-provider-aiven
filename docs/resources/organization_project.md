@@ -68,7 +68,7 @@ data "aiven_organization" "example" {
 - `billing_group_id` (String) Billing group ID to assign to the project. It's required when moving projects between organizations. Must be a valid UUID.
 - `organization_id` (String) ID of an organization. Maximum length: `36`.
 - `parent_id` (String) Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID. To set up proper dependencies please refer to this variable as a reference.
-- `project_id` (String) The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Changing this property forces recreation of the resource. Maximum length: `63`. Changing this property forces recreation of the resource.
+- `project_id` (String) The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Changing this property forces recreation of the resource.
 
 ### Optional
 

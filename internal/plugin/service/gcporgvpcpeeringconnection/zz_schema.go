@@ -7,22 +7,38 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "The GCP VPC Peering Connection data source provides information about the existing Aiven VPC Peering Connection.",
 		Properties: map[string]*protocore.Schema{
-			"gcp_project_id": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+			"gcp_project_id": &protocore.Schema{
+				Description: "Google Cloud project ID.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
-			"organization_vpc_id": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"peer_vpc":            &protocore.Schema{Type: protocore.SchemaTypeString},
+			"id": &protocore.Schema{
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_vpc_id": &protocore.Schema{
+				Description: "Organization VPC ID.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"peer_vpc": &protocore.Schema{
+				Description: "Google Cloud VPC network name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"self_link": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Computed Google Cloud network peering link.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -34,37 +50,45 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages a Google Cloud VPC peering connection.",
 		Properties: map[string]*protocore.Schema{
 			"gcp_project_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Google Cloud project ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_vpc": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Google Cloud VPC network name. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"self_link": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Computed Google Cloud network peering link.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

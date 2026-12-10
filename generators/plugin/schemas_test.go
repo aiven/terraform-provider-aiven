@@ -466,3 +466,68 @@ func TestGenSchemaAddsUUIDValidatorForUUIDFormat(t *testing.T) {
 	require.Contains(t, got, `"Tenant ID. Must be a valid UUID."`)
 	require.Contains(t, got, `"App ID in UUID4 form."`)
 }
+
+func TestTerraformDescriptionJoins(t *testing.T) {
+	def := &Definition{
+		typeName:   "aiven_test",
+		Resource:   &SchemaMeta{},
+		Datasource: &SchemaMeta{},
+	}
+	field := &Item{
+		Name:                 "field",
+		Type:                 SchemaTypeString,
+		Optional:             true,
+		Description:          "Field neutral.",
+		TerraformDescription: "Field terraform.",
+	}
+	root := &Item{
+		Name:                 "root",
+		Type:                 SchemaTypeObject,
+		Description:          "Neutral root.",
+		TerraformDescription: "Terraform root.",
+		Properties:           map[string]*Item{"field": field},
+	}
+	setParents(root, nil)
+
+	resTF, err := genSchema(def, resourceType, root)
+	require.NoError(t, err)
+	resCode := renderCode(t, resTF)
+	require.Contains(t, resCode, `Neutral root.\n\nTerraform root.`)
+	require.Contains(t, resCode, "Field neutral. Field terraform.")
+
+	resInternal, err := genSchemaInternal(def, resourceType, root)
+	require.NoError(t, err)
+	resInternalCode := renderCode(t, resInternal)
+	require.Contains(t, resInternalCode, `Description: "Neutral root.`)
+	require.NotContains(t, resInternalCode, "Terraform root")
+
+	dsTF, err := genSchema(def, datasourceType, root)
+	require.NoError(t, err)
+	dsCode := renderCode(t, dsTF)
+	require.Contains(t, dsCode, `Neutral root.\n\nTerraform root.`)
+	require.Contains(t, dsCode, "Field neutral.")
+	require.NotContains(t, dsCode, "Field terraform")
+}
+
+func TestDatasourcePasswordDescriptionOmitsPasswordWo(t *testing.T) {
+	def := &Definition{typeName: "aiven_test", Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}}
+	root := &Item{
+		Name: "root",
+		Type: SchemaTypeObject,
+		Properties: map[string]*Item{
+			"password": {
+				Name:          "password",
+				Type:          SchemaTypeString,
+				Optional:      true,
+				Sensitive:     true,
+				Description:   "The password of the service user.",
+				ConflictsWith: []string{"password_wo"},
+			},
+		},
+	}
+	setParents(root, nil)
+
+	code, err := genSchema(def, datasourceType, root)
+	require.NoError(t, err)
+	require.NotContains(t, renderCode(t, code), "password_wo")
+}

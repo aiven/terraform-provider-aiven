@@ -37,7 +37,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The ID of the AWS VPC peering connection.",
 			},
 			"aws_vpc_region": schema.StringAttribute{
-				MarkdownDescription: "The AWS region of the peered VPC. This argument must be nonempty. When upgrading a configuration that uses `\"\"`, set the existing connection's `aws_vpc_region` from Terraform state.",
+				MarkdownDescription: "The AWS region of the peered VPC. This argument must be nonempty.",
 				Required:            true,
 				Validators:          []validator.String{stringvalidator.LengthBetween(1, 1024)},
 			},

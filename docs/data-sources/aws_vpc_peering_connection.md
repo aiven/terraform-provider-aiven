@@ -36,7 +36,7 @@ data "aiven_aws_vpc_peering_connection" "example" {
 
 - `aws_account_id` (String) AWS account ID.
 - `aws_vpc_id` (String) AWS VPC ID.
-- `aws_vpc_region` (String) The AWS region of the peered VPC. This argument must be nonempty. When upgrading a configuration that uses `""`, set the existing connection's `aws_vpc_region` from Terraform state.
+- `aws_vpc_region` (String) The AWS region of the peered VPC. This argument must be nonempty.
 
 ### Optional
 

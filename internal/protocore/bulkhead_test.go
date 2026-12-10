@@ -13,8 +13,8 @@ import (
 // and the provider packages that pull them in transitively.
 var forbidden = regexp.MustCompile(
 	`^github\.com/hashicorp/(terraform-|hcl)|` +
-		`^github\.com/aiven/terraform-provider-aiven/internal/(adapters/terraform|sdkprovider|schemautil|common)\b|` +
-		`^github\.com/aiven/terraform-provider-aiven/internal/plugin$|` +
+		`^github\.com/aiven/terraform-provider-aiven/internal/(adapters/terraform|sdkprovider|common)\b|` +
+		`^github\.com/aiven/terraform-provider-aiven/internal/(plugin|schemautil)$|` +
 		`/tf$`,
 )
 

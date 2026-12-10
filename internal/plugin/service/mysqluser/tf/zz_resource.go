@@ -63,7 +63,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"password_encryption_type": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The password hashing algorithm used for this PostgreSQL user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				MarkdownDescription: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
 			},
 			"password_wo": schema.StringAttribute{
 				MarkdownDescription: "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
@@ -83,7 +83,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Required:            true,
 			},
 			"service_name": schema.StringAttribute{
-				MarkdownDescription: "The name of the MySQL® service user. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "The name of the MySQL® service. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
 			},

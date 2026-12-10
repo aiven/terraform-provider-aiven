@@ -5,10 +5,11 @@ resource:
   description: |
     Approve a new Google Private Service Connect connection.
 
-    Destroying this resource removes it from Terraform state only. It does not revoke approval or delete the endpoint.
+    Destroying this resource does not revoke approval or delete the endpoint.
     To remove one connection, delete its consumer forwarding rule.
     Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink
     and can disrupt other PSC connections for the service.
+  terraformDescription: Destroying this resource removes it from Terraform state only.
   # Keep the hand-written example with the consumer forwarding rule.
   disableExample: true
   removeMissing: true
@@ -69,5 +70,6 @@ schema:
     useStateForUnknown: true
     description: |
       Google Private Service Connect connection ID for this connection.
-      Changing to a different nonempty ID forces recreation of the resource.
       An empty string keeps the currently managed connection.
+      Can't be changed to another nonempty ID after creation.
+    terraformDescription: A change forces recreation of the resource.

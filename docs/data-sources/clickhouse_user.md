@@ -43,7 +43,7 @@ data "aiven_clickhouse_user" "example" {
 ### Read-Only
 
 - `id` (String) Resource ID composed as: `project/service_name/uuid`.
-- `password` (String, Sensitive) The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`.
+- `password` (String, Sensitive) The password of the service user (auto-generated if not provided).
 - `required` (Boolean) Required user.
 
 <a id="nestedblock--timeouts"></a>

@@ -47,14 +47,13 @@ schema:
     ref: data.aiven_organization.id
     description: |
       Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID.
-      To set up proper dependencies please refer to this variable as a reference.
+    terraformDescription: To set up proper dependencies please refer to this variable as a reference.
     required: true
   project_id:
     description: |
       The name of the project. Names must be globally unique among all Aiven customers.
       Names must begin with a letter (a-z), and consist of letters, numbers, and dashes.
       It's recommended to use a random string or your organization name as a prefix or suffix.
-      Changing this property forces recreation of the resource.
     example: my-project
   tag:
     jsonName: tags

@@ -7,82 +7,113 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Azure VPC peering connection.",
 		Properties: map[string]*protocore.Schema{
-			"azure_subscription_id": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+			"azure_subscription_id": &protocore.Schema{
+				Description: "The ID of the Azure subscription in UUID4 format.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
-			"organization_vpc_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"id": &protocore.Schema{
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_vpc_id": &protocore.Schema{
+				Description: "Organization VPC ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peer_azure_app_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure app registration id in UUID4 form that is allowed to create a peering to the peer vnet.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_tenant_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure tenant id in UUID4 form.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"peer_resource_group": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_resource_group": &protocore.Schema{
+				Description: "The name of the Azure resource group associated with the VNet.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peering_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Organization peering connection ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
-			"vnet_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"vnet_name": &protocore.Schema{
+				Description: "The name of the Azure VNet.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an Azure VPC peering connection with an Aiven VPC.",
 		Properties: map[string]*protocore.Schema{
 			"azure_subscription_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The ID of the Azure subscription in UUID4 format. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_app_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Azure app registration id in UUID4 form that is allowed to create a peering to the peer vnet. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_tenant_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Azure tenant id in UUID4 form. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_resource_group": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The name of the Azure resource group associated with the VNet. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peering_connection_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Organization peering connection ID.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -95,8 +126,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"vnet_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The name of the Azure VNet. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

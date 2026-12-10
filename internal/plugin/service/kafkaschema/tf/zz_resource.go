@@ -45,7 +45,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"schema_type": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Schema type, `AVRO` by default. Changing it forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.",
+				MarkdownDescription: "Schema type, `AVRO` by default. Can't be changed after creation. A change forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Validators:          []validator.String{stringvalidator.OneOf("AVRO", "JSON", "PROTOBUF")},

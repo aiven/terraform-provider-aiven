@@ -48,7 +48,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Extra text to be included in all project invoices, e.g. purchase order or cost center number.",
 			},
 			"billing_group_id": schema.StringAttribute{
-				MarkdownDescription: "The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id). To set up proper dependencies please refer to this variable as a reference.",
+				MarkdownDescription: "The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id).",
 				Required:            true,
 				Validators:          []validator.String{validators.UUID()},
 			},

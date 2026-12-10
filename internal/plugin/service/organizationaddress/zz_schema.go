@@ -7,10 +7,15 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an organization address.",
 		Properties: map[string]*protocore.Schema{
-			"address_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"address_id": &protocore.Schema{
+				Description: "Address ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"address_lines": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Address lines.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -18,41 +23,52 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"city": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "City.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"country_code": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Country Code.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Create Time.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/address_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Name.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"update_time": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Update Time.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"zip_code": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Zip Code.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -60,13 +76,16 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an organization address.",
 		Properties: map[string]*protocore.Schema{
 			"address_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Address ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"address_lines": &protocore.Schema{
+				Description: "Address lines.",
 				Items: &protocore.Schema{
 					Required: true,
 					Type:     protocore.SchemaTypeString,
@@ -76,33 +95,42 @@ func resourceSchemaInternal() *protocore.Schema {
 				ZeroNotAllowed: true,
 			},
 			"city": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "City. Maximum length: `50`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"country_code": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Country Code. Maximum length: `2`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Create Time.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/address_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
+				Description:    "Name. Length must be between `1` and `83`.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"state": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"state": &protocore.Schema{
+				Description: "State. Maximum length: `30`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
 					"create": &protocore.Schema{Type: protocore.SchemaTypeString},
@@ -113,11 +141,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"update_time": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Update Time.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"zip_code": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"zip_code": &protocore.Schema{
+				Description: "Zip Code. Maximum length: `36`.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}

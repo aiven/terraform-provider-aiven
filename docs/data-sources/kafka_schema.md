@@ -56,7 +56,7 @@ data "aiven_kafka_schema" "example" {
 - `id` (String) Resource ID composed as: `project/service_name/subject_name`.
 - `references` (Block Set) Schema references (see [below for nested schema](#nestedblock--references))
 - `schema` (String) Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type.
-- `schema_type` (String) Schema type, `AVRO` by default. Changing it forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.
+- `schema_type` (String) Schema type, `AVRO` by default. Can't be changed after creation. The possible values are `AVRO`, `JSON` and `PROTOBUF`.
 - `version` (Number) Version.
 
 <a id="nestedblock--timeouts"></a>

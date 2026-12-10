@@ -7,37 +7,54 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about a connection pool in an Aiven for PostgreSQL® service.",
 		Properties: map[string]*protocore.Schema{
 			"connection_uri": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Connection URI for the DB pool.",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"database_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service database name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/pool_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"pool_mode": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "PGBouncer pool mode. The possible values are `session`, `statement` and `transaction`. The default value is `transaction`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"pool_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"pool_name": &protocore.Schema{
+				Description: "PgBouncer connection pool name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"pool_size": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeInt,
+				Computed:    true,
+				Description: "Size of PGBouncer's PostgreSQL side connection pool. The default value is `10`.",
+				Type:        protocore.SchemaTypeInt,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"username": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service username.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -45,41 +62,51 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages a [connection pool](https://aiven.io/docs/products/postgresql/concepts/pg-connection-pooling) in an Aiven for PostgreSQL® service.",
 		Properties: map[string]*protocore.Schema{
 			"connection_uri": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Connection URI for the DB pool.",
+				ReadOnly:    true,
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"database_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service database name. Maximum length: `63`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/pool_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"pool_mode": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "PGBouncer pool mode. The possible values are `session`, `statement` and `transaction`. The default value is `transaction`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"pool_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "PgBouncer connection pool name. Maximum length: `63`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"pool_size": &protocore.Schema{
 				Computed:       true,
+				Description:    "Size of PGBouncer's PostgreSQL side connection pool. Value must be between `1` and `10000`. The default value is `10`.",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -92,6 +119,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"username": &protocore.Schema{
+				Description:    "Service username. Length must be between `1` and `64`.",
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},

@@ -7,74 +7,96 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Lists Kafka topics for a service.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"topics": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of Kafka topics.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"cleanup_policy": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "The retention policy to use on old segments. Possible values include `delete`, `compact`, or a comma-separated list of them. The default policy (`delete`) will discard old segments when their retention time or size limit has been reached. The `compact` setting will enable log compaction on the topic.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"diskless_enable": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Indicates whether diskless should be enabled. This is only available for BYOC services with Diskless feature enabled.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"min_insync_replicas": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "When a producer sets acks to `all` (or `-1`), this configuration specifies the minimum number of replicas that must acknowledge a write for the write to be considered successful. If this minimum cannot be met, then the producer will raise an exception (either NotEnoughReplicas or NotEnoughReplicasAfterAppend). When used together, `min.insync.replicas` and acks allow you to enforce greater durability guarantees. A typical scenario would be to create a topic with a replication factor of 3, set `min.insync.replicas` to 2, and produce with acks of `all`. This will ensure that the producer raises an exception if a majority of replicas do not receive a write.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"owner_user_group_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "The user group that owns this topic.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"partitions": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of partitions.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"remote_storage_enable": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Indicates whether tiered storage should be enabled. This is only available for services with Tiered Storage feature enabled.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"replication": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of replicas.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"retention_bytes": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "This configuration controls the maximum size a partition (which consists of log segments) can grow to before we will discard old log segments to free up space if we are using the `delete` retention policy. By default there is no size limit only a time limit. Since this limit is enforced at the partition level, multiply it by the number of partitions to compute the topic retention in bytes.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"retention_hours": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Retention period (hours).",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"state": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Topic state. The possible values are `ACTIVE`, `CONFIGURING` and `DELETING`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"tags": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Topic tags.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"key": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Tag key.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"value": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Tag value.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -82,12 +104,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeSet,
 						},
 						"topic_description": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Topic description.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"topic_name": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Topic name.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,

@@ -75,7 +75,8 @@ schema:
     computed: true
     forceNew: false
     alsoRequires: [project_vpc_id]
-    description: The name of the project the Aiven VPC belongs to. Changing the Aiven VPC forces recreation of the resource.
+    description: The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation.
+    terraformDescription: A change forces recreation of the resource.
   project_vpc_id:
     ref: aiven_project_vpc.project_vpc_id
     format: uuid
@@ -86,7 +87,8 @@ schema:
     forceNew: false
     alsoRequires: [project]
     conflictsWith: [vpc_id]
-    description: The ID of the Aiven VPC. Changing the Aiven VPC forces recreation of the resource.
+    description: The ID of the Aiven VPC. The Aiven VPC can't be changed after creation.
+    terraformDescription: A change forces recreation of the resource.
   vpc_id:
     ref: aiven_project_vpc.id
     type: string
@@ -97,7 +99,8 @@ schema:
     # This Terraform selector is absent from OpenAPI; its VPC component must be a lowercase UUID.
     pattern: '^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     example: example-project/1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d
-    description: Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Changing the Aiven VPC forces recreation of the resource; switching to `project` and `project_vpc_id` doesn't.
+    description: Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation.
+    terraformDescription: A change forces recreation of the resource; switching to `project` and `project_vpc_id` doesn't.
   peer_cloud_account:
     description: AWS account ID that owns the Transit Gateway.
   peer_region:

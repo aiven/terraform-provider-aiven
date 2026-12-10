@@ -7,8 +7,10 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Manages permissions for a BYOC custom cloud environment, which accounts and projects can use the cloud to deploy services.\n\nNote! The `accounts` and `projects` lists are authoritative. This differs from the `avn byoc cloud permissions add`, which merges into the existing set.\n\nCreate this resource after `aiven_byoc_aws_entity` and `aiven_byoc_aws_provision` so the custom cloud environment is active before permissions are granted. \n\n**This resource is in the beta stage and may change without notice.**",
 		Properties: map[string]*protocore.Schema{
 			"accounts": &protocore.Schema{
+				Description: "Accounts.",
 				Items: &protocore.Schema{
 					Required: true,
 					Type:     protocore.SchemaTypeString,
@@ -17,19 +19,23 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"custom_cloud_environment_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of a custom cloud environment. Must be a valid UUID. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/custom_cloud_environment_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"projects": &protocore.Schema{
+				Description: "Projects.",
 				Items: &protocore.Schema{
 					Required: true,
 					Type:     protocore.SchemaTypeString,

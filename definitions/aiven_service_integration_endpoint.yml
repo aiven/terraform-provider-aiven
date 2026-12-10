@@ -8,7 +8,7 @@ resource:
 
     Integration endpoints let you send data like metrics and logs from Aiven services to external systems. The `autoscaler` endpoint lets you automatically scale the disk space on your services.
 
-    After creating an endpoint, use the [service integration resource](https://registry.terraform.io/providers/aiven/aiven/latest/docs/resources/service_integration) to connect it to a service.
+    After creating an endpoint, use `aiven_service_integration` to connect it to a service.
 datasource:
   disableExample: true
   description: Gets information about an integration endpoint.

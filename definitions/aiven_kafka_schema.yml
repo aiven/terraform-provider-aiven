@@ -61,9 +61,8 @@ schema:
   schema_type:
     # SDKv2 didn't read the type, so its configs may omit it for any type. Without a default, an
     # omitted type keeps the state, and modifyPlan replaces the resource for a configured change only.
-    description: >-
-      Schema type, `AVRO` by default. Changing it forces recreation of the resource; removing it keeps the
-      current type.
+    description: Schema type, `AVRO` by default. Can't be changed after creation.
+    terraformDescription: A change forces recreation of the resource; removing it keeps the current type.
     computed: true
     useStateForUnknown: true
   compatibility_level:

@@ -64,10 +64,12 @@ schema:
   # SDK defaults, preserved so omitting the field does not drift existing state.
   sync_group_offsets_enabled:
     default: false
-  # The spec's description says the default is 60, but the SDK resource shipped a
-  # default of 1. Keep 1 so migrated state does not drift.
+  # The SDK resource shipped a default of 1, the API's is 60. Keep 1 so migrated state does
+  # not drift.
   sync_group_offsets_interval_seconds:
+    description: Frequency at which consumer group offsets are synced.
     default: 1
+    docDefault: 60
   emit_heartbeats_enabled:
     default: false
   emit_backward_heartbeats_enabled:

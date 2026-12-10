@@ -9,7 +9,7 @@ resource:
     Instead, use multiple permission blocks as in the example usage.
 
     **Do not use the `aiven_project_user` or `aiven_organization_group_project` resources with this resource**.
-
+  terraformDescription: |
     By default, Aiven Terraform Provider validates whether the resource already exists in the Aiven API.
     This validation prevents you from managing permissions for a specific resource using multiple `aiven_organization_group_project` resources,
     which leads to overwrites and conflicts.
