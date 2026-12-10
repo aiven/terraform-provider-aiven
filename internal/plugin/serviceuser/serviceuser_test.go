@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
@@ -94,7 +93,7 @@ func TestResetPassword(t *testing.T) {
 			config:          nil,
 			wantModifyCall:  false,
 			wantSetPassword: nil,
-			wantErr:         terraform.ErrNoChanges,
+			wantErr:         protocore.ErrNoChanges,
 		},
 		{
 			name: "existing resource password changed calls Modify",
@@ -187,10 +186,10 @@ func TestResetPassword(t *testing.T) {
 			if config == nil {
 				config = tt.plan
 			}
-			d, err := terraform.NewResourceData(schemaInternal(), idFields(),
-				terraform.WithTestPlan(tt.plan),
-				terraform.WithTestState(tt.state),
-				terraform.WithTestConfig(config),
+			d, err := protocore.NewData(schemaInternal(), idFields(),
+				protocore.WithPlan(tt.plan),
+				protocore.WithState(tt.state),
+				protocore.WithConfig(config, config),
 			)
 			require.NoError(t, err)
 
@@ -243,7 +242,7 @@ func TestUpdate(t *testing.T) {
 	}{
 		{
 			name:    "no changes",
-			wantErr: terraform.ErrNoChanges,
+			wantErr: protocore.ErrNoChanges,
 		},
 		{
 			name: "access control change sends only the access control",
@@ -268,10 +267,10 @@ func TestUpdate(t *testing.T) {
 
 			plan := state()
 			maps.Copy(plan, tt.plan)
-			d, err := terraform.NewResourceData(schema(), idFields(),
-				terraform.WithTestPlan(plan),
-				terraform.WithTestState(state()),
-				terraform.WithTestConfig(plan),
+			d, err := protocore.NewData(schema(), idFields(),
+				protocore.WithPlan(plan),
+				protocore.WithState(state()),
+				protocore.WithConfig(plan, plan),
 			)
 			require.NoError(t, err)
 
@@ -339,8 +338,8 @@ func TestPasswordIsReady(t *testing.T) {
 				s = schemaInternal()
 			}
 
-			d, err := terraform.NewResourceData(s, idFields(),
-				terraform.WithTestState(tt.state),
+			d, err := protocore.NewData(s, idFields(),
+				protocore.WithState(tt.state),
 			)
 			require.NoError(t, err)
 

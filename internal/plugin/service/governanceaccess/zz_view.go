@@ -9,23 +9,22 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationgovernance"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_governance_access"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Beta:           true,
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "access_id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organizationgovernance.OrganizationGovernanceAccessCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -38,7 +37,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.OrganizationGovernanceAccessGet(ctx, d.Get("organization_id").(string), d.Get("access_id").(string))
 	if err != nil {
 		return err
@@ -46,7 +45,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.OrganizationGovernanceAccessDelete(ctx, d.Get("organization_id").(string), d.Get("access_id").(string))
 	return err
 }

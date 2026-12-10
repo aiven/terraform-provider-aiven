@@ -25,7 +25,7 @@ const testID = "aiven-project/aiven-vpc/gcp-project/peer-network"
 func TestCreateView(t *testing.T) {
 	t.Run("creates a regionless peering", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -44,7 +44,7 @@ func TestCreateView(t *testing.T) {
 
 	t.Run("fails on create error", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -60,7 +60,7 @@ func TestCreateView(t *testing.T) {
 
 	t.Run("does not adopt an existing peering", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(map[string]any{
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
 		}))
 		require.NoError(t, err)
@@ -72,7 +72,7 @@ func TestCreateView(t *testing.T) {
 }
 
 func TestReadViewLegacyStateAndImport(t *testing.T) {
-	checkRead := func(t *testing.T, d terraform.ResourceData) {
+	checkRead := func(t *testing.T, d protocore.ResourceData) {
 		t.Helper()
 		client := avngen.NewMockClient(t)
 		connection := testConnection()
@@ -111,7 +111,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 				}}
 				r.ImportState(t.Context(), resource.ImportStateRequest{ID: id}, &imported)
 				require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-				d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
+				d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 				require.NoError(t, err)
 				checkRead(t, d)
 			})
@@ -136,7 +136,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 		}}
 		r.(resource.ResourceWithImportState).ImportState(t.Context(), resource.ImportStateRequest{Identity: identity}, &imported)
 		require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 		require.NoError(t, err)
 		checkRead(t, d)
 	})
@@ -168,13 +168,13 @@ func TestReadViewPreservesKnownSelfLink(t *testing.T) {
 
 func TestReadViewPreservesSelfLinkDuringUpdate(t *testing.T) {
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+		protocore.WithState(map[string]any{
 			"id": testID, "self_link": "old-link", "state": "PENDING_PEER",
 			"state_info": map[string]any{"to_project_id": "aiven-gcp-project", "to_vpc_network": "aiven-network"},
 		}),
-		terraform.WithTestPlan(map[string]any{
-			"id": testID, "self_link": tftypes.UnknownValue,
+		protocore.WithPlan(map[string]any{
+			"id": testID, "self_link": protocore.Unknown,
 		}),
 	)
 	require.NoError(t, err)
@@ -197,7 +197,8 @@ func TestReadViewWithoutKnownSelfLink(t *testing.T) {
 	client.EXPECT().VpcGet(t.Context(), "aiven-project", "aiven-vpc").
 		Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{connection}}, nil).Once()
 	require.NoError(t, ResourceOptions.Read(t.Context(), client, d))
-	require.Nil(t, d.Get("self_link"), "a network link that has never been returned must stay null")
+	_, ok := d.GetOk("self_link")
+	require.False(t, ok, "a network link that has never been returned must stay null")
 }
 
 func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
@@ -217,9 +218,10 @@ func TestReadViewResourceAndDataSourceWarnings(t *testing.T) {
 
 	t.Run("data source", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(map[string]any{
+		config := map[string]any{
 			"vpc_id": "aiven-project/aiven-vpc", "gcp_project_id": "gcp-project", "peer_vpc": "peer-network",
-		}))
+		}
+		d, err := protocore.NewData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, protocore.WithIsDataSource(), protocore.WithConfig(config, config))
 		require.NoError(t, err)
 		connection := testConnection()
 		connection.State = vpc.VpcPeeringConnectionStateTypePendingPeer
@@ -325,7 +327,7 @@ func TestMigrationWithoutRefreshComputedFields(t *testing.T) {
 
 	client := avngen.NewMockClient(t)
 	options := ResourceOptions
-	options.Read = func(ctx context.Context, _ avngen.Client, d terraform.ResourceData) error {
+	options.Read = func(ctx context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		return readView(ctx, client, d)
 	}
 	r := terraform.NewResource(options)
@@ -385,9 +387,9 @@ func testConnection() vpc.PeeringConnectionOut {
 	return vpc.PeeringConnectionOut{PeerCloudAccount: "gcp-project", PeerVpc: "peer-network", State: vpc.VpcPeeringConnectionStateTypeActive}
 }
 
-func newReadData(t *testing.T, state map[string]any) terraform.ResourceData {
+func newReadData(t *testing.T, state map[string]any) *protocore.Data {
 	t.Helper()
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(state))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(state))
 	require.NoError(t, err)
 	return d
 }

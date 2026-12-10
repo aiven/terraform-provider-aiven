@@ -9,38 +9,34 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/usergroup"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_group"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "group_id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"organization_id", "group_id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"organization_id", "group_id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(usergroup.UserGroupCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"name": "user_group_name"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"name": "user_group_name"}))
 	if err != nil {
 		return err
 	}
@@ -48,25 +44,25 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"user_group_id":   "group_id",
 		"user_group_name": "name",
 	}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("group_id").(string) == "" {
 		rsp, err := client.UserGroupsList(ctx, d.Get("organization_id").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].UserGroupName, d.Get("name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].UserGroupName, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_organization_user_group` by `name`: %w", err)
 		}
-		return d.Flatten(&match, terraform.RenameFields(map[string]string{
+		return d.Flatten(&match, modifiers.RenameFields(map[string]string{
 			"user_group_id":   "group_id",
 			"user_group_name": "name",
 		}))
@@ -75,15 +71,15 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"user_group_id":   "group_id",
 		"user_group_name": "name",
 	}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(usergroup.UserGroupUpdateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"name": "user_group_name"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"name": "user_group_name"}))
 	if err != nil {
 		return err
 	}
@@ -91,21 +87,12 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"user_group_id":   "group_id",
 		"user_group_name": "name",
 	}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.UserGroupDelete(ctx, d.Get("organization_id").(string), d.Get("group_id").(string))
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("group_id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

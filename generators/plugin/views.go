@@ -27,13 +27,15 @@ const (
 	expandModifier             = "expandModifier"
 )
 
-// genViews generates CRUD views for the resource, skips disabled or undefined operations.
-func genViews(def *Definition, item *Item) ([]jen.Code, error) {
+// genViews generates the protocore.Resource values and CRUD views, skips disabled or undefined operations.
+// The second result is the Terraform options and config validators of each entity, they go to its zz_<entity>.go.
+func genViews(def *Definition, item *Item) ([]jen.Code, map[entityType][]jen.Code, error) {
 	codes := make([]jen.Code, 0)
+	tfCodes := make(map[entityType][]jen.Code)
 	for _, op := range listOperationTypes() {
 		v, err := genGenericView(def, item, op)
 		if err != nil {
-			return nil, fmt.Errorf("%s view error: %w", op, err)
+			return nil, nil, fmt.Errorf("%s view error: %w", op, err)
 		}
 		if v != nil {
 			codes = append(codes, v)
@@ -42,14 +44,14 @@ func genViews(def *Definition, item *Item) ([]jen.Code, error) {
 
 	list, err := listOperation(def)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if list != nil {
 		codes = append(codes, genPageView(def, item, list))
 		if len(list.ResultListLookupKeys) > 0 {
 			v, err := genPageMatch(def, item, list)
 			if err != nil {
-				return nil, fmt.Errorf("%s page match error: %w", list.ID, err)
+				return nil, nil, fmt.Errorf("%s page match error: %w", list.ID, err)
 			}
 			codes = append(codes, v)
 		}
@@ -57,40 +59,47 @@ func genViews(def *Definition, item *Item) ([]jen.Code, error) {
 
 	builders := make([]jen.Code, 0)
 	if def.Resource != nil {
-		v, err := genNewResource(resourceType, def, item, false)
+		v, o, err := genNewResource(resourceType, def, item, false)
 		if err != nil {
-			return nil, fmt.Errorf("resource builder error: %w", err)
+			return nil, nil, fmt.Errorf("resource builder error: %w", err)
 		}
 		builders = append(builders, v)
+		tfCodes[resourceType] = append(tfCodes[resourceType], o)
 	}
 
 	if def.Datasource != nil {
 		hasLookup := def.DatasourceLookupOp() != nil
 		hasExactlyOneOf := len(def.Datasource.ExactlyOneOf) > 0
 		hasConfigValidators := hasLookup || hasExactlyOneOf
-		if hasConfigValidators {
-			codes = append(codes, datasourceLookupValidators(def))
-		}
-
-		v, err := genNewResource(datasourceType, def, item, hasConfigValidators)
+		v, o, err := genNewResource(datasourceType, def, item, hasConfigValidators)
 		if err != nil {
-			return nil, fmt.Errorf("datasource builder error: %w", err)
+			return nil, nil, fmt.Errorf("datasource builder error: %w", err)
 		}
 		builders = append(builders, v)
+		tfCodes[datasourceType] = append(tfCodes[datasourceType], o)
+		if hasConfigValidators {
+			tfCodes[datasourceType] = append(tfCodes[datasourceType], datasourceLookupValidators(def))
+		}
 	}
 
-	return append(builders, codes...), nil
+	return append(builders, codes...), tfCodes, nil
 }
 
-// genNewResource generates NewResource or NewDatasource function
-func genNewResource(entity entityType, def *Definition, item *Item, hasConfigValidators bool) (jen.Code, error) {
+// genNewResource generates the protocore.Resource and the Terraform options that wrap it.
+func genNewResource(entity entityType, def *Definition, item *Item, hasConfigValidators bool) (view, options jen.Code, err error) {
 	// Resource might have multiple read operations.
 	// We use here a dict, so we don't need to handle duplicates.
 	values := map[string]jen.Code{
 		"TypeName":       jen.Id(typeName),
-		"Schema":         jen.Id(string(entity) + schemaSuffix),
-		"SchemaInternal": jen.Id(fmt.Sprintf(schemaInternalFmt, entity)).Call(),
+		"Schema":         jen.Id(fmt.Sprintf(schemaInternalFmt, entity)).Call(),
 		"IdentityFields": stringSliceLiteral(identityFieldNames(item)),
+	}
+	// The Terraform-only options.
+	terraform := map[string]jen.Code{
+		"Schema": jen.Id(string(entity) + schemaSuffix),
+	}
+	if entity.IsDataSource() {
+		values["DataSource"] = jen.True()
 	}
 
 	if lo.FromPtr(def.Beta) {
@@ -125,30 +134,30 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			continue
 		}
 		if len(setting.fields) == 0 {
-			return nil, fmt.Errorf("%s must not be empty; omit it when unused", setting.name)
+			return nil, nil, fmt.Errorf("%s must not be empty; omit it when unused", setting.name)
 		}
 		identityFields := make(map[string]bool)
 		for _, name := range setting.fields {
 			if identityFields[name] {
-				return nil, fmt.Errorf("%s contains duplicate field %q", setting.name, name)
+				return nil, nil, fmt.Errorf("%s contains duplicate field %q", setting.name, name)
 			}
 			identityFields[name] = true
 			if setting.name == "identityFieldsOptional" {
 				// Trailing, so a shorter string ID unambiguously omits the last fields.
 				if i := slices.Index(def.IdentityFields, name); i < 0 || i < len(def.IdentityFields)-len(setting.fields) {
-					return nil, fmt.Errorf("%s requires %q to be listed in identityFields after the required fields", setting.name, name)
+					return nil, nil, fmt.Errorf("%s requires %q to be listed in identityFields after the required fields", setting.name, name)
 				}
 				continue
 			}
 			prop, ok := item.Properties[name]
 			if !ok {
-				return nil, fmt.Errorf("%s requires %q attribute in schema", setting.name, name)
+				return nil, nil, fmt.Errorf("%s requires %q attribute in schema", setting.name, name)
 			}
 			if prop.Type != SchemaTypeString {
-				return nil, fmt.Errorf("%s requires %q to be a string attribute, got %q", setting.name, name, prop.Type)
+				return nil, nil, fmt.Errorf("%s requires %q to be a string attribute, got %q", setting.name, name, prop.Type)
 			}
 			if prop.WriteOnly {
-				return nil, fmt.Errorf("%s cannot use write-only attribute %q", setting.name, name)
+				return nil, nil, fmt.Errorf("%s cannot use write-only attribute %q", setting.name, name)
 			}
 		}
 	}
@@ -160,33 +169,33 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		res := def.Resource
 		// An updatable ID part changes identity in place; createRootItem drops UseStateForUnknown on id for the same reason.
 		if identityFieldsMutable(def, item) {
-			values["MutableIdentity"] = jen.True()
+			terraform["MutableIdentity"] = jen.True()
 		}
 
 		refresh, del := lo.FromPtr(res.RefreshState), lo.FromPtr(res.DeleteState)
 		if refresh.Desired != nil && len(refresh.Desired) == 0 {
-			return nil, errors.New("refreshState.desired must not be empty; use refreshState: true")
+			return nil, nil, errors.New("refreshState.desired must not be empty; use refreshState: true")
 		}
 		if refresh.Failed != nil && len(refresh.Failed) == 0 {
-			return nil, errors.New("refreshState.failed must not be empty")
+			return nil, nil, errors.New("refreshState.failed must not be empty")
 		}
 		if del.Desired != nil && len(del.Desired) == 0 {
-			return nil, errors.New("deleteState.desired must not be empty; use deleteState: true")
+			return nil, nil, errors.New("deleteState.desired must not be empty; use deleteState: true")
 		}
 		if len(refresh.Failed) > 0 && len(refresh.Desired) == 0 {
-			return nil, errors.New("refreshState.failed requires refreshState.desired")
+			return nil, nil, errors.New("refreshState.failed requires refreshState.desired")
 		}
 
 		if res.AlreadyExists != "" && res.RefreshState == nil {
-			return nil, errors.New("alreadyExists requires refreshState")
+			return nil, nil, errors.New("alreadyExists requires refreshState")
 		}
 
 		needsStateAttribute := len(refresh.Desired) > 0 || len(del.Desired) > 0
 		if res.StateAttribute != "" && !needsStateAttribute {
-			return nil, errors.New("stateAttribute requires refreshState.desired or deleteState.desired")
+			return nil, nil, errors.New("stateAttribute requires refreshState.desired or deleteState.desired")
 		}
 		if needsStateAttribute && res.StateAttribute == "" {
-			return nil, errors.New("stateAttribute is required")
+			return nil, nil, errors.New("stateAttribute is required")
 		}
 
 		var stateProp *Item
@@ -194,7 +203,7 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			var ok bool
 			stateProp, ok = item.Properties[res.StateAttribute]
 			if !ok {
-				return nil, fmt.Errorf("stateAttribute %q is not present in schema", res.StateAttribute)
+				return nil, nil, fmt.Errorf("stateAttribute %q is not present in schema", res.StateAttribute)
 			}
 		}
 
@@ -202,17 +211,17 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			fields := jen.Dict{}
 			if len(refresh.Desired) > 0 {
 				if !stateProp.IsComputed(def, entity) || !stateProp.IsReadOnly(def, entity) {
-					return nil, fmt.Errorf("stateAttribute %q must be computed-only", res.StateAttribute)
+					return nil, nil, fmt.Errorf("stateAttribute %q must be computed-only", res.StateAttribute)
 				}
 				if err := validateStateAttributeValues(res.StateAttribute, "refreshState.desired", refresh.Desired, stateProp); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				if err := validateStateAttributeValues(res.StateAttribute, "refreshState.failed", refresh.Failed, stateProp); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				for _, failed := range refresh.Failed {
 					if slices.Contains(refresh.Desired, failed) {
-						return nil, fmt.Errorf(
+						return nil, nil, fmt.Errorf(
 							"stateAttribute %q value %q cannot be both refreshState.desired and refreshState.failed",
 							res.StateAttribute,
 							failed,
@@ -230,10 +239,10 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			}
 
 			if refresh.Delay != 0 {
-				fields[jen.Id("Delay")] = jen.Qual(adapterPackage, "MustParseDuration").Call(jen.Lit(refresh.Delay.String()))
+				fields[jen.Id("Delay")] = jen.Qual(protocorePackage, "MustParseDuration").Call(jen.Lit(refresh.Delay.String()))
 			}
 			values["RefreshState"] = jen.Op("&").
-				Qual(adapterPackage, "RefreshStateOptions").
+				Qual(protocorePackage, "RefreshStateOptions").
 				Values(fields)
 		}
 
@@ -241,12 +250,12 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			fields := jen.Dict{}
 			if len(del.Desired) > 0 {
 				if err := validateStateAttributeValues(res.StateAttribute, "deleteState.desired", del.Desired, stateProp); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				fields[jen.Id("Attribute")] = jen.Lit(res.StateAttribute)
 				fields[jen.Id("Desired")] = stringSliceLiteral(del.Desired)
 			}
-			values["DeleteState"] = jen.Op("&").Qual(adapterPackage, "DeleteStateOptions").Values(fields)
+			values["DeleteState"] = jen.Op("&").Qual(protocorePackage, "DeleteStateOptions").Values(fields)
 		}
 
 		if def.Resource.RemoveMissing {
@@ -256,41 +265,41 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		switch res.AlreadyExists {
 		case "":
 		case AlreadyExistsAdopt:
-			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsAdopt")
+			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsAdopt")
 		case AlreadyExistsConflict:
 			v, err := genConflictOptions(def, item)
 			if err != nil {
-				return nil, fmt.Errorf("alreadyExists: conflict: %w", err)
+				return nil, nil, fmt.Errorf("alreadyExists: conflict: %w", err)
 			}
-			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsConflict")
+			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsConflict")
 			values["Conflict"] = v
 		case AlreadyExistsUpsert:
-			values["AlreadyExists"] = jen.Qual(adapterPackage, "AlreadyExistsUpsert")
+			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsUpsert")
 		default:
-			return nil, fmt.Errorf("alreadyExists must be %q, %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, AlreadyExistsUpsert, res.AlreadyExists)
+			return nil, nil, fmt.Errorf("alreadyExists must be %q, %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, AlreadyExistsUpsert, res.AlreadyExists)
 		}
 
 		if def.Resource.TerminationProtection {
-			values["TerminationProtection"] = jen.True()
+			terraform["TerminationProtection"] = jen.True()
 		}
 
 		switch {
 		case def.Resource.ValidateConfig && def.UserConfigDiscriminator != "":
-			return nil, fmt.Errorf("validateConfig: call terraform.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
+			return nil, nil, fmt.Errorf("validateConfig: call modifiers.%s from it, userConfigDiscriminator can't set it", validateUserConfig)
 		case def.Resource.ValidateConfig:
 			values["ValidateConfig"] = jen.Id(validateConfig)
 		case def.UserConfigDiscriminator != "":
-			values["ValidateConfig"] = jen.Qual(adapterPackage, validateUserConfig).Call(jen.Lit(def.UserConfigDiscriminator))
+			values["ValidateConfig"] = jen.Qual(modifiersPackage, validateUserConfig).Call(jen.Lit(def.UserConfigDiscriminator))
 		}
 
 		kinds := requiredUserConfigTypes(item)
 		switch {
 		case def.Resource.ModifyPlan && len(kinds) > 0:
-			return nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to terraform.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
+			return nil, nil, fmt.Errorf("modifyPlan: userConfigDiscriminator sets it to modifiers.%s for %s", requireUserConfig, strings.Join(kinds, ", "))
 		case def.Resource.ModifyPlan:
 			values["ModifyPlan"] = jen.Id(modifyPlan)
 		case len(kinds) > 0:
-			values["ModifyPlan"] = jen.Qual(adapterPackage, requireUserConfig).CallFunc(func(g *jen.Group) {
+			values["ModifyPlan"] = jen.Qual(modifiersPackage, requireUserConfig).CallFunc(func(g *jen.Group) {
 				g.Lit(def.UserConfigDiscriminator)
 				for _, k := range kinds {
 					g.Lit(k)
@@ -303,10 +312,10 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		for _, name := range []string{"project", "service_name"} {
 			prop, ok := item.Properties[name]
 			if !ok {
-				return nil, fmt.Errorf("requireServiceReady requires %q attribute in schema", name)
+				return nil, nil, fmt.Errorf("requireServiceReady requires %q attribute in schema", name)
 			}
 			if prop.Type != SchemaTypeString {
-				return nil, fmt.Errorf("requireServiceReady requires %q to be a string attribute, got %q", name, prop.Type)
+				return nil, nil, fmt.Errorf("requireServiceReady requires %q to be a string attribute, got %q", name, prop.Type)
 			}
 		}
 		values["RequireServiceReady"] = jen.Index().String().ValuesFunc(func(g *jen.Group) {
@@ -317,12 +326,14 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 	}
 
 	if hasConfigValidators {
-		values["ConfigValidators"] = jen.Id(entity.String() + configValidatorsFuncSuffix)
+		terraform["ConfigValidators"] = jen.Id(entity.String() + configValidatorsFuncSuffix)
 	}
 
-	title := entity.Title() + optionsSuffix
-	returnValue := jen.Qual(adapterPackage, title).Values(dictFromMap(values, false))
-	return jen.Var().Id(title).Op("=").Add(returnValue), nil
+	title := entity.Title()
+	terraform["Resource"] = jen.Id(title)
+	view = jen.Var().Id(title).Op("=").Op("&").Qual(protocorePackage, "Resource").Values(dictFromMap(values, false))
+	options = jen.Var().Id(title+optionsSuffix).Op("=").Qual(adapterPackage, title+optionsSuffix).Values(dictFromMap(terraform, false))
+	return view, options, nil
 }
 
 func validateStateAttributeValues(field, kind string, values []string, prop *Item) error {
@@ -384,7 +395,7 @@ func genGenericView(def *Definition, item *Item, operation OperationType) (jen.C
 	view.ParamsFunc(func(g *jen.Group) {
 		g.Id("ctx").Qual("context", "Context")
 		g.Id("client").Qual(avnGenPackage, "Client")
-		g.Id("d").Qual(adapterPackage, resourceData)
+		g.Id("d").Qual(protocorePackage, resourceData)
 	})
 
 	// The return value
@@ -653,7 +664,7 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 		return err
 	}
 	g.List(jen.Id(matchName), jen.Err()).Op(":=").
-		Qual(adapterPackage, "FindOne").
+		Qual(protocorePackage, "FindOne").
 		CallFunc(func(g *jen.Group) {
 			g.Add(rspCode)
 			g.Func().Params(jen.Id("i").Int()).Bool().Block(jen.Return(fieldsMatch))
@@ -688,7 +699,7 @@ func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen
 		if i > 0 {
 			match.Op("&&")
 		}
-		match.Qual(adapterPackage, "Equal").Call(elem.Clone().Dot(key), jen.Id("d").Dot("Get").Call(jen.Lit(field.Name)))
+		match.Qual(protocorePackage, "Equal").Call(elem.Clone().Dot(key), jen.Id("d").Dot("Get").Call(jen.Lit(field.Name)))
 	}
 	return match, nil
 }
@@ -760,10 +771,10 @@ func genConflictOptions(def *Definition, item *Item) (jen.Code, error) {
 	if identityFieldsMutable(def, item) {
 		return nil, errors.New("requires an identity that Update can't change")
 	}
-	return jen.Op("&").Qual(adapterPackage, "ConflictOptions").Values(jen.Dict{
+	return jen.Op("&").Qual(protocorePackage, "ConflictOptions").Values(jen.Dict{
 		jen.Id("Parent"): stringSliceLiteral(parent),
 		jen.Id("Keys"):   stringSliceLiteral(keys),
-		jen.Id("Load"):   jen.Qual(adapterPackage, "ConflictList").Call(jen.Id(pageViewName), jen.Id(pageMatchName)),
+		jen.Id("Load"):   jen.Qual(protocorePackage, "ConflictList").Call(jen.Id(pageViewName), jen.Id(pageMatchName)),
 	}), nil
 }
 
@@ -779,7 +790,7 @@ func genPageMatch(def *Definition, item *Item, operation *Operation) (jen.Code, 
 		return jen.Func().Params(jen.Id("item").Add(listItemType(def, operation))).Bool()
 	}
 	return jen.Func().Id(pageMatchName).
-		Params(jen.Id("d").Qual(adapterPackage, resourceData)).
+		Params(jen.Id("d").Qual(protocorePackage, resourceData)).
 		Add(predicate()).
 		Block(jen.Return(predicate().Block(jen.Return(match)))), nil
 }
@@ -809,7 +820,7 @@ func genPageView(def *Definition, item *Item, operation *Operation) jen.Code {
 		Params(
 			jen.Id("ctx").Qual("context", "Context"),
 			jen.Id("client").Qual(avnGenPackage, "Client"),
-			jen.Id("d").Qual(adapterPackage, resourceData),
+			jen.Id("d").Qual(protocorePackage, resourceData),
 		).
 		Func().Params(jen.Id("cursor").String()).Params(jen.Index().Add(itemType), jen.Op("*").String(), jen.Error()).
 		Block(jen.Return(fetch))
@@ -956,7 +967,7 @@ func renameFieldsArg(rename map[string]string, schema *OASchema, forExpand bool)
 	if len(dict) == 0 {
 		return nil
 	}
-	return jen.Qual(adapterPackage, renameFieldsModifier).Call(
+	return jen.Qual(modifiersPackage, renameFieldsModifier).Call(
 		jen.Map(jen.String()).String().Values(dict),
 	)
 }
@@ -970,7 +981,7 @@ func fixedValuesArg(values map[string]string) jen.Code {
 	for _, k := range sortedKeys(values) {
 		dict[jen.Lit(k)] = jen.Lit(values[k])
 	}
-	return jen.Qual(adapterPackage, setFixedValuesModifier).Call(
+	return jen.Qual(modifiersPackage, setFixedValuesModifier).Call(
 		jen.Map(jen.String()).String().Values(dict),
 	)
 }

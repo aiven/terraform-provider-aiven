@@ -10,52 +10,50 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_pg_database"
 
-var ResourceOptions = terraform.ResourceOptions{
-	AlreadyExists: terraform.AlreadyExistsConflict,
-	Conflict: &terraform.ConflictOptions{
+var Resource = &protocore.Resource{
+	AlreadyExists: protocore.AlreadyExistsConflict,
+	Conflict: &protocore.ConflictOptions{
 		Keys:   []string{"database_name"},
-		Load:   terraform.ConflictList(pageView, pageMatch),
+		Load:   protocore.ConflictList(pageView, pageMatch),
 		Parent: []string{"project", "service_name"},
 	},
-	Create:                createView,
-	Delete:                deleteView,
-	DeleteState:           &terraform.DeleteStateOptions{},
-	IdentityFields:        []string{"project", "service_name", "database_name"},
-	Read:                  readView,
-	RefreshState:          &terraform.RefreshStateOptions{},
-	RemoveMissing:         true,
-	RequireServiceReady:   []string{"pg"},
-	Schema:                resourceSchema,
-	SchemaInternal:        resourceSchemaInternal(),
-	TerminationProtection: true,
-	TypeName:              typeName,
-}
-
-var DataSourceOptions = terraform.DataSourceOptions{
+	Create:              createView,
+	Delete:              deleteView,
+	DeleteState:         &protocore.DeleteStateOptions{},
 	IdentityFields:      []string{"project", "service_name", "database_name"},
 	Read:                readView,
+	RefreshState:        &protocore.RefreshStateOptions{},
+	RemoveMissing:       true,
 	RequireServiceReady: []string{"pg"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+var DataSource = &protocore.Resource{
+	DataSource:          true,
+	IdentityFields:      []string{"project", "service_name", "database_name"},
+	Read:                readView,
+	RequireServiceReady: []string{"pg"},
+	Schema:              datasourceSchemaInternal(),
+	TypeName:            typeName,
+}
+
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(service.ServiceDatabaseCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"database_name": "database"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"database_name": "database"}))
 	if err != nil {
 		return err
 	}
 	return client.ServiceDatabaseCreate(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	match, err := protocore.PaginateFind(pageView(ctx, client, d), pageMatch(d))
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_pg_database` by `database_name`: %w", err)
@@ -63,11 +61,11 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(&match)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceDatabaseDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("database_name").(string))
 }
 
-func pageView(ctx context.Context, client avngen.Client, d terraform.ResourceData) func(cursor string) ([]service.DatabaseOut, *string, error) {
+func pageView(ctx context.Context, client avngen.Client, d protocore.ResourceData) func(cursor string) ([]service.DatabaseOut, *string, error) {
 	return func(cursor string) ([]service.DatabaseOut, *string, error) {
 		rsp, err := client.ServiceDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string), protocore.QueryParams("maxItems", "250", "after", cursor)...)
 		if err != nil {
@@ -77,8 +75,8 @@ func pageView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	}
 }
 
-func pageMatch(d terraform.ResourceData) func(item service.DatabaseOut) bool {
+func pageMatch(d protocore.ResourceData) func(item service.DatabaseOut) bool {
 	return func(item service.DatabaseOut) bool {
-		return terraform.Equal(item.DatabaseName, d.Get("database_name"))
+		return protocore.Equal(item.DatabaseName, d.Get("database_name"))
 	}
 }

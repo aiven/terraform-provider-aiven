@@ -6,14 +6,14 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/byoc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func init() {
 	ResourceOptions.Delete = deletePermissions
 }
 
-func deletePermissions(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deletePermissions(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.CustomCloudEnvironmentPermissionsSet(
 		ctx,
 		d.Get("organization_id").(string),

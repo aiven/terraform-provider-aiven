@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	adapter "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -137,7 +137,7 @@ func TestAccAiven_grafana(t *testing.T) {
 
 func TestAccAiven_grafana_user_config(t *testing.T) {
 	// Not parallel: the env var would leak into the parallel tests, which must fail without it
-	t.Setenv(adapter.AllowIPFilterPurge, "1")
+	t.Setenv(modifiers.AllowIPFilterPurge, "1")
 
 	resourceName := "aiven_grafana.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
@@ -594,7 +594,7 @@ data "aiven_grafana" "common" {
 
 func TestAccAiven_grafana_user_config_ip_filter_object(t *testing.T) {
 	// Not parallel: the env var would leak into the parallel tests, which must fail without it
-	t.Setenv(adapter.AllowIPFilterPurge, "1")
+	t.Setenv(modifiers.AllowIPFilterPurge, "1")
 
 	resourceName := "aiven_grafana.bar"
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
@@ -682,13 +682,13 @@ func TestAccAiven_grafana_user_config_ip_filter_object(t *testing.T) {
 			},
 			{
 				// Removing every entry clears the IP filter, which requires the env var
-				PreConfig:   func() { os.Unsetenv(adapter.AllowIPFilterPurge) },
+				PreConfig:   func() { os.Unsetenv(modifiers.AllowIPFilterPurge) },
 				Config:      testAccAivenGrafanaUserConfigIPFilterObject(rName, `[]`),
 				ExpectError: regexp.MustCompile(`ip_filter list is empty, but AIVEN_ALLOW_IP_FILTER_PURGE is not set`),
 			},
 			{
 				// Removes entries
-				PreConfig: func() { t.Setenv(adapter.AllowIPFilterPurge, "1") },
+				PreConfig: func() { t.Setenv(modifiers.AllowIPFilterPurge, "1") },
 				Config:    testAccAivenGrafanaUserConfigIPFilterObject(rName, `[]`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, ipCount, "0"),

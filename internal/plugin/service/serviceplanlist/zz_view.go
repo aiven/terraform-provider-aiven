@@ -8,20 +8,20 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_service_plan_list"
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "service_type"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ProjectServicePlanList(ctx, d.Get("project").(string), d.Get("service_type").(string))
 	if err != nil {
 		return err

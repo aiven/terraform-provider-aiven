@@ -6,13 +6,14 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func flattenModifier(ctx context.Context, _ avngen.Client) terraform.MapModifier {
-	return terraform.ComposeMapModifiers(
-		func(d terraform.ResourceData, dto map[string]any) error {
+func flattenModifier(ctx context.Context, _ avngen.Client) protocore.MapModifier {
+	return modifiers.ComposeMapModifiers(
+		func(d protocore.ResourceData, dto map[string]any) error {
 			if err := d.Set("aws_vpc_peering_connection_id", nil); err != nil {
 				return err
 			}
@@ -28,7 +29,7 @@ func flattenModifier(ctx context.Context, _ avngen.Client) terraform.MapModifier
 	)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	organizationID := d.Get("organization_id").(string)
 	organizationVPCID := d.Get("organization_vpc_id").(string)
 	awsAccountID := d.Get("aws_account_id").(string)

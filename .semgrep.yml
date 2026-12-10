@@ -36,7 +36,7 @@ rules:
     Each schema field should have a description
   severity: ERROR
 
-# Keeps API error checks of the Plugin Framework adapter in one file:
+# Keeps API error checks of the Plugin Framework adapter and ProtoCore in one file:
 - id: adapter-api-errors
   languages: [go]
   paths:
@@ -61,7 +61,7 @@ rules:
         metavariable: $S
         regex: ^Status
   message: |
-    Check API errors in internal/protocore/errors.go, e.g., IsConflict, and use those helpers here.
+    Check API errors in internal/protocore/errors.go, e.g., isConflict, and use those helpers here.
   severity: ERROR
 
 # Rules to enforce using acctest helpers instead of direct environment variable access:

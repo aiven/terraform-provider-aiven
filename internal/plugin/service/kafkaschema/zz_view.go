@@ -3,31 +3,30 @@
 
 package kafkaschema
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_kafka_schema"
 
-var ResourceOptions = terraform.ResourceOptions{
-	AlreadyExists:       terraform.AlreadyExistsUpsert,
+var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsUpsert,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "subject_name"},
 	ModifyPlan:          modifyPlan,
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 	Update:              updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "subject_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }

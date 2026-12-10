@@ -19,7 +19,7 @@ const testID = "project/vpc/subscription/network"
 
 func TestCreateViewResourceGroup(t *testing.T) {
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestPlan(testConfig()))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(testConfig()))
 	require.NoError(t, err)
 	client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{CloudName: "azure-westeurope"}, nil).Once()
 	client.EXPECT().VpcPeeringConnectionCreate(t.Context(), "project", "vpc", &vpc.VpcPeeringConnectionCreateIn{
@@ -45,7 +45,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 		}}
 		r.ImportState(t.Context(), resource.ImportStateRequest{ID: testID}, &imported)
 		require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 		require.NoError(t, err)
 		connection := testConnection()
 		connection.PeeringConnectionId = new("aiven-api-id")
@@ -81,7 +81,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 		}}
 		r.(resource.ResourceWithImportState).ImportState(t.Context(), resource.ImportStateRequest{Identity: identity}, &imported)
 		require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithState(imported.State))
 		require.NoError(t, err)
 		client := avngen.NewMockClient(t)
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: []vpc.PeeringConnectionOut{testConnection()}}, nil).Once()
@@ -94,7 +94,7 @@ func TestReadViewLegacyStateAndImport(t *testing.T) {
 
 	t.Run("SDK state", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(map[string]any{
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
 			"id": testID, "peer_resource_group": "group", "peering_connection_id": "",
 		}))
 		require.NoError(t, err)
@@ -140,7 +140,7 @@ func TestDatasourceReadViewMatchesAllKeys(t *testing.T) {
 
 	t.Run("found", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(testConfig()))
+		d, err := protocore.NewData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, protocore.WithIsDataSource(), protocore.WithConfig(testConfig(), testConfig()))
 		require.NoError(t, err)
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").
 			Return(&vpc.VpcGetOut{PeeringConnections: append(connections, testConnection())}, nil).Once()
@@ -150,7 +150,7 @@ func TestDatasourceReadViewMatchesAllKeys(t *testing.T) {
 
 	t.Run("not found", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
-		d, err := terraform.NewResourceData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, terraform.WithIsDataSource(), terraform.WithTestConfig(testConfig()))
+		d, err := protocore.NewData(datasourceSchemaInternal(), DataSourceOptions.IdentityFields, protocore.WithIsDataSource(), protocore.WithConfig(testConfig(), testConfig()))
 		require.NoError(t, err)
 		client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{PeeringConnections: connections}, nil).Once()
 		require.ErrorIs(t, DataSourceOptions.Read(t.Context(), client, d), protocore.ErrNotFound)
@@ -159,7 +159,7 @@ func TestDatasourceReadViewMatchesAllKeys(t *testing.T) {
 
 func TestReadViewRejectsAmbiguousImport(t *testing.T) {
 	client := avngen.NewMockClient(t)
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(map[string]any{"id": testID}))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(map[string]any{"id": testID}))
 	require.NoError(t, err)
 	other := testConnection()
 	other.PeerResourceGroup = "other-group"
@@ -172,7 +172,7 @@ func TestDeleteViewResourceGroup(t *testing.T) {
 	for _, group := range []string{"", "group"} {
 		t.Run("group="+group, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
-			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(map[string]any{
+			d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
 				"id": testID, "peer_resource_group": group, "azure_subscription_id": "stale", "vnet_name": "stale",
 			}))
 			require.NoError(t, err)
@@ -190,7 +190,7 @@ func TestReadViewDuringDeletion(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	state := testConfig()
 	state["id"] = testID
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithTestState(state))
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(state))
 	require.NoError(t, err)
 
 	// Azure clears these IDs when deletion starts, but VpcGet still lists the connection.
@@ -204,8 +204,11 @@ func TestReadViewDuringDeletion(t *testing.T) {
 	require.Equal(t, testID, d.ID())
 	require.Equal(t, "DELETING", d.Get("state"))
 	require.Equal(t, "group", d.Get("peer_resource_group"))
-	require.Nil(t, state["peer_azure_app_id"])
-	require.Nil(t, state["peer_azure_tenant_id"])
+	// Stored as null, not "": the cleared IDs are unset.
+	for _, key := range []string{"peer_azure_app_id", "peer_azure_tenant_id"} {
+		_, ok := d.GetOk(key)
+		require.False(t, ok, key)
+	}
 
 	client.EXPECT().VpcGet(t.Context(), "project", "vpc").Return(&vpc.VpcGetOut{}, nil).Once()
 	require.ErrorIs(t, ResourceOptions.Read(t.Context(), client, d), protocore.ErrNotFound)

@@ -9,31 +9,30 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organization"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_address"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "address_id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"organization_id", "address_id"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organization.OrganizationAddressCreateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -46,7 +45,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.OrganizationAddressGet(ctx, d.Get("organization_id").(string), d.Get("address_id").(string))
 	if err != nil {
 		return err
@@ -54,7 +53,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organization.OrganizationAddressUpdateIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -67,6 +66,6 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.OrganizationAddressDelete(ctx, d.Get("organization_id").(string), d.Get("address_id").(string))
 }

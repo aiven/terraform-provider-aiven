@@ -9,40 +9,36 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/flinkapplication"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_flink_application"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "application_id"},
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 	Update:              updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators:    datasourceConfigValidators,
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "application_id"},
 	Read:                readView,
 	RequireServiceReady: []string{"flink"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(flinkapplication.ServiceFlinkCreateApplicationIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -52,31 +48,31 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("application_id").(string) == "" {
 		rsp, err := client.ServiceFlinkListApplications(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].Name, d.Get("name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].Name, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_flink_application` by `name`: %w", err)
 		}
-		return d.Flatten(&match, terraform.RenameFields(map[string]string{"id": "application_id"}))
+		return d.Flatten(&match, modifiers.RenameFields(map[string]string{"id": "application_id"}))
 	}
 	rsp, err := client.ServiceFlinkGetApplication(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(flinkapplication.ServiceFlinkUpdateApplicationIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -86,19 +82,10 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"id": "application_id"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"id": "application_id"}))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.ServiceFlinkDeleteApplication(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("application_id").(string))
 	return err
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("application_id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

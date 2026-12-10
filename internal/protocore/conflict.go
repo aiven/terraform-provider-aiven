@@ -1,22 +1,16 @@
-package terraform
+package protocore
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
 
 	avngen "github.com/aiven/go-client-codegen"
-
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// ErrConflict is returned by Create when the resource exists, see ConflictOptions.
-var ErrConflict = errors.New("already exists")
-
 // ConflictOptions makes Create fail when the resource exists in the API, or another resource
-// of the same type in this provider process has the same Keys.
+// of the same type in this process has the same Keys.
 // The API might create the resource and still fail, so the client's retry gets 409.
 type ConflictOptions struct {
 	// Parent lists the attributes of the scope the Keys are unique in, e.g. project and service_name.
@@ -34,7 +28,7 @@ func ConflictList[T any](
 	match func(d ResourceData) func(T) bool,
 ) func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
 	return func(ctx context.Context, client avngen.Client, d ResourceData) (func(d ResourceData) bool, error) {
-		items, err := protocore.Paginate(pages(ctx, client, d))
+		items, err := Paginate(pages(ctx, client, d))
 		if err != nil {
 			return nil, err
 		}
@@ -110,7 +104,7 @@ func releaseConflict(typeName string, opts *ConflictOptions, d ResourceData) {
 	forgetKey(scopeKey, key)
 }
 
-// ForgetConflict releases the Keys, e.g. after the resource is deleted outside Terraform.
+// ForgetConflict releases the Keys, e.g. after the resource is deleted outside the tool.
 // The values go in the ConflictOptions.Parent and ConflictOptions.Keys order.
 func ForgetConflict(typeName string, parent []string, keys ...string) {
 	forgetKey(conflictScopeKey(typeName, parent), conflictKey(keys))

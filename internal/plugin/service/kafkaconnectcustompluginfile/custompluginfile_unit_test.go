@@ -5,11 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/fileupload"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestModifyPlan(t *testing.T) {
@@ -25,15 +24,15 @@ func TestModifyPlan(t *testing.T) {
 		return path
 	}
 
-	newData := func(t *testing.T, plan, state map[string]any) terraform.ResourceData {
+	newData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
 		t.Helper()
 
-		opts := []terraform.ResourceDataOpt{terraform.WithTestPlan(plan)}
+		opts := []protocore.DataOpt{protocore.WithPlan(plan)}
 		if state != nil {
-			opts = append(opts, terraform.WithTestState(state))
+			opts = append(opts, protocore.WithState(state))
 		}
 
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
 		require.NoError(t, err)
 		return d
 	}
@@ -45,7 +44,7 @@ func TestModifyPlan(t *testing.T) {
 		d := newData(t, map[string]any{"source": path}, nil)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Empty(t, terraform.RequiresReplaceKeys(d))
+		require.Empty(t, d.RequiresReplaceKeys())
 
 		want, err := fileupload.Checksum(path)
 		require.NoError(t, err)
@@ -65,7 +64,7 @@ func TestModifyPlan(t *testing.T) {
 		)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Empty(t, terraform.RequiresReplaceKeys(d))
+		require.Empty(t, d.RequiresReplaceKeys())
 	})
 
 	t.Run("changed content requires replacement", func(t *testing.T) {
@@ -77,7 +76,7 @@ func TestModifyPlan(t *testing.T) {
 		)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Equal(t, []string{"source", fileSha256Field}, terraform.RequiresReplaceKeys(d))
+		require.Equal(t, []string{"source", fileSha256Field}, d.RequiresReplaceKeys())
 	})
 
 	t.Run("existing resource with empty prior checksum requires replacement", func(t *testing.T) {
@@ -92,28 +91,28 @@ func TestModifyPlan(t *testing.T) {
 		)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Equal(t, []string{"source", fileSha256Field}, terraform.RequiresReplaceKeys(d))
+		require.Equal(t, []string{"source", fileSha256Field}, d.RequiresReplaceKeys())
 	})
 
 	t.Run("unknown source of a new resource does not require replacement", func(t *testing.T) {
 		t.Parallel()
 
-		d := newData(t, map[string]any{"source": tftypes.NewValue(tftypes.String, tftypes.UnknownValue)}, nil)
+		d := newData(t, map[string]any{"source": protocore.Unknown}, nil)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Empty(t, terraform.RequiresReplaceKeys(d))
+		require.Empty(t, d.RequiresReplaceKeys())
 	})
 
 	t.Run("unknown source of an existing resource requires replacement", func(t *testing.T) {
 		t.Parallel()
 
 		d := newData(t,
-			map[string]any{"source": tftypes.NewValue(tftypes.String, tftypes.UnknownValue)},
+			map[string]any{"source": protocore.Unknown},
 			map[string]any{"id": "org/file", fileSha256Field: "old-checksum"},
 		)
 
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
-		require.Equal(t, []string{"source", fileSha256Field}, terraform.RequiresReplaceKeys(d))
+		require.Equal(t, []string{"source", fileSha256Field}, d.RequiresReplaceKeys())
 	})
 
 	t.Run("missing file is an error", func(t *testing.T) {

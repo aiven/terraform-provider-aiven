@@ -53,7 +53,7 @@ func TestResourceIdentity(t *testing.T) {
 	var mu sync.Mutex
 	var name string
 	var deleted bool
-	read := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+	read := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		mu.Lock()
 		defer mu.Unlock()
 		if deleted {
@@ -63,14 +63,40 @@ func TestResourceIdentity(t *testing.T) {
 		// The API resolves an optional identity field omitted during import.
 		return d.Flatten(map[string]any{"remote_id": "remote-id", "region": "eu-west-1", "name": name})
 	}
-	write := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+	write := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		mu.Lock()
 		defer mu.Unlock()
 		name, deleted = d.Get("name").(string), false
 		return d.Flatten(map[string]any{"remote_id": "remote-id", "region": "eu-west-1", "name": name})
 	}
 	opts := terraform.ResourceOptions{
-		TypeName: "aiven_identity_test",
+		Resource: &protocore.Resource{
+			TypeName: "aiven_identity_test",
+			Schema: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+				"id":        {Type: protocore.SchemaTypeString, Computed: true},
+				"remote_id": {Type: protocore.SchemaTypeString, Computed: true},
+				"region":    {Type: protocore.SchemaTypeString, Computed: true},
+				"name":      {Type: protocore.SchemaTypeString},
+				"timeouts": {Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+					"create": {Type: protocore.SchemaTypeString}, "read": {Type: protocore.SchemaTypeString},
+					"update": {Type: protocore.SchemaTypeString}, "delete": {Type: protocore.SchemaTypeString},
+				}},
+			}},
+			IdentityFields:         []string{"remote_id", "region"},
+			IdentityFieldsOptional: []string{"region"},
+			RemoveMissing:          true,
+			Create:                 write,
+			Read:                   read,
+			Update:                 write,
+			Delete: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+				mu.Lock()
+				defer mu.Unlock()
+				assert.Equal(t, "remote-id", d.Get("remote_id"))
+				assert.Equal(t, "eu-west-1", d.Get("region"))
+				deleted = true
+				return nil
+			},
+		},
 		Schema: func(ctx context.Context) schema.Schema {
 			return schema.Schema{
 				Attributes: map[string]schema.Attribute{
@@ -81,30 +107,6 @@ func TestResourceIdentity(t *testing.T) {
 				},
 				Blocks: map[string]schema.Block{"timeouts": timeouts.BlockAll(ctx)},
 			}
-		},
-		SchemaInternal: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
-			"id":        {Type: protocore.SchemaTypeString, Computed: true},
-			"remote_id": {Type: protocore.SchemaTypeString, Computed: true},
-			"region":    {Type: protocore.SchemaTypeString, Computed: true},
-			"name":      {Type: protocore.SchemaTypeString},
-			"timeouts": {Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
-				"create": {Type: protocore.SchemaTypeString}, "read": {Type: protocore.SchemaTypeString},
-				"update": {Type: protocore.SchemaTypeString}, "delete": {Type: protocore.SchemaTypeString},
-			}},
-		}},
-		IdentityFields:         []string{"remote_id", "region"},
-		IdentityFieldsOptional: []string{"region"},
-		RemoveMissing:          true,
-		Create:                 write,
-		Read:                   read,
-		Update:                 write,
-		Delete: func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
-			mu.Lock()
-			defer mu.Unlock()
-			assert.Equal(t, "remote-id", d.Get("remote_id"))
-			assert.Equal(t, "eu-west-1", d.Get("region"))
-			deleted = true
-			return nil
 		},
 	}
 	var identityImport acc.IdentityImportVersionCheck

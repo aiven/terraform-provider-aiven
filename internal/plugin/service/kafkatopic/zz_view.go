@@ -3,31 +3,29 @@
 
 package kafkatopic
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_kafka_topic"
 
-var ResourceOptions = terraform.ResourceOptions{
-	Create:                createView,
-	Delete:                deleteView,
-	IdentityFields:        []string{"project", "service_name", "topic_name"},
-	ModifyPlan:            modifyPlan,
-	Read:                  readView,
-	RemoveMissing:         true,
-	RequireServiceReady:   []string{"kafka"},
-	Schema:                resourceSchema,
-	SchemaInternal:        resourceSchemaInternal(),
-	TerminationProtection: true,
-	TypeName:              typeName,
-	Update:                updateView,
-	ValidateConfig:        validateConfig,
+var Resource = &protocore.Resource{
+	Create:              createView,
+	Delete:              deleteView,
+	IdentityFields:      []string{"project", "service_name", "topic_name"},
+	ModifyPlan:          modifyPlan,
+	Read:                readView,
+	RemoveMissing:       true,
+	RequireServiceReady: []string{"kafka"},
+	Schema:              resourceSchemaInternal(),
+	TypeName:            typeName,
+	Update:              updateView,
+	ValidateConfig:      validateConfig,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "topic_name"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }

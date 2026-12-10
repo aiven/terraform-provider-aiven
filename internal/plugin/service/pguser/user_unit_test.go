@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestCreateView(t *testing.T) {
@@ -24,10 +24,10 @@ func TestCreateView(t *testing.T) {
 		}).
 		Return(&service.ServiceUserCreateOut{}, nil).
 		Once()
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		protocore.WithPlan(map[string]any{
 			"project":              "my-project",
 			"service_name":         "my-pg",
 			"username":             "myuser",
@@ -49,12 +49,12 @@ func TestUpdateView(t *testing.T) {
 			"pg_allow_replication": false,
 		}
 	}
-	newResourceData := func(t *testing.T, plan, state map[string]any) terraform.ResourceData {
-		d, err := terraform.NewResourceData(
+	newResourceData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
+		d, err := protocore.NewData(
 			resourceSchemaInternal(),
 			ResourceOptions.IdentityFields,
-			terraform.WithTestPlan(plan),
-			terraform.WithTestState(state),
+			protocore.WithPlan(plan),
+			protocore.WithState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -66,7 +66,7 @@ func TestUpdateView(t *testing.T) {
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values())
 		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
-		require.ErrorIs(t, err, terraform.ErrNoChanges)
+		require.ErrorIs(t, err, protocore.ErrNoChanges)
 	})
 
 	t.Run("access control change", func(t *testing.T) {
@@ -120,11 +120,11 @@ func TestRefreshStateCheck(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			d, err := terraform.NewResourceData(
+			d, err := protocore.NewData(
 				resourceSchemaInternal(),
 				ResourceOptions.IdentityFields,
-				terraform.WithTestConfig(tc.config),
-				terraform.WithTestPlan(tc.read),
+				protocore.WithConfig(tc.config, tc.config),
+				protocore.WithPlan(tc.read),
 			)
 			require.NoError(t, err)
 			err = ResourceOptions.RefreshState.Check(d)

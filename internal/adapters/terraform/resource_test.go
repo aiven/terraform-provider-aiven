@@ -2,6 +2,7 @@ package terraform
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -11,10 +12,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
+	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func TestResourceAdapterMetadataMutableIdentity(t *testing.T) {
-	a := &resourceAdapter{resource: ResourceOptions{TypeName: "aiven_test", MutableIdentity: true}}
+	a := &resourceAdapter{resource: ResourceOptions{
+		Resource: &protocore.Resource{
+			TypeName: "aiven_test",
+		},
+		MutableIdentity: true,
+	}}
 	var rsp resource.MetadataResponse
 	a.Metadata(t.Context(), resource.MetadataRequest{}, &rsp)
 	require.Equal(t, "aiven_test", rsp.TypeName)
@@ -22,12 +29,19 @@ func TestResourceAdapterMetadataMutableIdentity(t *testing.T) {
 }
 
 func TestResourceIdentitySchema(t *testing.T) {
-	noop := func(context.Context, avngen.Client, ResourceData) error { return nil }
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
 	r := NewResource(ResourceOptions{
-		IdentityFields:         []string{"project", "id", "region"},
-		IdentityFieldsOptional: []string{"region"},
-		Create:                 noop,
-		Read:                   noop,
+		Resource: &protocore.Resource{
+			Schema: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+				"project": {Type: protocore.SchemaTypeString},
+				"id":      {Type: protocore.SchemaTypeString},
+				"region":  {Type: protocore.SchemaTypeString},
+			}},
+			IdentityFields:         []string{"project", "id", "region"},
+			IdentityFieldsOptional: []string{"region"},
+			Create:                 noop,
+			Read:                   noop,
+		},
 	})
 	withIdentity, ok := r.(resource.ResourceWithIdentity)
 	require.True(t, ok)
@@ -37,21 +51,6 @@ func TestResourceIdentitySchema(t *testing.T) {
 	require.True(t, rsp.IdentitySchema.Attributes["id"].IsRequiredForImport())
 	require.True(t, rsp.IdentitySchema.Attributes["region"].IsOptionalForImport())
 	require.False(t, rsp.IdentitySchema.Attributes["region"].IsRequiredForImport())
-}
-
-func TestSplitID(t *testing.T) {
-	fields, optional := []string{"foo", "bar", "baz"}, []string{"bar", "baz"}
-	for id, want := range map[string][]string{
-		"a/b/c": {"a", "b", "c"},
-		"a/b":   {"a", "b", ""},
-		"a":     {"a", "", ""},
-	} {
-		got, err := splitID(id, fields, optional)
-		require.NoError(t, err)
-		require.Equal(t, want, got, id)
-	}
-	_, err := splitID("a", fields, []string{"baz"})
-	require.Error(t, err)
 }
 
 func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
@@ -83,16 +82,23 @@ func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
 			raw, err := toTFValue(schema, map[string]any{"id": "foo", "source": "app.jar", "checksum": "old"})
 			require.NoError(t, err)
 
-			a := &resourceAdapter{
-				resource: ResourceOptions{
-					SchemaInternal: schema,
+			// Not configured: Terraform may plan before Configure.
+			a := NewResource(ResourceOptions{
+				Resource: &protocore.Resource{
+					TypeName:       "aiven_test",
+					Schema:         schema,
 					IdentityFields: []string{"id"},
-					ModifyPlan: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+					Create:         func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+					Read:           func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+					ModifyPlan: func(ctx context.Context, _ avngen.Client, d protocore.PlanData) error {
+						if _, ok := ctx.Deadline(); !ok {
+							return fmt.Errorf("ModifyPlan runs without the read timeout")
+						}
 						d.RequiresReplace(tt.replace...)
 						return d.Set("checksum", "new")
 					},
 				},
-			}
+			}).(resource.ResourceWithModifyPlan)
 
 			req := resource.ModifyPlanRequest{
 				Plan:   tfsdk.Plan{Raw: raw},
@@ -117,79 +123,6 @@ func TestResourceAdapterModifyPlanRequiresReplace(t *testing.T) {
 	}
 }
 
-func TestEqual(t *testing.T) {
-	t.Parallel()
-
-	type fooType string
-	var fooVar fooType = "foo"
-	require.True(t, Equal(fooVar, "foo"))
-	require.True(t, Equal(new(fooVar), "foo"))
-}
-
-func TestFindOne(t *testing.T) {
-	t.Parallel()
-
-	t.Run("returns the matching element", func(t *testing.T) {
-		list := []string{"a", "b", "c"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "b" })
-		require.NoError(t, err)
-		require.Equal(t, "b", got)
-	})
-
-	t.Run("predicate uses index, not value", func(t *testing.T) {
-		list := []int{10, 20, 30}
-		got, err := FindOne(list, func(i int) bool { return i == 2 })
-		require.NoError(t, err)
-		require.Equal(t, 30, got)
-	})
-
-	t.Run("works with struct slices", func(t *testing.T) {
-		type item struct {
-			id   int
-			name string
-		}
-		list := []item{{1, "alpha"}, {2, "beta"}, {3, "gamma"}}
-		got, err := FindOne(list, func(i int) bool { return list[i].id == 2 })
-		require.NoError(t, err)
-		require.Equal(t, item{2, "beta"}, got)
-	})
-
-	t.Run("returns ErrNotFound when no match", func(t *testing.T) {
-		list := []string{"a", "b", "c"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "z" })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Empty(t, got)
-	})
-
-	t.Run("returns ErrNotFound for empty list", func(t *testing.T) {
-		got, err := FindOne([]int{}, func(_ int) bool { return true })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, 0, got)
-	})
-
-	t.Run("returns ErrNotFound for nil list", func(t *testing.T) {
-		got, err := FindOne[int](nil, func(_ int) bool { return true })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, 0, got)
-	})
-
-	t.Run("returns ErrMultiple wrapped with count when more than one match", func(t *testing.T) {
-		list := []string{"a", "b", "a", "c", "a"}
-		got, err := FindOne(list, func(i int) bool { return list[i] == "a" })
-		require.ErrorIs(t, err, protocore.ErrMultiple)
-		require.Contains(t, err.Error(), "3")
-		require.Empty(t, got)
-	})
-
-	t.Run("returns zero value of struct on error", func(t *testing.T) {
-		type item struct{ id int }
-		list := []item{{1}, {2}}
-		got, err := FindOne(list, func(_ int) bool { return false })
-		require.ErrorIs(t, err, protocore.ErrNotFound)
-		require.Equal(t, item{}, got)
-	})
-}
-
 func conflictResourceSchema() *protocore.Schema {
 	return &protocore.Schema{
 		Type: protocore.SchemaTypeObject,
@@ -211,7 +144,7 @@ func conflictResourceSchema() *protocore.Schema {
 func TestNewResourceInvalidOptions(t *testing.T) {
 	t.Parallel()
 
-	noop := func(context.Context, avngen.Client, ResourceData) error { return nil }
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
 	for _, tt := range []struct {
 		name    string
 		options ResourceOptions
@@ -220,76 +153,190 @@ func TestNewResourceInvalidOptions(t *testing.T) {
 		want string
 	}{
 		{
-			name:    "no Create",
-			options: ResourceOptions{Read: noop},
-			bare:    true,
-			want:    "aiven_test: Create and Read are required",
+			name: "no Create",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					Read: noop,
+				},
+			},
+			bare: true,
+			want: "aiven_test: Create is required",
 		},
 		{
-			name:    "no Read",
-			options: ResourceOptions{Create: noop},
-			bare:    true,
-			want:    "aiven_test: Create and Read are required",
+			name: "no Read",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					Create: noop,
+				},
+			},
+			bare: true,
+			want: "aiven_test: Read is required",
 		},
 		{
-			name:    "delete state without Delete",
-			options: ResourceOptions{DeleteState: &DeleteStateOptions{}},
-			want:    "aiven_test: DeleteState requires Delete",
+			name: "delete state without Delete",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					DeleteState: &protocore.DeleteStateOptions{},
+				},
+			},
+			want: "aiven_test: DeleteState requires Delete",
 		},
 		{
-			name:    "failed values without desired values",
-			options: ResourceOptions{RefreshState: &RefreshStateOptions{Attribute: "state", Failed: []string{"ERROR"}}},
-			want:    `aiven_test: refresh state condition for "state" has no desired values`,
+			name: "failed values without desired values",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					RefreshState: &protocore.RefreshStateOptions{Attribute: "state", Failed: []string{"ERROR"}},
+				},
+			},
+			want: `aiven_test: refresh state condition for "state" has no desired values`,
 		},
 		{
-			name:    "empty desired values",
-			options: ResourceOptions{RefreshState: &RefreshStateOptions{Attribute: "state", Desired: []string{}}},
-			want:    `aiven_test: refresh state condition for "state" has no desired values`,
+			name: "empty desired values",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					RefreshState: &protocore.RefreshStateOptions{Attribute: "state", Desired: []string{}},
+				},
+			},
+			want: `aiven_test: refresh state condition for "state" has no desired values`,
 		},
 		{
-			name:    "refresh attribute without desired values",
-			options: ResourceOptions{RefreshState: &RefreshStateOptions{Attribute: "state"}},
-			want:    `aiven_test: refresh state condition for "state" has no desired values`,
+			name: "refresh attribute without desired values",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					RefreshState: &protocore.RefreshStateOptions{Attribute: "state"},
+				},
+			},
+			want: `aiven_test: refresh state condition for "state" has no desired values`,
 		},
 		{
-			name:    "refresh desired values without attribute",
-			options: ResourceOptions{RefreshState: &RefreshStateOptions{Desired: []string{"ACTIVE"}}},
-			want:    "aiven_test: refresh state condition has no attribute",
+			name: "refresh desired values without attribute",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					RefreshState: &protocore.RefreshStateOptions{Desired: []string{"ACTIVE"}},
+				},
+			},
+			want: "aiven_test: refresh state condition has no attribute",
 		},
 		{
-			name:    "delete desired values without attribute",
-			options: ResourceOptions{Delete: noop, DeleteState: &DeleteStateOptions{Desired: []string{"DELETED"}}},
-			want:    "aiven_test: delete state condition has no attribute",
+			name: "delete desired values without attribute",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					Delete:      noop,
+					DeleteState: &protocore.DeleteStateOptions{Desired: []string{"DELETED"}},
+				},
+			},
+			want: "aiven_test: delete state condition has no attribute",
 		},
 		{
-			name:    "conflict options without conflict mode",
-			options: ResourceOptions{AlreadyExists: AlreadyExistsAdopt, Conflict: &ConflictOptions{}},
-			want:    "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
+			name: "conflict options without conflict mode",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					AlreadyExists: protocore.AlreadyExistsAdopt,
+					Conflict:      &protocore.ConflictOptions{},
+				},
+			},
+			want: "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
 		},
 		{
-			name:    "conflict mode without conflict options",
-			options: ResourceOptions{AlreadyExists: AlreadyExistsConflict},
-			want:    "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
+			name: "conflict mode without conflict options",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					AlreadyExists: protocore.AlreadyExistsConflict,
+				},
+			},
+			want: "aiven_test: Conflict is set if and only if AlreadyExists is AlreadyExistsConflict",
 		},
 		{
-			name:    "adopt without refresh state",
-			options: ResourceOptions{AlreadyExists: AlreadyExistsAdopt},
-			want:    "aiven_test: AlreadyExists requires RefreshState",
+			name: "adopt without refresh state",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					AlreadyExists: protocore.AlreadyExistsAdopt,
+				},
+			},
+			want: "aiven_test: AlreadyExists requires RefreshState",
 		},
 		{
-			name:    "conflict without refresh state",
-			options: ResourceOptions{AlreadyExists: AlreadyExistsConflict, Conflict: &ConflictOptions{}},
-			want:    "aiven_test: AlreadyExists requires RefreshState",
+			name: "conflict without refresh state",
+			options: ResourceOptions{
+				Resource: &protocore.Resource{
+					AlreadyExists: protocore.AlreadyExistsConflict,
+					Conflict:      &protocore.ConflictOptions{},
+				},
+			},
+			want: "aiven_test: AlreadyExists requires RefreshState",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			tt.options.TypeName = "aiven_test"
+			tt.options.Resource.Schema = &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+				"id":    {Type: protocore.SchemaTypeString},
+				"state": {Type: protocore.SchemaTypeString},
+			}}
 			if !tt.bare {
 				tt.options.Create, tt.options.Read = noop, noop
 			}
 			require.PanicsWithValue(t, tt.want, func() { NewResource(tt.options) })
 		})
 	}
+}
+
+func TestResourceAdapterImportStateCustom(t *testing.T) {
+	t.Parallel()
+
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
+	called := false
+	a := &resourceAdapter{
+		resource: ResourceOptions{
+			Resource: &protocore.Resource{
+				TypeName:       "aiven_test",
+				Schema:         conflictResourceSchema(),
+				IdentityFields: []string{"project", "name"},
+				Create:         noop,
+				Read:           noop,
+			},
+			ImportState: func(_ context.Context, _ avngen.Client, req resource.ImportStateRequest, rsp *resource.ImportStateResponse) {
+				called = true
+				rsp.Diagnostics.AddWarning("custom import", req.ID)
+			},
+		},
+	}
+
+	var rsp resource.ImportStateResponse
+	a.ImportState(t.Context(), resource.ImportStateRequest{ID: "not-a-valid-default-id"}, &rsp)
+
+	require.True(t, called)
+	require.False(t, rsp.Diagnostics.HasError())
+	require.Equal(t, "custom import", rsp.Diagnostics.Warnings()[0].Summary())
+	require.Equal(t, "not-a-valid-default-id", rsp.Diagnostics.Warnings()[0].Detail())
+}
+
+func TestResourceAdapterImportStateInvalidID(t *testing.T) {
+	t.Parallel()
+
+	noop := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
+	a := &resourceAdapter{
+		resource: ResourceOptions{
+			Resource: &protocore.Resource{
+				TypeName:       "aiven_test",
+				Schema:         conflictResourceSchema(),
+				IdentityFields: []string{"project", "name"},
+				Create:         noop,
+				Read:           noop,
+			},
+		},
+	}
+
+	var rsp resource.ImportStateResponse
+	a.ImportState(t.Context(), resource.ImportStateRequest{ID: "only-one-part"}, &rsp)
+
+	require.True(t, rsp.Diagnostics.HasError())
+	want := schemautil.BuildResourceID("project", "name")
+	require.Equal(t, "Unexpected Read Identifier", rsp.Diagnostics.Errors()[0].Summary())
+	require.Equal(
+		t,
+		fmt.Sprintf(`Expected import identifier with format: %q. Got: %q`, want, "only-one-part"),
+		rsp.Diagnostics.Errors()[0].Detail(),
+	)
 }

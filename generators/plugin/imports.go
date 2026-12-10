@@ -61,6 +61,7 @@ const (
 	utilPackage             = "github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	adapterPackage          = "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	protocorePackage        = "github.com/aiven/terraform-provider-aiven/internal/protocore"
+	modifiersPackage        = "github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	commonPackage           = "github.com/aiven/terraform-provider-aiven/internal/common"
 	customValidatorsPackage = "github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 	legacyTimeoutsPackage   = "github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -79,6 +80,7 @@ func getUntypedImports() []string {
 		utilPackage,
 		adapterPackage,
 		protocorePackage,
+		modifiersPackage,
 		commonPackage,
 		customValidatorsPackage,
 		legacyTimeoutsPackage,

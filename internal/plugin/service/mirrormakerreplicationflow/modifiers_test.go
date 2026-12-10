@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -56,12 +55,12 @@ func TestExpandConfigPropertiesExclude(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			opts := []terraform.ResourceDataOpt{terraform.WithTestPlan(tt.plan)}
+			opts := []protocore.DataOpt{protocore.WithPlan(tt.plan)}
 			if tt.state != nil {
-				opts = append(opts, terraform.WithTestState(tt.state))
+				opts = append(opts, protocore.WithState(tt.state))
 			}
 
-			d, err := terraform.NewResourceData(sch, nil, opts...)
+			d, err := protocore.NewData(sch, nil, opts...)
 			require.NoError(t, err)
 
 			dto := make(map[string]any)

@@ -8,36 +8,35 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_gcp_privatelink"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &terraform.DeleteStateOptions{},
+	DeleteState:    &protocore.DeleteStateOptions{},
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},
-	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	RemoveMissing: true,
+	Schema:        resourceSchemaInternal(),
+	TypeName:      typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "service_name"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleCreate(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -45,7 +44,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServicePrivatelinkGoogleGet(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
@@ -53,7 +52,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.ServicePrivatelinkGoogleDelete(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	return err
 }

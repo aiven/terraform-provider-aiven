@@ -1,22 +1,21 @@
-package terraform
+// Package modifiers has the request and response modifiers and the user config checks of the generated views.
+// Every tool uses them: they must not import Terraform code, see protocore.TestBulkhead.
+package modifiers
 
 import (
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
+	"os"
 	"slices"
-	"strings"
 
 	avngen "github.com/aiven/go-client-codegen"
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-type MapModifier func(d ResourceData, dto map[string]any) error
-
-func ComposeMapModifiers(modifiers ...MapModifier) MapModifier {
-	return func(d ResourceData, dto map[string]any) error {
+func ComposeMapModifiers(modifiers ...protocore.MapModifier) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		for _, modifier := range modifiers {
 			if err := modifier(d, dto); err != nil {
 				return err
@@ -27,8 +26,8 @@ func ComposeMapModifiers(modifiers ...MapModifier) MapModifier {
 }
 
 // RenameFields renames field names terraform name -> dto name
-func RenameFields(fields map[string]string) MapModifier {
-	return func(_ ResourceData, dto map[string]any) error {
+func RenameFields(fields map[string]string) protocore.MapModifier {
+	return func(_ protocore.ResourceData, dto map[string]any) error {
 		for was, want := range fields {
 			v, ok := dto[was]
 			if ok {
@@ -42,8 +41,8 @@ func RenameFields(fields map[string]string) MapModifier {
 
 // SetFixedValues sets request fields, overriding the plan.
 // Used for fields the user can't set, e.g. the discriminator of a polymorphic endpoint.
-func SetFixedValues(values map[string]string) MapModifier {
-	return func(_ ResourceData, dto map[string]any) error {
+func SetFixedValues(values map[string]string) protocore.MapModifier {
+	return func(_ protocore.ResourceData, dto map[string]any) error {
 		for k, v := range values {
 			dto[k] = v
 		}
@@ -52,23 +51,23 @@ func SetFixedValues(values map[string]string) MapModifier {
 }
 
 // ExpandUserConfig sends the block of the discriminator value as "user_config", e.g.,
-// "datadog_user_config" for "datadog", see userConfigBlock.
+// "datadog_user_config" for "datadog", see protocore.UserConfigBlock.
 // Without the block, sends an empty object, as SDKv2 does: some requests require the field.
-// The options get their API names, see expandOptions. An update sends the configured options, see keepConfigured.
-func ExpandUserConfig(discriminator string) MapModifier {
-	return func(d ResourceData, dto map[string]any) error {
-		block := userConfigBlock(fmt.Sprint(dto[discriminator]))
+// The options get their API names, see expandOptions. An update sends the configured options, see protocore.KeepConfigured.
+func ExpandUserConfig(discriminator string) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
+		block := protocore.UserConfigBlock(fmt.Sprint(dto[discriminator]))
 		sch := d.Schema().Properties[block]
 		var config map[string]any
 		for name := range dto {
-			if !isUserConfigBlock(name) {
+			if !protocore.IsUserConfigBlock(name) {
 				continue
 			}
 			if v, ok := dto[name].(map[string]any); ok && name == block {
 				config = v
 				if !d.IsNewResource() && sch != nil {
 					c, _ := d.GetConfigOk(name)
-					config = keepConfigured(sch.Items, config, firstObject(c), firstObject(d.GetState(name)))
+					config = protocore.KeepConfigured(sch.Items, config, protocore.FirstObject(c), protocore.FirstObject(d.GetState(name)))
 				}
 			}
 			delete(dto, name)
@@ -88,42 +87,6 @@ func ExpandUserConfig(discriminator string) MapModifier {
 		dto[userConfigField] = config
 		return nil
 	}
-}
-
-// keepConfigured returns the plan without the options removed from the config, which the plan has from the state,
-// as SDKv2 sent the config only. The API keeps them, e.g., removing alerting_enabled = true sends nothing, and the API
-// keeps true. So does removing every block of a list, e.g., datadog_tags. Except an IP filter cleared, see clearsIPFilter.
-func keepConfigured(sch *protocore.Schema, plan, config, state map[string]any) map[string]any {
-	result := maps.Clone(plan)
-	for k, p := range sch.Properties {
-		_, configured := config[k]
-		switch {
-		case p.IsObject:
-			if c := firstObject(plan[k]); c != nil && configured {
-				result[k] = keepConfigured(p.Items, c, firstObject(config[k]), firstObject(state[k]))
-			} else {
-				delete(result, k)
-			}
-		case isFieldConfigured(sch, config, k):
-			delete(result, k)
-		case clearsIPFilter(k, plan, config, state):
-			result[k] = []any{}
-		case isBlockList(p) && isMapValueUnsetOrEmpty(config, k), !configured:
-			delete(result, k)
-		}
-	}
-	return result
-}
-
-// isFieldConfigured tells if another option of the API field has items, e.g., ip_filter_string for ip_filter.
-func isFieldConfigured(sch *protocore.Schema, config map[string]any, name string) bool {
-	field := cmp.Or(sch.Properties[name].JSONName, name)
-	for k, p := range sch.Properties {
-		if k != name && cmp.Or(p.JSONName, k) == field && !isMapValueUnsetOrEmpty(config, k) {
-			return true
-		}
-	}
-	return false
 }
 
 // expandOptions renames the options to the API names, e.g., {"foo__dot__bar": 1} is sent as {"foo.bar": 1}.
@@ -176,11 +139,11 @@ func mapObjects(sch *protocore.Schema, v any, f func(*protocore.Schema, map[stri
 		sch = sch.Items
 	}
 
-	if m, ok := asAnyMap(v); ok && sch.Type == protocore.SchemaTypeObject {
+	if m, ok := protocore.AsAnyMap(v); ok && sch.Type == protocore.SchemaTypeObject {
 		return f(sch, m)
 	}
 
-	list, ok := asAnySlice(v)
+	list, ok := protocore.AsAnySlice(v)
 	if !ok || sch.Items == nil || sch.Items.Type != protocore.SchemaTypeObject {
 		return v
 	}
@@ -190,18 +153,6 @@ func mapObjects(sch *protocore.Schema, v any, f func(*protocore.Schema, map[stri
 		result[i] = mapObjects(sch.Items, item, f)
 	}
 	return result
-}
-
-// firstObject returns the object of a block, which the state keeps as a list: [{"a": 1}] is {"a": 1}.
-func firstObject(v any) map[string]any {
-	if list, ok := asAnySlice(v); ok {
-		if len(list) == 0 {
-			return nil
-		}
-		v = list[0]
-	}
-	m, _ := asAnyMap(v)
-	return m
 }
 
 // dropUnsetObjects removes the nested objects missing in the config: the plan has them as empty lists,
@@ -235,20 +186,20 @@ func dropUnsetObjects(sch *protocore.Schema, value any) {
 // ValidateUserConfig fails when the config sets a block of another user config type,
 // e.g. "datadog_user_config" when the discriminator value is "logs".
 // The API never gets it, and Terraform rejects the state without it as an inconsistent result after apply.
-func ValidateUserConfig(discriminator string) func(context.Context, avngen.Client, ResourceData) error {
-	return func(_ context.Context, _ avngen.Client, d ResourceData) error {
+func ValidateUserConfig(discriminator string) func(context.Context, avngen.Client, protocore.ResourceData) error {
+	return func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		kind, ok := d.GetOk(discriminator)
 		if !ok {
 			// Unknown until apply
 			return nil
 		}
 
-		block := userConfigBlock(fmt.Sprint(kind))
+		block := protocore.UserConfigBlock(fmt.Sprint(kind))
 		for name := range d.Schema().Properties {
-			if name == block || !isUserConfigBlock(name) {
+			if name == block || !protocore.IsUserConfigBlock(name) {
 				continue
 			}
-			if list, _ := asAnySlice(d.Get(name)); len(list) > 0 {
+			if list, _ := protocore.AsAnySlice(d.Get(name)); len(list) > 0 {
 				return fmt.Errorf("%s can't be set when %s is %q", name, discriminator, kind)
 			}
 		}
@@ -257,50 +208,31 @@ func ValidateUserConfig(discriminator string) func(context.Context, avngen.Clien
 }
 
 // RequireUserConfig fails the create plan without the block of a type with required options, which the API rejects.
-// An update without it keeps the API settings, see ResourceData.Expand.
-func RequireUserConfig(discriminator string, kinds ...string) func(context.Context, avngen.Client, ResourceData) error {
-	return func(_ context.Context, _ avngen.Client, d ResourceData) error {
+// An update without it keeps the API settings, see protocore.ResourceData.Expand.
+func RequireUserConfig(discriminator string, kinds ...string) func(context.Context, avngen.Client, protocore.PlanData) error {
+	return func(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
 		kind := fmt.Sprint(d.Get(discriminator))
 		if !d.IsNewResource() || !slices.Contains(kinds, kind) {
 			return nil
 		}
 
-		block := userConfigBlock(kind)
-		if list, _ := asAnySlice(d.Get(block)); len(list) > 0 || d.isUnknown(block) {
+		block := protocore.UserConfigBlock(kind)
+		if list, _ := protocore.AsAnySlice(d.Get(block)); len(list) > 0 || d.IsUnknown(block) {
 			return nil
 		}
 		return fmt.Errorf("%s is required when %s is %q", block, discriminator, kind)
 	}
 }
 
-const (
-	userConfigField  = "user_config"  // The API field of every type, e.g., {"endpoint_type": "datadog", "user_config": {...}}
-	userConfigSuffix = "_user_config" // The suffix of a block name, e.g., "datadog_user_config"
-)
-
-// userConfigBlock names the block of a user config type "<type>_user_config", or "<type>" for the legacy blocks.
-func userConfigBlock(kind string) string {
-	switch kind {
-	// The endpoint types whose blocks SDKv2 named without the suffix.
-	// Kept for compatibility, never add more: the definition renames the blocks to match.
-	// todo: rename to "<type>_user_config" in v5.0.0.
-	case "external_google_cloud_bigquery", "external_postgresql":
-		return kind
-	}
-	return kind + userConfigSuffix
-}
-
-// isUserConfigBlock reports whether the field is a user config block. A legacy block is named as its type.
-func isUserConfigBlock(name string) bool {
-	return strings.HasSuffix(name, userConfigSuffix) || userConfigBlock(name) == name
-}
+// userConfigField is the API field of every type, e.g., {"endpoint_type": "datadog", "user_config": {...}}.
+const userConfigField = "user_config"
 
 // FlattenUserConfig is the reverse of ExpandUserConfig.
 // The API returns the defaults too, so a resource keeps only the options set in the plan or the state,
 // and no block when none is set. Otherwise, the defaults show up as diffs, or as blocks missing in the config.
 // A data source keeps all the options, and sets no block for an empty field.
-func FlattenUserConfig(discriminator string) MapModifier {
-	return func(d ResourceData, dto map[string]any) error {
+func FlattenUserConfig(discriminator string) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		config, _ := dto[userConfigField].(map[string]any)
 		delete(dto, userConfigField)
 
@@ -309,7 +241,7 @@ func FlattenUserConfig(discriminator string) MapModifier {
 			kind = d.Get(discriminator)
 		}
 
-		name := userConfigBlock(fmt.Sprint(kind))
+		name := protocore.UserConfigBlock(fmt.Sprint(kind))
 		sch, ok := d.Schema().Properties[name]
 		if !ok {
 			return nil
@@ -317,7 +249,7 @@ func FlattenUserConfig(discriminator string) MapModifier {
 
 		config = flattenOptions(sch.Items, config)
 		if d.IsResource() {
-			if v, ok := keepSetValues(sch, config, d.Get(name), !d.hasPlan()); ok {
+			if v, ok := keepSetValues(sch, config, d.Get(name), !d.HasPlan()); ok {
 				dto[name] = v
 			}
 			return nil
@@ -341,7 +273,7 @@ func keepSetValues(sch *protocore.Schema, rsp, known any, grow bool) (any, bool)
 	}
 
 	if sch.IsObject {
-		list, _ := asAnySlice(known)
+		list, _ := protocore.AsAnySlice(known)
 		if len(list) == 0 {
 			return nil, false
 		}
@@ -359,8 +291,8 @@ func keepSetValues(sch *protocore.Schema, rsp, known any, grow bool) (any, bool)
 		return rsp, true
 	}
 
-	knownObj, _ := asAnyMap(known)
-	rspObj, _ := asAnyMap(rsp)
+	knownObj, _ := protocore.AsAnyMap(known)
+	rspObj, _ := protocore.AsAnyMap(rsp)
 	result := make(map[string]any, len(knownObj))
 	for k, v := range rspObj {
 		if v == nil {
@@ -384,8 +316,8 @@ func keepSetValues(sch *protocore.Schema, rsp, known any, grow bool) (any, bool)
 // unless grow is set and known isn't empty: on Read, the objects added outside of Terraform show up in the plan.
 // On apply, the state must have the planned number of objects.
 func keepSetItems(sch *protocore.Schema, rsp, known any, grow bool) []any {
-	rspList, _ := asAnySlice(rsp)
-	knownList, _ := asAnySlice(known)
+	rspList, _ := protocore.AsAnySlice(rsp)
+	knownList, _ := protocore.AsAnySlice(known)
 	n := min(len(rspList), len(knownList))
 	if grow && len(knownList) > 0 {
 		n = len(rspList)
@@ -403,6 +335,42 @@ func keepSetItems(sch *protocore.Schema, rsp, known any, grow bool) []any {
 	return result
 }
 
-func isBlockList(sch *protocore.Schema) bool {
-	return sch != nil && sch.Type == protocore.SchemaTypeList && !sch.IsAttribute && sch.Items != nil && sch.Items.Type == protocore.SchemaTypeObject
+// AllowIPFilterPurge confirms sending an empty ip_filter, which blocks all the traffic to the service.
+const AllowIPFilterPurge = "AIVEN_ALLOW_IP_FILTER_PURGE"
+
+// checkIPFilterPurge requires AllowIPFilterPurge to send an empty ip_filter.
+func checkIPFilterPurge(config map[string]any) error {
+	if v, ok := config["ip_filter"].([]any); !ok || len(v) > 0 {
+		return nil
+	}
+	if _, ok := os.LookupEnv(AllowIPFilterPurge); ok {
+		return nil
+	}
+	return fmt.Errorf(
+		"ip_filter list is empty, but %[1]s is not set. Please set %[1]s to confirm that you want "+
+			"to remove all IP filters, which is going to block all traffic to the service",
+		AllowIPFilterPurge,
+	)
+}
+
+// convertIPFilter fits the items to the option: the API returns them as sent, strings or objects,
+// e.g., "10.0.0.0/8" is {"network": "10.0.0.0/8"} in ip_filter_object, and the other way round.
+func convertIPFilter(sch *protocore.Schema, v any) any {
+	list, ok := protocore.AsAnySlice(v)
+	if !ok || sch.Items == nil {
+		return v
+	}
+
+	result := make([]any, len(list))
+	for i, item := range list {
+		m, isObject := protocore.AsAnyMap(item)
+		switch {
+		case isObject && sch.Items.Type == protocore.SchemaTypeString:
+			item = m["network"]
+		case !isObject && sch.Items.Type == protocore.SchemaTypeObject:
+			item = map[string]any{"network": item}
+		}
+		result[i] = item
+	}
+	return result
 }

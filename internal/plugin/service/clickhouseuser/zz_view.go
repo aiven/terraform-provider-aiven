@@ -9,42 +9,38 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/clickhouse"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_clickhouse_user"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "uuid"},
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"clickhouse"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 	Update:              updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators:    datasourceConfigValidators,
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "uuid"},
 	Read:                readView,
 	RequireServiceReady: []string{"clickhouse"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(clickhouse.ServiceClickHouseUserCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"username": "name"}))
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{"username": "name"}))
 	if err != nil {
 		return err
 	}
@@ -52,37 +48,37 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("uuid").(string) == "" {
 		rsp, err := client.ServiceClickHouseUserList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].Name, d.Get("username"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].Name, d.Get("username"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_clickhouse_user` by `username`: %w", err)
 		}
-		return d.Flatten(&match, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+		return d.Flatten(&match, modifiers.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 	}
 	rsp, err := client.ServiceClickHouseUserList(ctx, d.Get("project").(string), d.Get("service_name").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp, func(i int) bool {
-		return terraform.Equal(rsp[i].Uuid, d.Get("uuid"))
+	match, err := protocore.FindOne(rsp, func(i int) bool {
+		return protocore.Equal(rsp[i].Uuid, d.Get("uuid"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_clickhouse_user` by `uuid`: %w", err)
 	}
-	return d.Flatten(&match, terraform.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
+	return d.Flatten(&match, modifiers.RenameFields(map[string]string{"name": "username"}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(clickhouse.ServiceClickHousePasswordResetIn)
 	err := d.Expand(req, expandModifier(ctx, client))
 	if err != nil {
@@ -95,15 +91,6 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(&map[string]any{"password": rsp}, flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceClickHouseUserDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("uuid").(string))
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("uuid"),
-			path.MatchRoot("username"),
-		),
-	}
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestResetPassword(t *testing.T) {
@@ -96,7 +96,7 @@ func TestResetPassword(t *testing.T) {
 			wantModifyCall:     false,
 			wantAuthentication: "",
 			wantSetPassword:    nil,
-			wantErr:            terraform.ErrNoChanges,
+			wantErr:            protocore.ErrNoChanges,
 		},
 		{
 			name: "existing resource password changed calls Modify",
@@ -195,10 +195,10 @@ func TestResetPassword(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
-			d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
-				terraform.WithTestPlan(tt.plan),
-				terraform.WithTestState(tt.state),
-				terraform.WithTestConfig(tt.config),
+			d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+				protocore.WithPlan(tt.plan),
+				protocore.WithState(tt.state),
+				protocore.WithConfig(tt.config, tt.config),
 			)
 			require.NoError(t, err)
 

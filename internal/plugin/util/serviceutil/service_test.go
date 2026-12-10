@@ -8,15 +8,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/project"
 	"github.com/aiven/go-client-codegen/handler/service"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // With AIVEN_INCLUDE_SECRETS=false the API returns a secret redacted: the resource keeps the value it has,
@@ -58,46 +55,46 @@ func TestKeepSecrets(t *testing.T) {
 	cases := []struct {
 		name string
 		env  string
-		opts []terraform.ResourceDataOpt
+		opts []protocore.DataOpt
 		want string
 	}{
 		{
 			name: "create or update response",
 			env:  "false",
-			opts: []terraform.ResourceDataOpt{terraform.WithTestPlan(smtp("new")), terraform.WithTestState(smtp("old"))},
+			opts: []protocore.DataOpt{protocore.WithPlan(smtp("new")), protocore.WithState(smtp("old"))},
 			want: "new",
 		},
 		{
 			name: "read",
 			env:  "false",
-			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old"))},
+			opts: []protocore.DataOpt{protocore.WithState(smtp("old"))},
 			want: "old",
 		},
 		{
 			// E.g., an import: the plan that sets the secret shows the change
 			name: "no known value",
 			env:  "false",
-			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp(""))},
+			opts: []protocore.DataOpt{protocore.WithState(smtp(""))},
 			want: redacted,
 		},
 		{
 			name: "data source",
 			env:  "false",
-			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old")), terraform.WithIsDataSource()},
+			opts: []protocore.DataOpt{protocore.WithState(smtp("old")), protocore.WithIsDataSource()},
 			want: redacted,
 		},
 		{
 			// checkRedactedCreds fails the read
 			name: "secrets are read",
 			env:  "true",
-			opts: []terraform.ResourceDataOpt{terraform.WithTestState(smtp("old"))},
+			opts: []protocore.DataOpt{protocore.WithState(smtp("old"))},
 			want: redacted,
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv(common.IncludeSecretsEnv, c.env)
-			d, err := terraform.NewResourceData(sch, nil, c.opts...)
+			d, err := protocore.NewData(sch, nil, c.opts...)
 			require.NoError(t, err)
 
 			// The response has a block as an object
@@ -129,7 +126,7 @@ func TestRestoreImportedGrafanaFork(t *testing.T) {
 	block := svc.userConfig()
 	options := map[string]any{"custom_domain": "grafana.example.com", "grafana_version": "11"}
 	state := map[string]any{}
-	d, err := terraform.NewResourceData(forkSchema(svc), nil, terraform.WithTestState(state))
+	d, err := protocore.NewData(forkSchema(svc), nil, protocore.WithState(state))
 	require.NoError(t, err)
 	require.NoError(t, svc.restoreImportedFork(d, options))
 	assert.Empty(t, state)
@@ -150,10 +147,10 @@ func TestReadImportedFork(t *testing.T) {
 			if !imported {
 				state["id"] = "my-project/my-grafana"
 			}
-			d, err := terraform.NewResourceData(
+			d, err := protocore.NewData(
 				forkSchema(svc),
 				[]string{"project", "service_name"},
-				terraform.WithTestState(state),
+				protocore.WithState(state),
 			)
 			require.NoError(t, err)
 
@@ -165,7 +162,7 @@ func TestReadImportedFork(t *testing.T) {
 			}
 
 			var read bool
-			readView := func(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+			readView := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 				read = true
 				return d.SetID("my-project", "my-grafana")
 			}
@@ -303,32 +300,27 @@ func TestResetComputed(t *testing.T) {
 
 			plan, config := values(c.option), map[string]any{s.userConfig(): []any{c.option}}
 			if c.option == nil {
-				block := tftypes.List{ElementType: tftypes.DynamicPseudoType}
-				plan[s.userConfig()] = tftypes.NewValue(block, tftypes.UnknownValue)
-				config[s.userConfig()] = plan[s.userConfig()]
+				plan[s.userConfig()] = protocore.Unknown
+				config[s.userConfig()] = protocore.Unknown
 			}
 			if c.disk != "" {
 				plan["additional_disk_space"], config["additional_disk_space"] = c.disk, c.disk
 			}
-			d, err := terraform.NewResourceData(
+			d, err := protocore.NewData(
 				sch,
 				nil,
-				terraform.WithPreservePlanValues(),
-				terraform.WithTestPlan(plan),
-				terraform.WithTestState(values(map[string]any{})),
-				terraform.WithTestConfig(config),
+				protocore.WithPreservePlanValues(),
+				protocore.WithPlan(plan),
+				protocore.WithState(values(map[string]any{})),
+				protocore.WithConfig(config, config),
 			)
 			require.NoError(t, err)
 
-			noop := func(context.Context, avngen.Client, terraform.ResourceData) error { return nil }
+			noop := func(context.Context, avngen.Client, protocore.PlanData) error { return nil }
 			computed := []string{"service_uri", "components", s.Type}
 			require.NoError(t, s.resetComputed(noop, computed)(t.Context(), nil, d))
 
-			// SetUnknown writes to the plan given to WithTestPlan
-			isUnknown := func(k string) bool {
-				v, ok := plan[k].(tftypes.Value)
-				return ok && !v.IsKnown()
-			}
+			isUnknown := d.IsUnknown
 			for _, k := range c.unknown {
 				assert.True(t, isUnknown(k), "%s must be unknown", k)
 			}
@@ -347,14 +339,14 @@ func TestFlattenModifierServiceType(t *testing.T) {
 		Properties: map[string]*protocore.Schema{"id": str, "project": str, "service_name": str},
 	}
 	state := map[string]any{"project": "my-project", "service_name": "my-pg"}
-	d, err := terraform.NewResourceData(sch, []string{"project", "service_name"}, terraform.WithTestState(state))
+	d, err := protocore.NewData(sch, []string{"project", "service_name"}, protocore.WithState(state))
 	require.NoError(t, err)
 
 	// The mock fails on a request: the modifier must return before it reads the disk and the static IPs
 	client := avngen.NewMockClient(t)
 	dto := map[string]any{"service_name": "my-pg", "service_type": "pg"}
 	err = Service{Type: "grafana"}.FlattenModifier(t.Context(), client)(d, dto)
-	require.ErrorIs(t, err, schemautil.ErrServiceTypeMismatch)
+	require.ErrorIs(t, err, protocore.ErrServiceTypeMismatch)
 	require.ErrorContains(t, err, `service my-project/my-pg is of type "pg", expected "grafana"`)
 	assert.Empty(t, d.ID())
 }
@@ -388,7 +380,7 @@ func TestFlattenDiskSpace(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			state := map[string]any{"project": "my-project", "disk_space": c.diskSpace}
-			d, err := terraform.NewResourceData(sch, nil, terraform.WithTestState(state))
+			d, err := protocore.NewData(sch, nil, protocore.WithState(state))
 			require.NoError(t, err)
 
 			client := avngen.NewMockClient(t)

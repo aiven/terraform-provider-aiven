@@ -225,6 +225,33 @@ func planItem(ctx context.Context, config, state attr.Value) (attr.Value, diag.D
 	return config, nil
 }
 
+// isZeroValue tells if the state value is "", 0, false or an empty collection, which SDKv2 stored for unset.
+func isZeroValue(v attr.Value) bool {
+	if v.IsNull() || v.IsUnknown() {
+		return false
+	}
+
+	switch x := v.(type) {
+	case basetypes.StringValue:
+		return x.ValueString() == ""
+	case basetypes.BoolValue:
+		return !x.ValueBool()
+	case basetypes.Int64Value:
+		return x.ValueInt64() == 0
+	case basetypes.Float64Value:
+		return x.ValueFloat64() == 0
+	case basetypes.NumberValue:
+		return x.ValueBigFloat().Sign() == 0
+	case basetypes.ListValue:
+		return len(x.Elements()) == 0
+	case basetypes.SetValue:
+		return len(x.Elements()) == 0
+	case basetypes.MapValue:
+		return len(x.Elements()) == 0
+	}
+	return false
+}
+
 // unknownOf returns an unknown value of the type of v.
 func unknownOf(ctx context.Context, v attr.Value) attr.Value {
 	t := v.Type(ctx)

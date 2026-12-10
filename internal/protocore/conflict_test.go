@@ -1,4 +1,4 @@
-package terraform
+package protocore
 
 import (
 	"context"
@@ -9,8 +9,6 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/stretchr/testify/require"
-
-	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func conflictTestTypeName(t *testing.T) string {
@@ -20,30 +18,30 @@ func conflictTestTypeName(t *testing.T) string {
 
 func conflictTestData(t *testing.T, plan map[string]any) ResourceData {
 	t.Helper()
-	sch := &protocore.Schema{
-		Type: protocore.SchemaTypeObject,
-		Properties: map[string]*protocore.Schema{
-			"project":       {Type: protocore.SchemaTypeString},
-			"service_name":  {Type: protocore.SchemaTypeString},
-			"database_name": {Type: protocore.SchemaTypeString},
+	sch := &Schema{
+		Type: SchemaTypeObject,
+		Properties: map[string]*Schema{
+			"project":       {Type: SchemaTypeString},
+			"service_name":  {Type: SchemaTypeString},
+			"database_name": {Type: SchemaTypeString},
 		},
 	}
-	d, err := NewResourceData(sch, []string{"project", "service_name", "database_name"}, WithTestPlan(plan))
+	d, err := NewData(sch, []string{"project", "service_name", "database_name"}, WithPlan(plan))
 	require.NoError(t, err)
 	return d
 }
 
 func conflictTestDataNameKind(t *testing.T, plan map[string]any) ResourceData {
 	t.Helper()
-	sch := &protocore.Schema{
-		Type: protocore.SchemaTypeObject,
-		Properties: map[string]*protocore.Schema{
-			"project": {Type: protocore.SchemaTypeString},
-			"name":    {Type: protocore.SchemaTypeString},
-			"kind":    {Type: protocore.SchemaTypeString},
+	sch := &Schema{
+		Type: SchemaTypeObject,
+		Properties: map[string]*Schema{
+			"project": {Type: SchemaTypeString},
+			"name":    {Type: SchemaTypeString},
+			"kind":    {Type: SchemaTypeString},
 		},
 	}
-	d, err := NewResourceData(sch, []string{"project", "name", "kind"}, WithTestPlan(plan))
+	d, err := NewData(sch, []string{"project", "name", "kind"}, WithPlan(plan))
 	require.NoError(t, err)
 	return d
 }

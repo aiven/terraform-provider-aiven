@@ -313,10 +313,10 @@ func userConfigArg(def *Definition, root *Item, appearsIn AppearsIn, modifier st
 		return nil
 	}
 
-	return jen.Qual(adapterPackage, modifier).Call(jen.Lit(def.UserConfigDiscriminator))
+	return jen.Qual(modifiersPackage, modifier).Call(jen.Lit(def.UserConfigDiscriminator))
 }
 
-// requiredUserConfigTypes returns the user config types with required options, see terraform.RequireUserConfig.
+// requiredUserConfigTypes returns the user config types with required options, see modifiers.RequireUserConfig.
 func requiredUserConfigTypes(root *Item) []string {
 	var kinds []string
 	for _, k := range sortedKeys(root.Properties) {

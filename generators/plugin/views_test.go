@@ -98,21 +98,21 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 
 	t.Run("generates identity fields from ID attributes", func(t *testing.T) {
 		def := newDef(t, "{identityFields: [project, remote_id]}")
-		code, err := genNewResource(resourceType, def, item, false)
+		code, err := genResourceCode(resourceType, def, item, false)
 		require.NoError(t, err)
 		require.Contains(t, renderCode(t, code), `IdentityFields: []string{"project", "remote_id"}`)
 	})
 
 	t.Run("generates optional import fields separately", func(t *testing.T) {
 		def := newDef(t, "{identityFields: [project, remote_id, region], identityFieldsOptional: [region]}")
-		code, err := genNewResource(resourceType, def, optionalItem, false)
+		code, err := genResourceCode(resourceType, def, optionalItem, false)
 		require.NoError(t, err)
 		got := strings.Join(strings.Fields(renderCode(t, code)), " ")
 		require.Contains(t, got, `IdentityFieldsOptional: []string{"region"}`)
 	})
 
 	t.Run("rejects optional import fields missing from identityFields", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFieldsOptional: [remote_id]}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFieldsOptional: [remote_id]}"), item, false)
 		require.EqualError(t, err, `identityFieldsOptional requires "remote_id" to be listed in identityFields after the required fields`)
 	})
 
@@ -132,7 +132,7 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 					if entity.IsDataSource() {
 						def.Resource = nil
 					}
-					_, err := genNewResource(entity, def, optionalItem, false)
+					_, err := genResourceCode(entity, def, optionalItem, false)
 					require.EqualError(t, err, tt.err)
 				})
 			}
@@ -142,7 +142,7 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 	})
 
 	t.Run("omitting identityFieldsOptional keeps import fields required", func(t *testing.T) {
-		code, err := genNewResource(resourceType, newDef(t, "{}"), item, false)
+		code, err := genResourceCode(resourceType, newDef(t, "{}"), item, false)
 		require.NoError(t, err)
 		require.NotContains(t, renderCode(t, code), "IdentityFieldsOptional:")
 	})
@@ -150,7 +150,7 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 	t.Run("generates optional ID fields for the data source", func(t *testing.T) {
 		def := newDef(t, "{identityFields: [project, remote_id, region], identityFieldsOptional: [region]}")
 		def.Resource = nil
-		code, err := genNewResource(datasourceType, def, optionalItem, false)
+		code, err := genResourceCode(datasourceType, def, optionalItem, false)
 		require.NoError(t, err)
 		got := strings.Join(strings.Fields(renderCode(t, code)), " ")
 		require.Contains(t, got, `IdentityFields: []string{"project", "remote_id", "region"}`)
@@ -173,34 +173,34 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 			item := &Item{Properties: map[string]*Item{
 				"project": {Type: SchemaTypeString, Required: true, IDAttribute: true, AppearsIn: tt.appearsIn},
 			}}
-			code, err := genNewResource(resourceType, def, item, false)
+			code, err := genResourceCode(resourceType, def, item, false)
 			require.NoError(t, err)
 			require.Equal(t, tt.mutable, strings.Contains(renderCode(t, code), "MutableIdentity: true"))
 		}
 	})
 
 	t.Run("rejects an empty list", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFields: []}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFields: []}"), item, false)
 		require.EqualError(t, err, "identityFields must not be empty; omit it when unused")
 	})
 
 	t.Run("rejects duplicate fields", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFields: [project, project]}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFields: [project, project]}"), item, false)
 		require.EqualError(t, err, `identityFields contains duplicate field "project"`)
 	})
 
 	t.Run("rejects missing fields", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFields: [missing]}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFields: [missing]}"), item, false)
 		require.EqualError(t, err, `identityFields requires "missing" attribute in schema`)
 	})
 
 	t.Run("rejects non-string fields", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFields: [count]}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFields: [count]}"), item, false)
 		require.EqualError(t, err, `identityFields requires "count" to be a string attribute, got "integer"`)
 	})
 
 	t.Run("rejects write-only fields", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(t, "{identityFields: [token]}"), item, false)
+		_, err := genResourceCode(resourceType, newDef(t, "{identityFields: [token]}"), item, false)
 		require.EqualError(t, err, `identityFields cannot use write-only attribute "token"`)
 	})
 }
@@ -222,15 +222,15 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	}
 
 	t.Run("an absent config disables refresh", func(t *testing.T) {
-		code, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{}}, stringItem(), false)
+		code, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{}}, stringItem(), false)
 		require.NoError(t, err)
 		require.NotContains(t, renderCode(t, code), "RefreshState:")
 	})
 
 	t.Run("refreshState true enables refresh without conditions", func(t *testing.T) {
-		code, err := genNewResource(resourceType, newDef(SchemaMeta{RefreshState: &RefreshState{}}), newItem(nil), false)
+		code, err := genResourceCode(resourceType, newDef(SchemaMeta{RefreshState: &RefreshState{}}), newItem(nil), false)
 		require.NoError(t, err)
-		require.Contains(t, renderCode(t, code), "&terraform.RefreshStateOptions{}")
+		require.Contains(t, renderCode(t, code), "&protocore.RefreshStateOptions{}")
 	})
 
 	t.Run("generates desired and failed values", func(t *testing.T) {
@@ -243,7 +243,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 			},
 		})
 
-		code, err := genNewResource(resourceType, newDef(SchemaMeta{
+		code, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"ACTIVE", "PENDING_PEER"},
@@ -252,7 +252,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		}), item, false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
-		require.Contains(t, got, "&terraform.RefreshStateOptions{")
+		require.Contains(t, got, "&protocore.RefreshStateOptions{")
 		require.Contains(t, got, `Attribute: "state"`)
 		require.Contains(t, got, "Desired:")
 		require.Contains(t, got, `[]string{"ACTIVE", "PENDING_PEER"}`)
@@ -265,7 +265,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 			"status": {Name: "status", Type: SchemaTypeString, Computed: true},
 		})
 
-		code, err := genNewResource(resourceType, newDef(SchemaMeta{
+		code, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "status",
 			RefreshState:   &RefreshState{Desired: []string{"ACTIVE"}},
 		}), item, false)
@@ -277,14 +277,14 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects conditions without stateAttribute", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			RefreshState: &RefreshState{Desired: []string{"ACTIVE"}},
 		}), stringItem(), false)
 		require.EqualError(t, err, "stateAttribute is required")
 	})
 
 	t.Run("rejects an unknown stateAttribute", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState:   &RefreshState{Desired: []string{"ACTIVE"}},
 		}), newItem(nil), false)
@@ -308,7 +308,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		} {
 			t.Run(name, func(t *testing.T) {
 				item := newItem(map[string]*Item{"state": field})
-				_, err := genNewResource(resourceType, newDef(SchemaMeta{
+				_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 					StateAttribute: "state",
 					RefreshState:   &RefreshState{Desired: []string{"ACTIVE"}},
 				}), item, false)
@@ -318,7 +318,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects an unused stateAttribute", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState:   &RefreshState{},
 		}), stringItem(), false)
@@ -326,7 +326,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects a condition without desired values", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState:   &RefreshState{Failed: []string{"ERROR"}},
 		}), stringItem(), false)
@@ -334,14 +334,14 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects an empty desired list", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			RefreshState: &RefreshState{Desired: []string{}},
 		}), stringItem(), false)
 		require.EqualError(t, err, "refreshState.desired must not be empty; use refreshState: true")
 	})
 
 	t.Run("rejects an explicitly empty failed list", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"ACTIVE"},
@@ -361,7 +361,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 			},
 		})
 
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState:   &RefreshState{Desired: []string{"PENDING"}},
 		}), item, false)
@@ -369,7 +369,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		require.Contains(t, err.Error(), `refreshState.desired: "state"`)
 		require.Contains(t, err.Error(), `value "PENDING" is not allowed`)
 
-		_, err = genNewResource(resourceType, newDef(SchemaMeta{
+		_, err = genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"ACTIVE"},
@@ -382,14 +382,14 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects duplicate and overlapping values", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef(SchemaMeta{
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState:   &RefreshState{Desired: []string{"ACTIVE", "ACTIVE"}},
 		}), stringItem(), false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `duplicate value "ACTIVE"`)
 
-		_, err = genNewResource(resourceType, newDef(SchemaMeta{
+		_, err = genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"ACTIVE"},
@@ -399,7 +399,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `duplicate value "ERROR"`)
 
-		_, err = genNewResource(resourceType, newDef(SchemaMeta{
+		_, err = genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"ACTIVE"},
@@ -411,7 +411,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	})
 
 	t.Run("compares enum values via fmt.Sprint so non-string enums match string desired", func(t *testing.T) {
-		// Mirrors terraform.Equal's runtime comparison: fmt.Sprint(7) == "7".
+		// Mirrors protocore.Equal's runtime comparison: fmt.Sprint(7) == "7".
 		item := newItem(map[string]*Item{
 			"state": {
 				Name:     "state",
@@ -421,7 +421,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 			},
 		})
 
-		code, err := genNewResource(resourceType, newDef(SchemaMeta{
+		code, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
 			RefreshState: &RefreshState{
 				Desired: []string{"7"},
@@ -445,28 +445,28 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 			},
 		})
 
-		code, err := genNewResource(resourceType, def, stringItem(), false)
+		code, err := genResourceCode(resourceType, def, stringItem(), false)
 		require.NoError(t, err)
-		require.Regexp(t, `Delay:\s+terraform.MustParseDuration\("15s"\)`, renderCode(t, code))
+		require.Regexp(t, `Delay:\s+protocore.MustParseDuration\("15s"\)`, renderCode(t, code))
 	})
 
 	t.Run("emits alreadyExists", func(t *testing.T) {
-		code, err := genNewResource(resourceType, &Definition{
+		code, err := genResourceCode(resourceType, &Definition{
 			Resource: &SchemaMeta{RefreshState: &RefreshState{}, AlreadyExists: AlreadyExistsAdopt},
 		}, stringItem(), false)
 		require.NoError(t, err)
-		require.Regexp(t, `AlreadyExists:\s+terraform.AlreadyExistsAdopt`, renderCode(t, code))
+		require.Regexp(t, `AlreadyExists:\s+protocore.AlreadyExistsAdopt`, renderCode(t, code))
 	})
 
 	t.Run("rejects alreadyExists without refreshState", func(t *testing.T) {
-		_, err := genNewResource(resourceType, &Definition{
+		_, err := genResourceCode(resourceType, &Definition{
 			Resource: &SchemaMeta{AlreadyExists: AlreadyExistsAdopt},
 		}, stringItem(), false)
 		require.EqualError(t, err, "alreadyExists requires refreshState")
 	})
 
 	t.Run("rejects invalid alreadyExists", func(t *testing.T) {
-		_, err := genNewResource(resourceType, &Definition{
+		_, err := genResourceCode(resourceType, &Definition{
 			Resource: &SchemaMeta{
 				RefreshState:  &RefreshState{},
 				AlreadyExists: AlreadyExists("yes"),
@@ -570,7 +570,7 @@ func TestGenNewResourceDeleteStateValidation(t *testing.T) {
 	}
 
 	t.Run("desired conditions generate the poller", func(t *testing.T) {
-		code, err := genNewResource(resourceType, newDef([]string{"DELETED"}), stringItem(), false)
+		code, err := genResourceCode(resourceType, newDef([]string{"DELETED"}), stringItem(), false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
 		require.Contains(t, got, "DeleteStateOptions{")
@@ -579,36 +579,36 @@ func TestGenNewResourceDeleteStateValidation(t *testing.T) {
 	})
 
 	t.Run("deleteState true enables the poller (404-only)", func(t *testing.T) {
-		code, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{DeleteState: &DeleteState{}}}, stringItem(), false)
+		code, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{DeleteState: &DeleteState{}}}, stringItem(), false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
-		require.Contains(t, got, "&terraform.DeleteStateOptions{}")
+		require.Contains(t, got, "&protocore.DeleteStateOptions{}")
 		require.NotContains(t, got, "Desired:")
 	})
 
 	t.Run("an absent config disables the poller", func(t *testing.T) {
-		code, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{}}, stringItem(), false)
+		code, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{}}, stringItem(), false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
 		require.NotContains(t, got, "DeleteStateOptions")
 	})
 
 	t.Run("accepts a desired value that is in the field's enum", func(t *testing.T) {
-		code, err := genNewResource(resourceType, newDef([]string{"DELETED"}), enumItem("ACTIVE", "DELETING", "DELETED"), false)
+		code, err := genResourceCode(resourceType, newDef([]string{"DELETED"}), enumItem("ACTIVE", "DELETING", "DELETED"), false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
 		require.Contains(t, got, `[]string{"DELETED"}`)
 	})
 
 	t.Run("rejects a desired value outside the field's enum", func(t *testing.T) {
-		_, err := genNewResource(resourceType, newDef([]string{"deleted"}), enumItem("active", "creating", "deleting"), false)
+		_, err := genResourceCode(resourceType, newDef([]string{"deleted"}), enumItem("active", "creating", "deleting"), false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `deleteState.desired: "state"`)
 		require.Contains(t, err.Error(), `value "deleted" is not allowed`)
 	})
 
 	t.Run("rejects a stateAttribute that does not exist in the schema", func(t *testing.T) {
-		_, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{
+		_, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{
 			StateAttribute: "missing",
 			DeleteState:    &DeleteState{Desired: []string{"DELETED"}},
 		}}, stringItem(), false)
@@ -617,14 +617,14 @@ func TestGenNewResourceDeleteStateValidation(t *testing.T) {
 	})
 
 	t.Run("rejects delete values without stateAttribute", func(t *testing.T) {
-		_, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{
+		_, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{
 			DeleteState: &DeleteState{Desired: []string{"DELETED"}},
 		}}, stringItem(), false)
 		require.EqualError(t, err, "stateAttribute is required")
 	})
 
 	t.Run("rejects an empty desired list", func(t *testing.T) {
-		_, err := genNewResource(resourceType, &Definition{Resource: &SchemaMeta{
+		_, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{
 			DeleteState: &DeleteState{Desired: []string{}},
 		}}, stringItem(), false)
 		require.EqualError(t, err, "deleteState.desired must not be empty; use deleteState: true")
@@ -650,28 +650,28 @@ func TestGenNewResourceRequireServiceReady(t *testing.T) {
 
 	t.Run("resource emits the option when both service fields are present", func(t *testing.T) {
 		def := &Definition{Resource: &SchemaMeta{}, RequireServiceReady: []string{"kafka"}}
-		code, err := genNewResource(resourceType, def, serviceItem(nil), false)
+		code, err := genResourceCode(resourceType, def, serviceItem(nil), false)
 		require.NoError(t, err)
 		require.Contains(t, renderCode(t, code), `RequireServiceReady: []string{"kafka"}`)
 	})
 
 	t.Run("datasource emits the option when both service fields are present", func(t *testing.T) {
 		def := &Definition{Datasource: &SchemaMeta{}, RequireServiceReady: []string{"pg"}}
-		code, err := genNewResource(datasourceType, def, serviceItem(nil), false)
+		code, err := genResourceCode(datasourceType, def, serviceItem(nil), false)
 		require.NoError(t, err)
 		require.Contains(t, renderCode(t, code), `RequireServiceReady: []string{"pg"}`)
 	})
 
 	t.Run("resource emits multiple service types", func(t *testing.T) {
 		def := &Definition{Resource: &SchemaMeta{}, RequireServiceReady: []string{"kafka", "kafka_connect"}}
-		code, err := genNewResource(resourceType, def, serviceItem(nil), false)
+		code, err := genResourceCode(resourceType, def, serviceItem(nil), false)
 		require.NoError(t, err)
 		require.Contains(t, renderCode(t, code), `RequireServiceReady: []string{"kafka", "kafka_connect"}`)
 	})
 
 	t.Run("omitted when the field is empty", func(t *testing.T) {
 		def := &Definition{Datasource: &SchemaMeta{}}
-		code, err := genNewResource(datasourceType, def, serviceItem(nil), false)
+		code, err := genResourceCode(datasourceType, def, serviceItem(nil), false)
 		require.NoError(t, err)
 		require.NotContains(t, renderCode(t, code), "RequireServiceReady")
 	})
@@ -682,7 +682,7 @@ func TestGenNewResourceRequireServiceReady(t *testing.T) {
 		}}
 		setParents(item, nil)
 		def := &Definition{Datasource: &SchemaMeta{}, RequireServiceReady: []string{"kafka"}}
-		_, err := genNewResource(datasourceType, def, item, false)
+		_, err := genResourceCode(datasourceType, def, item, false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `requireServiceReady requires "project" attribute in schema`)
 	})
@@ -693,7 +693,7 @@ func TestGenNewResourceRequireServiceReady(t *testing.T) {
 		}}
 		setParents(item, nil)
 		def := &Definition{Datasource: &SchemaMeta{}, RequireServiceReady: []string{"kafka"}}
-		_, err := genNewResource(datasourceType, def, item, false)
+		_, err := genResourceCode(datasourceType, def, item, false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `requireServiceReady requires "service_name" attribute in schema`)
 	})
@@ -705,7 +705,7 @@ func TestGenNewResourceRequireServiceReady(t *testing.T) {
 		}}
 		setParents(item, nil)
 		def := &Definition{Datasource: &SchemaMeta{}, RequireServiceReady: []string{"kafka"}}
-		_, err := genNewResource(datasourceType, def, item, false)
+		_, err := genResourceCode(datasourceType, def, item, false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), `requireServiceReady requires "service_name" to be a string attribute`)
 	})
@@ -716,22 +716,22 @@ func TestGenNewResourceValidateUserConfig(t *testing.T) {
 
 	t.Run("resource validates the user config blocks", func(t *testing.T) {
 		def := &Definition{Resource: &SchemaMeta{}, UserConfigDiscriminator: "endpoint_type"}
-		code, err := genNewResource(resourceType, def, item, false)
+		code, err := genResourceCode(resourceType, def, item, false)
 		require.NoError(t, err)
-		require.Contains(t, renderCode(t, code), `ValidateConfig: terraform.ValidateUserConfig("endpoint_type")`)
+		require.Contains(t, renderCode(t, code), `ValidateConfig: modifiers.ValidateUserConfig("endpoint_type")`)
 	})
 
 	t.Run("datasource doesn't", func(t *testing.T) {
 		def := &Definition{Datasource: &SchemaMeta{}, UserConfigDiscriminator: "endpoint_type"}
-		code, err := genNewResource(datasourceType, def, item, false)
+		code, err := genResourceCode(datasourceType, def, item, false)
 		require.NoError(t, err)
 		require.NotContains(t, renderCode(t, code), "ValidateConfig")
 	})
 
 	t.Run("rejects validateConfig", func(t *testing.T) {
 		def := &Definition{Resource: &SchemaMeta{ValidateConfig: true}, UserConfigDiscriminator: "endpoint_type"}
-		_, err := genNewResource(resourceType, def, item, false)
-		require.EqualError(t, err, "validateConfig: call terraform.ValidateUserConfig from it, userConfigDiscriminator can't set it")
+		_, err := genResourceCode(resourceType, def, item, false)
+		require.EqualError(t, err, "validateConfig: call modifiers.ValidateUserConfig from it, userConfigDiscriminator can't set it")
 	})
 }
 
@@ -757,18 +757,18 @@ func TestGenNewResourceRequireUserConfig(t *testing.T) {
 		item := &Item{Properties: map[string]*Item{"datadog_user_config": datadogBlock(true)}}
 		setParents(item, nil)
 		def := &Definition{Resource: &SchemaMeta{}, UserConfigDiscriminator: "endpoint_type"}
-		code, err := genNewResource(resourceType, def, item, false)
+		code, err := genResourceCode(resourceType, def, item, false)
 		require.NoError(t, err)
 		got := renderCode(t, code)
 		require.Contains(t, got, "ModifyPlan:")
-		require.Contains(t, got, `terraform.RequireUserConfig("endpoint_type", "datadog")`)
+		require.Contains(t, got, `modifiers.RequireUserConfig("endpoint_type", "datadog")`)
 	})
 
 	t.Run("no ModifyPlan without required options", func(t *testing.T) {
 		item := &Item{Properties: map[string]*Item{"datadog_user_config": datadogBlock(false)}}
 		setParents(item, nil)
 		def := &Definition{Resource: &SchemaMeta{}, UserConfigDiscriminator: "endpoint_type"}
-		code, err := genNewResource(resourceType, def, item, false)
+		code, err := genResourceCode(resourceType, def, item, false)
 		require.NoError(t, err)
 		require.NotContains(t, renderCode(t, code), "ModifyPlan:")
 	})
@@ -777,8 +777,8 @@ func TestGenNewResourceRequireUserConfig(t *testing.T) {
 		item := &Item{Properties: map[string]*Item{"datadog_user_config": datadogBlock(true)}}
 		setParents(item, nil)
 		def := &Definition{Resource: &SchemaMeta{ModifyPlan: true}, UserConfigDiscriminator: "endpoint_type"}
-		_, err := genNewResource(resourceType, def, item, false)
-		require.EqualError(t, err, "modifyPlan: userConfigDiscriminator sets it to terraform.RequireUserConfig for datadog")
+		_, err := genResourceCode(resourceType, def, item, false)
+		require.EqualError(t, err, "modifyPlan: userConfigDiscriminator sets it to modifiers.RequireUserConfig for datadog")
 	})
 }
 
@@ -800,7 +800,7 @@ func TestFixedValues(t *testing.T) {
 
 	t.Run("renders sorted key-value pairs", func(t *testing.T) {
 		code := fixedValuesArg(map[string]string{"cloud_provider": "azure", "a": "b"})
-		require.Contains(t, renderCode(t, jen.Var().Id("_").Op("=").Add(code)), `terraform.SetFixedValues(map[string]string{
+		require.Contains(t, renderCode(t, jen.Var().Id("_").Op("=").Add(code)), `modifiers.SetFixedValues(map[string]string{
 	"a":              "b",
 	"cloud_provider": "azure",
 })`)
@@ -843,4 +843,13 @@ func renderCode(t *testing.T, code ...jen.Code) string {
 	require.NoError(t, file.Render(&buf))
 
 	return buf.String()
+}
+
+// genResourceCode joins the view and the Terraform options of genNewResource.
+func genResourceCode(entity entityType, def *Definition, item *Item, hasConfigValidators bool) (jen.Code, error) {
+	view, options, err := genNewResource(entity, def, item, hasConfigValidators)
+	if err != nil {
+		return nil, err
+	}
+	return jen.Add(view, jen.Line(), options), nil
 }

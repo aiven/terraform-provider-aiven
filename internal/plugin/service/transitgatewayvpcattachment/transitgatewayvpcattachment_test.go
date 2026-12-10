@@ -142,7 +142,7 @@ func TestCreateViewRejectsAmbiguousRegion(t *testing.T) {
 }
 
 func TestSetConnectionStatePeerRegion(t *testing.T) {
-	f := func(d terraform.ResourceData, id *pluginvpc.ProjectPeeringID, wantValue string, wantOK bool) {
+	f := func(d protocore.ResourceData, id *pluginvpc.ProjectPeeringID, wantValue string, wantOK bool) {
 		t.Helper()
 
 		connection := newConnection(testPeerRegion, vpc.VpcPeeringConnectionStateTypeActive, nil, nil)
@@ -159,7 +159,7 @@ func TestSetConnectionStatePeerRegion(t *testing.T) {
 		}
 		require.Equal(t, id.String(), d.ID())
 	}
-	read := func(state map[string]any) (terraform.ResourceData, *pluginvpc.ProjectPeeringID) {
+	read := func(state map[string]any) (protocore.ResourceData, *pluginvpc.ProjectPeeringID) {
 		d := newReadResourceData(t, state)
 		id, err := parsePeeringID(d.ID())
 		require.NoError(t, err)
@@ -190,7 +190,7 @@ func TestImportPreservesID(t *testing.T) {
 		terraform.NewResource(ResourceOptions).(resource.ResourceWithImportState).ImportState(ctx,
 			resource.ImportStateRequest{ID: idValue}, &rsp)
 		require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)
-		d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional), terraform.WithState(rsp.State))
+		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional), terraform.WithState(rsp.State))
 		require.NoError(t, err)
 
 		client := avngen.NewMockClient(t)
@@ -256,7 +256,7 @@ func TestReadViewCIDRReconciliationGuards(t *testing.T) {
 			peerVpc = testLegacyPeerVpc
 		}
 		plan := map[string]any{"user_peer_network_cidrs": lo.ToAnySlice(configured)}
-		var d terraform.ResourceData
+		var d *protocore.Data
 		if postUpdate {
 			d = newUpdateResourceData(t, plan, map[string]any{
 				"id":                      id,
@@ -526,20 +526,21 @@ func TestModifyPlanCIDRs(t *testing.T) {
 	f := func(state string, prior, planned, want []string) {
 		t.Helper()
 
-		d, err := terraform.NewResourceData(
+		config := map[string]any{
+			"user_peer_network_cidrs": lo.ToAnySlice(planned),
+		}
+		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-			terraform.WithTestPlan(map[string]any{
+			ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+			protocore.WithPlan(map[string]any{
 				"user_peer_network_cidrs": lo.ToAnySlice(planned),
 			}),
-			terraform.WithTestState(map[string]any{
+			protocore.WithState(map[string]any{
 				"id":                      testFourPartID,
 				"state":                   state,
 				"user_peer_network_cidrs": lo.ToAnySlice(prior),
 			}),
-			terraform.WithTestConfig(map[string]any{
-				"user_peer_network_cidrs": lo.ToAnySlice(planned),
-			}),
+			protocore.WithConfig(config, config),
 		)
 		require.NoError(t, err)
 		require.NoError(t, modifyPlan(t.Context(), nil, d))
@@ -563,24 +564,22 @@ func TestModifyPlanCIDRs(t *testing.T) {
 	got := lo.Must(lo.FromAnySlice[string](d.Get("user_peer_network_cidrs").([]any)))
 	require.ElementsMatch(t, configured, got)
 
-	unknown := tftypes.NewValue(
-		tftypes.Set{ElementType: tftypes.String},
-		tftypes.UnknownValue,
-	)
-	d, err := terraform.NewResourceData(
+	unknown := protocore.Unknown
+	config := map[string]any{
+		"user_peer_network_cidrs": unknown,
+	}
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		terraform.WithTestPlan(map[string]any{
+		ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		protocore.WithPlan(map[string]any{
 			"user_peer_network_cidrs": unknown,
 		}),
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"id":                      testFourPartID,
 			"state":                   "REJECTED_BY_PEER",
 			"user_peer_network_cidrs": lo.ToAnySlice(empty),
 		}),
-		terraform.WithTestConfig(map[string]any{
-			"user_peer_network_cidrs": unknown,
-		}),
+		protocore.WithConfig(config, config),
 	)
 	require.NoError(t, err)
 	require.NoError(t, modifyPlan(t.Context(), nil, d))
@@ -616,13 +615,13 @@ func TestModifyPlanRejectsCIDRsForVPCPeering(t *testing.T) {
 		check(t, testLegacyPeerVpc, nil, false)
 	})
 	t.Run("null CIDRs", func(t *testing.T) {
-		check(t, testLegacyPeerVpc, tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, nil), false)
+		check(t, testLegacyPeerVpc, protocore.Null, false)
 	})
 	t.Run("unknown CIDRs", func(t *testing.T) {
-		check(t, testLegacyPeerVpc, tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, tftypes.UnknownValue), false)
+		check(t, testLegacyPeerVpc, protocore.Unknown, false)
 	})
 	t.Run("unknown peer", func(t *testing.T) {
-		check(t, tftypes.NewValue(tftypes.String, tftypes.UnknownValue), []any{"10.20.0.0/24"}, false)
+		check(t, protocore.Unknown, []any{"10.20.0.0/24"}, false)
 	})
 }
 
@@ -749,14 +748,15 @@ func TestDeleteViewSelectsEndpointFromRegion(t *testing.T) {
 	f := func(t *testing.T, state map[string]any, savedRegion *string, wantRegion string) {
 		t.Helper()
 
-		ctx := t.Context()
-		client := avngen.NewMockClient(t)
-		d := newReadResourceData(t, state)
+		private := protocore.PrivateValues{}
 		if savedRegion != nil {
 			value, err := json.Marshal(*savedRegion)
 			require.NoError(t, err)
-			require.NoError(t, d.SetPrivate(ctx, peerRegionPrivateKey, value))
+			private[peerRegionPrivateKey] = value
 		}
+		ctx := protocore.WithPrivateState(t.Context(), private)
+		client := avngen.NewMockClient(t)
+		d := newReadResourceData(t, state)
 		if wantRegion == "" {
 			client.EXPECT().VpcPeeringConnectionDelete(ctx, testProject, testProjectVpcID, testPeerCloudAccount, testPeerVpc).
 				Return(&vpc.VpcPeeringConnectionDeleteOut{}, nil).Once()
@@ -782,7 +782,7 @@ func TestDeleteViewSelectsEndpointFromRegion(t *testing.T) {
 	t.Run("missing region cannot be inferred during deletion", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
 		d := newReadResourceData(t, map[string]any{"id": testFourPartID})
-		require.ErrorIs(t, deleteView(t.Context(), client, d), terraform.ErrDeleteStateFailed)
+		require.ErrorIs(t, deleteView(t.Context(), client, d), protocore.ErrDeleteStateFailed)
 	})
 }
 
@@ -1178,46 +1178,46 @@ func parseID(t *testing.T, value string) *pluginvpc.ProjectPeeringID {
 	return id
 }
 
-func newCreateResourceData(t *testing.T, plan map[string]any) terraform.ResourceData {
+func newCreateResourceData(t *testing.T, plan map[string]any) *protocore.Data {
 	t.Helper()
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		terraform.WithTestPlan(plan),
-		terraform.WithTestConfig(maps.Clone(plan)),
+		ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		protocore.WithPlan(plan),
+		protocore.WithConfig(maps.Clone(plan), maps.Clone(plan)),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newUpdateResourceData(t *testing.T, plan, state map[string]any) terraform.ResourceData {
+func newUpdateResourceData(t *testing.T, plan, state map[string]any) *protocore.Data {
 	t.Helper()
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		terraform.WithTestPlan(plan),
-		terraform.WithTestState(state),
-		terraform.WithTestConfig(maps.Clone(plan)),
+		ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		protocore.WithPlan(plan),
+		protocore.WithState(state),
+		protocore.WithConfig(maps.Clone(plan), maps.Clone(plan)),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newReadResourceData(t *testing.T, state map[string]any) terraform.ResourceData {
+func newReadResourceData(t *testing.T, state map[string]any) *protocore.Data {
 	t.Helper()
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		terraform.WithTestState(state),
+		ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		protocore.WithState(state),
 	)
 	require.NoError(t, err)
 	return d
 }
 
-func newDatasourceData(t *testing.T, peerRegion *string) terraform.ResourceData {
+func newDatasourceData(t *testing.T, peerRegion *string) *protocore.Data {
 	t.Helper()
 
 	config := map[string]any{
@@ -1228,11 +1228,11 @@ func newDatasourceData(t *testing.T, peerRegion *string) terraform.ResourceData 
 	if peerRegion != nil {
 		config["peer_region"] = *peerRegion
 	}
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		datasourceSchemaInternal(),
-		ResourceOptions.IdentityFields, terraform.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
-		terraform.WithIsDataSource(),
-		terraform.WithTestConfig(config),
+		ResourceOptions.IdentityFields, protocore.WithIdentityFieldsOptional(ResourceOptions.IdentityFieldsOptional),
+		protocore.WithIsDataSource(),
+		protocore.WithConfig(config, config),
 	)
 	require.NoError(t, err)
 	return d
@@ -1312,3 +1312,6 @@ type migrationProviderData struct{ client avngen.Client }
 
 func (migrationProviderData) GetClient() *aiven.Client      { return nil }
 func (p migrationProviderData) GetGenClient() avngen.Client { return p.client }
+func (p migrationProviderData) DockHub() *protocore.Hub {
+	return protocore.New(p.client, &protocore.Cache{})
+}

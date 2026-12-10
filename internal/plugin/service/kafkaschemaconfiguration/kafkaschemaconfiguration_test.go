@@ -24,7 +24,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const resourceName = "aiven_kafka_schema_configuration.foo"
@@ -238,7 +238,7 @@ func testAccKafkaSchemaConfigurationMockProvider(t *testing.T, projectName, serv
 		State:       service.ServiceStateTypeRunning,
 		UserConfig:  map[string]any{"schema_registry": true},
 	}, nil)
-	t.Cleanup(func() { schemautil.ServiceReadyForget(projectName, serviceName) })
+	t.Cleanup(func() { protocore.SharedCache.ForgetService(projectName, serviceName) })
 	return client, map[string]func() (tfprotov6.ProviderServer, error){
 		"aiven": providerserver.NewProtocol6WithError(&plugin.AivenProvider{GenClient: client}),
 	}

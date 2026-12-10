@@ -9,44 +9,39 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/vpc"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_project_vpc"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create: createView,
 	Delete: deleteView,
-	DeleteState: &terraform.DeleteStateOptions{
+	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"DELETED"},
 	},
 	IdentityFields: []string{"project", "project_vpc_id"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"ACTIVE"},
 	},
-	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	RemoveMissing: true,
+	Schema:        resourceSchemaInternal(),
+	TypeName:      typeName,
+}
+
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"project", "project_vpc_id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"project", "project_vpc_id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
-}
-
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(vpc.VpcCreateIn)
 	err := d.Expand(req, expandModifier(ctx, client))
 	if err != nil {
@@ -59,14 +54,14 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("project_vpc_id").(string) == "" {
 		rsp, err := client.VpcList(ctx, d.Get("project").(string))
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].CloudName, d.Get("cloud_name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].CloudName, d.Get("cloud_name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_project_vpc` by `cloud_name`: %w", err)
@@ -82,17 +77,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	_, err := client.VpcDelete(ctx, d.Get("project").(string), d.Get("project_vpc_id").(string))
 	return err
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("project_vpc_id"),
-			path.MatchRoot("cloud_name"),
-			path.MatchRoot("vpc_id"),
-		),
-	}
 }

@@ -5,14 +5,14 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func init() {
 	ResourceOptions.Update = updateViewPasswordOnly
 }
 
-func updateViewPasswordOnly(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateViewPasswordOnly(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.HasChange("password") || d.HasChange("password_wo_version") {
 		// We don't want to run updateView unless the password has changed,
 		// since running it unnecessarily would reset the password when it was not provided by the user.
@@ -23,11 +23,11 @@ func updateViewPasswordOnly(ctx context.Context, client avngen.Client, d terrafo
 		return updateView(ctx, client, d)
 	}
 
-	return terraform.ErrNoChanges
+	return protocore.ErrNoChanges
 }
 
-func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		if v, ok := d.GetOk("password_wo"); ok {
 			// Sets Write-only password to the password field in the API request
 			dto["password"] = v
@@ -36,8 +36,8 @@ func expandModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
 	}
 }
 
-func flattenModifier(_ context.Context, _ avngen.Client) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func flattenModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		if _, ok := d.Schema().Properties["password_wo_version"]; ok && d.Get("password_wo_version").(int) != 0 {
 			// Clear password from state when using write-only password.
 			delete(dto, "password")

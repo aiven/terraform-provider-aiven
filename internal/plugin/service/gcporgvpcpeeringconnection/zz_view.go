@@ -10,43 +10,43 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_gcp_org_vpc_peering_connection"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create: createView,
 	Delete: deleteView,
-	DeleteState: &terraform.DeleteStateOptions{
+	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"DELETED"},
 	},
 	IdentityFields: []string{"organization_id", "organization_vpc_id", "gcp_project_id", "peer_vpc"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
-		Delay:     terraform.MustParseDuration("1s"),
+		Delay:     protocore.MustParseDuration("1s"),
 		Desired:   []string{"ACTIVE", "PENDING_PEER"},
 		Failed:    []string{"DELETED", "DELETED_BY_PEER", "DELETING", "ERROR", "INVALID_SPECIFICATION", "REJECTED_BY_PEER"},
 	},
-	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	RemoveMissing: true,
+	Schema:        resourceSchemaInternal(),
+	TypeName:      typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"organization_id", "organization_vpc_id", "gcp_project_id", "peer_vpc"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(organizationvpc.OrganizationVpcPeeringConnectionCreateIn)
-	err := d.Expand(req, terraform.RenameFields(map[string]string{"gcp_project_id": "peer_cloud_account"}))
+	err := d.Expand(req, modifiers.RenameFields(map[string]string{"gcp_project_id": "peer_cloud_account"}))
 	if err != nil {
 		return err
 	}
@@ -54,19 +54,19 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"peer_cloud_account": "gcp_project_id"}), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"peer_cloud_account": "gcp_project_id"}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.OrganizationVpcGet(ctx, d.Get("organization_id").(string), d.Get("organization_vpc_id").(string))
 	if err != nil {
 		return err
 	}
-	match, err := terraform.FindOne(rsp.PeeringConnections, func(i int) bool {
-		return terraform.Equal(rsp.PeeringConnections[i].PeerCloudAccount, d.Get("gcp_project_id")) && terraform.Equal(rsp.PeeringConnections[i].PeerVpc, d.Get("peer_vpc"))
+	match, err := protocore.FindOne(rsp.PeeringConnections, func(i int) bool {
+		return protocore.Equal(rsp.PeeringConnections[i].PeerCloudAccount, d.Get("gcp_project_id")) && protocore.Equal(rsp.PeeringConnections[i].PeerVpc, d.Get("peer_vpc"))
 	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_gcp_org_vpc_peering_connection` by `gcp_project_id` and `peer_vpc`: %w", err)
 	}
-	return d.Flatten(&match, terraform.RenameFields(map[string]string{"peer_cloud_account": "gcp_project_id"}), flattenModifier(ctx, client))
+	return d.Flatten(&match, modifiers.RenameFields(map[string]string{"peer_cloud_account": "gcp_project_id"}), flattenModifier(ctx, client))
 }

@@ -27,7 +27,6 @@ import (
 	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
@@ -103,7 +102,7 @@ func expandReferences(v any) ([]kafkaschemaregistry.ReferenceIn, error) {
 
 // schemaChanged reports whether the plan needs a new schema version.
 // A schema that differs from the state only in formatting is stored without an API call.
-func schemaChanged(d terraform.ResourceData) (bool, error) {
+func schemaChanged(d protocore.ResourceData) (bool, error) {
 	stateSchema, _ := d.GetStateOk("schema")
 	if !equalSchemas(stateSchema.(string), d.Get("schema").(string)) {
 		return true, nil
@@ -120,7 +119,7 @@ func schemaChanged(d terraform.ResourceData) (bool, error) {
 	return !slices.Equal(stateRefs, planRefs), nil
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if err := postSchema(ctx, client, d); err != nil {
 		return err
 	}
@@ -136,7 +135,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 
 // updateView may register a version and then fail. Terraform keeps the prior state, and the next apply
 // registers the same schema again, which returns the existing version instead of adding one.
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	changed, err := schemaChanged(d)
 	if err != nil {
 		return err
@@ -160,13 +159,13 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	}
 
 	if !changed {
-		return terraform.ErrNoChanges
+		return protocore.ErrNoChanges
 	}
 	return nil
 }
 
 // postSchema registers the schema as a new version, or gets the existing version of the same schema.
-func postSchema(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func postSchema(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	subjectName := d.Get("subject_name").(string)
@@ -201,7 +200,7 @@ func postSchema(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err := d.Set("version", s.Version); err != nil {
 		return err
 	}
-	return d.SetPrivate(ctx, registeredKey, registeredVersion(s))
+	return protocore.SetPrivate(ctx, registeredKey, registeredVersion(s))
 }
 
 // sdkReferenceKey is the order of SDKv2's references set.
@@ -214,7 +213,7 @@ func registeredVersion(s *kafkaschemaregistry.ServiceSchemaRegistrySubjectVersio
 }
 
 // putCompatibility sets the configured compatibility level. Removing it from the configuration keeps the current one.
-func putCompatibility(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func putCompatibility(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	compatibility := d.Get("compatibility_level").(string)
 	if compatibility == "" {
 		return nil
@@ -267,7 +266,7 @@ func getSchemaVersion(ctx context.Context, client avngen.Client, project, servic
 	}
 }
 
-func readDataSource(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readDataSource(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	subjectName := d.Get("subject_name").(string)
@@ -289,7 +288,7 @@ func schemaRegistryEnabled(ctx context.Context, client avngen.Client, project, s
 	return svc.UserConfig["schema_registry"] == true, nil
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	subjectName := d.Get("subject_name").(string)
@@ -332,7 +331,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	}
 	// The registry may return the previous level right after setting a new one.
 	if level, ok := d.GetConfigOk("compatibility_level"); ok && level != string(compatibility) {
-		return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", terraform.ErrRefreshStateDesired, subjectName, compatibility, level)
+		return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", protocore.ErrRefreshStateDesired, subjectName, compatibility, level)
 	}
 
 	refs := lo.Map(s.References, func(r kafkaschemaregistry.ReferenceOut, _ int) map[string]any {
@@ -350,13 +349,13 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	}
 
 	if d.IsResource() {
-		registered, err := d.GetPrivate(ctx, registeredKey)
+		registered, err := protocore.GetPrivate(ctx, registeredKey)
 		if err != nil {
 			return err
 		}
 		if !bytes.Equal(registered, registeredVersion(s)) && !equalSchemas(d.Get("schema").(string), s.Schema) {
 			values["schema"] = s.Schema
-			if err := d.SetPrivate(ctx, registeredKey, nil); err != nil {
+			if err := protocore.SetPrivate(ctx, registeredKey, nil); err != nil {
 				return err
 			}
 		}
@@ -368,7 +367,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 		if t, _ := d.GetStateOk("schema_type"); t == "" && hasVersion && !afterWrite {
 			sdkImport = []byte("true")
 		}
-		if err := d.SetPrivate(ctx, sdkImportKey, sdkImport); err != nil {
+		if err := protocore.SetPrivate(ctx, sdkImportKey, sdkImport); err != nil {
 			return err
 		}
 	} else {
@@ -391,7 +390,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 // deleteView soft deletes the subject. A subject with references is hard deleted too,
 // so the schemas it references can be deleted. Hard deletion requires a soft deletion first.
 // Schemas without references stay soft deleted, as before hard deletion was introduced.
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	subjectName := d.Get("subject_name").(string)
@@ -457,13 +456,13 @@ type subjectVersion struct {
 }
 
 // modifyPlan validates schema edits and replacements before Terraform can delete the old subject.
-func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData) error {
 	// A new type is rarely compatible with the current version, and updateView registers a new
 	// version only for a schema change. An empty state is an SDKv2 import, which never read the type.
 	oldType, _ := d.GetStateOk("schema_type")
 	replaceType := oldType != "" && d.HasChange("schema_type")
 	if replaceType {
-		sdkImport, err := d.GetPrivate(ctx, sdkImportKey)
+		sdkImport, err := protocore.GetPrivate(ctx, sdkImportKey)
 		if err != nil {
 			return err
 		}
@@ -492,10 +491,10 @@ func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceD
 			if err != nil {
 				return err
 			}
-			return d.SetPrivate(ctx, replacementSourceKey, pending)
+			return protocore.SetPrivate(ctx, replacementSourceKey, pending)
 		}
 	} else {
-		pending, err := d.GetPrivate(ctx, replacementSourceKey)
+		pending, err := protocore.GetPrivate(ctx, replacementSourceKey)
 		if err != nil {
 			return err
 		}
@@ -503,13 +502,13 @@ func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceD
 			if err := json.Unmarshal(pending, &source); err != nil {
 				return fmt.Errorf("read source of schema replacement: %w", err)
 			}
-			if err := d.SetPrivate(ctx, replacementSourceKey, nil); err != nil {
+			if err := protocore.SetPrivate(ctx, replacementSourceKey, nil); err != nil {
 				return err
 			}
 		}
 	}
 
-	inputsKnown := !terraform.IsPlanUnknown(d, "schema") && !terraform.IsPlanUnknown(d, "references")
+	inputsKnown := !d.IsUnknown("schema") && !d.IsUnknown("references")
 	if hasVersion && inputsKnown {
 		changed, err := schemaChanged(d)
 		if err != nil {
@@ -524,7 +523,7 @@ func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return validateSchemaPlan(ctx, client, d, source, hasVersion, inputsKnown)
 }
 
-func validateSchemaPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData, source subjectVersion, updating, inputsKnown bool) error {
+func validateSchemaPlan(ctx context.Context, client avngen.Client, d protocore.PlanData, source subjectVersion, updating, inputsKnown bool) error {
 	// The API can't check the compatibility of a schema with references,
 	// and avro.Parse can't resolve the types they refer to.
 	refs := d.Get("references").([]any)
@@ -539,7 +538,7 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d terraform.R
 	}
 
 	idUnknown := slices.ContainsFunc([]string{"project", "service_name", "subject_name"}, func(k string) bool {
-		return terraform.IsPlanUnknown(d, k)
+		return d.IsUnknown(k)
 	})
 	// Leave plain creates, unknown inputs and references to the API on apply, like SDKv2.
 	if source.Version == 0 || !checkPayload || idUnknown {
@@ -634,7 +633,7 @@ func replacementDestinationVersions(ctx context.Context, client avngen.Client, p
 
 // Registration reuses a schema already in the destination history even if it is
 // incompatible with the latest version. Only a rejected move needs this lookup.
-func hasRegisteredSchema(ctx context.Context, client avngen.Client, d terraform.ResourceData, kind kafkaschemaregistry.SchemaType, versions []int, source subjectVersion) (bool, error) {
+func hasRegisteredSchema(ctx context.Context, client avngen.Client, d protocore.ResourceData, kind kafkaschemaregistry.SchemaType, versions []int, source subjectVersion) (bool, error) {
 	project, serviceName := d.Get("project").(string), d.Get("service_name").(string)
 	subjectName, payload := d.Get("subject_name").(string), d.Get("schema").(string)
 	rendered := payload

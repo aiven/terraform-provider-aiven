@@ -11,11 +11,10 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
 	"github.com/aiven/go-client-codegen/handler/service"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // TestGetSchemaVersion_NotFoundIsRetried covers the registry being eventually consistent:
@@ -147,17 +146,14 @@ func TestEqualSchemas(t *testing.T) {
 	}
 }
 
-func newModifyPlanData(t *testing.T, plan, state map[string]any) terraform.ResourceData {
+func newModifyPlanData(t *testing.T, plan, state map[string]any) *protocore.Data {
 	t.Helper()
 
-	opts := []terraform.ResourceDataOpt{
-		terraform.WithPreservePlanValues(),
-		terraform.WithTestPlan(plan),
-	}
+	opts := []protocore.DataOpt{protocore.WithPreservePlanValues(), protocore.WithPlan(plan)}
 	if state != nil {
-		opts = append(opts, terraform.WithTestState(state))
+		opts = append(opts, protocore.WithState(state))
 	}
-	d, err := terraform.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
 	require.NoError(t, err)
 	if state != nil {
 		// Terraform marks the unconfigured computed attributes of a changed resource unknown.
@@ -203,20 +199,18 @@ func TestModifyPlan(t *testing.T) {
 	}
 
 	// Terraform passes private data, but no prior state, to the replacement Create plan.
-	checkReplacementPlan := func(t *testing.T, client avngen.Client, d terraform.ResourceData, plan map[string]any) error {
+	checkReplacementPlan := func(ctx context.Context, t *testing.T, client avngen.Client, plan map[string]any) error {
 		t.Helper()
-		pending, err := d.GetPrivate(ctx, replacementSourceKey)
+		pending, err := protocore.GetPrivate(ctx, replacementSourceKey)
 		require.NoError(t, err)
 		require.NotEmpty(t, pending)
 		create := maps.Clone(plan)
 		delete(create, "id")
 		delete(create, "version")
 		next := newModifyPlanData(t, create, nil)
-		require.NoError(t, next.SetPrivate(ctx, replacementSourceKey, pending))
-		planErr := modifyPlan(ctx, client, next)
-		pending, err = next.GetPrivate(ctx, replacementSourceKey)
-		require.NoError(t, err)
-		require.Empty(t, pending)
+		private := protocore.PrivateValues{replacementSourceKey: pending}
+		planErr := modifyPlan(protocore.WithPrivateState(ctx, private), client, next)
+		require.Empty(t, private[replacementSourceKey])
 		return planErr
 	}
 
@@ -241,7 +235,7 @@ func TestModifyPlan(t *testing.T) {
 	unknownVersionRefs := []any{map[string]any{
 		"name":    "a",
 		"subject": "s",
-		"version": tftypes.NewValue(tftypes.Number, tftypes.UnknownValue),
+		"version": protocore.Unknown,
 	}}
 
 	t.Run("unknown reference version on create", func(t *testing.T) {
@@ -310,8 +304,9 @@ func TestModifyPlan(t *testing.T) {
 		client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, mock.Anything).
 			Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
 		d := newModifyPlanData(t, plan, state)
+		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
 		require.NoError(t, modifyPlan(ctx, client, d))
-		require.NoError(t, checkReplacementPlan(t, client, d, plan))
+		require.NoError(t, checkReplacementPlan(ctx, t, client, plan))
 		require.Empty(t, d.Get("version"))
 	})
 
@@ -329,8 +324,9 @@ func TestModifyPlan(t *testing.T) {
 		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).Return(registered, nil).Once()
 		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, "destination", 1).Return(registered, nil).Once()
 		d := newModifyPlanData(t, plan, state)
+		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
 		require.NoError(t, modifyPlan(ctx, client, d))
-		require.NoError(t, checkReplacementPlan(t, client, d, plan))
+		require.NoError(t, checkReplacementPlan(ctx, t, client, plan))
 		require.Empty(t, d.Get("version"))
 	})
 
@@ -344,7 +340,7 @@ func TestModifyPlan(t *testing.T) {
 	t.Run("unknown schema defers validation", func(t *testing.T) {
 		t.Parallel()
 		plan, state := existing("", schemaA, nil, nil)
-		plan["schema"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+		plan["schema"] = protocore.Unknown
 		d := newModifyPlanData(t, plan, state)
 		require.NoError(t, modifyPlan(ctx, nil, d))
 		require.Equal(t, 0, d.Get("version"))
@@ -353,11 +349,12 @@ func TestModifyPlan(t *testing.T) {
 	t.Run("unknown payload with references can be registered", func(t *testing.T) {
 		refs := []any{map[string]any{"name": "a", "subject": "s", "version": 1}}
 		plan, state := existing("", schemaA, refs, nil)
-		plan["schema"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+		plan["schema"] = protocore.Unknown
 		plan["schema_type"] = "JSON"
 		d := newModifyPlanData(t, plan, state)
+		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
 		require.NoError(t, modifyPlan(ctx, nil, d))
-		require.NoError(t, checkReplacementPlan(t, nil, d, plan))
+		require.NoError(t, checkReplacementPlan(ctx, t, nil, plan))
 	})
 
 	for _, tc := range []struct {
@@ -375,9 +372,11 @@ func TestModifyPlan(t *testing.T) {
 			plan, state := existing(schemaA, schemaA, nil, nil)
 			plan["schema_type"], state["schema_type"] = tc.planType, tc.stateType
 			d := newModifyPlanData(t, plan, state)
+			private := protocore.PrivateValues{}
 			if tc.sdkImport {
-				require.NoError(t, d.SetPrivate(ctx, sdkImportKey, []byte("true")))
+				private[sdkImportKey] = []byte("true")
 			}
+			ctx := protocore.WithPrivateState(ctx, private)
 			client := avngen.NewMockClient(t)
 			if tc.replace {
 				client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, &kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
@@ -390,9 +389,9 @@ func TestModifyPlan(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, tc.replace, slices.Contains(terraform.RequiresReplaceKeys(d), "schema_type"))
+			require.Equal(t, tc.replace, slices.Contains(d.RequiresReplaceKeys(), "schema_type"))
 			if tc.replace {
-				err := checkReplacementPlan(t, client, d, plan)
+				err := checkReplacementPlan(ctx, t, client, plan)
 				if tc.replacementErr != "" {
 					require.ErrorContains(t, err, tc.replacementErr)
 				} else {
@@ -453,10 +452,9 @@ func TestCreateView(t *testing.T) {
 		Once().
 		NotBefore(post)
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
-		terraform.WithTestPlan(map[string]any{
+		ResourceOptions.IdentityFields, protocore.WithPlan(map[string]any{
 			"project":             "p",
 			"service_name":        "s",
 			"subject_name":        "subj",
@@ -476,7 +474,7 @@ func TestUpdateView(t *testing.T) {
 
 	ctx := context.Background()
 	// newData returns an existing resource whose plan sets the schema and compatibility level.
-	newData := func(t *testing.T, schema, compatibility string) terraform.ResourceData {
+	newData := func(t *testing.T, schema, compatibility string) *protocore.Data {
 		t.Helper()
 		state := map[string]any{
 			"id":                  "p/s/subj",
@@ -493,11 +491,9 @@ func TestUpdateView(t *testing.T) {
 		plan["compatibility_level"] = compatibility
 		// Unknown, as when the schema was unknown at plan time.
 		delete(plan, "version")
-		d, err := terraform.NewResourceData(
+		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
-			terraform.WithTestPlan(plan),
-			terraform.WithTestState(state),
+			ResourceOptions.IdentityFields, protocore.WithPlan(plan), protocore.WithState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -506,7 +502,7 @@ func TestUpdateView(t *testing.T) {
 	t.Run("formatting only", func(t *testing.T) {
 		t.Parallel()
 		d := newData(t, `{ "type": "string" }`, "FORWARD")
-		require.ErrorIs(t, updateView(ctx, nil, d), terraform.ErrNoChanges)
+		require.ErrorIs(t, updateView(ctx, nil, d), protocore.ErrNoChanges)
 	})
 
 	t.Run("compatibility only", func(t *testing.T) {
@@ -559,10 +555,9 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 		Once()
 
 	stateSchema := `{ "type": "string" }`
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+		ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
 			"id":           importID,
 			"project":      project,
 			"service_name": serviceName,
@@ -606,7 +601,8 @@ func TestReadView_registeredVersion(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			ctx := t.Context()
+			private := protocore.PrivateValues{registeredKey: tc.registered}
+			ctx := protocore.WithPrivateState(t.Context(), private)
 			client := avngen.NewMockClient(t)
 			client.EXPECT().
 				ServiceGet(ctx, "p", "s").
@@ -621,10 +617,9 @@ func TestReadView_registeredVersion(t *testing.T) {
 				Return(kafkaschemaregistry.CompatibilityTypeFull, nil).
 				Once()
 
-			d, err := terraform.NewResourceData(
+			d, err := protocore.NewData(
 				resourceSchemaInternal(),
-				ResourceOptions.IdentityFields,
-				terraform.WithTestState(map[string]any{
+				ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
 					"id":           "p/s/subj",
 					"project":      "p",
 					"service_name": "s",
@@ -635,18 +630,13 @@ func TestReadView_registeredVersion(t *testing.T) {
 				}),
 			)
 			require.NoError(t, err)
-			require.NoError(t, d.SetPrivate(ctx, registeredKey, tc.registered))
 			require.NoError(t, readView(ctx, client, d))
 			require.Equal(t, tc.wantSchema, d.Get("schema"))
 			if tc.wantSchema == rendered {
-				marker, err := d.GetPrivate(ctx, registeredKey)
-				require.NoError(t, err)
-				require.Empty(t, marker)
+				require.Empty(t, private[registeredKey])
 			}
 			require.Equal(t, "PROTOBUF", d.Get("schema_type"))
-			sdkImport, err := d.GetPrivate(ctx, sdkImportKey)
-			require.NoError(t, err)
-			require.Equal(t, tc.sdkImport, len(sdkImport) > 0)
+			require.Equal(t, tc.sdkImport, len(private[sdkImportKey]) > 0)
 		})
 	}
 }

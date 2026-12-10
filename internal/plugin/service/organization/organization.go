@@ -16,29 +16,36 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func NewResource() resource.Resource {
 	return terraform.NewResource(terraform.ResourceOptions{
-		TypeName:       typeName,
-		IdentityFields: []string{"id"},
-		Schema:         resourceSchema,
-		SchemaInternal: resourceSchemaInternal(),
-		RefreshState:   &terraform.RefreshStateOptions{},
-		Read:           readOrganization,
-		Create:         createOrganization,
-		Update:         updateOrganization,
-		Delete:         deleteOrganization,
+		Resource: &protocore.Resource{
+			TypeName:       typeName,
+			IdentityFields: []string{"id"},
+			Schema:         resourceSchemaInternal(),
+			RefreshState:   &protocore.RefreshStateOptions{},
+			Read:           readOrganization,
+			Create:         createOrganization,
+			Update:         updateOrganization,
+			Delete:         deleteOrganization,
+		},
+		Schema: resourceSchema,
 	})
 }
 
 func NewDataSource() datasource.DataSource {
 	return terraform.NewDataSource(terraform.DataSourceOptions{
-		TypeName:         typeName,
-		IdentityFields:   []string{"id"},
+		Resource: &protocore.Resource{
+			TypeName:       typeName,
+			DataSource:     true,
+			IdentityFields: []string{"id"},
+			Schema:         datasourceSchemaInternal(),
+			Read:           readOrganization,
+		},
 		Schema:           datasourceSchema,
-		SchemaInternal:   datasourceSchemaInternal(),
-		Read:             readOrganization,
 		ConfigValidators: datasourceConfigValidators,
 	})
 }
@@ -55,9 +62,9 @@ func datasourceConfigValidators(ctx context.Context, client avngen.Client) []dat
 	}
 }
 
-func createOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createOrganization(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	var req account.AccountCreateIn
-	err := d.Expand(&req, terraform.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(&req, modifiers.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -65,12 +72,12 @@ func createOrganization(ctx context.Context, client avngen.Client, d terraform.R
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
 }
 
-func updateOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateOrganization(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	var req account.AccountUpdateIn
-	err := d.Expand(&req, terraform.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(&req, modifiers.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -85,10 +92,10 @@ func updateOrganization(ctx context.Context, client avngen.Client, d terraform.R
 		return err
 	}
 
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{"organization_id": "id", "account_name": "name"}))
 }
 
-func deleteOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteOrganization(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	var err error
 	orgID := d.ID()
 	if strings.HasPrefix(orgID, "org") {
@@ -102,7 +109,7 @@ func deleteOrganization(ctx context.Context, client avngen.Client, d terraform.R
 	return client.AccountDelete(ctx, orgID)
 }
 
-func readOrganization(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readOrganization(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	accountID, err := getAccountID(ctx, client, d)
 	if err != nil {
 		return err
@@ -112,14 +119,14 @@ func readOrganization(ctx context.Context, client avngen.Client, d terraform.Res
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"organization_id": "id",
 		"account_name":    "name",
 	}))
 }
 
 // getAccountID is a helper function that returns the account ID to use for API calls.
-func getAccountID(ctx context.Context, client avngen.Client, d terraform.ResourceData) (string, error) {
+func getAccountID(ctx context.Context, client avngen.Client, d protocore.ResourceData) (string, error) {
 	id := d.ID()
 	switch {
 	case strings.HasPrefix(id, "org"):

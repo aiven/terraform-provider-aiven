@@ -9,32 +9,31 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/byoc"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_byoc_aws_provision"
 
-var ResourceOptions = terraform.ResourceOptions{
-	AlreadyExists: terraform.AlreadyExistsAdopt,
+var Resource = &protocore.Resource{
+	AlreadyExists: protocore.AlreadyExistsAdopt,
 	Beta:          true,
 	Create:        createView,
 	Delete:        deleteView,
-	DeleteState: &terraform.DeleteStateOptions{
+	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"deleted"},
 	},
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
 	Read:           readView,
-	RefreshState: &terraform.RefreshStateOptions{
+	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
 	},
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
-	TypeName:       typeName,
+	Schema:   resourceSchemaInternal(),
+	TypeName: typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(byoc.CustomCloudEnvironmentProvisionIn)
 	err := d.Expand(req)
 	if err != nil {
@@ -47,7 +46,7 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return d.Flatten(rsp)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.CustomCloudEnvironmentGet(ctx, d.Get("organization_id").(string), d.Get("custom_cloud_environment_id").(string))
 	if err != nil {
 		return err
@@ -55,6 +54,6 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	return d.Flatten(rsp)
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.CustomCloudEnvironmentDelete(ctx, d.Get("organization_id").(string), d.Get("custom_cloud_environment_id").(string))
 }

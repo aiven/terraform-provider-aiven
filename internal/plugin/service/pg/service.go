@@ -7,11 +7,11 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util/serviceutil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-type operation = func(context.Context, avngen.Client, terraform.ResourceData) error
+type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
 
 var svc = serviceutil.Service{Type: "pg"}
 
@@ -28,7 +28,7 @@ func init() {
 
 // withUpgradeCheck runs upgradeCheck before the update.
 func withUpgradeCheck(update operation) operation {
-	return func(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		if err := upgradeCheck(ctx, client, d); err != nil {
 			return err
 		}
@@ -37,7 +37,7 @@ func withUpgradeCheck(update operation) operation {
 }
 
 // upgradeCheck runs the "upgrade_check" task before changing pg_version, e.g., "16" → "17".
-func upgradeCheck(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func upgradeCheck(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	// The update includes only a configured pg_version and sends its planned value.
 	config, _ := d.GetConfigOk("pg_user_config")
 	want := pgVersion(d.Get("pg_user_config"))

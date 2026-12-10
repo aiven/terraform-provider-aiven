@@ -8,32 +8,28 @@ import (
 	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organization_user_list"
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("id").(string) == "" {
 		rsp, err := client.UserOrganizationsList(ctx)
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].OrganizationName, d.Get("name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].OrganizationName, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_organization_user_list` by `name`: %w", err)
@@ -47,13 +43,4 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 		return err
 	}
 	return d.Flatten(&map[string]any{"users": rsp})
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

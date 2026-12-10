@@ -28,14 +28,15 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/kafkatopicrepository"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // deleteView delegates to kafkatopicrepository.Delete so the topic cache
 // is invalidated alongside the API call.
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return kafkatopicrepository.New(client).Delete(
 		ctx,
 		d.Get("project").(string),
@@ -55,9 +56,9 @@ var (
 // We do NOT call readView afterwards (see file header). The adapter writes the
 // plan values into state; computed config fields that were not user-set stay null
 // until the next refresh.
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafkatopic.ServiceKafkaTopicCreateIn)
-	if err := d.Expand(req, expandConfig, terraform.RenameFields(map[string]string{"tag": "tags"})); err != nil {
+	if err := d.Expand(req, expandConfig, modifiers.RenameFields(map[string]string{"tag": "tags"})); err != nil {
 		return err
 	}
 
@@ -78,9 +79,9 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	)
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafkatopic.ServiceKafkaTopicUpdateIn)
-	if err := d.Expand(req, expandConfig, terraform.RenameFields(map[string]string{"tag": "tags"})); err != nil {
+	if err := d.Expand(req, expandConfig, modifiers.RenameFields(map[string]string{"tag": "tags"})); err != nil {
 		return err
 	}
 
@@ -97,7 +98,7 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 // the data source. On 404 the resource path lets the framework drop the
 // resource from state; the data source has no such handling and surfaces the
 // error directly to the user.
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := kafkatopicrepository.New(client).Read(
 		ctx,
 		d.Get("project").(string),
@@ -112,7 +113,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 		rsp,
 		flattenConfig(rsp),
 		flattenPartitions(rsp),
-		terraform.RenameFields(map[string]string{"tags": "tag"}),
+		modifiers.RenameFields(map[string]string{"tags": "tag"}),
 	)
 }
 
@@ -122,7 +123,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 // validator handles the "one set without the other" case; cross-state checks
 // (partition decrease, name conflict) live in modifyPlan since ValidateConfig
 // has no prior state.
-func validateConfig(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func validateConfig(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	// Both fields are typed as string in the schema (legacy, see expandConfig).
 	// Missing values come back as "" — nothing to validate then.
 	localStr, _ := d.Get("config.0.local_retention_bytes").(string)
@@ -156,7 +157,7 @@ func validateConfig(ctx context.Context, client avngen.Client, d terraform.Resou
 //     resources only — existing ones are reconciled by Read)
 //
 // Config-only checks (e.g. retention byte relationship) are in validateConfig.
-func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData) error {
 	if !d.IsNewResource() && d.HasChange("partitions") {
 		// The adapter stores SchemaTypeInt values as plain `int` (see
 		// marshalling.fromTFValueAny), so assert against `int`, not `int64`.
@@ -194,8 +195,8 @@ func modifyPlan(ctx context.Context, client avngen.Client, d terraform.ResourceD
 // state, and then perpetually re-planned.
 //
 // todo: remove in v5.0.0, use attribute.Computed instead.
-func flattenConfig(rsp *kafkatopic.ServiceKafkaTopicGetOut) terraform.MapModifier {
-	return func(d terraform.ResourceData, dto map[string]any) error {
+func flattenConfig(rsp *kafkatopic.ServiceKafkaTopicGetOut) protocore.MapModifier {
+	return func(d protocore.ResourceData, dto map[string]any) error {
 		rspConfig := new(kafkaTopicConfig)
 		if err := schemautil.Remarshal(rsp, rspConfig); err != nil {
 			return err
@@ -231,7 +232,7 @@ func flattenConfig(rsp *kafkatopic.ServiceKafkaTopicGetOut) terraform.MapModifie
 // priorConfigKeys returns the set of config attribute names that are present
 // in the prior state's config block. During Read operations the adapter only
 // has state (no plan/config), so d.Get falls through to state.
-func priorConfigKeys(d terraform.ResourceData) map[string]bool {
+func priorConfigKeys(d protocore.ResourceData) map[string]bool {
 	raw, ok := d.GetOk("config")
 	if !ok {
 		return nil
@@ -262,8 +263,8 @@ func priorConfigKeys(d terraform.ResourceData) map[string]bool {
 }
 
 // flattenPartitions collapses the API's partition list into a count, as the schema expects.
-func flattenPartitions(rsp *kafkatopic.ServiceKafkaTopicGetOut) terraform.MapModifier {
-	return func(_ terraform.ResourceData, dto map[string]any) error {
+func flattenPartitions(rsp *kafkatopic.ServiceKafkaTopicGetOut) protocore.MapModifier {
+	return func(_ protocore.ResourceData, dto map[string]any) error {
 		dto["partitions"] = len(rsp.Partitions)
 		return nil
 	}
@@ -309,7 +310,7 @@ var stringIntegers = map[string]bool{
 // The plan also inherits computed values from the state, which pre-v4.55.2
 // providers could leave unparsable, e.g. "9223372036854776000" or "".
 // todo: remove the string conversion in v5.0.0, legacy.
-func expandConfig(d terraform.ResourceData, dto map[string]any) error {
+func expandConfig(d protocore.ResourceData, dto map[string]any) error {
 	raw, ok := dto["config"]
 	if !ok {
 		return nil

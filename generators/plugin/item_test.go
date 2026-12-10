@@ -393,11 +393,12 @@ func TestLimitedAvailabilitySchemaDescription(t *testing.T) {
 }
 
 func TestLimitedAvailabilityViewOptions(t *testing.T) {
-	code, err := genNewResource(resourceType, &Definition{LimitedAvailability: lo.ToPtr(true), Resource: &SchemaMeta{}}, &Item{}, false)
+	view, options, err := genNewResource(resourceType, &Definition{LimitedAvailability: lo.ToPtr(true), Resource: &SchemaMeta{}}, &Item{}, false)
 	require.NoError(t, err)
 
 	file := jen.NewFile("test")
-	file.Add(code)
+	file.Add(view)
+	file.Add(options)
 
 	var b bytes.Buffer
 	require.NoError(t, file.Render(&b))

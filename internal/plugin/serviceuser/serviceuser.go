@@ -11,19 +11,20 @@ package serviceuser
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // CreateUser expands the plan into a ServiceUserCreateIn (applying the given
 // expand modifiers, if any) and creates the user. It does not touch the
 // password, so resources with a non-default credentials flow (e.g.
 // aiven_mysql_user, which also sets authentication) can chain their own reset.
-func CreateUser(ctx context.Context, client avngen.Client, d terraform.ResourceData, expandMods ...terraform.MapModifier) error {
+func CreateUser(ctx context.Context, client avngen.Client, d protocore.ResourceData, expandMods ...protocore.MapModifier) error {
 	var req service.ServiceUserCreateIn
 	if err := d.Expand(&req, expandMods...); err != nil {
 		return err
@@ -36,7 +37,7 @@ func CreateUser(ctx context.Context, client avngen.Client, d terraform.ResourceD
 // Create runs CreateUser and then the default (no-auth) ResetPassword. It backs
 // the create view of resources whose credentials flow is fully standard
 // (aiven_kafka_user, aiven_pg_user, aiven_opensearch_user).
-func Create(ctx context.Context, client avngen.Client, d terraform.ResourceData, expandMods ...terraform.MapModifier) error {
+func Create(ctx context.Context, client avngen.Client, d protocore.ResourceData, expandMods ...protocore.MapModifier) error {
 	if err := CreateUser(ctx, client, d, expandMods...); err != nil {
 		return err
 	}
@@ -45,7 +46,7 @@ func Create(ctx context.Context, client avngen.Client, d terraform.ResourceData,
 }
 
 // Update runs SetAccessControl, then the default ResetPassword.
-func Update(ctx context.Context, client avngen.Client, d terraform.ResourceData, expandMods ...terraform.MapModifier) error {
+func Update(ctx context.Context, client avngen.Client, d protocore.ResourceData, expandMods ...protocore.MapModifier) error {
 	return UpdateWith(ctx, client, d, ResetPassword, expandMods...)
 }
 
@@ -53,9 +54,9 @@ func Update(ctx context.Context, client avngen.Client, d terraform.ResourceData,
 func UpdateWith(
 	ctx context.Context,
 	client avngen.Client,
-	d terraform.ResourceData,
-	reset func(context.Context, avngen.Client, terraform.ResourceData) error,
-	expandMods ...terraform.MapModifier,
+	d protocore.ResourceData,
+	reset func(context.Context, avngen.Client, protocore.ResourceData) error,
+	expandMods ...protocore.MapModifier,
 ) error {
 	sent, err := SetAccessControl(ctx, client, d, expandMods...)
 	if err != nil {
@@ -63,7 +64,7 @@ func UpdateWith(
 	}
 
 	err = reset(ctx, client, d)
-	if sent && errors.Is(err, terraform.ErrNoChanges) {
+	if sent && errors.Is(err, protocore.ErrNoChanges) {
 		// The access control was sent
 		return nil
 	}
@@ -72,7 +73,7 @@ func UpdateWith(
 
 // SetAccessControl sends the whole access_control object if any field hoisted from it changed.
 // Reports whether it was sent.
-func SetAccessControl(ctx context.Context, client avngen.Client, d terraform.ResourceData, expandMods ...terraform.MapModifier) (bool, error) {
+func SetAccessControl(ctx context.Context, client avngen.Client, d protocore.ResourceData, expandMods ...protocore.MapModifier) (bool, error) {
 	if !d.HasChangeHoisted(AccessControlField) {
 		return false, nil
 	}
@@ -96,11 +97,11 @@ const AccessControlField = "access_control"
 
 // ResetPassword resets a service user's password via a credentials reset.
 // A nil NewPassword tells the backend to auto-generate one.
-// Returns terraform.ErrNoChanges on update when the password hasn't changed.
+// Returns ErrNoChanges on update when the password hasn't changed.
 //
 // Resources that also manage authentication (e.g. aiven_mysql_user) implement
 // their own reset that additionally sets the Authentication field.
-func ResetPassword(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func ResetPassword(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	password := util.NilIfZero(d.Get("password").(string), d.Get("password_wo").(string))
 	if d.IsNewResource() && password == nil {
 		// The resource is being created, but user did not provide a password.
@@ -110,7 +111,7 @@ func ResetPassword(ctx context.Context, client avngen.Client, d terraform.Resour
 
 	if !d.HasChange("password") && !d.HasChange("password_wo_version") {
 		// The password has not changed, so no need to reset it.
-		return terraform.ErrNoChanges
+		return protocore.ErrNoChanges
 	}
 
 	req := &service.ServiceUserCredentialsModifyIn{
@@ -130,13 +131,13 @@ func ResetPassword(ctx context.Context, client avngen.Client, d terraform.Resour
 //
 // This must run against the same Read() whose result is written to state.
 // It cannot be a standalone pre-check.
-func PasswordIsReady(d terraform.ResourceData) error {
+func PasswordIsReady(d protocore.ResourceData) error {
 	if _, ok := d.Schema().Properties["password_wo_version"]; ok && d.Get("password_wo_version").(int) != 0 {
 		// Write-only mode: PasswordFlatten removes the password from the state.
 		return nil
 	}
 	if d.Get("password").(string) == "" {
-		return errors.New("password is not available yet")
+		return fmt.Errorf("%w: password is not available yet", protocore.ErrRefreshStateDesired)
 	}
 	return nil
 }
@@ -149,7 +150,7 @@ func PasswordIsReady(d terraform.ResourceData) error {
 //     password until the change is fully propagated.
 //   - It clears the password from state when a write-only password is in use
 //     (password_wo_version set), so the secret is never persisted.
-func PasswordFlatten(d terraform.ResourceData, dto map[string]any) error {
+func PasswordFlatten(d protocore.ResourceData, dto map[string]any) error {
 	if v := d.Get("password").(string); v != "" {
 		dto["password"] = v
 	}

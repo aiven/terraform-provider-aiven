@@ -8,7 +8,7 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func init() {
@@ -17,7 +17,7 @@ func init() {
 
 // readModifier extracts deployment_id from the composite ID if it's not set,
 // which happens during migration from the SDK provider that didn't store deployment_id as a separate attribute.
-func readModifier(_ context.Context, _ avngen.Client, d terraform.ResourceData) error {
+func readModifier(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 	if d.Get("deployment_id").(string) == "" && d.ID() != "" {
 		parts := strings.SplitN(d.ID(), "/", 4)
 		if len(parts) == 4 {
@@ -30,7 +30,7 @@ func readModifier(_ context.Context, _ avngen.Client, d terraform.ResourceData) 
 // deleteView handles the complex state machine for Flink Application Deployment deletion.
 // The deployment must be canceled before it can be deleted.
 // Retries until the deployment is gone or the context times out.
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	applicationID := d.Get("application_id").(string)

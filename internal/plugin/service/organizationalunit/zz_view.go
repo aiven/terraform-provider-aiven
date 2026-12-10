@@ -9,38 +9,34 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/account"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_organizational_unit"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
 	IdentityFields: []string{"id"},
 	Read:           readView,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 	Update:         updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
-	ConfigValidators: datasourceConfigValidators,
-	IdentityFields:   []string{"id"},
-	Read:             readView,
-	Schema:           datasourceSchema,
-	SchemaInternal:   datasourceSchemaInternal(),
-	TypeName:         typeName,
+var DataSource = &protocore.Resource{
+	DataSource:     true,
+	IdentityFields: []string{"id"},
+	Read:           readView,
+	Schema:         datasourceSchemaInternal(),
+	TypeName:       typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(account.AccountCreateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{
 		"name":      "account_name",
 		"parent_id": "parent_account_id",
 	}))
@@ -51,26 +47,26 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	if d.Get("id").(string) == "" {
 		rsp, err := client.AccountList(ctx)
 		if err != nil {
 			return err
 		}
-		match, err := terraform.FindOne(rsp, func(i int) bool {
-			return terraform.Equal(rsp[i].AccountName, d.Get("name"))
+		match, err := protocore.FindOne(rsp, func(i int) bool {
+			return protocore.Equal(rsp[i].AccountName, d.Get("name"))
 		})
 		if err != nil {
 			return fmt.Errorf("lookup `aiven_organizational_unit` by `name`: %w", err)
 		}
-		return d.Flatten(&match, terraform.RenameFields(map[string]string{
+		return d.Flatten(&match, modifiers.RenameFields(map[string]string{
 			"account_id":        "id",
 			"account_name":      "name",
 			"parent_account_id": "parent_id",
@@ -80,16 +76,16 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(account.AccountUpdateIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{"name": "account_name"}))
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{"name": "account_name"}))
 	if err != nil {
 		return err
 	}
@@ -97,22 +93,13 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"account_id":        "id",
 		"account_name":      "name",
 		"parent_account_id": "parent_id",
 	}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.AccountDelete(ctx, d.Get("id").(string))
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(
-			path.MatchRoot("id"),
-			path.MatchRoot("name"),
-		),
-	}
 }

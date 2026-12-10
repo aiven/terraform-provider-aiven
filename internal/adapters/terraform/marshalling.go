@@ -28,10 +28,14 @@ func fromTFValue(sch *protocore.Schema, value tftypes.Value, preserveNilUnknown 
 
 func fromTFValueAny(sch *protocore.Schema, value tftypes.Value, preserveNilUnknown bool) (any, error) {
 	if !value.IsKnown() || value.IsNull() {
-		if preserveNilUnknown {
-			return value, nil
+		switch {
+		case !preserveNilUnknown:
+		case value.IsKnown():
+			return protocore.Null, nil
+		default:
+			return protocore.Unknown, nil
 		}
-		return zeroValue(sch.Type), nil
+		return protocore.ZeroValue(sch.Type), nil
 	}
 
 	switch sch.Type {
@@ -149,9 +153,13 @@ func toTFValue(sch *protocore.Schema, value any) (tftypes.Value, error) {
 		return tftypes.Value{}, fmt.Errorf("schema is nil")
 	}
 
-	// This is a preserved nil/unknown value for ModifyPlan.
-	if v, ok := value.(tftypes.Value); ok {
-		return v, nil
+	// A preserved null or unknown value for ModifyPlan.
+	if m, ok := value.(protocore.Marker); ok {
+		null, err := toTFValue(sch, nil)
+		if err != nil || m == protocore.Null {
+			return null, err
+		}
+		return tftypes.NewValue(null.Type(), tftypes.UnknownValue), nil
 	}
 
 	if sch.Type.IsPrimitive() {
@@ -184,7 +192,7 @@ func toTFValue(sch *protocore.Schema, value any) (tftypes.Value, error) {
 		if value == nil {
 			return tftypes.NewValue(arrayType, nil), nil
 		}
-		array, ok := asAnySlice(value)
+		array, ok := protocore.AsAnySlice(value)
 		if !ok {
 			return tftypes.Value{}, fmt.Errorf("expected %s, got %T", sch.Type, value)
 		}
@@ -212,7 +220,7 @@ func toTFValue(sch *protocore.Schema, value any) (tftypes.Value, error) {
 		if value == nil {
 			return tftypes.NewValue(mapType, nil), nil
 		}
-		m, ok := asAnyMap(value)
+		m, ok := protocore.AsAnyMap(value)
 		if !ok {
 			return tftypes.Value{}, fmt.Errorf("expected map[string]any, got %T", value)
 		}
@@ -240,7 +248,7 @@ func toTFValue(sch *protocore.Schema, value any) (tftypes.Value, error) {
 			return tftypes.NewValue(objectType, nil), nil
 		}
 
-		m, ok := asAnyMap(value)
+		m, ok := protocore.AsAnyMap(value)
 		if !ok {
 			return tftypes.Value{}, fmt.Errorf("expected map[string]any, got %T", value)
 		}

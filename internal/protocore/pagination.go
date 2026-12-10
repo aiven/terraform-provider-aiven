@@ -74,3 +74,31 @@ func QueryParams(kv ...string) [][2]string {
 	}
 	return query
 }
+
+// FindOne returns the single element of list for which pred(index) is true. Returns
+// ErrNotFound when no element matches; on multiple matches it returns a zero T and an
+// error wrapping ErrMultiple with the total count.
+func FindOne[T any](list []T, pred func(int) bool) (T, error) {
+	var (
+		zero  T
+		index int
+		count int
+	)
+	for i := range list {
+		if !pred(i) {
+			continue
+		}
+		if count == 0 {
+			index = i
+		}
+		count++
+	}
+	switch count {
+	case 0:
+		return zero, ErrNotFound
+	case 1:
+		return list[index], nil
+	default:
+		return zero, fmt.Errorf("%w: %d", ErrMultiple, count)
+	}
+}

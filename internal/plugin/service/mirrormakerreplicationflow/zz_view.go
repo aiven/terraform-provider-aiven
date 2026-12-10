@@ -9,37 +9,37 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkamirrormaker"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const typeName = "aiven_mirrormaker_replication_flow"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
-	RefreshState:        &terraform.RefreshStateOptions{},
+	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
-	Schema:              resourceSchema,
-	SchemaInternal:      resourceSchemaInternal(),
+	Schema:              resourceSchemaInternal(),
 	TypeName:            typeName,
 	Update:              updateView,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:          true,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
-	Schema:              datasourceSchema,
-	SchemaInternal:      datasourceSchemaInternal(),
+	Schema:              datasourceSchemaInternal(),
 	TypeName:            typeName,
 }
 
-func createView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafkamirrormaker.ServiceKafkaMirrorMakerCreateReplicationFlowIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{
 		"enable":           "enabled",
 		"topics_blacklist": "topics.blacklist",
 	}))
@@ -49,20 +49,20 @@ func createView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	return client.ServiceKafkaMirrorMakerCreateReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), req)
 }
 
-func readView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	rsp, err := client.ServiceKafkaMirrorMakerGetReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("source_cluster").(string), d.Get("target_cluster").(string))
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"enabled":          "enable",
 		"topics.blacklist": "topics_blacklist",
 	}), flattenModifier(ctx, client))
 }
 
-func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafkamirrormaker.ServiceKafkaMirrorMakerPatchReplicationFlowIn)
-	err := d.Expand(req, expandModifier(ctx, client), terraform.RenameFields(map[string]string{
+	err := d.Expand(req, expandModifier(ctx, client), modifiers.RenameFields(map[string]string{
 		"enable":           "enabled",
 		"topics_blacklist": "topics.blacklist",
 	}))
@@ -73,12 +73,12 @@ func updateView(ctx context.Context, client avngen.Client, d terraform.ResourceD
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, terraform.RenameFields(map[string]string{
+	return d.Flatten(rsp, modifiers.RenameFields(map[string]string{
 		"enabled":          "enable",
 		"topics.blacklist": "topics_blacklist",
 	}), flattenModifier(ctx, client))
 }
 
-func deleteView(ctx context.Context, client avngen.Client, d terraform.ResourceData) error {
+func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceKafkaMirrorMakerDeleteReplicationFlow(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("source_cluster").(string), d.Get("target_cluster").(string))
 }

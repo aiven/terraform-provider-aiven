@@ -1,16 +1,14 @@
-package terraform
+package protocore
 
 import (
 	"context"
 	"fmt"
 	"time"
-
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
 // Design note. Each attempt returns its decision, done, retry or fail, with the error to report.
 // The decision isn't derived from the error by a retry predicate, so sentinel errors don't steer the
-// loop: they stay the contract between hooks and the adapter, which an attempt translates in place.
+// loop: they stay the contract between views and the hub, which an attempt translates in place.
 
 // pollResult is what a poll attempt found.
 type pollResult int
@@ -26,11 +24,11 @@ const (
 // wraps the last attempt's error, so the user sees why it didn't finish. Only the last attempt's
 // warnings are kept.
 func poll(ctx context.Context, delay time.Duration, attempt func(context.Context) (pollResult, error)) error {
-	var last diag.Diagnostics
-	defer func() { AddWarnings(ctx, last...) }()
+	var last []Warning
+	defer func() { addWarnings(ctx, last...) }()
 	for {
-		var warnings diag.Diagnostics
-		result, err := attempt(WithWarnings(ctx, &warnings))
+		var warnings []Warning
+		result, err := attempt(WithWarnings(ctx, func(w Warning) { warnings = append(warnings, w) }))
 		last = warnings
 		if result != pollRetry {
 			return err

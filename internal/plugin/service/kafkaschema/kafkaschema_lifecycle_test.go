@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -40,8 +40,8 @@ func newSchemaLifecycleRegistry(t *testing.T, serviceName, subject string) *sche
 	t.Helper()
 	r := &schemaLifecycleRegistry{client: avngen.NewMockClient(t)}
 	api := r.client.EXPECT()
-	schemautil.ServiceReadyForget(lifecycleProject, serviceName)
-	t.Cleanup(func() { schemautil.ServiceReadyForget(lifecycleProject, serviceName) })
+	protocore.SharedCache.ForgetService(lifecycleProject, serviceName)
+	t.Cleanup(func() { protocore.SharedCache.ForgetService(lifecycleProject, serviceName) })
 	missing := avngen.Error{Status: http.StatusNotFound}
 	api.ServiceGet(mock.Anything, lifecycleProject, serviceName).RunAndReturn(
 		func(context.Context, string, string, ...[2]string) (*service.ServiceGetOut, error) {

@@ -9,18 +9,17 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// newReadResourceData builds an terraform.ResourceData for a Read operation, seeded with the identifiers.
-func newReadResourceData(t *testing.T, project, serviceName, databaseName string) terraform.ResourceData {
+// newReadResourceData builds a ResourceData for a Read operation, seeded with the identifiers.
+func newReadResourceData(t *testing.T, project, serviceName, databaseName string) *protocore.Data {
 	t.Helper()
 
-	d, err := terraform.NewResourceData(
+	d, err := protocore.NewData(
 		resourceSchemaInternal(),
 		ResourceOptions.IdentityFields,
-		terraform.WithTestState(map[string]any{
+		protocore.WithState(map[string]any{
 			"project":       project,
 			"service_name":  serviceName,
 			"database_name": databaseName,

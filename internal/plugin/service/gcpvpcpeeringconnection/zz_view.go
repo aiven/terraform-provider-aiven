@@ -3,28 +3,27 @@
 
 package gcpvpcpeeringconnection
 
-import "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 const typeName = "aiven_gcp_vpc_peering_connection"
 
-var ResourceOptions = terraform.ResourceOptions{
+var Resource = &protocore.Resource{
 	Create:         createView,
 	Delete:         deleteView,
-	DeleteState:    &terraform.DeleteStateOptions{},
+	DeleteState:    &protocore.DeleteStateOptions{},
 	IdentityFields: []string{"project", "project_vpc_id", "gcp_project_id", "peer_vpc"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &terraform.RefreshStateOptions{},
+	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
-	Schema:         resourceSchema,
-	SchemaInternal: resourceSchemaInternal(),
+	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }
 
-var DataSourceOptions = terraform.DataSourceOptions{
+var DataSource = &protocore.Resource{
+	DataSource:     true,
 	IdentityFields: []string{"project", "project_vpc_id", "gcp_project_id", "peer_vpc"},
 	Read:           readView,
-	Schema:         datasourceSchema,
-	SchemaInternal: datasourceSchemaInternal(),
+	Schema:         datasourceSchemaInternal(),
 	TypeName:       typeName,
 }

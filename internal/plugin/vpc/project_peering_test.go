@@ -7,7 +7,6 @@ import (
 	"github.com/aiven/go-client-codegen/handler/vpc"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -68,7 +67,7 @@ func TestProjectPeeringDeleteWithRegion(t *testing.T) {
 }
 
 func TestProjectPeeringFieldsCreateTime(t *testing.T) {
-	d, err := terraform.NewResourceData(&protocore.Schema{
+	d, err := protocore.NewData(&protocore.Schema{
 		Type: protocore.SchemaTypeObject,
 		Properties: map[string]*protocore.Schema{
 			"id": {Type: protocore.SchemaTypeString},
@@ -138,20 +137,20 @@ func TestPeeringCreateStateCheckStates(t *testing.T) {
 		{state: "ERROR", failed: true, detail: "reached ERROR"},
 	} {
 		for _, info := range []map[string]any{nil, {"message": "cloud detail", "type": "cloud-state"}} {
-			d, err := terraform.NewResourceData(&protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+			d, err := protocore.NewData(&protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
 				"id": {Type: protocore.SchemaTypeString}, "state": {Type: protocore.SchemaTypeString},
 				"state_info": {Type: protocore.SchemaTypeMap, Items: &protocore.Schema{Type: protocore.SchemaTypeString}},
-			}}, []string{"id"}, terraform.WithTestPlan(map[string]any{"state": tc.state, "state_info": info}))
+			}}, []string{"id"}, protocore.WithPlan(map[string]any{"state": tc.state, "state_info": info}))
 			require.NoError(t, err)
 			err = PeeringCreateStateCheck(d)
 			switch {
 			case tc.done:
 				require.NoError(t, err)
 			case tc.failed:
-				require.ErrorIs(t, err, terraform.ErrRefreshStateFailed)
+				require.ErrorIs(t, err, protocore.ErrRefreshStateFailed)
 			default:
 				require.Error(t, err)
-				require.NotErrorIs(t, err, terraform.ErrRefreshStateFailed)
+				require.NotErrorIs(t, err, protocore.ErrRefreshStateFailed)
 			}
 			if !tc.done {
 				require.ErrorContains(t, err, tc.detail)
@@ -170,21 +169,21 @@ func TestPeeringCreateStateCheck(t *testing.T) {
 	}}
 
 	t.Run("create still checks readiness after ID checkpoint", func(t *testing.T) {
-		d, err := terraform.NewResourceData(sch, []string{"id"}, terraform.WithTestPlan(map[string]any{
+		d, err := protocore.NewData(sch, []string{"id"}, protocore.WithPlan(map[string]any{
 			"id": "new-id", "state": "APPROVED",
 		}))
 		require.NoError(t, err)
 		require.ErrorContains(t, PeeringCreateStateCheck(d), "transient state")
 		require.NoError(t, d.Set("state", "REJECTED_BY_PEER"))
-		require.ErrorIs(t, PeeringCreateStateCheck(d), terraform.ErrRefreshStateFailed)
+		require.ErrorIs(t, PeeringCreateStateCheck(d), protocore.ErrRefreshStateFailed)
 		require.NoError(t, d.Set("state", "PENDING_PEER"))
 		require.NoError(t, PeeringCreateStateCheck(d))
 	})
 
 	t.Run("update only refreshes state", func(t *testing.T) {
-		d, err := terraform.NewResourceData(sch, []string{"id"},
-			terraform.WithTestState(map[string]any{"id": "legacy-id"}),
-			terraform.WithTestPlan(map[string]any{"id": "new-id", "state": "REJECTED_BY_PEER"}),
+		d, err := protocore.NewData(sch, []string{"id"},
+			protocore.WithState(map[string]any{"id": "legacy-id"}),
+			protocore.WithPlan(map[string]any{"id": "new-id", "state": "REJECTED_BY_PEER"}),
 		)
 		require.NoError(t, err)
 		require.NoError(t, PeeringCreateStateCheck(d))
