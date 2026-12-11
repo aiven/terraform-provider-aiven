@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"fmt"
 	"math/rand" // nosemgrep: math-random-used
 	"os"
@@ -78,6 +79,19 @@ func (s *BaseTestSuite) withDefaults(opts *terraform.Options) *terraform.Options
 	opts.EnvVars["TF_CLI_CONFIG_FILE"] = s.tfConfigPath
 	opts.Logger = logger.Discard
 	return terraform.WithDefaultRetryableErrors(s.T(), opts)
+}
+
+func (s *BaseTestSuite) waitForKafkaTopic(
+	ctx context.Context,
+	serviceName, topicName string,
+) *aiven.KafkaTopic {
+	var topic *aiven.KafkaTopic
+	s.Require().Eventually(func() bool {
+		var err error
+		topic, err = s.client.KafkaTopics.Get(ctx, s.config.Project, serviceName, topicName)
+		return err == nil && topic != nil && topic.State == "ACTIVE"
+	}, 5*time.Minute, 10*time.Second)
+	return topic
 }
 
 // uniqueIDChars Aiven allowed chars for "names"

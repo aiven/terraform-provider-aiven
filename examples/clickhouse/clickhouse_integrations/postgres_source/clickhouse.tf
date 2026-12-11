@@ -1,7 +1,7 @@
 # ClickHouse service based in the same region
 resource "aiven_clickhouse" "clickhouse" {
-  project                 = aiven_project.clickhouse_postgres_source.project
-  service_name            = "clickhouse-gcp-us"
+  project                 = data.aiven_project.clickhouse_postgres_source.project
+  service_name            = var.clickhouse_service_name
   cloud_name              = "google-us-east4"
   plan                    = "startup-16"
   maintenance_window_dow  = "monday"
@@ -12,7 +12,7 @@ resource "aiven_clickhouse" "clickhouse" {
 # ClickHouse service integration for the PostgreSQL service as source
 # exposing three databases in the public schema
 resource "aiven_service_integration" "clickhouse_postgres_source" {
-  project                  = aiven_project.clickhouse_postgres_source.project
+  project                  = data.aiven_project.clickhouse_postgres_source.project
   integration_type         = "clickhouse_postgresql"
   source_service_name      = aiven_pg.postgres.service_name
   destination_service_name = aiven_clickhouse.clickhouse.service_name

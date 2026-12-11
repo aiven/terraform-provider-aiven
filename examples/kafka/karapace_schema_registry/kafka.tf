@@ -18,8 +18,8 @@ resource "aiven_kafka" "kafka_karapace_schema_registry" {
 
 resource "aiven_kafka_topic" "source" {
   project      = var.aiven_project
-  service_name = aiven_kafka.demo-kafka.service_name
-  topic_name   = "topic-a"
+  service_name = aiven_kafka.kafka_karapace_schema_registry.service_name
+  topic_name   = var.kafka_topic_name
   partitions   = 3
   replication  = 2
 }
