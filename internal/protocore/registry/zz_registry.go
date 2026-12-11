@@ -37,6 +37,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafka"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnect"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota"
@@ -138,6 +139,8 @@ func Resources() []*protocore.Resource {
 		kafka.DataSource,
 		kafkaacl.Resource,
 		kafkaacl.DataSource,
+		kafkaconnect.Resource,
+		kafkaconnect.DataSource,
 		kafkaconnectcustompluginfile.Resource,
 		kafkanativeacl.Resource,
 		kafkaquota.Resource,
