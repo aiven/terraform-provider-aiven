@@ -55,6 +55,9 @@ const (
 	// defaultV2ListRetryDelay V2List caches results, so we retry it by this delay
 	defaultV2ListRetryDelay = 5 * time.Second
 
+	// defaultUpdateRetryDelay the delay between updates of a topic that isn't available yet
+	defaultUpdateRetryDelay = 5 * time.Second
+
 	// defaultWorkerCallInterval how often worker should run
 	defaultWorkerCallInterval = time.Second
 
@@ -102,6 +105,7 @@ func newRepository(client topicsClient) *repository {
 		now:                time.Now,
 		v2ListBatchSize:    defaultV2ListBatchSize,
 		v2ListRetryDelay:   defaultV2ListRetryDelay,
+		updateRetryDelay:   defaultUpdateRetryDelay,
 		workerCallInterval: defaultWorkerCallInterval,
 		listMaxAge:         defaultListMaxAge,
 		listLag:            defaultListLag,
@@ -116,6 +120,7 @@ type repository struct {
 	queue              []*request
 	v2ListBatchSize    int
 	v2ListRetryDelay   time.Duration
+	updateRetryDelay   time.Duration
 	workerCallInterval time.Duration
 	listMaxAge         time.Duration
 	listLag            time.Duration

@@ -40,6 +40,7 @@ Run the acceptance tests with the commands below:
 export AIVEN_TOKEN="your-token"
 export AIVEN_PROJECT_NAME="your-project-name"
 export AIVEN_ORGANIZATION_NAME="your-existing-org-name"
+export AIVEN_ORGANIZATION_ID="your-existing-org-id"
 export AIVEN_ACCOUNT_NAME="$AIVEN_ORGANIZATION_NAME"
 # an existing billing group in the organization, assigned to test projects
 export AIVEN_BILLING_GROUP_ID="your-billing-group-id"
@@ -54,6 +55,27 @@ task test-acc -- -run=TestAccAivenOrganizationUserDataSource_using_email
 > _**N.B.** Acceptance tests create real resources, and often cost money to run._
 
 For information about writing acceptance tests, see the main [Terraform contributing guide](https://www.terraform.io/docs/extend/testing/acceptance-tests/index.html).
+
+#### Script tests
+
+Some acceptance tests are scripts: `testdata/*.md` files next to the resource, e.g. `internal/plugin/service/kafkatopic/testdata`. Each step is a `## N. Title` section with a `terraform` command, its config, and the plan, API writes and state it must print. The [`script` package doc](internal/acctest/script/script.go) describes the format.
+
+The outputs are recorded, not written by hand. Draft the steps with their commands and configs only, with any step numbers, then record: it writes the outputs, the step numbers and the contents. Review the outputs in the diff: they are what the test asserts. Only the `error:` lines are written by hand, and `plan: no changes` for a plan you expect to be empty. An `error:` line is a substring of the error's own message, not of the config Terraform prints with it.
+
+Only the current provider's Plugin Framework writes are recorded. An SDK resource's writes, e.g. a service's, and a `-provider=VERSION` step's don't show, so a missing `api:` line doesn't prove that nothing was written.
+
+```bash
+# record the outputs
+SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -run TestAccAivenKafkaTopic
+
+# record one script
+SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -run 'TestAccAivenKafkaTopic/lifecycle$'
+
+# compare against them
+PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -run TestAccAivenKafkaTopic
+```
+
+When the outputs differ, e.g. in CI, the test logs the changed lines with their line numbers in the script, then prints the patch that `SCRIPT_UPDATE=1` would apply: save it to a file and run `git apply` on it. In GitHub Actions, the failures also show as annotations on the script's lines, and the patch is in a collapsed group. `task test-unit` checks the format of every script without the API.
 
 #### Testing examples
 

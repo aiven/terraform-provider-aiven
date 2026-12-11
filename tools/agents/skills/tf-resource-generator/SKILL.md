@@ -1235,32 +1235,132 @@ Search the codebase for similar patterns:
 4. **Delete** - Implicit in test cleanup
 5. **Import** - Test `terraform import` with correct ID format
 
-**Example test structure:**
+Write them as scripts: `testdata/*.md` files, run by one Go test per package against one shared
+service. The format is in the `internal/acctest/script` package doc; see
+[CONTRIBUTING.md — Script tests](../../../../CONTRIBUTING.md#script-tests) for recording and running them.
+
 ```go
-func TestAccAivenMyResource_basic(t *testing.T) {
-    resource.ParallelTest(t, resource.TestCase{
-        PreCheck:                 func() { acc.TestAccPreCheck(t) },
-        ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
-        Steps: []resource.TestStep{
-            {
-                Config: testAccMyResourceConfig("value1"),
-                Check:  resource.TestCheckResourceAttr(resourceName, "field", "value1"),
-            },
-            {
-                Config: testAccMyResourceConfig("value2"),
-                Check:  resource.TestCheckResourceAttr(resourceName, "field", "value2"),
-            },
-            {
-                ResourceName:      resourceName,
-                ImportState:       true,
-                ImportStateVerify: true,
-            },
-        },
+func TestAccAivenMyResource(t *testing.T) {
+    project := acc.ProjectName()
+    service := acc.RandName("pg")
+    ready := acc.CreateTestService(t, project, service, acc.WithServiceType("pg"))
+    require.NoError(t, <-ready)
+
+    script.RunDir(t, "testdata", script.Options{
+        Vars: map[string]string{"project": project, "service": service},
+        Mask: []string{"my_generated_id"}, // server-assigned IDs, printed as <masked-N>
     })
 }
 ```
 
-**Find test examples**: `ls internal/plugin/service/mysql*/*_test.go`
+````markdown
+# `aiven_my_resource`: basic
+
+Created, read back by the data source, updated in place and imported.
+
+1. [Create](#1-create)
+2. [Change the field](#2-change-the-field)
+3. [Import it](#3-import-it)
+4. [Destroy](#4-destroy)
+
+## 1. Create
+
+```console
+$ terraform apply
+```
+
+```hcl
+resource "aiven_my_resource" "foo" {
+  project      = "${project}"
+  service_name = "${service}"
+  name         = "${name}"
+  field        = "value1"
+}
+
+data "aiven_my_resource" "foo" {
+  project      = aiven_my_resource.foo.project
+  service_name = aiven_my_resource.foo.service_name
+  name         = aiven_my_resource.foo.name
+}
+```
+
+## 2. Change the field
+
+```console
+$ terraform apply
+```
+
+```diff
+ resource "aiven_my_resource" "foo" {
+   project      = "${project}"
+   service_name = "${service}"
+   name         = "${name}"
+-  field        = "value1"
++  field        = "value2"
+ }
+
+ data "aiven_my_resource" "foo" {
+   project      = aiven_my_resource.foo.project
+   service_name = aiven_my_resource.foo.service_name
+   name         = aiven_my_resource.foo.name
+ }
+```
+
+## 3. Import it
+
+```console
+$ terraform import aiven_my_resource.foo
+```
+
+## 4. Destroy
+
+```console
+$ terraform destroy
+```
+````
+
+Give each behavior its own script, named after it:
+
+| Script | Steps |
+|---|---|
+| `basic.md` | Create with every field set, read back by the data source, import |
+| `lifecycle.md` | An update in place, a change that forces a replacement, a change the plan rejects |
+| `validation.md` | Plans that fail before any API call; a script that doesn't apply needs no destroy |
+| `recreate_missing.md` | An `api DELETE` behind Terraform's back, then a plan that recreates the resource |
+| `backward_compat.md` | An apply with `-provider=latest`, then with the current provider (see the migration skill) |
+
+Draft a script with the headings, commands and configs only: any step numbers, no contents, no
+`diff output` blocks. `SCRIPT_UPDATE=1` writes them; their `diff` highlights the `-` and `+`
+lines. Then:
+
+- Write the `error:` lines by hand: they're matched, not recorded. Copy the error's own message,
+  e.g. `Topic not found`, not a config line that Terraform prints with it. So is a plan's
+  `plan: no changes`: a plan without it expects changes.
+- Change the config with a `diff` block, so the step shows only what changes.
+- Describe the behavior under the title. Add prose to a step only when its title doesn't explain
+  the outcome, e.g. why the plan fails.
+- Use placeholders, e.g. `${name}`, for every name: each gets a random value per run.
+- Mask server-assigned IDs with `Mask`. Mask only the ID itself: a composite ID prints with the ID
+  masked inside. Sensitive and write-only values print as `<sensitive>`, by the provider schema.
+  `Hide` a service's values, and use `-summary` for a config with `count`.
+
+The recorded outputs are what the test asserts, so review them in the diff:
+
+- An update plans `~ update`, not `-/+ replace`.
+- Each step makes only the API writes you expect, with the fields you expect. Only the current
+  provider's Plugin Framework writes are recorded: a `-provider=` step's and an SDK resource's
+  don't show.
+- An apply ends with an empty plan, or the step fails. `-expect-changes` is for the rare apply that
+  can't, e.g. one that makes the resource unreadable.
+- The first apply prints the whole state, the next ones only what changed since the last apply
+  that succeeded, as a diff: `- version = "1"`, `+ version = "2"`. A config change shows its
+  effect there; an unchanged resource prints nothing. `-state=full` prints an apply's whole
+  state.
+
+`task test-unit` checks the format of every script without the API. Keep Go tests for what scripts
+can't express, e.g. a mock client that injects API failures.
+
+**Find test examples**: `ls internal/plugin/service/kafka*/testdata/`
 
 ## Commands
 

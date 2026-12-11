@@ -36,7 +36,8 @@ func NewAivenGenClient(opts ...ClientOpt) (avngen.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return avngen.NewClient(avngen.TokenOpt(o.token), avngen.UserAgentOpt(o.userAgent))
+	genOpts := []avngen.Option{avngen.TokenOpt(o.token), avngen.UserAgentOpt(o.userAgent)}
+	return avngen.NewClient(append(genOpts, o.genOpts...)...)
 }
 
 var (
@@ -108,6 +109,7 @@ type (
 		tfVersion    string // User-Agent part: TF CLI version
 		buildVersion string // User-Agent part: Aiven Provider build version
 		userAgent    string
+		genOpts      []avngen.Option
 	}
 )
 
@@ -143,6 +145,13 @@ func TFVersionOpt(v string) ClientOpt {
 func BuildVersionOpt(v string) ClientOpt {
 	return func(o *clientOpts) {
 		o.buildVersion = v
+	}
+}
+
+// GenOpts adds options to the generated client, e.g. a transport.
+func GenOpts(opts ...avngen.Option) ClientOpt {
+	return func(o *clientOpts) {
+		o.genOpts = append(o.genOpts, opts...)
 	}
 }
 
