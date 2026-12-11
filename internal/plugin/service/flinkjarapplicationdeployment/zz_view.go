@@ -18,6 +18,7 @@ const typeName = "aiven_flink_jar_application_deployment"
 var Resource = &protocore.Resource{
 	Beta:                true,
 	Create:              createView,
+	DeleteState:         &protocore.DeleteStateOptions{},
 	IdentityFields:      []string{"project", "service_name", "application_id", "deployment_id"},
 	Read:                readView,
 	RemoveMissing:       true,

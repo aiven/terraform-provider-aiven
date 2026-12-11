@@ -66,7 +66,7 @@ func (c *Cache) CheckServiceReady(ctx context.Context, client avngen.Client, pro
 		)
 	}
 	if s.State == service.ServiceStateTypePoweroff {
-		return ErrServicePoweredOff
+		return fmt.Errorf("%w: power on %s/%s first", ErrServicePoweredOff, project, serviceName)
 	}
 	return nil
 }
