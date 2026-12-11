@@ -56,6 +56,7 @@ import (
 	mysqltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysql/tf"
 	mysqldatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase/tf"
 	mysqlusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser/tf"
+	opensearchtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearch/tf"
 	opensearchsecuritypluginconfigtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig/tf"
 	opensearchusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchuser/tf"
 	organizationaddresstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationaddress/tf"
@@ -132,6 +133,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_mysql":                               terraform.NewLazyResource(mysqltf.ResourceOptions),
 		"aiven_mysql_database":                      terraform.NewLazyResource(mysqldatabasetf.ResourceOptions),
 		"aiven_mysql_user":                          terraform.NewLazyResource(mysqlusertf.ResourceOptions),
+		"aiven_opensearch":                          terraform.NewLazyResource(opensearchtf.ResourceOptions),
 		"aiven_opensearch_security_plugin_config":   terraform.NewLazyResource(opensearchsecuritypluginconfigtf.ResourceOptions),
 		"aiven_opensearch_user":                     terraform.NewLazyResource(opensearchusertf.ResourceOptions),
 		"aiven_organization_address":                terraform.NewLazyResource(organizationaddresstf.ResourceOptions),
@@ -193,6 +195,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_mysql":                               terraform.NewLazyDataSource(mysqltf.DataSourceOptions),
 		"aiven_mysql_database":                      terraform.NewLazyDataSource(mysqldatabasetf.DataSourceOptions),
 		"aiven_mysql_user":                          terraform.NewLazyDataSource(mysqlusertf.DataSourceOptions),
+		"aiven_opensearch":                          terraform.NewLazyDataSource(opensearchtf.DataSourceOptions),
 		"aiven_opensearch_security_plugin_config":   terraform.NewLazyDataSource(opensearchsecuritypluginconfigtf.DataSourceOptions),
 		"aiven_opensearch_user":                     terraform.NewLazyDataSource(opensearchusertf.DataSourceOptions),
 		"aiven_organization_address":                terraform.NewLazyDataSource(organizationaddresstf.DataSourceOptions),
