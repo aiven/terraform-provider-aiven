@@ -17,18 +17,12 @@ import (
 const typeName = "aiven_mysql_database"
 
 var Resource = &protocore.Resource{
-	AlreadyExists: protocore.AlreadyExistsConflict,
-	Conflict: &protocore.ConflictOptions{
-		Keys:   []string{"database_name"},
-		Load:   protocore.ConflictList(pageView, pageMatch),
-		Parent: []string{"project", "service_name"},
-	},
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	DeleteState:         &protocore.DeleteStateOptions{},
 	IdentityFields:      []string{"project", "service_name", "database_name"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"mysql"},
 	Schema:              resourceSchemaInternal(),
@@ -54,7 +48,13 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 }
 
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	match, err := protocore.PaginateFind(pageView(ctx, client, d), pageMatch(d))
+	rsp, err := client.ServiceDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string))
+	if err != nil {
+		return err
+	}
+	match, err := protocore.FindOne(rsp.Databases, func(i int) bool {
+		return protocore.Equal(rsp.Databases[i].DatabaseName, d.Get("database_name"))
+	})
 	if err != nil {
 		return fmt.Errorf("lookup `aiven_mysql_database` by `database_name`: %w", err)
 	}
@@ -63,20 +63,4 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return client.ServiceDatabaseDelete(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("database_name").(string))
-}
-
-func pageView(ctx context.Context, client avngen.Client, d protocore.ResourceData) func(cursor string) ([]service.DatabaseOut, *string, error) {
-	return func(string) ([]service.DatabaseOut, *string, error) {
-		rsp, err := client.ServiceDatabaseList(ctx, d.Get("project").(string), d.Get("service_name").(string))
-		if err != nil {
-			return nil, nil, err
-		}
-		return rsp.Databases, nil, nil
-	}
-}
-
-func pageMatch(d protocore.ResourceData) func(item service.DatabaseOut) bool {
-	return func(item service.DatabaseOut) bool {
-		return protocore.Equal(item.DatabaseName, d.Get("database_name"))
-	}
 }

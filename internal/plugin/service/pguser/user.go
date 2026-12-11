@@ -12,7 +12,7 @@ import (
 
 func init() {
 	// Retries the post-apply Read while it returns the previous `pg_allow_replication`.
-	ResourceOptions.RefreshState.Check = func(d protocore.ResourceData) error {
+	ResourceOptions.RefreshStateCheck = func(d protocore.ResourceData) error {
 		if err := serviceuser.PasswordIsReady(d); err != nil {
 			return err
 		}

@@ -209,11 +209,12 @@ func TestLifecycleTimeouts(t *testing.T) {
 	t.Run("each operation runs within its timeout", func(t *testing.T) {
 		t.Parallel()
 		r := &Resource{
-			TypeName: lifecycleTestTypeName(t),
-			Create:   deadlineIn(t, time.Minute),
-			Read:     deadlineIn(t, 2*time.Minute),
-			Update:   deadlineIn(t, 3*time.Minute),
-			Delete:   deadlineIn(t, 4*time.Minute),
+			TypeName:             lifecycleTestTypeName(t),
+			Create:               deadlineIn(t, time.Minute),
+			Read:                 deadlineIn(t, 2*time.Minute),
+			Update:               deadlineIn(t, 3*time.Minute),
+			Delete:               deadlineIn(t, 4*time.Minute),
+			RefreshStateDisabled: true,
 		}
 		h := newTestHub(t, r)
 		d := timeoutsData(t, map[string]any{

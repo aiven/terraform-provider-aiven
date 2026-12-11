@@ -206,22 +206,23 @@ to a multiline shell example. It is used in both `examples/resources/<type>/impo
 documentation. Keep alternative commands commented so copying the example imports the resource only
 once. This overrides documentation only; `identityFields` still defines the resource ID and identity import.
 
-`refreshState: true` enables a post-Create/Update Read that completes on the first successful Read,
-retrying transient 404/403 errors. To also wait for an attribute value, set `stateAttribute` and a
-`refreshState` block with `desired` and optional `failed` instead — desired already includes that
-exists retry. Values within each list use OR semantics. A desired value completes the refresh, and
+Every resource reads after Create, and after an Update that sends changes; the Read completes on its
+first success, retrying transient 404/403 errors. `disableRefreshState: true` skips it, and the
+generator rejects it together with `refreshState`. To also wait for an attribute value,
+set `stateAttribute` and a `refreshState` block with `desired` and optional `failed`. Values within each list use OR semantics. A desired value completes the refresh, and
 any failed value stops it immediately. Values in neither list are treated as pending and retried
 until the operation timeout. If the refresh after Update fails, the state keeps the updated values.
 
 `stateAttribute` names a **top-level** computed-only attribute; the generator rejects anything else.
 When the value to wait for lives elsewhere — nested in a collection, spread over several attributes,
-or derived — keep `refreshState: true` and set `ResourceOptions.RefreshState.Check` in `init()`. It
+or derived — set `ResourceOptions.RefreshStateCheck` in `init()`. It
 runs after each Read of the post-Create/Update refresh only (never during plain Read,
-import, or a data source read), and its error decides what happens next:
-`terraform.ErrRefreshStateFailed` stops the refresh, and any other error means "not converged yet" and
-is retried with the same backoff as a transient Read error.
+import, or a data source read), and its error decides what happens next: an error wrapping
+`protocore.ErrRefreshStateDesired` polls again with the same backoff as a transient Read error, and any
+other error, e.g. `protocore.ErrRefreshStateFailed`, stops the refresh. With `refreshState.desired`, it
+runs only once the attribute has a desired value.
 
-Each sentinel error works only in its own hook: `Read` during the refresh and `RefreshState.Check`
+Each sentinel error works only in its own hook: `Read` during the refresh and `RefreshStateCheck`
 return `ErrRefreshStateDesired` or `ErrRefreshStateFailed`, `Update` returns `ErrNoChanges`, and
 `Delete` returns `ErrDeleteStateFailed`. Anywhere else it's a plain error.
 
@@ -229,13 +230,13 @@ return `ErrRefreshStateDesired` or `ErrRefreshStateFailed`, `Update` returns `Er
 // The status lives inside a nested collection, out of reach of the declarative condition.
 // Do not index with Get("file_info.0.file_status"): Get panics when the list is still empty.
 func init() {
-    ResourceOptions.RefreshState.Check = fileIsReady
+    ResourceOptions.RefreshStateCheck = fileIsReady
 }
 
-func fileIsReady(d terraform.ResourceData) error {
+func fileIsReady(d protocore.ResourceData) error {
     list, _ := d.Get("file_info").([]any)
     if len(list) == 0 {
-        return fmt.Errorf("jar file status is not ready: %q", "")
+        return fmt.Errorf("%w: jar file status is not ready: %q", protocore.ErrRefreshStateDesired, "")
     }
     info, _ := list[0].(map[string]any)
     status, _ := info["file_status"].(string)
@@ -243,13 +244,13 @@ func fileIsReady(d terraform.ResourceData) error {
     case "READY":
         return nil
     case "FAILED":
-        return fmt.Errorf("%w: jar file verification failed", terraform.ErrRefreshStateFailed)
+        return fmt.Errorf("%w: jar file verification failed", protocore.ErrRefreshStateFailed)
     }
-    return fmt.Errorf("jar file status is not ready: %q", status)
+    return fmt.Errorf("%w: jar file status is not ready: %q", protocore.ErrRefreshStateDesired, status)
 }
 ```
 
-Prefer the declarative form: reach for `RefreshState.Check` only when the condition cannot be
+Prefer the declarative form: reach for `RefreshStateCheck` only when the condition cannot be
 expressed as desired/failed values of one top-level attribute. See
 `internal/plugin/service/flinkjarapplicationversion/jarversion.go` and `internal/plugin/serviceuser` for
 reference implementations.
@@ -667,8 +668,8 @@ Beyond basic CRUD, `ResourceOptions` supports:
 - `ImportState` — overrides string-ID import, for example to normalize legacy IDs before Read
 - `IdentityFieldsOptional` — generated from top-level `identityFieldsOptional` in the definition YAML
 - `MutableIdentity` — inferred when an identity field is sent in the Update request body
-- `RefreshState.Check` — post-Create/Update convergence check that `refreshState` can't express (see [Resource Configuration](#resource-configuration))
-- `AlreadyExists` — generated from `alreadyExists: adopt` / `alreadyExists: conflict`; `Conflict` holds the conflict mode's data (see [Paginated list reads](#paginated-list-reads))
+- `RefreshStateCheck` — post-Create/Update convergence check that `refreshState` can't express (see [Resource Configuration](#resource-configuration))
+- `AlreadyExists` — generated from `alreadyExists: conflict` / `adopt` / `upsert`; `conflict` is the default for an identity the user sets (see [Existing resources](#existing-resources))
 
 ## ResourceData Interface
 
@@ -957,27 +958,34 @@ Set `pagination` on the read op (see Operations Configuration). The generator em
 The spec doesn't say which service types an endpoint paginates. `ServiceDatabaseList` paginates
 PostgreSQL only, `maxItems` included, so `aiven_mysql_database` sets no `pagination`.
 
-Set `resource.alreadyExists: conflict` to fail Create when the resource exists, in the API or as
-another resource with the same keys in the same run. The generator emits `ResourceOptions.Conflict`,
-which lists the scope with `pageView` once and matches it with `pageMatch`, where the scope is the
-read op's path parameters and the keys are its `resultListLookupKeys`. The read is the paginated
-one, else the only read with `resultListLookupKeys`, which `pageView` fetches as a single page; it
-needs `resultKey` to name the item type. The scope and keys must be required identity fields that
-Update can't change. Delete releases the keys. The API might create the resource and still fail, so
-the client's retry gets a 409 "already exists", which counts as success; other 409s fail. A resource
-in the listing is not adopted. The listing is cached, so one created by someone else after it also
-returns that 409: a successful refresh adopts it, and a later destroy deletes it. A failed refresh
-after the 409 saves no state, since replacing a tainted resource would delete it. Requires
-`refreshState`.
+**Reference**: `definitions/aiven_pg_database.yml`.
 
-Use `alreadyExists: adopt`, emitted as `AlreadyExists: terraform.AlreadyExistsAdopt`, for an
-idempotent Create: it adopts an existing resource on any 409, and a failed Create or refresh leaves
-no state, so the next apply runs Create again instead of replacing a tainted resource. A 409 returns
-no ID, so Read must find the resource by identity fields from the configuration.
-Tests that delete a resource outside Terraform call `terraform.ForgetConflict`.
+### Existing resources
 
-**Reference**: `definitions/aiven_pg_database.yml`, and `definitions/aiven_mysql_database.yml` for an
-unpaginated list.
+`resource.alreadyExists` sets what Create does when the resource exists. Omitted, it is `conflict`
+for a resource whose user sets the identity and Update can't change it; other resources fail on
+the API's 409.
+
+- `conflict`: Create fails if a Read finds the resource, unless it's in a `deleteState` state, or if
+  a second resource of the type with the same identity in the same run claimed it. A failed Create
+  keeps the claim, as it may have made the resource. Delete releases it, as does a Read that finds a
+  `removeMissing` resource gone. After the check, a 409 "already exists" (in any case) adopts the
+  resource: the API applied the Create and the client's retry got the 409, or another client made it
+  in between, as there is no guard against other clients (see `PROTOCORE.md`).
+- `upsert`: Create sets something that always exists, so a Read would find it.
+- `adopt`: an idempotent Create adopts an existing resource on any 409. A 409 returns no ID, so Read
+  must find the resource by identity fields from the configuration.
+
+**Caveat**: a custom `createView` that calls several endpoints adopts on an "already exists" 409 from
+_any_ of them, and skips the calls after it. Have the view continue past such a 409 instead, as
+`serviceuser.CreateUser` does so the password reset still runs. Leaving it to the next plan's diff works only if the Read
+returns what the skipped calls set.
+
+An adopting Create always reads the resource, even with `disableRefreshState: true`. `adopt` and
+`upsert` claim nothing, and a failed Create or refresh leaves no state, so a replacement can't
+delete what the resource didn't make.
+
+**Reference**: `definitions/.service_database.yml` (the default `conflict`), `definitions/aiven_byoc_aws_provision.yml` (`adopt`), `definitions/aiven_kafka_schema.yml` (`upsert`).
 
 ## Write-Only Fields
 
@@ -1182,7 +1190,7 @@ Search the codebase for similar patterns:
 | `organizationalunit` | Alt data source lookup via `datasourceLookup` read op, expand/flatten for parent ID |
 | `service_integration_endpoint` | `oneOf` user config split by `userConfigDiscriminator`, `queryParams`, Read wrapped in `init()` |
 | `service_integration` | `userConfigDiscriminator`, renamed path parameter, Create/Update waiters wrapped in `init()` |
-| `flinkjarapplicationversion` | Attributes the API doesn't have, `modifyPlan` computing a checksum that drives replacement, `RefreshState.Check`, custom create that uploads a file |
+| `flinkjarapplicationversion` | Attributes the API doesn't have, `modifyPlan` computing a checksum that drives replacement, `RefreshStateCheck`, custom create that uploads a file |
 
 ## Testing Requirements
 

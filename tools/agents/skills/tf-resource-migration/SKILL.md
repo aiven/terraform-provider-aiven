@@ -200,7 +200,7 @@ identityFields: [project, service_name, database_name]
 | `CustomizeDiff` | `modifyPlan: true` (writes plan values, `d.RequiresReplace` for replacement) — not `readModifier`, which runs inside Read |
 | Flatten/Expand functions | `expandModifier: true` / `flattenModifier: true` |
 | `DiffSuppressFunc` | No equivalent, see [Diff Suppression Has No Equivalent](#diff-suppression-has-no-equivalent) |
-| Post-Create/Update waiter (poll Read until the resource converges) | `refreshState: true`, or `stateAttribute` with `refreshState.desired`/`refreshState.failed`, or `ResourceOptions.RefreshState.Check` when the value is nested (see tf-resource-generator) |
+| Post-Create/Update waiter (poll Read until the resource converges) | The default Read after Create and Update when the waiter only waits for the resource to appear; for a target state, `stateAttribute` with `refreshState.desired`/`refreshState.failed`, or `ResourceOptions.RefreshStateCheck` when the value is nested (see tf-resource-generator) |
 | Multiple API calls in Update | Custom `updateView` via `init()` override |
 | Delete waiter (poll until gone/terminal state; conflicts clear as Delete is re-issued) | `deleteState` (see tf-resource-generator); avoid a custom `deleteView` |
 | Complex delete (cancel + delete state machine) | Custom `deleteView` via `init()` override |
@@ -377,7 +377,7 @@ Before marking migration complete:
 | OpenAPI default would plan a change against SDKv2 state | Workaround: `dropDefault: true` plus `useStateForUnknown: true`, and send the API default from the create view. Goes away in v5.0.0 with SDKv2 state support |
 | Optional string plans `"" -> null` against SDKv2 state, or `""` in the config is inconsistent after apply | Workaround: `emptyIsNull: true`, and keep the prior value in the read when the API has none. Goes away in v5.0.0 with SDKv2 state support |
 | Computed value must force replacement | Compute it in `modifyPlan` and call `d.RequiresReplace(name)`; schema `forceNew` runs too early to see it |
-| Post-create waiter polls a nested attribute | `refreshState: true` plus `ResourceOptions.RefreshState.Check`; `stateAttribute` only accepts top-level attributes |
+| Post-create waiter polls a nested attribute | `ResourceOptions.RefreshStateCheck`; `stateAttribute` only accepts top-level attributes |
 | Renamed ID field missing in old state | Use `readModifier: true` to extract from composite ID |
 | Read fails with 404 after migration | Likely a renamed ID field is empty — use `readModifier` |
 | "was null, but now cty.X" error | Add `computed: true` + `useStateForUnknown: true` (see generator skill) |

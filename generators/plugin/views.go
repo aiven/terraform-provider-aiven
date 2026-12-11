@@ -42,7 +42,7 @@ func genViews(def *Definition, item *Item) ([]jen.Code, map[entityType][]jen.Cod
 		}
 	}
 
-	list, err := listOperation(def)
+	list, err := pagedOperation(def)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -172,9 +172,12 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			terraform["MutableIdentity"] = jen.True()
 		}
 
+		if res.DisableRefreshState && res.RefreshState != nil {
+			return nil, nil, errors.New("disableRefreshState conflicts with refreshState")
+		}
 		refresh, del := lo.FromPtr(res.RefreshState), lo.FromPtr(res.DeleteState)
 		if refresh.Desired != nil && len(refresh.Desired) == 0 {
-			return nil, nil, errors.New("refreshState.desired must not be empty; use refreshState: true")
+			return nil, nil, errors.New("refreshState.desired must not be empty; omit refreshState")
 		}
 		if refresh.Failed != nil && len(refresh.Failed) == 0 {
 			return nil, nil, errors.New("refreshState.failed must not be empty")
@@ -184,10 +187,6 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		}
 		if len(refresh.Failed) > 0 && len(refresh.Desired) == 0 {
 			return nil, nil, errors.New("refreshState.failed requires refreshState.desired")
-		}
-
-		if res.AlreadyExists != "" && res.RefreshState == nil {
-			return nil, nil, errors.New("alreadyExists requires refreshState")
 		}
 
 		needsStateAttribute := len(refresh.Desired) > 0 || len(del.Desired) > 0
@@ -207,7 +206,9 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			}
 		}
 
-		if res.RefreshState != nil {
+		if res.DisableRefreshState {
+			values["RefreshStateDisabled"] = jen.True()
+		} else {
 			fields := jen.Dict{}
 			if len(refresh.Desired) > 0 {
 				if !stateProp.IsComputed(def, entity) || !stateProp.IsReadOnly(def, entity) {
@@ -241,9 +242,11 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			if refresh.Delay != 0 {
 				fields[jen.Id("Delay")] = jen.Qual(protocorePackage, "MustParseDuration").Call(jen.Lit(refresh.Delay.String()))
 			}
-			values["RefreshState"] = jen.Op("&").
-				Qual(protocorePackage, "RefreshStateOptions").
-				Values(fields)
+			if len(fields) > 0 {
+				values["RefreshState"] = jen.Op("&").
+					Qual(protocorePackage, "RefreshStateOptions").
+					Values(fields)
+			}
 		}
 
 		if res.DeleteState != nil {
@@ -262,21 +265,34 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 			values["RemoveMissing"] = jen.True()
 		}
 
+		// Create checks an identity the user sets and Update can't change, see protocore.AlreadyExistsConflict.
+		ids := identityFieldNames(item)
+		checked := len(ids) > 0 && !identityFieldsMutable(def, item) && !slices.ContainsFunc(ids, func(name string) bool {
+			prop := item.Properties[name]
+			return prop == nil || prop.IsComputed(def, entity)
+		})
 		switch res.AlreadyExists {
 		case "":
-		case AlreadyExistsAdopt:
-			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsAdopt")
+			if checked {
+				values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsConflict")
+			}
 		case AlreadyExistsConflict:
-			v, err := genConflictOptions(def, item)
-			if err != nil {
-				return nil, nil, fmt.Errorf("alreadyExists: conflict: %w", err)
+			if !checked {
+				return nil, nil, errors.New("alreadyExists: conflict requires an identity the user sets and Update can't change")
 			}
 			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsConflict")
-			values["Conflict"] = v
+		case AlreadyExistsAdopt:
+			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsAdopt")
 		case AlreadyExistsUpsert:
 			values["AlreadyExists"] = jen.Qual(protocorePackage, "AlreadyExistsUpsert")
 		default:
-			return nil, nil, fmt.Errorf("alreadyExists must be %q, %q or %q, got %q", AlreadyExistsAdopt, AlreadyExistsConflict, AlreadyExistsUpsert, res.AlreadyExists)
+			return nil, nil, fmt.Errorf(
+				"alreadyExists must be %q, %q or %q, got %q",
+				AlreadyExistsConflict,
+				AlreadyExistsAdopt,
+				AlreadyExistsUpsert,
+				res.AlreadyExists,
+			)
 		}
 
 		if def.Resource.TerminationProtection {
@@ -593,7 +609,7 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 	}
 
 	// The pageView read fetches the pages with protocore.Paginate, or stops at the match with protocore.PaginateFind
-	list, err := listOperation(def)
+	list, err := pagedOperation(def)
 	if err != nil {
 		return err
 	}
@@ -705,7 +721,7 @@ func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen
 }
 
 // pageViewName returns the fetch for protocore.Paginate, pageMatchName returns the predicate for
-// protocore.PaginateFind. Both are shared by readView and ConflictOptions.Load, see listOperation.
+// protocore.PaginateFind, both for the readView of the paginated read.
 const (
 	pageViewName  = "pageView"
 	pageMatchName = "pageMatch"
@@ -724,58 +740,6 @@ func pagedOperation(def *Definition) (*Operation, error) {
 		found = op
 	}
 	return found, nil
-}
-
-// listOperation returns the read that pageView and pageMatch wrap: the paginated one, else, for
-// alreadyExists: conflict, the only read with resultListLookupKeys, which is a single page.
-func listOperation(def *Definition) (*Operation, error) {
-	found, err := pagedOperation(def)
-	if err != nil || found != nil || def.Resource == nil || def.Resource.AlreadyExists != AlreadyExistsConflict {
-		return found, err
-	}
-	for _, op := range def.Operations {
-		if op.Type != OperationRead || op.DisableView || op.DatasourceLookup || len(op.ResultListLookupKeys) == 0 {
-			continue
-		}
-		if found != nil {
-			return nil, fmt.Errorf("only one read operation with resultListLookupKeys is supported, got %q and %q", found.ID, op.ID)
-		}
-		found = op
-	}
-	if found != nil && found.ResultKey == "" {
-		return nil, fmt.Errorf("%q needs resultKey to name the list item type", found.ID)
-	}
-	return found, nil
-}
-
-// genConflictOptions renders terraform.ConflictOptions that list the scope with pageView and match it with pageMatch.
-// The scope is the list read's path, the keys are its resultListLookupKeys.
-func genConflictOptions(def *Definition, item *Item) (jen.Code, error) {
-	op, err := listOperation(def)
-	if err != nil {
-		return nil, err
-	}
-	if op == nil || len(op.ResultListLookupKeys) == 0 {
-		return nil, errors.New("requires a read operation with resultListLookupKeys")
-	}
-
-	keys := lo.Map(sortedKeys(op.ResultListLookupKeys), func(k string, _ int) string { return op.ResultListLookupKeys[k] })
-	parent := lo.Map(pathFields(def, item, op), func(v *Item, _ int) string { return v.Name })
-	// The keys are claimed on Create and released on Delete, so they must not change in between.
-	ids := identityFieldNames(item)
-	for _, name := range slices.Concat(parent, keys) {
-		if !slices.Contains(ids, name) || slices.Contains(def.IdentityFieldsOptional, name) {
-			return nil, fmt.Errorf("%q must be a required identity field", name)
-		}
-	}
-	if identityFieldsMutable(def, item) {
-		return nil, errors.New("requires an identity that Update can't change")
-	}
-	return jen.Op("&").Qual(protocorePackage, "ConflictOptions").Values(jen.Dict{
-		jen.Id("Parent"): stringSliceLiteral(parent),
-		jen.Id("Keys"):   stringSliceLiteral(keys),
-		jen.Id("Load"):   jen.Qual(protocorePackage, "ConflictList").Call(jen.Id(pageViewName), jen.Id(pageMatchName)),
-	}), nil
 }
 
 // genPageMatch renders the pageMatch function:
@@ -1046,15 +1010,13 @@ func identityFieldNames(root *Item) []string {
 }
 
 func identityFieldsMutable(def *Definition, item *Item) bool {
-	for _, names := range [][]string{def.IdentityFields, def.IdentityFieldsOptional} {
-		for _, name := range names {
-			prop, ok := item.Properties[name]
-			if !ok {
-				continue
-			}
-			if def.Operations.AppearsInHandler(prop.AppearsIn, OperationUpdate, RequestBody) {
-				return true
-			}
+	for _, name := range identityFieldNames(item) {
+		prop, ok := item.Properties[name]
+		if !ok {
+			continue
+		}
+		if def.Operations.AppearsInHandler(prop.AppearsIn, OperationUpdate, RequestBody) {
+			return true
 		}
 	}
 	return false

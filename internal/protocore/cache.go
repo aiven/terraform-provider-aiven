@@ -13,11 +13,14 @@ import (
 // takes effect at once.
 const serviceTTL = 30 * time.Second
 
-// Cache keeps the services CheckServiceReady reads between calls. A tool has one, in its [Hub],
-// for the life of the process; Terraform shares it with its SDK resources.
+// Cache keeps what operations learn from the API between calls: the services
+// CheckServiceReady reads and the identities Create claims. Claims last as long as the
+// Cache, so a tool keeps one per run: Terraform has one per process and shares it with its SDK
+// resources.
 // The zero value is ready to use.
 type Cache struct {
-	services doOnce[*service.ServiceGetOut]
+	services  doOnce[*service.ServiceGetOut]
+	conflicts sync.Map
 
 	// now is time.Now, or a fake clock in tests.
 	now func() time.Time

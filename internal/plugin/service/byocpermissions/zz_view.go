@@ -15,11 +15,11 @@ import (
 const typeName = "aiven_byoc_permissions"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:  protocore.AlreadyExistsUpsert,
 	Beta:           true,
 	Create:         createView,
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

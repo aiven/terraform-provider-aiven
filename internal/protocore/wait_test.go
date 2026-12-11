@@ -295,7 +295,7 @@ func TestRefreshState(t *testing.T) {
 		require.Greater(t, attempts, 1, "must keep polling until the deadline rather than giving up early")
 	})
 
-	t.Run("stops when RefreshState.Check returns a non-desired error", func(t *testing.T) {
+	t.Run("stops when RefreshStateCheck returns a non-desired error", func(t *testing.T) {
 		t.Parallel()
 
 		checkErr := errors.New("not converged")
@@ -304,7 +304,7 @@ func TestRefreshState(t *testing.T) {
 			attempts++
 			return nil
 		})
-		g.r.RefreshState.Check = func(_ ResourceData) error {
+		g.r.RefreshStateCheck = func(_ ResourceData) error {
 			return checkErr
 		}
 
@@ -318,7 +318,7 @@ func TestRefreshState(t *testing.T) {
 		require.Equal(t, 1, attempts)
 	})
 
-	t.Run("stops when RefreshState.Check reports a failed state", func(t *testing.T) {
+	t.Run("stops when RefreshStateCheck reports a failed state", func(t *testing.T) {
 		t.Parallel()
 
 		unexpectedRetry := errors.New("unexpected retry")
@@ -330,7 +330,7 @@ func TestRefreshState(t *testing.T) {
 			}
 			return nil
 		})
-		g.r.RefreshState.Check = func(_ ResourceData) error {
+		g.r.RefreshStateCheck = func(_ ResourceData) error {
 			return fmt.Errorf("custom check: %w", ErrRefreshStateFailed)
 		}
 
@@ -342,7 +342,7 @@ func TestRefreshState(t *testing.T) {
 		require.Equal(t, 1, attempts)
 	})
 
-	t.Run("polls while RefreshState.Check returns ErrRefreshStateDesired", func(t *testing.T) {
+	t.Run("polls while RefreshStateCheck returns ErrRefreshStateDesired", func(t *testing.T) {
 		t.Parallel()
 
 		attempts := 0
@@ -350,7 +350,7 @@ func TestRefreshState(t *testing.T) {
 			attempts++
 			return nil
 		})
-		g.r.RefreshState.Check = func(_ ResourceData) error {
+		g.r.RefreshStateCheck = func(_ ResourceData) error {
 			if attempts < 3 {
 				return fmt.Errorf("%w: password is not available yet", ErrRefreshStateDesired)
 			}

@@ -20,7 +20,6 @@ var Resource = &protocore.Resource{
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "acl_id"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka"},
 	Schema:              resourceSchemaInternal(),

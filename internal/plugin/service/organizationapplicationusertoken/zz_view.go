@@ -20,7 +20,6 @@ var Resource = &protocore.Resource{
 	Delete:         deleteView,
 	IdentityFields: []string{"organization_id", "user_id", "token_prefix"},
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,
 }

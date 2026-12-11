@@ -3,7 +3,6 @@ package terraform
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -43,7 +42,6 @@ func TestResourceIdentityCreateCheckpoint(t *testing.T) {
 			Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
 				return errors.New("readiness check failed")
 			},
-			RefreshState: &protocore.RefreshStateOptions{},
 		},
 	}
 	r := NewResource(opts)
@@ -268,16 +266,17 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			wantError:     true,
 		},
 		{
-			name:          "does not save state when an already existing resource fails to refresh",
+			name:          "saves state when a conflict Create adopts on 409 and fails to refresh",
 			idFields:      []string{"project", "name"},
 			plan:          map[string]any{"project": "project", "name": "example"},
 			createError:   alreadyExistsError,
 			readError:     refreshError,
 			alreadyExists: protocore.AlreadyExistsConflict,
 			wantError:     true,
+			wantID:        "project/example",
 		},
 		{
-			name:          "saves state when an already existing resource refreshes",
+			name:          "saves state when a conflict Create adopts on 409",
 			idFields:      []string{"project", "name"},
 			plan:          map[string]any{"project": "project", "name": "example"},
 			createError:   alreadyExistsError,
@@ -307,20 +306,8 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			raw, err := toTFValue(schema, tt.plan)
 			require.NoError(t, err)
-			refreshState := tt.refreshState
-			if refreshState == nil {
-				refreshState = &protocore.RefreshStateOptions{}
-			}
-			var conflict *protocore.ConflictOptions
-			if tt.alreadyExists == protocore.AlreadyExistsConflict {
-				conflict = &protocore.ConflictOptions{
-					Parent: []string{"project"},
-					Keys:   []string{"name"},
-					Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-						return func(protocore.ResourceData) bool { return false }, nil
-					},
-				}
-			}
+			readCalls := 0
+			conflictRead := tt.alreadyExists == protocore.AlreadyExistsConflict
 
 			a := &resourceAdapter{
 				resource: ResourceOptions{
@@ -329,9 +316,8 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 						Schema:                 schema,
 						IdentityFields:         tt.idFields,
 						IdentityFieldsOptional: tt.idFieldsOptional,
-						RefreshState:           refreshState,
+						RefreshState:           tt.refreshState,
 						AlreadyExists:          tt.alreadyExists,
-						Conflict:               conflict,
 						Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 							if tt.createID != "" {
 								if err := d.SetID(tt.createID); err != nil {
@@ -341,6 +327,10 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 							return tt.createError
 						},
 						Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+							readCalls++
+							if conflictRead && readCalls == 1 {
+								return avngen.Error{Status: http.StatusNotFound}
+							}
 							if tt.readID != nil {
 								if err := d.SetID(tt.readID...); err != nil {
 									return err
@@ -405,14 +395,7 @@ func TestResourceAdapterCreateConflictAlreadyExists(t *testing.T) {
 			raw, err := toTFValue(schema, plan)
 			require.NoError(t, err)
 
-			conflict := &protocore.ConflictOptions{
-				Parent: []string{"project"},
-				Keys:   []string{"name"},
-				Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-					return func(protocore.ResourceData) bool { return false }, nil
-				},
-			}
-
+			readCalls := 0
 			createCalled := false
 			a := &resourceAdapter{
 				resource: ResourceOptions{
@@ -421,8 +404,6 @@ func TestResourceAdapterCreateConflictAlreadyExists(t *testing.T) {
 						Schema:         schema,
 						IdentityFields: []string{"project", "name"},
 						AlreadyExists:  protocore.AlreadyExistsConflict,
-						RefreshState:   &protocore.RefreshStateOptions{},
-						Conflict:       conflict,
 						Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 							createCalled = true
 							if tt.createErr != nil {
@@ -430,7 +411,13 @@ func TestResourceAdapterCreateConflictAlreadyExists(t *testing.T) {
 							}
 							return d.SetID(tt.project, tt.resName)
 						},
-						Read: func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+						Read: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+							readCalls++
+							if readCalls == 1 {
+								return avngen.Error{Status: http.StatusNotFound}
+							}
+							return d.SetID(tt.project, tt.resName)
+						},
 					},
 				},
 			}
@@ -462,16 +449,6 @@ func TestResourceAdapterCreateConflict(t *testing.T) {
 				Schema:         schema,
 				IdentityFields: []string{"project", "name"},
 				AlreadyExists:  protocore.AlreadyExistsConflict,
-				RefreshState:   &protocore.RefreshStateOptions{},
-				Conflict: &protocore.ConflictOptions{
-					Parent: []string{"project"},
-					Keys:   []string{"name"},
-					Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-						return func(d protocore.ResourceData) bool {
-							return fmt.Sprint(d.Get("name")) == "taken"
-						}, nil
-					},
-				},
 				Create: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) error {
 					createCalled = true
 					return nil
@@ -495,7 +472,7 @@ func TestResourceAdapterCreateConflict(t *testing.T) {
 	require.Contains(t, rsp.Diagnostics.Errors()[0].Detail(), "already exists")
 }
 
-func TestResourceAdapterCreateReleasesConflictOnFailure(t *testing.T) {
+func TestResourceAdapterCreateKeepsConflictOnFailure(t *testing.T) {
 	t.Parallel()
 
 	schema := conflictResourceSchema()
@@ -512,19 +489,12 @@ func TestResourceAdapterCreateReleasesConflictOnFailure(t *testing.T) {
 				Schema:         schema,
 				IdentityFields: []string{"project", "name"},
 				AlreadyExists:  protocore.AlreadyExistsConflict,
-				Conflict: &protocore.ConflictOptions{
-					Parent: []string{"project"},
-					Keys:   []string{"name"},
-					Load: func(_ context.Context, _ avngen.Client, _ protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-						return func(protocore.ResourceData) bool { return false }, nil
-					},
-				},
-				Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+				Create: func(context.Context, avngen.Client, protocore.ResourceData) error {
 					createCalls++
-					if createCalls == 1 {
-						return createErr
-					}
-					return d.SetID("p1", "new")
+					return createErr
+				},
+				Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
+					return avngen.Error{Status: http.StatusNotFound}
 				},
 			},
 		},
@@ -543,8 +513,9 @@ func TestResourceAdapterCreateReleasesConflictOnFailure(t *testing.T) {
 
 	rsp = resource.CreateResponse{State: tfsdk.State{Raw: tftypes.NewValue(raw.Type(), nil)}}
 	a.Create(t.Context(), req, &rsp)
-	require.False(t, rsp.Diagnostics.HasError())
-	require.Equal(t, 2, createCalls)
+	require.True(t, rsp.Diagnostics.HasError())
+	require.Contains(t, rsp.Diagnostics.Errors()[0].Detail(), "already exists")
+	require.Equal(t, 1, createCalls)
 }
 
 func TestResourceAdapterCreateKeepsConflictWhenTainted(t *testing.T) {
@@ -554,6 +525,7 @@ func TestResourceAdapterCreateKeepsConflictWhenTainted(t *testing.T) {
 	raw, err := toTFValue(schema, map[string]any{"project": "p1", "name": "tainted"})
 	require.NoError(t, err)
 
+	readCalls := 0
 	createCalls := 0
 	a := &resourceAdapter{
 		resource: ResourceOptions{
@@ -562,14 +534,6 @@ func TestResourceAdapterCreateKeepsConflictWhenTainted(t *testing.T) {
 				Schema:         schema,
 				IdentityFields: []string{"project", "name"},
 				AlreadyExists:  protocore.AlreadyExistsConflict,
-				RefreshState:   &protocore.RefreshStateOptions{},
-				Conflict: &protocore.ConflictOptions{
-					Parent: []string{"project"},
-					Keys:   []string{"name"},
-					Load: func(context.Context, avngen.Client, protocore.ResourceData) (func(protocore.ResourceData) bool, error) {
-						return func(protocore.ResourceData) bool { return false }, nil
-					},
-				},
 				Create: func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 					createCalls++
 					if err := d.SetID("p1", "tainted"); err != nil {
@@ -577,7 +541,13 @@ func TestResourceAdapterCreateKeepsConflictWhenTainted(t *testing.T) {
 					}
 					return errors.New("wait failed")
 				},
-				Read: func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+				Read: func(context.Context, avngen.Client, protocore.ResourceData) error {
+					readCalls++
+					if readCalls == 1 {
+						return avngen.Error{Status: http.StatusNotFound}
+					}
+					return nil
+				},
 			},
 		},
 	}

@@ -17,11 +17,11 @@ import (
 const typeName = "aiven_clickhouse_database"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "name"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"clickhouse"},
 	Schema:              resourceSchemaInternal(),

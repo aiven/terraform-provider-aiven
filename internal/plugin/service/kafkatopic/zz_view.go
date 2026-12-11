@@ -8,17 +8,19 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 const typeName = "aiven_kafka_topic"
 
 var Resource = &protocore.Resource{
-	Create:              createView,
-	Delete:              deleteView,
-	IdentityFields:      []string{"project", "service_name", "topic_name"},
-	ModifyPlan:          modifyPlan,
-	Read:                readView,
-	RemoveMissing:       true,
-	RequireServiceReady: []string{"kafka"},
-	Schema:              resourceSchemaInternal(),
-	TypeName:            typeName,
-	Update:              updateView,
-	ValidateConfig:      validateConfig,
+	AlreadyExists:        protocore.AlreadyExistsConflict,
+	Create:               createView,
+	Delete:               deleteView,
+	IdentityFields:       []string{"project", "service_name", "topic_name"},
+	ModifyPlan:           modifyPlan,
+	Read:                 readView,
+	RefreshStateDisabled: true,
+	RemoveMissing:        true,
+	RequireServiceReady:  []string{"kafka"},
+	Schema:               resourceSchemaInternal(),
+	TypeName:             typeName,
+	Update:               updateView,
+	ValidateConfig:       validateConfig,
 }
 
 var DataSource = &protocore.Resource{

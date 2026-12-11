@@ -1,5 +1,7 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
+  # Create sets something that always exists, so the conflict check would find it.
+  alreadyExists: upsert
   description: |
     Approve a new Google Private Service Connect connection.
 
@@ -9,7 +11,6 @@ resource:
     and can disrupt other PSC connections for the service.
   # Keep the hand-written example with the consumer forwarding rule.
   disableExample: true
-  refreshState: true
   removeMissing: true
   # Keep SDK upgrades with an empty PSC selector from replacing the Terraform resource.
   modifyPlan: true

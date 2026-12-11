@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	avngen "github.com/aiven/go-client-codegen"
 )
@@ -15,7 +16,7 @@ import (
 // e.g., isConflict, and only this file reads statuses and messages. So every assumption about API
 // errors is reviewed in one place, which the adapter-api-errors semgrep rule enforces.
 //
-// Sentinel errors. Views, the per-resource Create, Read, Update, Delete and RefreshState.Check,
+// Sentinel errors. Views, the per-resource Create, Read, Update, Delete and RefreshStateCheck,
 // return only an error, but some must tell the hub more than "failed":
 //   - ErrRefreshStateDesired: not ready yet, keep polling.
 //   - ErrRefreshStateFailed, ErrDeleteStateFailed: stop now, don't retry.
@@ -34,19 +35,19 @@ var (
 	ErrNoChanges = errors.New("the update has no changes")
 
 	// ErrRefreshStateDesired tells the refresh to poll again: the resource isn't ready yet.
-	// Read and RefreshStateOptions.Check return it, wrapped with the reason:
+	// Read and RefreshStateCheck return it, wrapped with the reason:
 	//
 	//	return fmt.Errorf("%w: password is not available yet", protocore.ErrRefreshStateDesired)
 	ErrRefreshStateDesired = errors.New("resource is not in the desired state")
 
 	// ErrRefreshStateFailed indicates a refresh attribute reached a configured terminal failure value.
-	// Read and RefreshStateOptions.Check return it to stop the refresh.
+	// Read and RefreshStateCheck return it to stop the refresh.
 	ErrRefreshStateFailed = errors.New("resource reached a failed state")
 
 	// ErrDeleteStateFailed stops deletion immediately, without polling Read or retrying Delete.
 	ErrDeleteStateFailed = errors.New("resource deletion cannot continue")
 
-	// ErrConflict is returned by Create when the resource exists, see ConflictOptions.
+	// ErrConflict is returned by Create when the resource exists, see AlreadyExistsConflict.
 	ErrConflict = errors.New("already exists")
 )
 
@@ -108,9 +109,12 @@ func isConflict(err error) bool {
 	return isAivenError(err, http.StatusConflict)
 }
 
-// isAlreadyExists reports a 409 for a resource that exists.
-func isAlreadyExists(err error) bool {
-	return avngen.IsAlreadyExists(err)
+// IsAlreadyExists reports a 409 for a resource that exists. Messages vary in case, e.g. "Already exists".
+func IsAlreadyExists(err error) bool {
+	var e avngen.Error
+	return errors.As(err, &e) &&
+		e.Status == http.StatusConflict &&
+		strings.Contains(strings.ToLower(e.Message), "already exists")
 }
 
 func isForbidden(err error) bool {

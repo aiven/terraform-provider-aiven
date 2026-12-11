@@ -14,7 +14,6 @@ var Resource = &protocore.Resource{
 	IdentityFields:      []string{"project", "service_name", "subject_name"},
 	ModifyPlan:          modifyPlan,
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka"},
 	Schema:              resourceSchemaInternal(),

@@ -9,7 +9,6 @@ resource:
     The provider saves its region for subsequent refresh and deletion, including replacement cleanup.
     Use `aiven_aws_vpc_peering_connection` for new AWS VPC peerings.
   refDepth: 2
-  refreshState: true
   deleteState: true
   removeMissing: true
 datasource:

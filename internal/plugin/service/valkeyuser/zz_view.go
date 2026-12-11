@@ -15,11 +15,11 @@ import (
 const typeName = "aiven_valkey_user"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "username"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"valkey"},
 	Schema:              resourceSchemaInternal(),

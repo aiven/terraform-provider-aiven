@@ -14,7 +14,6 @@ var Resource = &protocore.Resource{
 	IdentityFields:         []string{"project", "project_vpc_id", "peer_cloud_account", "peer_vpc", "peer_region"},
 	IdentityFieldsOptional: []string{"peer_region"},
 	Read:                   readView,
-	RefreshState:           &protocore.RefreshStateOptions{},
 	RemoveMissing:          true,
 	Schema:                 resourceSchemaInternal(),
 	TypeName:               typeName,

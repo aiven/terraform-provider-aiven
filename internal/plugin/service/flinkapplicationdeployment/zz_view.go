@@ -19,7 +19,6 @@ var Resource = &protocore.Resource{
 	Create:              createView,
 	IdentityFields:      []string{"project", "service_name", "application_id", "deployment_id"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"flink"},
 	Schema:              resourceSchemaInternal(),

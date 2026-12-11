@@ -14,7 +14,6 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"project", "project_vpc_id", "gcp_project_id", "peer_vpc"},
 	ModifyPlan:     modifyPlan,
 	Read:           readView,
-	RefreshState:   &protocore.RefreshStateOptions{},
 	RemoveMissing:  true,
 	Schema:         resourceSchemaInternal(),
 	TypeName:       typeName,

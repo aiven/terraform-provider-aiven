@@ -3,7 +3,6 @@ resource:
   description: >-
     The Kafka Schema resource allows the creation and management of Aiven Kafka Schemas.
     Schemas with references are hard deleted, while schemas without references are only soft deleted.
-  refreshState: true
   # Registering a schema in an existing subject adds a version, which a replacement would delete.
   alreadyExists: upsert
   removeMissing: true

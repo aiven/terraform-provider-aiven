@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
-	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func paginatedOpenAPI() *OpenAPIDoc {
@@ -390,124 +391,86 @@ func pagedDefinition() *Definition {
 		Type:                 OperationRead,
 		ResultListLookupKeys: map[string]string{"DatabaseName": "database_name"},
 		Pagination:           &Pagination{ItemsKey: "databases", NextField: "next", CursorParam: "after"},
+	}, {
+		ID:   "ServiceDatabaseCreate",
+		Type: OperationCreate,
 	}}}
 }
 
-func TestGenConflictOptions(t *testing.T) {
+func conflictResourceDef(t *testing.T) (*Definition, *Item) {
+	t.Helper()
+	var def Definition
+	decoder := yaml.NewDecoder(strings.NewReader("{identityFields: [project, name]}"))
+	decoder.KnownFields(true)
+	require.NoError(t, decoder.Decode(&def))
+	def.Resource = &SchemaMeta{AlreadyExists: AlreadyExistsConflict}
+	def.Datasource = &SchemaMeta{}
+	def.ClientHandler = "service"
+	def.Operations = []*Operation{
+		{ID: "ServiceDatabaseGet", Type: OperationRead},
+		{ID: "ServiceDatabaseCreate", Type: OperationCreate},
+	}
+	item := &Item{Properties: map[string]*Item{
+		"project": {Name: "project", Type: SchemaTypeString, Required: true, IDAttribute: true, IDAttributePosition: 0},
+		"name": {
+			Name:                "name",
+			Type:                SchemaTypeString,
+			Required:            true,
+			IDAttribute:         true,
+			IDAttributePosition: 1,
+			AppearsIn:           def.Operations.AppearsInID("ServiceDatabaseCreate", OperationCreate, RequestBody),
+		},
+	}}
+	for _, prop := range item.Properties {
+		prop.Parent = item
+	}
+	return &def, item
+}
+
+func TestGenConflictAlreadyExists(t *testing.T) {
 	t.Parallel()
 
-	unpaged := func(def *Definition) {
-		def.Resource = &SchemaMeta{AlreadyExists: AlreadyExistsConflict}
-		def.Operations[0].Pagination = nil
-		def.Operations[0].ResultKey = "databases"
-	}
 	cases := []struct {
 		name    string
-		setup   func(def *Definition)
+		setup   func(def *Definition, item *Item)
 		wantErr string
 	}{
 		{
-			name:  "paginated",
-			setup: func(*Definition) {},
+			name:  "emits conflict",
+			setup: func(*Definition, *Item) {},
 		},
 		{
-			name:  "no pagination",
-			setup: unpaged,
+			name:  "omitted emits conflict",
+			setup: func(def *Definition, _ *Item) { def.Resource.AlreadyExists = "" },
 		},
 		{
-			name: "no pagination without resultKey",
-			setup: func(def *Definition) {
-				unpaged(def)
-				def.Operations[0].ResultKey = ""
+			name: "custom create view",
+			setup: func(def *Definition, _ *Item) {
+				def.Operations[1].DisableView = true
 			},
-			wantErr: `"ServiceDatabaseList" needs resultKey`,
-		},
-		{
-			name: "two list reads without pagination",
-			setup: func(def *Definition) {
-				unpaged(def)
-				dup := *def.Operations[0]
-				dup.ID = "ServiceDatabaseList2"
-				def.Operations = append(def.Operations, &dup)
-			},
-			wantErr: "only one read operation with resultListLookupKeys is supported",
-		},
-		{
-			name: "skips datasource lookup",
-			setup: func(def *Definition) {
-				unpaged(def)
-				dup := *def.Operations[0]
-				dup.ID = "ServiceDatabaseList2"
-				dup.DatasourceLookup = true
-				def.Operations = append(def.Operations, &dup)
-			},
-		},
-		{
-			name:    "disabled view",
-			setup:   func(def *Definition) { def.Operations[0].DisableView = true },
-			wantErr: "requires a read operation with resultListLookupKeys",
-		},
-		{
-			name:    "key is not an identity field",
-			setup:   func(def *Definition) { def.Operations[0].ResultListLookupKeys = map[string]string{"Owner": "owner"} },
-			wantErr: `"owner" must be a required identity field`,
-		},
-		{
-			name:    "key is an optional identity field",
-			setup:   func(def *Definition) { def.IdentityFieldsOptional = []string{"database_name"} },
-			wantErr: `"database_name" must be a required identity field`,
 		},
 		{
 			name: "updatable identity",
-			setup: func(def *Definition) {
-				def.IdentityFields = []string{"database_name"}
+			setup: func(def *Definition, item *Item) {
 				def.Operations = append(def.Operations, &Operation{ID: "ServiceDatabaseUpdate", Type: OperationUpdate})
+				item.Properties["name"].AppearsIn = def.Operations.AppearsInID("ServiceDatabaseUpdate", OperationUpdate, RequestBody)
 			},
-			wantErr: "requires an identity that Update can't change",
-		},
-		{
-			name:    "no lookup keys",
-			setup:   func(def *Definition) { def.Operations[0].ResultListLookupKeys = nil },
-			wantErr: "requires a read operation with resultListLookupKeys",
-		},
-		{
-			name: "no lookup keys without pagination",
-			setup: func(def *Definition) {
-				unpaged(def)
-				def.Operations[0].ResultListLookupKeys = nil
-			},
-			wantErr: "requires a read operation with resultListLookupKeys",
-		},
-		{
-			name: "two paginated operations",
-			setup: func(def *Definition) {
-				dup := *def.Operations[0]
-				dup.ID = "ServiceDatabaseList2"
-				def.Operations = append(def.Operations, &dup)
-			},
-			wantErr: "only one paginated operation is supported",
+			wantErr: "alreadyExists: conflict requires an identity the user sets and Update can't change",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			def := pagedDefinition()
-			tc.setup(def)
-			var updatable AppearsIn
-			if slices.ContainsFunc(def.Operations, func(op *Operation) bool { return op.Type == OperationUpdate }) {
-				updatable = def.Operations.AppearsInID("ServiceDatabaseUpdate", OperationUpdate, RequestBody)
-			}
-			item := &Item{Properties: map[string]*Item{
-				"database_name": {Name: "database_name", IDAttribute: true, AppearsIn: updatable},
-				"owner":         {Name: "owner"},
-			}}
-			got, err := genConflictOptions(def, item)
+			def, item := conflictResourceDef(t)
+			tc.setup(def, item)
+			code, err := genResourceCode(resourceType, def, item, false)
 			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
+				require.EqualError(t, err, tc.wantErr)
 				return
 			}
 			require.NoError(t, err)
-			require.Contains(t, fmt.Sprintf("%#v", got), "ConflictList(pageView, pageMatch)")
+			got := renderCode(t, code)
+			require.Contains(t, got, "protocore.AlreadyExistsConflict")
 		})
 	}
 }

@@ -2,7 +2,6 @@
 beta: true
 limitedAvailability: true
 resource:
-  refreshState: true
   removeMissing: true
   description: |
     Creates and manages the deployment of an

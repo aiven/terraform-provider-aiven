@@ -103,6 +103,39 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 		require.Contains(t, renderCode(t, code), `IdentityFields: []string{"project", "remote_id"}`)
 	})
 
+	userItem := &Item{Properties: map[string]*Item{
+		"id":      item.Properties["id"],
+		"project": item.Properties["project"],
+		"name":    {Name: "name", Type: SchemaTypeString, Required: true, IDAttribute: true, IDAttributePosition: 1},
+	}}
+	for _, root := range []*Item{item, userItem} {
+		for _, prop := range root.Properties {
+			prop.Parent = root
+		}
+	}
+	t.Run("defaults to conflict for an identity the user sets", func(t *testing.T) {
+		code, err := genResourceCode(resourceType, newDef(t, "{identityFields: [project, name]}"), userItem, false)
+		require.NoError(t, err)
+		got := strings.Join(strings.Fields(renderCode(t, code)), " ")
+		require.Contains(t, got, `AlreadyExists: protocore.AlreadyExistsConflict`)
+	})
+
+	t.Run("upsert claims nothing", func(t *testing.T) {
+		def := newDef(t, "{identityFields: [project, name]}")
+		def.Resource = &SchemaMeta{AlreadyExists: AlreadyExistsUpsert}
+		code, err := genResourceCode(resourceType, def, userItem, false)
+		require.NoError(t, err)
+		got := strings.Join(strings.Fields(renderCode(t, code)), " ")
+		require.Contains(t, got, `AlreadyExists: protocore.AlreadyExistsUpsert`)
+	})
+
+	t.Run("claims no server-assigned identity", func(t *testing.T) {
+		code, err := genResourceCode(resourceType, newDef(t, "{identityFields: [project, remote_id]}"), item, false)
+		require.NoError(t, err)
+		got := renderCode(t, code)
+		require.NotContains(t, got, "AlreadyExists:")
+	})
+
 	t.Run("generates optional import fields separately", func(t *testing.T) {
 		def := newDef(t, "{identityFields: [project, remote_id, region], identityFieldsOptional: [region]}")
 		code, err := genResourceCode(resourceType, def, optionalItem, false)
@@ -171,7 +204,7 @@ func TestGenNewResourceIdentityFields(t *testing.T) {
 			def := newDef(t, "{identityFields: [project]}")
 			def.Operations = ops
 			item := &Item{Properties: map[string]*Item{
-				"project": {Type: SchemaTypeString, Required: true, IDAttribute: true, AppearsIn: tt.appearsIn},
+				"project": {Name: "project", Type: SchemaTypeString, Required: true, IDAttribute: true, AppearsIn: tt.appearsIn},
 			}}
 			code, err := genResourceCode(resourceType, def, item, false)
 			require.NoError(t, err)
@@ -221,16 +254,24 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		})
 	}
 
-	t.Run("an absent config disables refresh", func(t *testing.T) {
+	t.Run("refreshes by default", func(t *testing.T) {
 		code, err := genResourceCode(resourceType, &Definition{Resource: &SchemaMeta{}}, stringItem(), false)
 		require.NoError(t, err)
-		require.NotContains(t, renderCode(t, code), "RefreshState:")
+		require.NotContains(t, renderCode(t, code), "Refresh")
 	})
 
-	t.Run("refreshState true enables refresh without conditions", func(t *testing.T) {
-		code, err := genResourceCode(resourceType, newDef(SchemaMeta{RefreshState: &RefreshState{}}), newItem(nil), false)
+	t.Run("disableRefreshState skips refresh", func(t *testing.T) {
+		code, err := genResourceCode(resourceType, newDef(SchemaMeta{DisableRefreshState: true}), newItem(nil), false)
 		require.NoError(t, err)
-		require.Contains(t, renderCode(t, code), "&protocore.RefreshStateOptions{}")
+		require.Regexp(t, `RefreshStateDisabled:\s+true`, renderCode(t, code))
+	})
+
+	t.Run("rejects refreshState with disableRefreshState", func(t *testing.T) {
+		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
+			DisableRefreshState: true,
+			RefreshState:        &RefreshState{Delay: time.Second},
+		}), stringItem(), false)
+		require.EqualError(t, err, "disableRefreshState conflicts with refreshState")
 	})
 
 	t.Run("generates desired and failed values", func(t *testing.T) {
@@ -320,7 +361,6 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 	t.Run("rejects an unused stateAttribute", func(t *testing.T) {
 		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			StateAttribute: "state",
-			RefreshState:   &RefreshState{},
 		}), stringItem(), false)
 		require.EqualError(t, err, "stateAttribute requires refreshState.desired or deleteState.desired")
 	})
@@ -337,7 +377,7 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 		_, err := genResourceCode(resourceType, newDef(SchemaMeta{
 			RefreshState: &RefreshState{Desired: []string{}},
 		}), stringItem(), false)
-		require.EqualError(t, err, "refreshState.desired must not be empty; use refreshState: true")
+		require.EqualError(t, err, "refreshState.desired must not be empty; omit refreshState")
 	})
 
 	t.Run("rejects an explicitly empty failed list", func(t *testing.T) {
@@ -452,27 +492,19 @@ func TestGenNewResourceRefreshStateValidation(t *testing.T) {
 
 	t.Run("emits alreadyExists", func(t *testing.T) {
 		code, err := genResourceCode(resourceType, &Definition{
-			Resource: &SchemaMeta{RefreshState: &RefreshState{}, AlreadyExists: AlreadyExistsAdopt},
+			Resource: &SchemaMeta{AlreadyExists: AlreadyExistsAdopt},
 		}, stringItem(), false)
 		require.NoError(t, err)
 		require.Regexp(t, `AlreadyExists:\s+protocore.AlreadyExistsAdopt`, renderCode(t, code))
 	})
 
-	t.Run("rejects alreadyExists without refreshState", func(t *testing.T) {
-		_, err := genResourceCode(resourceType, &Definition{
-			Resource: &SchemaMeta{AlreadyExists: AlreadyExistsAdopt},
-		}, stringItem(), false)
-		require.EqualError(t, err, "alreadyExists requires refreshState")
-	})
-
 	t.Run("rejects invalid alreadyExists", func(t *testing.T) {
 		_, err := genResourceCode(resourceType, &Definition{
 			Resource: &SchemaMeta{
-				RefreshState:  &RefreshState{},
 				AlreadyExists: AlreadyExists("yes"),
 			},
 		}, stringItem(), false)
-		require.EqualError(t, err, `alreadyExists must be "adopt", "conflict" or "upsert", got "yes"`)
+		require.EqualError(t, err, `alreadyExists must be "conflict", "adopt" or "upsert", got "yes"`)
 	})
 }
 
@@ -493,13 +525,16 @@ func TestSchemaMetaRefreshStateYAML(t *testing.T) {
 		require.Empty(t, def.Resource.StateAttribute)
 	})
 
-	t.Run("refreshState true", func(t *testing.T) {
-		def, err := decode(t, "resource:\n  refreshState: true\n")
+	t.Run("disableRefreshState", func(t *testing.T) {
+		def, err := decode(t, "resource:\n  disableRefreshState: true\n")
 		require.NoError(t, err)
-		require.NotNil(t, def.Resource.RefreshState)
-		require.Empty(t, def.Resource.RefreshState.Desired)
-		require.Empty(t, def.Resource.RefreshState.Failed)
-		require.Zero(t, def.Resource.RefreshState.Delay)
+		require.True(t, def.Resource.DisableRefreshState)
+		require.Nil(t, def.Resource.RefreshState)
+	})
+
+	t.Run("rejects refreshState true", func(t *testing.T) {
+		_, err := decode(t, "resource:\n  refreshState: true\n")
+		require.Error(t, err)
 	})
 
 	t.Run("refreshState block", func(t *testing.T) {
@@ -516,20 +551,9 @@ func TestSchemaMetaRefreshStateYAML(t *testing.T) {
 		require.Equal(t, time.Second, def.Resource.RefreshState.Delay)
 	})
 
-	t.Run("refreshState false", func(t *testing.T) {
-		_, err := decode(t, "resource:\n  refreshState: false\n")
-		require.Error(t, err)
-		require.ErrorContains(t, err, "want true or a block")
-	})
-
-	t.Run("rejects an empty block", func(t *testing.T) {
-		_, err := decode(t, "resource:\n  refreshState: {}\n")
-		require.ErrorContains(t, err, "use true instead of an empty block")
-	})
-
 	t.Run("rejects an unknown key", func(t *testing.T) {
 		_, err := decode(t, "resource:\n  stateAttribute: state\n  refreshState:\n    desired: [ACTIVE]\n    faild: [ERROR]\n")
-		require.ErrorContains(t, err, "line 5: field faild not found in refreshState")
+		require.ErrorContains(t, err, "line 5: field faild not found")
 	})
 
 	t.Run("resolves an alias", func(t *testing.T) {

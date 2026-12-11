@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -13,6 +12,8 @@ import (
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/service"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,21 +69,11 @@ func testSchema(r *Resource) *Schema {
 	if len(r.RequireServiceReady) > 0 {
 		names = append(names, "project", "service_name")
 	}
-	if r.Conflict != nil {
-		names = slices.Concat(names, r.Conflict.Parent, r.Conflict.Keys)
-	}
 	sch := &Schema{Type: SchemaTypeObject, Properties: make(map[string]*Schema)}
 	for _, name := range names {
 		sch.Properties[name] = &Schema{Type: SchemaTypeString}
 	}
 	return sch
-}
-
-// listed is a ConflictOptions.Load that reports the resource as existing if exists says so.
-func listed(exists func(d ResourceData) bool) func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
-	return func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
-		return exists, nil
-	}
 }
 
 func TestRetryNotFound(t *testing.T) {
@@ -142,12 +133,13 @@ func TestLifecycleCreate(t *testing.T) {
 	t.Parallel()
 
 	// The tool saves d after Create returns: there is no later step to fail.
-	t.Run("success without RefreshState doesn't checkpoint", func(t *testing.T) {
+	t.Run("RefreshStateDisabled doesn't checkpoint", func(t *testing.T) {
 		t.Parallel()
 
 		r := &Resource{
-			TypeName: lifecycleTestTypeName(t),
-			Read:     func(context.Context, avngen.Client, ResourceData) error { return nil },
+			TypeName:             lifecycleTestTypeName(t),
+			RefreshStateDisabled: true,
+			Read:                 func(context.Context, avngen.Client, ResourceData) error { return nil },
 			Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
 				return d.SetID("created")
 			},
@@ -271,7 +263,7 @@ func TestLifecycleCreateAlreadyExistsAdopt(t *testing.T) {
 	t.Parallel()
 
 	conflict409 := avngen.Error{Status: http.StatusConflict, Message: "busy"}
-	alreadyExists409 := avngen.Error{Status: http.StatusConflict, Message: "resource already exists"}
+	alreadyExists409 := avngen.Error{Status: http.StatusConflict, Message: "Resource Already Exists"}
 
 	t.Run("409 counts as success and refresh runs", func(t *testing.T) {
 		t.Parallel()
@@ -396,57 +388,27 @@ func TestLifecycleCreateAlreadyExistsUpsert(t *testing.T) {
 	})
 }
 
-func TestLifecycleCreateAlreadyExistsConflict(t *testing.T) {
+func TestLifecycleCreateConflict(t *testing.T) {
 	t.Parallel()
 
 	typeName := lifecycleTestTypeName(t)
 	alreadyExists409 := avngen.Error{Status: http.StatusConflict, Message: "resource already exists"}
 	refreshErr := errors.New("refresh failed")
+	notFound := avngen.Error{Status: http.StatusNotFound}
 
-	conflictOpts := func(load func(ResourceData) bool) *ConflictOptions {
-		return &ConflictOptions{
-			Parent: []string{"project"},
-			Keys:   []string{"name"},
-			Load: func(context.Context, avngen.Client, ResourceData) (func(ResourceData) bool, error) {
-				return load, nil
-			},
-		}
-	}
-
-	t.Run("Load reports existing resource", func(t *testing.T) {
+	t.Run("already-exists 409 adopts after the check", func(t *testing.T) {
 		t.Parallel()
 
+		reads := 0
 		r := &Resource{
-			TypeName:      typeName + "_load_exists",
-			AlreadyExists: AlreadyExistsConflict,
-			Conflict: conflictOpts(func(d ResourceData) bool {
-				return d.Get("name") == "taken"
-			}),
-			Read:         func(context.Context, avngen.Client, ResourceData) error { return nil },
-			Create:       func(context.Context, avngen.Client, ResourceData) error { return nil },
-			RefreshState: fastRefreshState(),
-		}
-		h := newTestHub(t, r)
-		d := newFakeData(map[string]any{"project": "p", "name": "taken"})
-		rec := &checkpointRecorder{}
-
-		err := h.Create(t.Context(), r, d, rec.checkpoint(d))
-		require.ErrorIs(t, err, ErrConflict)
-		require.Zero(t, rec.calls)
-	})
-
-	t.Run("already-exists 409 counts as created", func(t *testing.T) {
-		t.Parallel()
-
-		refreshCalls := 0
-		r := &Resource{
-			TypeName:      typeName + "_409_created",
-			AlreadyExists: AlreadyExistsConflict,
-			Conflict: conflictOpts(func(ResourceData) bool {
-				return false
-			}),
+			TypeName:       typeName + "_409_created",
+			AlreadyExists:  AlreadyExistsConflict,
+			IdentityFields: []string{"project", "name"},
 			Read: func(context.Context, avngen.Client, ResourceData) error {
-				refreshCalls++
+				reads++
+				if reads == 1 {
+					return notFound
+				}
 				return nil
 			},
 			Create: func(context.Context, avngen.Client, ResourceData) error {
@@ -458,20 +420,22 @@ func TestLifecycleCreateAlreadyExistsConflict(t *testing.T) {
 		d := newFakeData(map[string]any{"project": "p", "name": "new"})
 
 		require.NoError(t, h.Create(t.Context(), r, d, nil))
-		require.Equal(t, 1, refreshCalls)
+		require.Equal(t, 2, reads)
 	})
 
-	t.Run("already-exists 409 with failed refresh saves nothing", func(t *testing.T) {
+	t.Run("already-exists 409 with failed refresh keeps the checkpoint", func(t *testing.T) {
 		t.Parallel()
 
+		reads := 0
 		r := &Resource{
 			TypeName:       typeName + "_409_refresh_fail",
 			AlreadyExists:  AlreadyExistsConflict,
 			IdentityFields: []string{"project", "name"},
-			Conflict: conflictOpts(func(ResourceData) bool {
-				return false
-			}),
 			Read: func(context.Context, avngen.Client, ResourceData) error {
+				reads++
+				if reads == 1 {
+					return notFound
+				}
 				return refreshErr
 			},
 			Create: func(context.Context, avngen.Client, ResourceData) error {
@@ -486,26 +450,200 @@ func TestLifecycleCreateAlreadyExistsConflict(t *testing.T) {
 		var re *Error
 		require.ErrorAs(t, h.Create(t.Context(), r, d, rec.checkpoint(d)), &re)
 		require.Equal(t, KindRefreshFailed, re.Kind)
-		require.Zero(t, rec.calls)
+		require.Equal(t, 1, rec.calls)
 	})
 
-	t.Run("failed Create without ID releases keys", func(t *testing.T) {
+	t.Run("already-exists 409 reads even with RefreshStateDisabled", func(t *testing.T) {
 		t.Parallel()
 
-		createErr := errors.New("create failed")
+		reads := 0
 		r := &Resource{
-			TypeName:      typeName + "_failed_releases_keys",
-			AlreadyExists: AlreadyExistsConflict,
-			Conflict:      conflictOpts(func(ResourceData) bool { return false }),
-			Read:          func(context.Context, avngen.Client, ResourceData) error { return nil },
-			Create:        func(context.Context, avngen.Client, ResourceData) error { return createErr },
-			RefreshState:  fastRefreshState(),
+			TypeName:       typeName + "_409_no_refresh",
+			AlreadyExists:  AlreadyExistsConflict,
+			IdentityFields: []string{"project", "name"},
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				reads++
+				if reads == 1 {
+					return notFound
+				}
+				return nil
+			},
+			Create: func(context.Context, avngen.Client, ResourceData) error {
+				return alreadyExists409
+			},
+			RefreshStateDisabled: true,
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"project": "p", "name": "n"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		require.Equal(t, 2, reads)
+	})
+
+	t.Run("other 409 fails", func(t *testing.T) {
+		t.Parallel()
+
+		busy := avngen.Error{Status: http.StatusConflict, Message: "operation in progress"}
+		r := &Resource{
+			TypeName:       typeName + "_409_other",
+			AlreadyExists:  AlreadyExistsConflict,
+			IdentityFields: []string{"project", "name"},
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				return notFound
+			},
+			Create: func(context.Context, avngen.Client, ResourceData) error {
+				return busy
+			},
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"project": "p", "name": "n"})
+
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), busy)
+	})
+
+	t.Run("failed Create without ID keeps keys", func(t *testing.T) {
+		t.Parallel()
+
+		// The view may have made the resource before a later call failed, e.g. a password reset.
+		createErr := avngen.Error{Status: http.StatusBadRequest, Message: "invalid password"}
+		r := &Resource{
+			TypeName:       typeName + "_failed_keeps_keys",
+			IdentityFields: []string{"project", "name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				return notFound
+			},
+			Create:       func(context.Context, avngen.Client, ResourceData) error { return createErr },
+			RefreshState: fastRefreshState(),
 		}
 		h := newTestHub(t, r)
 		d := newFakeData(map[string]any{"project": "p", "name": "db1"})
 
 		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), createErr)
-		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), createErr, "the keys are free")
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), ErrConflict)
+	})
+
+	readConflict := func(name string, read View, create View) (*Resource, *Hub) {
+		r := &Resource{
+			TypeName:             typeName + name,
+			IdentityFields:       []string{"project", "name"},
+			AlreadyExists:        AlreadyExistsConflict,
+			Read:                 read,
+			Create:               create,
+			RefreshStateDisabled: true,
+		}
+		return r, newTestHub(t, r)
+	}
+	t.Run("already-exists 409 adopts and keeps keys", func(t *testing.T) {
+		t.Parallel()
+
+		made := false
+		r, h := readConflict(
+			"_read_409",
+			func(context.Context, avngen.Client, ResourceData) error {
+				if made {
+					return nil
+				}
+				return notFound
+			},
+			func(context.Context, avngen.Client, ResourceData) error {
+				made = true
+				return alreadyExists409
+			},
+		)
+		d := newFakeData(map[string]any{"project": "p", "name": "db1"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		made = false
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), ErrConflict)
+	})
+
+	t.Run("Read finds existing resource", func(t *testing.T) {
+		t.Parallel()
+
+		created := false
+		r, h := readConflict(
+			"_read_exists",
+			func(_ context.Context, _ avngen.Client, d ResourceData) error {
+				require.Equal(t, "p/taken", d.ID())
+				return nil
+			},
+			func(context.Context, avngen.Client, ResourceData) error {
+				created = true
+				return nil
+			},
+		)
+		d := newFakeData(map[string]any{"project": "p", "name": "taken"})
+
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), ErrConflict)
+		require.False(t, created)
+	})
+
+	t.Run("Read 404 creates and keeps the plan", func(t *testing.T) {
+		t.Parallel()
+
+		reads := 0
+		r, h := readConflict(
+			"_read_missing",
+			func(_ context.Context, _ avngen.Client, d ResourceData) error {
+				reads++
+				require.NoError(t, d.Set("name", "from read"))
+				return avngen.Error{Status: http.StatusNotFound}
+			},
+			func(context.Context, avngen.Client, ResourceData) error { return nil },
+		)
+		d := newFakeData(map[string]any{"project": "p", "name": "new"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		require.Equal(t, 1, reads)
+		require.Equal(t, "new", d.Get("name"))
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), ErrConflict, "claimed in this process")
+	})
+
+	t.Run("Read deleted state counts as missing", func(t *testing.T) {
+		t.Parallel()
+
+		created := false
+		r := &Resource{
+			TypeName:       typeName + "_deleted_state",
+			IdentityFields: []string{"project", "name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			DeleteState:    &DeleteStateOptions{Attribute: "state", Desired: []string{"DELETED"}},
+			Read: func(_ context.Context, _ avngen.Client, d ResourceData) error {
+				require.NoError(t, d.Set("state", "DELETED"))
+				return nil
+			},
+			Create: func(context.Context, avngen.Client, ResourceData) error {
+				created = true
+				return nil
+			},
+			Delete:       func(context.Context, avngen.Client, ResourceData) error { return nil },
+			RefreshState: fastRefreshState(),
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"project": "p", "name": "gone"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		require.True(t, created)
+	})
+
+	t.Run("Read error fails without Create", func(t *testing.T) {
+		t.Parallel()
+
+		readErr := avngen.Error{Status: http.StatusForbidden}
+		created := false
+		r, h := readConflict(
+			"_read_error",
+			func(context.Context, avngen.Client, ResourceData) error { return readErr },
+			func(context.Context, avngen.Client, ResourceData) error {
+				created = true
+				return nil
+			},
+		)
+		d := newFakeData(map[string]any{"project": "p", "name": "n"})
+
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), readErr)
+		require.False(t, created)
 	})
 
 	t.Run("failed Create with ID keeps keys", func(t *testing.T) {
@@ -513,12 +651,13 @@ func TestLifecycleCreateAlreadyExistsConflict(t *testing.T) {
 
 		uniqueType := typeName + "_keep_keys"
 		createErr := errors.New("create failed")
-		opts := conflictOpts(func(ResourceData) bool { return false })
 		r := &Resource{
-			TypeName:      uniqueType,
-			AlreadyExists: AlreadyExistsConflict,
-			Conflict:      opts,
-			Read:          func(context.Context, avngen.Client, ResourceData) error { return nil },
+			TypeName:       uniqueType,
+			IdentityFields: []string{"project", "name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				return notFound
+			},
 			Create: func(_ context.Context, _ avngen.Client, d ResourceData) error {
 				require.NoError(t, d.SetID("half"))
 				return createErr
@@ -564,13 +703,12 @@ func TestLifecycleUpdate(t *testing.T) {
 	t.Run("ErrNoChanges after the write is a refresh failure", func(t *testing.T) {
 		t.Parallel()
 
-		refresh := fastRefreshState()
-		refresh.Check = func(ResourceData) error { return fmt.Errorf("odd check: %w", ErrNoChanges) }
 		r := &Resource{
-			TypeName:     lifecycleTestTypeName(t),
-			Read:         func(context.Context, avngen.Client, ResourceData) error { return nil },
-			Update:       func(context.Context, avngen.Client, ResourceData) error { return nil },
-			RefreshState: refresh,
+			TypeName:          lifecycleTestTypeName(t),
+			Read:              func(context.Context, avngen.Client, ResourceData) error { return nil },
+			Update:            func(context.Context, avngen.Client, ResourceData) error { return nil },
+			RefreshState:      fastRefreshState(),
+			RefreshStateCheck: func(ResourceData) error { return fmt.Errorf("odd check: %w", ErrNoChanges) },
 		}
 		h := newTestHub(t, r)
 		rec := &checkpointRecorder{}
@@ -668,19 +806,16 @@ func TestLifecycleCreateConcurrently(t *testing.T) {
 		var calls atomic.Int32
 		r := &Resource{
 			TypeName:       lifecycleTestTypeName(t),
-			AlreadyExists:  AlreadyExistsConflict,
 			IdentityFields: []string{"project", "name"},
-			Conflict: &ConflictOptions{
-				Parent: []string{"project"},
-				Keys:   []string{"name"},
-				Load:   listed(func(ResourceData) bool { return false }),
+			AlreadyExists:  AlreadyExistsConflict,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				return avngen.Error{Status: http.StatusNotFound}
 			},
-			Read: func(context.Context, avngen.Client, ResourceData) error { return nil },
 			Create: func(context.Context, avngen.Client, ResourceData) error {
 				calls.Add(1)
 				return nil
 			},
-			RefreshState: fastRefreshState(),
+			RefreshStateDisabled: true,
 		}
 		h := newTestHub(t, r)
 
@@ -722,5 +857,137 @@ func TestLifecycleCreateConcurrently(t *testing.T) {
 		for _, err := range errs {
 			require.NoError(t, err)
 		}
+	})
+}
+
+// A Create refused for a powered-off service claims nothing: it works once the service is on.
+func TestCreatePoweredOffClaimsNothing(t *testing.T) {
+	t.Parallel()
+
+	creates := 0
+	r := &Resource{
+		TypeName:            lifecycleTestTypeName(t),
+		IdentityFields:      []string{"project", "service_name", "name"},
+		RequireServiceReady: []string{"pg"},
+		AlreadyExists:       AlreadyExistsConflict,
+		Read: func(context.Context, avngen.Client, ResourceData) error {
+			return avngen.Error{Status: http.StatusNotFound}
+		},
+		Create: func(context.Context, avngen.Client, ResourceData) error {
+			creates++
+			return nil
+		},
+		RefreshStateDisabled: true,
+	}
+	completeTestResource(t, r)
+	client := avngen.NewMockClient(t)
+	client.EXPECT().
+		ServiceGet(mock.Anything, "p", "s").
+		Return(&service.ServiceGetOut{State: service.ServiceStateTypePoweroff, ServiceType: "pg"}, nil).
+		Once()
+	cache := &Cache{}
+	h := New(client, cache)
+	d := newFakeData(map[string]any{"project": "p", "service_name": "s", "name": "n"})
+
+	err := h.Create(t.Context(), r, d, nil)
+	var e *Error
+	require.ErrorAs(t, err, &e)
+	require.Equal(t, KindServicePoweredOff, e.Kind)
+	require.Zero(t, creates)
+
+	cache.StoreService("p", "s", &service.ServiceGetOut{State: service.ServiceStateTypeRunning, ServiceType: "pg"})
+	require.NoError(t, h.Create(t.Context(), r, d, nil))
+	require.Equal(t, 1, creates)
+}
+
+func TestLifecycleDelete(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Conflict releases keys after Delete", func(t *testing.T) {
+		t.Parallel()
+
+		typeName := lifecycleTestTypeName(t)
+		exists := false
+		r := &Resource{
+			TypeName:       typeName,
+			IdentityFields: []string{"project", "name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				if !exists {
+					return avngen.Error{Status: http.StatusNotFound}
+				}
+				return nil
+			},
+			Create: func(context.Context, avngen.Client, ResourceData) error {
+				exists = true
+				return nil
+			},
+			Delete: func(context.Context, avngen.Client, ResourceData) error {
+				exists = false
+				return nil
+			},
+			RefreshState: fastRefreshState(),
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"project": "p", "name": "item"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		require.ErrorIs(t, h.Create(t.Context(), r, d, nil), ErrConflict)
+
+		require.NoError(t, h.Delete(t.Context(), r, d))
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+	})
+
+	t.Run("Read of a gone resource releases keys", func(t *testing.T) {
+		t.Parallel()
+
+		exists := false
+		r := &Resource{
+			TypeName:       lifecycleTestTypeName(t),
+			IdentityFields: []string{"project", "name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			RemoveMissing:  true,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				if !exists {
+					return avngen.Error{Status: http.StatusNotFound}
+				}
+				return nil
+			},
+			Create: func(context.Context, avngen.Client, ResourceData) error {
+				exists = true
+				return nil
+			},
+			RefreshState: fastRefreshState(),
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"project": "p", "name": "item"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		exists = false
+		gone, err := h.Read(t.Context(), r, d)
+		require.NoError(t, err)
+		require.True(t, gone)
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+	})
+
+	t.Run("without Delete releases keys", func(t *testing.T) {
+		t.Parallel()
+
+		r := &Resource{
+			TypeName:       lifecycleTestTypeName(t),
+			IdentityFields: []string{"name"},
+			AlreadyExists:  AlreadyExistsConflict,
+			Read: func(context.Context, avngen.Client, ResourceData) error {
+				return avngen.Error{Status: http.StatusNotFound}
+			},
+			Create:               func(context.Context, avngen.Client, ResourceData) error { return nil },
+			RefreshStateDisabled: true,
+		}
+		h := newTestHub(t, r)
+		d := newFakeData(map[string]any{"name": "item"})
+
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
+		require.NoError(t, h.Delete(t.Context(), r, d))
+		require.NoError(t, h.Create(t.Context(), r, d, nil))
 	})
 }

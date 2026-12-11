@@ -16,11 +16,11 @@ import (
 const typeName = "aiven_mirrormaker_replication_flow"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:       protocore.AlreadyExistsConflict,
 	Create:              createView,
 	Delete:              deleteView,
 	IdentityFields:      []string{"project", "service_name", "source_cluster", "target_cluster"},
 	Read:                readView,
-	RefreshState:        &protocore.RefreshStateOptions{},
 	RemoveMissing:       true,
 	RequireServiceReady: []string{"kafka_mirrormaker"},
 	Schema:              resourceSchemaInternal(),

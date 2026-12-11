@@ -17,8 +17,9 @@ import (
 const typeName = "aiven_aws_org_vpc_peering_connection"
 
 var Resource = &protocore.Resource{
-	Create: createView,
-	Delete: deleteView,
+	AlreadyExists: protocore.AlreadyExistsConflict,
+	Create:        createView,
+	Delete:        deleteView,
 	DeleteState: &protocore.DeleteStateOptions{
 		Attribute: "state",
 		Desired:   []string{"DELETED"},

@@ -127,7 +127,7 @@ func TestRefreshStateCheck(t *testing.T) {
 				protocore.WithPlan(tc.read),
 			)
 			require.NoError(t, err)
-			err = ResourceOptions.RefreshState.Check(d)
+			err = ResourceOptions.RefreshStateCheck(d)
 			if tc.ok {
 				require.NoError(t, err)
 			} else {

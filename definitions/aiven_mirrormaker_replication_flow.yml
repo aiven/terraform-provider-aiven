@@ -1,6 +1,5 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
-  refreshState: true
   removeMissing: true
   description: Creates and manages an [Aiven for Apache Kafka® MirrorMaker 2](https://aiven.io/docs/products/kafka/kafka-mirrormaker) replication flow.
 datasource:

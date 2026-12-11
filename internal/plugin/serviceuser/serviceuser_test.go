@@ -3,6 +3,7 @@ package serviceuser_test
 import (
 	"context"
 	"maps"
+	"net/http"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -206,6 +207,30 @@ func TestResetPassword(t *testing.T) {
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+// A retried create gets "already exists": the user was made, so the password is still set.
+func TestCreateAlreadyExists(t *testing.T) {
+	t.Parallel()
+
+	const project, serviceName, username = "prj", "svc", "usr"
+	ctx := context.Background()
+	plan := map[string]any{"project": project, "service_name": serviceName, "username": username, "password": "Secret$1"}
+	d, err := protocore.NewData(schemaInternal(), idFields(), protocore.WithPlan(plan), protocore.WithConfig(plan, plan))
+	require.NoError(t, err)
+
+	client := avngen.NewMockClient(t)
+	client.EXPECT().
+		ServiceUserCreate(ctx, project, serviceName, mock.Anything).
+		Return(nil, avngen.Error{Status: http.StatusConflict, Message: "Service user already exists"})
+	client.EXPECT().
+		ServiceUserCredentialsModify(ctx, project, serviceName, username, &service.ServiceUserCredentialsModifyIn{
+			Operation:   service.ServiceUserCredentialsModifyOperationTypeResetCredentials,
+			NewPassword: new("Secret$1"),
+		}).
+		Return(&service.ServiceUserCredentialsModifyOut{}, nil)
+
+	require.NoError(t, serviceuser.Create(ctx, client, d))
 }
 
 func TestUpdate(t *testing.T) {

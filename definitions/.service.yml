@@ -11,8 +11,6 @@ resource:
   modifyPlan: true
   refDepth: 1
   removeMissing: true
-  # The create and update views wait for the service, see serviceutil.Wrap
-  refreshState: true
 rename:
   cloud: cloud_name
 remove:

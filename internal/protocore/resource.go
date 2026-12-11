@@ -35,7 +35,7 @@ type Resource struct {
 	// Unset ones are left out of the ID: "foo/bar" instead of "foo/bar/baz".
 	IdentityFieldsOptional []string
 
-	// Create and Update must not call Read: set RefreshState to read after them.
+	// Create and Update must not call Read: the lifecycle reads after them, see RefreshState.
 	// Update returns ErrNoChanges when there is nothing to send, see ResourceData.Expand.
 	// Delete may return 404: the client retries a Delete the API applied.
 	Create, Read, Update, Delete View
@@ -48,8 +48,22 @@ type Resource struct {
 	// partitions. Terraform runs it in its plan. It must not write: a plan changes nothing.
 	ModifyPlan func(ctx context.Context, client avngen.Client, d PlanData) error
 
-	// RefreshState enables Read after Create and Update when non-nil, see RefreshStateOptions.
+	// RefreshState configures the Read after Create and Update. Nil reads until the resource is visible.
 	RefreshState *RefreshStateOptions
+
+	// RefreshStateCheck validates the state the refresh read, for conditions RefreshState can't express.
+	// An error wrapping ErrRefreshStateDesired polls again; any other error stops the refresh:
+	//
+	//	if d.Get("password").(string) == "" {
+	//		return fmt.Errorf("%w: password is not available yet", protocore.ErrRefreshStateDesired)
+	//	}
+	//
+	// Runs only after Create and Update, never on a plain Read.
+	RefreshStateCheck func(d ResourceData) error
+
+	// RefreshStateDisabled skips the Read after Create and Update, except after a Create that
+	// adopted the resource on a 409: its state comes only from the Read.
+	RefreshStateDisabled bool
 
 	// DeleteState polls Read after Delete when non-nil, see DeleteStateOptions.
 	DeleteState *DeleteStateOptions
@@ -59,11 +73,7 @@ type Resource struct {
 	RemoveMissing bool
 
 	// AlreadyExists is what Create does when the resource exists.
-	// Requires non-nil RefreshState for any mode but AlreadyExistsFail.
 	AlreadyExists AlreadyExists
-
-	// Conflict is read by AlreadyExistsConflict, which requires it.
-	Conflict *ConflictOptions
 
 	// RequireServiceReady lists the accepted service types, e.g. ["kafka"]: Create, Read and Update
 	// then check the service with CheckServiceReady, and Read retries a few 404s, see WithoutNotFoundRetry.
@@ -83,16 +93,6 @@ type RefreshStateOptions struct {
 
 	// Delay is waited out before the first Read, to let the backend catch up.
 	Delay time.Duration
-
-	// Check validates the freshly read state, for conditions Attribute can't express.
-	// An error wrapping ErrRefreshStateDesired polls again; any other error stops the refresh:
-	//
-	//	if d.Get("password").(string) == "" {
-	//		return fmt.Errorf("%w: password is not available yet", protocore.ErrRefreshStateDesired)
-	//	}
-	//
-	// Runs only after Create and Update, never on a plain Read.
-	Check func(d ResourceData) error
 
 	// RetryDelay is the delay between Read attempts. Zero means 5s.
 	RetryDelay time.Duration
@@ -121,15 +121,20 @@ const (
 	// Doesn't work for server-assigned IDs: a 409 has no response to read the ID from.
 	AlreadyExistsAdopt
 
-	// AlreadyExistsConflict fails Create with ErrConflict if the resource exists, and Delete
-	// releases its keys, see ConflictOptions. A 409 "already exists" from Create then comes from the
-	// client retrying a Create the API applied, so it counts as created; other 409s fail.
-	AlreadyExistsConflict
-
 	// AlreadyExistsUpsert is for a Create the API applies to an existing entity, e.g. a schema
 	// registration: its 409s fail, and a failed Create or post-Create refresh saves nothing, so a
 	// replacement can't delete the entity's history.
 	AlreadyExistsUpsert
+
+	// AlreadyExistsConflict fails Create with ErrConflict when Read finds the resource by its identity
+	// fields, unless it's in a DeleteState.Desired state, or when another resource of the type claimed
+	// them in the Cache. A Create claims them, even if it fails, as it may have made the resource,
+	// e.g. before a later call of the view failed. Delete releases them, as does a Read that finds the
+	// resource gone.
+	// After the check, an "already exists" 409 adopts the resource: the client retried a Create the
+	// API applied, or another client made it in between. Such a 409 from any call of Create adopts,
+	// skipping the calls after it; any other 409 fails.
+	AlreadyExistsConflict
 )
 
 // NewData builds the data for r: the schema, identity fields and DataSource come from r,
@@ -165,10 +170,8 @@ func (r *Resource) Check() error {
 		problem = "refresh state condition has no attribute"
 	case del != nil && len(del.Desired) > 0 && del.Attribute == "":
 		problem = "delete state condition has no attribute"
-	case (r.AlreadyExists == AlreadyExistsConflict) != (r.Conflict != nil):
-		problem = "Conflict is set if and only if AlreadyExists is AlreadyExistsConflict"
-	case refresh == nil && r.AlreadyExists != AlreadyExistsFail:
-		problem = "AlreadyExists requires RefreshState"
+	case r.checksExisting() && len(r.IdentityFields) == 0:
+		problem = "AlreadyExists requires IdentityFields"
 	default:
 		problem = r.checkFields()
 	}
@@ -192,9 +195,6 @@ func (r *Resource) checkFields() string {
 	}
 	if len(r.RequireServiceReady) > 0 {
 		fields["RequireServiceReady"] = []string{"project", "service_name"}
-	}
-	if r.Conflict != nil {
-		fields["Conflict"] = slices.Concat(r.Conflict.Parent, r.Conflict.Keys)
 	}
 	for _, option := range slices.Sorted(maps.Keys(fields)) {
 		for _, name := range fields[option] {
