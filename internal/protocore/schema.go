@@ -35,6 +35,9 @@ type Schema struct {
 	// Computed fields are allowed to be read from the state.
 	Computed bool
 
+	// ReadOnly fields are computed and can't be set in the configuration, e.g., service_host.
+	ReadOnly bool
+
 	// In SDKv2, an object schema is represented as a list containing a single object.
 	// The path syntax reflects this, using indices such as "foo.0.bar", where "bar" is a property of the single object, accessed via index 0.
 	// This flag distinguishes between a direct object and a list containing one object, which is important for marshaling.

@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAivenOrganizationalUnit(t *testing.T) {
@@ -39,7 +39,7 @@ func TestAccAivenOrganizationalUnit(t *testing.T) {
 						"data.aiven_organization.foo", "id",
 					),
 					resource.TestCheckResourceAttrWith("aiven_organizational_unit.foo", "parent_id", func(s string) error {
-						if schemautil.IsOrganizationID(s) {
+						if protocore.IsOrganizationID(s) {
 							return nil
 						}
 						return fmt.Errorf("expected parent_id to be an Organization ID, got %q", s)
@@ -51,7 +51,7 @@ func TestAccAivenOrganizationalUnit(t *testing.T) {
 						"data.aiven_account.bar", "account_id",
 					),
 					resource.TestCheckResourceAttrWith("aiven_organizational_unit.bar", "parent_id", func(s string) error {
-						if schemautil.IsOrganizationID(s) {
+						if protocore.IsOrganizationID(s) {
 							return fmt.Errorf("expected parent_id to be an Organization ID, got %q", s)
 						}
 						return nil

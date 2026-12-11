@@ -35,7 +35,7 @@ func TestWithUpgradeCheck(t *testing.T) {
 				planned := maps.Clone(tc.configured)
 				planned["pg_version"] = "17"
 				config := map[string]any{"pg_user_config": []any{tc.configured}}
-				d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+				d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields,
 					protocore.WithState(map[string]any{
 						"id": project + "/" + name, "project": project, "service_name": name,
 						"pg_user_config": []any{map[string]any{"pg_version": tc.server}},

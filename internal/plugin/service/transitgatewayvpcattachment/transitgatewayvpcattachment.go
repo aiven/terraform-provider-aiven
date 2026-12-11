@@ -14,24 +14,23 @@ import (
 
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 // Four-part IDs record an omitted peer_region, which must stay unset in the
 // configuration-facing state. Keep the resolved region in private state so Read
 // and Delete continue targeting the same instance during replacement cleanup.
-const peerRegionPrivateKey = "resolved_peer_region"
+const PeerRegionPrivateKey = "resolved_peer_region"
 
 func init() {
-	ResourceOptions.ModifyPlan = modifyPlan
+	Resource.ModifyPlan = modifyPlan
 	// CIDR updates persist synchronously; the API does not expose cloud route readiness.
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
-	DataSourceOptions.Read = datasourceReadView
+	Resource.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	DataSource.Read = datasourceReadView
 }
 
-// parsePeeringID preserves whether the region was explicitly supplied: the SDK
+// ParsePeeringID preserves whether the region was explicitly supplied: the SDK
 // also populated peer_region from the API when the four-part ID omitted it.
-func parsePeeringID(value string) (*pluginvpc.ProjectPeeringID, error) {
+func ParsePeeringID(value string) (*pluginvpc.ProjectPeeringID, error) {
 	id, err := pluginvpc.ParseProjectPeeringID(value)
 	if err != nil {
 		return nil, err
@@ -78,7 +77,7 @@ func createView(ctx context.Context, cl avngen.Client, d protocore.ResourceData)
 }
 
 func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
-	id, err := parsePeeringID(d.ID())
+	id, err := ParsePeeringID(d.ID())
 	if d.ID() == "" {
 		id, err = expandPeeringID(d)
 	}
@@ -99,7 +98,7 @@ func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) e
 		return err
 	}
 	// Private state is also persisted when the subsequent readiness check fails.
-	if err := protocore.SetPrivate(ctx, peerRegionPrivateKey, region); err != nil {
+	if err := protocore.SetPrivate(ctx, PeerRegionPrivateKey, region); err != nil {
 		return err
 	}
 	if err := pluginvpc.PendingPeerWarning(ctx, "")(d, map[string]any{"state": conn.State, "state_info": conn.StateInfo}); err != nil {
@@ -108,7 +107,7 @@ func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) e
 
 	configured, ok := d.GetConfigOk("user_peer_network_cidrs")
 	if !ok {
-		return setConnectionState(d, id, conn)
+		return SetConnectionState(d, id, conn)
 	}
 	desired := lo.Must(lo.FromAnySlice[string](configured.([]any)))
 
@@ -117,7 +116,7 @@ func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) e
 	if conn.VpcPeeringConnectionType != vpc.VpcPeeringConnectionTypeAWSTgwVpcAttachment ||
 		!isLiveState(string(conn.State)) ||
 		lo.ElementsMatch(conn.UserPeerNetworkCidrs, desired) {
-		return setConnectionState(d, id, conn)
+		return SetConnectionState(d, id, conn)
 	}
 
 	if err := updateCIDRs(ctx, cl, id, conn, desired); err != nil {
@@ -125,7 +124,7 @@ func readView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) e
 	}
 	// PUT persists CIDRs synchronously; cloud routes are applied asynchronously.
 	conn.UserPeerNetworkCidrs = desired
-	return setConnectionState(d, id, conn)
+	return SetConnectionState(d, id, conn)
 }
 
 func datasourceReadView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
@@ -142,7 +141,7 @@ func datasourceReadView(ctx context.Context, cl avngen.Client, d protocore.Resou
 	if conn.PeerRegion != nil && *conn.PeerRegion != "" {
 		id.PeerRegion = conn.PeerRegion
 	}
-	return setConnectionState(d, id, conn)
+	return SetConnectionState(d, id, conn)
 }
 
 func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
@@ -176,7 +175,7 @@ func updateView(ctx context.Context, cl avngen.Client, d protocore.ResourceData)
 	if _, configured := d.GetConfigOk("user_peer_network_cidrs"); !configured {
 		return nil
 	}
-	id, err := parsePeeringID(d.ID())
+	id, err := ParsePeeringID(d.ID())
 	if err != nil {
 		return fmt.Errorf("error parsing peering VPC ID: %w", err)
 	}
@@ -235,7 +234,7 @@ func updateCIDRs(ctx context.Context, cl avngen.Client, id *pluginvpc.ProjectPee
 }
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	id, err := parsePeeringID(d.ID())
+	id, err := ParsePeeringID(d.ID())
 	if err != nil {
 		return fmt.Errorf("%w: invalid peering ID: %w", protocore.ErrDeleteStateFailed, err)
 	}
@@ -260,7 +259,7 @@ func restorePeerRegion(ctx context.Context, d protocore.ResourceData, id *plugin
 	if id.PeerRegion != nil {
 		return nil
 	}
-	value, err := protocore.GetPrivate(ctx, peerRegionPrivateKey)
+	value, err := protocore.GetPrivate(ctx, PeerRegionPrivateKey)
 	if err != nil {
 		return err
 	}
@@ -277,7 +276,7 @@ func restorePeerRegion(ctx context.Context, d protocore.ResourceData, id *plugin
 	return nil
 }
 
-func setConnectionState(d protocore.ResourceData, id *pluginvpc.ProjectPeeringID, conn *vpc.PeeringConnectionOut) error {
+func SetConnectionState(d protocore.ResourceData, id *pluginvpc.ProjectPeeringID, conn *vpc.PeeringConnectionOut) error {
 	values := map[string]any{
 		"peer_cloud_account":      conn.PeerCloudAccount,
 		"peer_vpc":                conn.PeerVpc,
@@ -287,7 +286,7 @@ func setConnectionState(d protocore.ResourceData, id *pluginvpc.ProjectPeeringID
 		"user_peer_network_cidrs": conn.UserPeerNetworkCidrs,
 		"project":                 id.Project,
 		"project_vpc_id":          id.ProjectVPCID,
-		"vpc_id":                  schemautil.BuildResourceID(id.Project, id.ProjectVPCID),
+		"vpc_id":                  protocore.BuildResourceID(id.Project, id.ProjectVPCID),
 	}
 	// Terraform distinguishes an explicitly configured empty string from null. Both
 	// mean omission during resource Create and produce a four-part ID, but replacing

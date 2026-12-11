@@ -12,7 +12,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const accountTeamDeprecated = "This resource is deprecated. Can't run tests"
@@ -72,7 +72,7 @@ func testAccCheckAivenAccountTeamResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		accountID, teamID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		accountID, teamID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

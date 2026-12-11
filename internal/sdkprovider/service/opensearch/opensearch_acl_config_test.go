@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAivenOpenSearchACLConfig_basic(t *testing.T) {
@@ -77,7 +77,7 @@ func testAccCheckAivenOpenSearchACLConfigResourceDestroy(s *terraform.State) err
 			continue
 		}
 
-		projectName, serviceName, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		projectName, serviceName, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

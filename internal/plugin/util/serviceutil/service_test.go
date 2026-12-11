@@ -12,11 +12,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// With AIVEN_INCLUDE_SECRETS=false the API returns a secret redacted: the resource keeps the value it has,
+// A read without secrets, e.g. AIVEN_INCLUDE_SECRETS=false, gets a secret redacted: the resource keeps the value it has,
 // so a configured secret doesn't differ from the plan after the apply, nor on the next plan.
 func TestKeepSecrets(t *testing.T) {
 	sch := &protocore.Schema{
@@ -53,54 +52,49 @@ func TestKeepSecrets(t *testing.T) {
 	}
 
 	cases := []struct {
-		name string
-		env  string
-		opts []protocore.DataOpt
-		want string
+		name    string
+		secrets bool
+		opts    []protocore.DataOpt
+		want    string
 	}{
 		{
 			name: "create or update response",
-			env:  "false",
 			opts: []protocore.DataOpt{protocore.WithPlan(smtp("new")), protocore.WithState(smtp("old"))},
 			want: "new",
 		},
 		{
 			name: "read",
-			env:  "false",
 			opts: []protocore.DataOpt{protocore.WithState(smtp("old"))},
 			want: "old",
 		},
 		{
 			// E.g., an import: the plan that sets the secret shows the change
 			name: "no known value",
-			env:  "false",
 			opts: []protocore.DataOpt{protocore.WithState(smtp(""))},
 			want: redacted,
 		},
 		{
 			name: "data source",
-			env:  "false",
 			opts: []protocore.DataOpt{protocore.WithState(smtp("old")), protocore.WithIsDataSource()},
 			want: redacted,
 		},
 		{
 			// checkRedactedCreds fails the read
-			name: "secrets are read",
-			env:  "true",
-			opts: []protocore.DataOpt{protocore.WithState(smtp("old"))},
-			want: redacted,
+			name:    "secrets are read",
+			secrets: true,
+			opts:    []protocore.DataOpt{protocore.WithState(smtp("old"))},
+			want:    redacted,
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			t.Setenv(common.IncludeSecretsEnv, c.env)
 			d, err := protocore.NewData(sch, nil, c.opts...)
 			require.NoError(t, err)
 
 			// The response has a block as an object
 			options := map[string]any{"host": "foo", "password": redacted}
 			dto := map[string]any{"grafana_user_config": map[string]any{"smtp_server": options}}
-			Service{Type: "grafana"}.keepSecrets(d, dto)
+			Service{Type: "grafana"}.keepSecrets(protocore.WithSecrets(t.Context(), c.secrets), d, dto)
 			assert.Equal(t, map[string]any{"host": "foo", "password": c.want}, options)
 		})
 	}
@@ -119,6 +113,24 @@ func forkSchema(svc Service) *protocore.Schema {
 			},
 		}},
 	}}
+}
+
+// A redacted value is an error only for a read that asked for secrets, e.g. not a CLI read without --show-secrets.
+func TestCheckRedactedCreds(t *testing.T) {
+	svc := Service{Type: "grafana"}
+	read := svc.checkRedactedCreds(func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+		return d.Set(svc.userConfig(), []any{map[string]any{"custom_domain": redacted}})
+	})
+	for _, secrets := range []bool{false, true} {
+		d, err := protocore.NewData(forkSchema(svc), nil, protocore.WithState(map[string]any{}))
+		require.NoError(t, err)
+		err = read(protocore.WithSecrets(t.Context(), secrets), nil, d)
+		if secrets {
+			require.Error(t, err)
+		} else {
+			require.NoError(t, err)
+		}
+	}
 }
 
 func TestRestoreImportedGrafanaFork(t *testing.T) {

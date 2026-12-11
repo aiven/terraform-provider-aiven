@@ -11,10 +11,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azurevpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment"
+	awsvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsvpcpeeringconnection/tf"
+	azurevpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/azurevpcpeeringconnection/tf"
+	gcpvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection/tf"
+	transitgatewayvpcattachmenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment/tf"
 )
 
 const validVPCUUID = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
@@ -85,14 +85,14 @@ func TestAzurePeeringFieldsValidation(t *testing.T) {
 func peeringSchemas(t *testing.T) map[string]tfsdk.Config {
 	t.Helper()
 	return map[string]tfsdk.Config{
-		"aws resource":      {Schema: awsvpcpeeringconnection.ResourceOptions.Schema(t.Context())},
-		"aws data source":   {Schema: awsvpcpeeringconnection.DataSourceOptions.Schema(t.Context())},
-		"azure resource":    {Schema: azurevpcpeeringconnection.ResourceOptions.Schema(t.Context())},
-		"azure data source": {Schema: azurevpcpeeringconnection.DataSourceOptions.Schema(t.Context())},
-		"gcp resource":      {Schema: gcpvpcpeeringconnection.ResourceOptions.Schema(t.Context())},
-		"gcp data source":   {Schema: gcpvpcpeeringconnection.DataSourceOptions.Schema(t.Context())},
-		"tgw resource":      {Schema: transitgatewayvpcattachment.ResourceOptions.Schema(t.Context())},
-		"tgw data source":   {Schema: transitgatewayvpcattachment.DataSourceOptions.Schema(t.Context())},
+		"aws resource":      {Schema: awsvpcpeeringconnectiontf.ResourceOptions.Schema(t.Context())},
+		"aws data source":   {Schema: awsvpcpeeringconnectiontf.DataSourceOptions.Schema(t.Context())},
+		"azure resource":    {Schema: azurevpcpeeringconnectiontf.ResourceOptions.Schema(t.Context())},
+		"azure data source": {Schema: azurevpcpeeringconnectiontf.DataSourceOptions.Schema(t.Context())},
+		"gcp resource":      {Schema: gcpvpcpeeringconnectiontf.ResourceOptions.Schema(t.Context())},
+		"gcp data source":   {Schema: gcpvpcpeeringconnectiontf.DataSourceOptions.Schema(t.Context())},
+		"tgw resource":      {Schema: transitgatewayvpcattachmenttf.ResourceOptions.Schema(t.Context())},
+		"tgw data source":   {Schema: transitgatewayvpcattachmenttf.DataSourceOptions.Schema(t.Context())},
 	}
 }
 

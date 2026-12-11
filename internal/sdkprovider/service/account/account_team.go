@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -89,13 +90,13 @@ func resourceAccountTeamCreate(ctx context.Context, d *schema.ResourceData, clie
 		return fmt.Errorf("account team create response missing account_id field")
 	}
 
-	d.SetId(schemautil.BuildResourceID(*updated.AccountId, updated.TeamId))
+	d.SetId(protocore.BuildResourceID(*updated.AccountId, updated.TeamId))
 
 	return resourceAccountTeamRead(ctx, d, client)
 }
 
 func resourceAccountTeamRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, teamID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, teamID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -117,7 +118,7 @@ func resourceAccountTeamRead(ctx context.Context, d *schema.ResourceData, client
 }
 
 func resourceAccountTeamUpdate(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, teamID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, teamID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -133,13 +134,13 @@ func resourceAccountTeamUpdate(ctx context.Context, d *schema.ResourceData, clie
 		return fmt.Errorf("account team update response missing account_id field")
 	}
 
-	d.SetId(schemautil.BuildResourceID(*resp.AccountId, resp.TeamId))
+	d.SetId(protocore.BuildResourceID(*resp.AccountId, resp.TeamId))
 
 	return resourceAccountTeamRead(ctx, d, client)
 }
 
 func resourceAccountTeamDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	accountID, teamID, err := schemautil.SplitResourceID2(d.Id())
+	accountID, teamID, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}

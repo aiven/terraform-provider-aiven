@@ -27,8 +27,8 @@ const (
 	expandModifier             = "expandModifier"
 )
 
-// genViews generates the protocore.Resource values and CRUD views, skips disabled or undefined operations.
-// The second result is the Terraform options and config validators of each entity, they go to its zz_<entity>.go.
+// genViews generates the neutral protocore.Resource values and CRUD views, skips disabled or undefined operations.
+// The second result is the Terraform options and config validators of each entity, they go to the tf package.
 func genViews(def *Definition, item *Item) ([]jen.Code, map[entityType][]jen.Code, error) {
 	codes := make([]jen.Code, 0)
 	tfCodes := make(map[entityType][]jen.Code)
@@ -86,6 +86,7 @@ func genViews(def *Definition, item *Item) ([]jen.Code, map[entityType][]jen.Cod
 }
 
 // genNewResource generates the protocore.Resource and the Terraform options that wrap it.
+// The options refer to the resource of the service package, so they live in its tf subpackage.
 func genNewResource(entity entityType, def *Definition, item *Item, hasConfigValidators bool) (view, options jen.Code, err error) {
 	// Resource might have multiple read operations.
 	// We use here a dict, so we don't need to handle duplicates.
@@ -345,10 +346,12 @@ func genNewResource(entity entityType, def *Definition, item *Item, hasConfigVal
 		terraform["ConfigValidators"] = jen.Id(entity.String() + configValidatorsFuncSuffix)
 	}
 
-	title := entity.Title()
-	terraform["Resource"] = jen.Id(title)
-	view = jen.Var().Id(title).Op("=").Op("&").Qual(protocorePackage, "Resource").Values(dictFromMap(values, false))
-	options = jen.Var().Id(title+optionsSuffix).Op("=").Qual(adapterPackage, title+optionsSuffix).Values(dictFromMap(terraform, false))
+	name := entity.Title()
+	view = jen.Var().Id(name).Op("=").Op("&").Qual(protocorePackage, "Resource").Values(dictFromMap(values, false))
+	terraform["Resource"] = jen.Qual(def.Import(), name)
+	options = jen.Var().Id(name+optionsSuffix).Op("=").
+		Qual(adapterPackage, name+optionsSuffix).
+		Values(dictFromMap(terraform, false))
 	return view, options, nil
 }
 
@@ -382,7 +385,7 @@ func stringSliceLiteral(values []string) *jen.Statement {
 }
 
 // enumContainsString reports whether enum contains want under fmt.Sprint comparison. Matches the
-// runtime semantics of terraform.Equal so generator-time validation and runtime state checks agree.
+// runtime semantics of protocore.Equal so generator-time validation and runtime state checks agree.
 func enumContainsString(enum []any, want string) bool {
 	return slices.ContainsFunc(enum, func(v any) bool { return fmt.Sprint(v) == want })
 }
@@ -703,7 +706,7 @@ func pathFields(def *Definition, item *Item, operation *Operation) []*Item {
 }
 
 // genLookupMatch matches the element against the state by resultListLookupKeys,
-// e.g. terraform.Equal(rsp[i].Foo, d.Get("foo")) && ...
+// e.g. protocore.Equal(rsp[i].Foo, d.Get("foo")) && ...
 func genLookupMatch(item *Item, operation *Operation, elem *jen.Statement) (*jen.Statement, error) {
 	match := jen.Null()
 	for i, key := range sortedKeys(operation.ResultListLookupKeys) {
@@ -834,7 +837,7 @@ func pageQuery(operation *Operation) *jen.Statement {
 		params.Id("cursor")
 	})
 	if operation.IncludeSecrets {
-		query = jen.Append(query, jen.Qual(commonPackage, "IncludeSecrets").Call())
+		query = jen.Append(query, jen.Qual(protocorePackage, "IncludeSecrets").Call(jen.Id("ctx")))
 	}
 	return query
 }
@@ -845,7 +848,7 @@ func queryArgs(params *jen.Group, operation *Operation) {
 		params.Index(jen.Lit(2)).String().Values(jen.Lit(k), jen.Lit(operation.QueryParams[k]))
 	}
 	if operation.IncludeSecrets {
-		params.Qual(commonPackage, "IncludeSecrets").Call()
+		params.Qual(protocorePackage, "IncludeSecrets").Call(jen.Id("ctx"))
 	}
 }
 
@@ -909,7 +912,7 @@ func filterAppearsIn(items []*Item, appearsIn AppearsIn) []*Item {
 	return props
 }
 
-// renameFieldsArg builds the terraform.RenameFields(...) modifier for the subset of
+// renameFieldsArg builds the modifiers.RenameFields(...) modifier for the subset of
 // def.Rename that the schema actually carries. Returns nil when nothing applies.
 // forExpand=true emits {tfName: jsonName} (Expand: TF -> request); otherwise
 // {jsonName: tfName} (Flatten: response -> TF).
@@ -936,7 +939,7 @@ func renameFieldsArg(rename map[string]string, schema *OASchema, forExpand bool)
 	)
 }
 
-// fixedValuesArg emits terraform.SetFixedValues with the values.
+// fixedValuesArg emits modifiers.SetFixedValues with the values.
 func fixedValuesArg(values map[string]string) jen.Code {
 	if len(values) == 0 {
 		return nil

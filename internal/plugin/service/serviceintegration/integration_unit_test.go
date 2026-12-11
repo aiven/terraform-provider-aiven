@@ -20,7 +20,7 @@ func TestCreateViewEndpointIDs(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":                 "my-project",
 			"integration_type":        "autoscaler",
@@ -61,7 +61,7 @@ func TestCreateViewUserConfig(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":                  "my-project",
 			"integration_type":         "logs",
@@ -110,12 +110,12 @@ func TestUpdateWithoutUserConfig(t *testing.T) {
 	state["logs_user_config"] = []any{map[string]any{"elasticsearch_index_days_max": 5}}
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(values()),
 		protocore.WithState(state),
 	)
 	require.NoError(t, err)
-	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+	err = Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }
 
@@ -124,7 +124,7 @@ func TestReadViewClearsEmptyStrings(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"id":                       "my-project/integration-id",
 			"project":                  "my-project",
@@ -163,7 +163,7 @@ func TestAdoptReadReplica(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":                  "my-project",
 			"integration_type":         "read_replica",

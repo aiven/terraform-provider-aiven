@@ -7,15 +7,13 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 type operation = func(context.Context, avngen.Client, protocore.ResourceData) error
 
 func init() {
-	ResourceOptions.Create = adoptReadReplica(ResourceOptions.Create)
+	Resource.Create = adoptReadReplica(Resource.Create)
 }
 
 var endpointFields = map[string]string{
@@ -32,7 +30,7 @@ func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
 				continue
 			}
 
-			_, id, err := schemautil.SplitResourceID2(v)
+			_, id, err := protocore.SplitResourceID2(v)
 			if err != nil {
 				return fmt.Errorf("%s: %w", k, err)
 			}
@@ -49,7 +47,7 @@ func flattenModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
 		project := d.Get("project").(string)
 		for endpoint, svc := range endpointFields {
 			if id, _ := dto[endpoint].(string); id != "" {
-				dto[endpoint] = schemautil.BuildResourceID(project, id)
+				dto[endpoint] = protocore.BuildResourceID(project, id)
 				delete(dto, svc)
 			} else {
 				delete(dto, endpoint)
@@ -83,7 +81,7 @@ func adoptReadReplica(create operation) operation {
 		project := d.Get("project").(string)
 		source := d.Get("source_service_name").(string)
 		list, err := client.ServiceIntegrationList(ctx, project, source)
-		if common.IsCritical(err) {
+		if err != nil && !avngen.IsNotFound(err) {
 			return fmt.Errorf("unable to search for a preexisting %q integration: %w", service.IntegrationTypeReadReplica, err)
 		}
 

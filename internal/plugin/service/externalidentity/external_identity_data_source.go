@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/providerdata"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/tfutil"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -116,7 +117,7 @@ func (r *externalIdentityDataSource) Read(ctx context.Context, req datasource.Re
 
 	users, err := r.client.OrganizationUserList(ctx, organizationID)
 	if err != nil {
-		resp.Diagnostics = util.DiagErrorReadingDataSource(resp.Diagnostics, r, err)
+		resp.Diagnostics = tfutil.DiagErrorReadingDataSource(resp.Diagnostics, r, err)
 		return
 	}
 
@@ -130,7 +131,7 @@ func (r *externalIdentityDataSource) Read(ctx context.Context, req datasource.Re
 
 	if user == nil {
 		err := fmt.Errorf("organization user %s not found in organization %s", internalUserID, organizationID)
-		resp.Diagnostics = util.DiagErrorReadingDataSource(resp.Diagnostics, r, err)
+		resp.Diagnostics = tfutil.DiagErrorReadingDataSource(resp.Diagnostics, r, err)
 		return
 	}
 

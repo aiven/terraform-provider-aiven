@@ -153,7 +153,7 @@ func newModifyPlanData(t *testing.T, plan, state map[string]any) *protocore.Data
 	if state != nil {
 		opts = append(opts, protocore.WithState(state))
 	}
-	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+	d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, opts...)
 	require.NoError(t, err)
 	if state != nil {
 		// Terraform marks the unconfigured computed attributes of a changed resource unknown.
@@ -454,7 +454,7 @@ func TestCreateView(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, protocore.WithPlan(map[string]any{
+		Resource.IdentityFields, protocore.WithPlan(map[string]any{
 			"project":             "p",
 			"service_name":        "s",
 			"subject_name":        "subj",
@@ -493,7 +493,7 @@ func TestUpdateView(t *testing.T) {
 		delete(plan, "version")
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields, protocore.WithPlan(plan), protocore.WithState(state),
+			Resource.IdentityFields, protocore.WithPlan(plan), protocore.WithState(state),
 		)
 		require.NoError(t, err)
 		return d
@@ -557,7 +557,7 @@ func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 	stateSchema := `{ "type": "string" }`
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
+		Resource.IdentityFields, protocore.WithState(map[string]any{
 			"id":           importID,
 			"project":      project,
 			"service_name": serviceName,
@@ -619,7 +619,7 @@ func TestReadView_registeredVersion(t *testing.T) {
 
 			d, err := protocore.NewData(
 				resourceSchemaInternal(),
-				ResourceOptions.IdentityFields, protocore.WithState(map[string]any{
+				Resource.IdentityFields, protocore.WithState(map[string]any{
 					"id":           "p/s/subj",
 					"project":      "p",
 					"service_name": "s",

@@ -40,9 +40,9 @@ import (
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationproject"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationvpc"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/projectvpc"
+	organizationprojecttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationproject/tf"
+	organizationvpctf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationvpc/tf"
+	projectvpctf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/projectvpc/tf"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -263,7 +263,7 @@ resource "aiven_organization_project" "example" {
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
 			"aiven": providerserver.NewProtocol6WithError(&identityTestProvider{
 				AivenProvider: plugin.AivenProvider{GenClient: client},
-				options:       []terraform.ResourceOptions{organizationproject.ResourceOptions},
+				options:       []terraform.ResourceOptions{organizationprojecttf.ResourceOptions},
 			}),
 		},
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_12_0)},
@@ -549,7 +549,7 @@ func identityVPCProviderFactory(t *testing.T) func() (tfprotov6.ProviderServer, 
 		}
 	})
 	return func() (tfprotov6.ProviderServer, error) {
-		opts := []terraform.ResourceOptions{projectvpc.ResourceOptions, organizationvpc.ResourceOptions}
+		opts := []terraform.ResourceOptions{projectvpctf.ResourceOptions, organizationvpctf.ResourceOptions}
 		return providerserver.NewProtocol6WithError(&identityTestProvider{
 			AivenProvider: plugin.AivenProvider{GenClient: client}, options: opts,
 		})()

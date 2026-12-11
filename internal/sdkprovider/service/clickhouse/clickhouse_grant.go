@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -190,9 +191,9 @@ const (
 
 func idForUserOrRole(projectName, serviceName, userName, roleName string) string {
 	if userName != "" {
-		return schemautil.BuildResourceID(projectName, serviceName, GranteeTypeUser, userName)
+		return protocore.BuildResourceID(projectName, serviceName, GranteeTypeUser, userName)
 	}
-	return schemautil.BuildResourceID(projectName, serviceName, GranteeTypeRole, roleName)
+	return protocore.BuildResourceID(projectName, serviceName, GranteeTypeRole, roleName)
 }
 
 func setUserOrRole(d *schema.ResourceData, granteeType, userOrRole string) error {

@@ -10,7 +10,7 @@ import (
 )
 
 func init() {
-	ResourceOptions.Delete = deleteView
+	Resource.Delete = deleteView
 }
 
 func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

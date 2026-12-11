@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAivenKafkaConnectCustomPluginFile(t *testing.T) {
@@ -137,7 +137,7 @@ func testAccCheckAivenKafkaConnectCustomPluginFileDestroy(s *terraform.State) er
 			continue
 		}
 
-		organizationID, fileID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		organizationID, fileID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

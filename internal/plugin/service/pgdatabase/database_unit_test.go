@@ -18,7 +18,7 @@ func newReadResourceData(t *testing.T, project, serviceName, databaseName string
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"project":       project,
 			"service_name":  serviceName,

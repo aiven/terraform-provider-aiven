@@ -18,6 +18,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/providerdata"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/tfutil"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -194,7 +195,7 @@ func (r *organizationGroupProjectResource) Create(
 	_ resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	resp.Diagnostics = util.DiagErrorCreatingResource(
+	resp.Diagnostics = tfutil.DiagErrorCreatingResource(
 		resp.Diagnostics,
 		r,
 		common.ResourceDeprecatedError(deprecationMessage),
@@ -216,7 +217,7 @@ func (r *organizationGroupProjectResource) Read(
 
 	err := r.fillModel(ctx, &state)
 	if err != nil {
-		resp.Diagnostics = util.DiagErrorReadingResource(resp.Diagnostics, r, err)
+		resp.Diagnostics = tfutil.DiagErrorReadingResource(resp.Diagnostics, r, err)
 
 		return
 	}
@@ -230,7 +231,7 @@ func (r *organizationGroupProjectResource) Update(
 	_ resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
-	resp.Diagnostics = util.DiagErrorUpdatingResourceNotSupported(resp.Diagnostics, r)
+	resp.Diagnostics = tfutil.DiagErrorUpdatingResourceNotSupported(resp.Diagnostics, r)
 }
 
 // Delete deletes an organization group project relation resource.
@@ -251,7 +252,7 @@ func (r *organizationGroupProjectResource) Delete(
 		plan.Project.ValueString(),
 		plan.GroupID.ValueString(),
 	); err != nil && !aiven.IsNotFound(err) {
-		resp.Diagnostics = util.DiagErrorDeletingResource(resp.Diagnostics, r, err)
+		resp.Diagnostics = tfutil.DiagErrorDeletingResource(resp.Diagnostics, r, err)
 
 		return
 	}
@@ -263,7 +264,7 @@ func (r *organizationGroupProjectResource) ImportState(
 	_ resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	resp.Diagnostics = util.DiagErrorCreatingResource(
+	resp.Diagnostics = tfutil.DiagErrorCreatingResource(
 		resp.Diagnostics,
 		r,
 		common.ResourceDeprecatedError(deprecationMessage),

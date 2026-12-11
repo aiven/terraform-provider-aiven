@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAivenUpgradeStep(t *testing.T) {
@@ -146,7 +146,7 @@ func testAccCheckAivenUpgradeStepResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		organizationID, stepID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		organizationID, stepID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

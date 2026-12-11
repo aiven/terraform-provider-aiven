@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -169,14 +170,14 @@ func resourceAzurePrivatelinkConnectionApprovalUpdate(ctx context.Context, d *sc
 		return diag.Errorf("Error updating privatelink connection: %s", err)
 	}
 
-	d.SetId(schemautil.BuildResourceID(project, serviceName))
+	d.SetId(protocore.BuildResourceID(project, serviceName))
 
 	return resourceAzurePrivatelinkConnectionApprovalRead(ctx, d, m)
 }
 
 func resourceAzurePrivatelinkConnectionApprovalRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	client := m.(*aiven.Client)
-	project, service, err := schemautil.SplitResourceID2(d.Id())
+	project, service, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.FromErr(err)
 	}

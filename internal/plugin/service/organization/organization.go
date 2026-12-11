@@ -10,55 +10,27 @@ import (
 	"github.com/aiven/go-client-codegen/handler/account"
 	"github.com/aiven/go-client-codegen/handler/organization"
 	"github.com/avast/retry-go"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func NewResource() resource.Resource {
-	return terraform.NewResource(terraform.ResourceOptions{
-		Resource: &protocore.Resource{
-			TypeName:       typeName,
-			IdentityFields: []string{"id"},
-			Schema:         resourceSchemaInternal(),
-			Read:           readOrganization,
-			Create:         createOrganization,
-			Update:         updateOrganization,
-			Delete:         deleteOrganization,
-		},
-		Schema: resourceSchema,
-	})
+var Resource = &protocore.Resource{
+	TypeName:       typeName,
+	IdentityFields: []string{"id"},
+	Schema:         resourceSchemaInternal(),
+	Read:           readOrganization,
+	Create:         createOrganization,
+	Update:         updateOrganization,
+	Delete:         deleteOrganization,
 }
 
-func NewDataSource() datasource.DataSource {
-	return terraform.NewDataSource(terraform.DataSourceOptions{
-		Resource: &protocore.Resource{
-			TypeName:       typeName,
-			DataSource:     true,
-			IdentityFields: []string{"id"},
-			Schema:         datasourceSchemaInternal(),
-			Read:           readOrganization,
-		},
-		Schema:           datasourceSchema,
-		ConfigValidators: datasourceConfigValidators,
-	})
-}
-
-func datasourceConfigValidators(ctx context.Context, client avngen.Client) []datasource.ConfigValidator {
-	validatable := path.Expressions{
-		path.MatchRoot("id"),
-		path.MatchRoot("name"),
-	}
-
-	return []datasource.ConfigValidator{
-		datasourcevalidator.Conflicting(validatable...),
-		datasourcevalidator.AtLeastOneOf(validatable...),
-	}
+var DataSource = &protocore.Resource{
+	TypeName:       typeName,
+	IdentityFields: []string{"id"},
+	Schema:         datasourceSchemaInternal(),
+	Read:           readOrganization,
+	DataSource:     true,
 }
 
 func createOrganization(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

@@ -197,7 +197,9 @@ func genSetNestedBlock(def *Definition, entity entityType, item *Item) (jen.Code
 	}
 
 	if entity.isResource() && isUserConfigItems(item) {
-		schemaInternal := jen.Id(fmt.Sprintf(schemaInternalFmt, entity))
+		// The schema lives in the service package, the modifier in its tf subpackage.
+		schemaInternal := jen.Func().Params().Op("*").Qual(protocorePackage, "Schema").
+			Block(jen.Return(jen.Qual(def.Import(), "Resource").Dot("Schema")))
 		values["PlanModifiers"] = jen.Index().Qual(entity.Import(planmodifierPackageFmt), item.TFType()).
 			Values(jen.Qual(adapterPackage, "UserConfigItemsPlanModifier").Call(schemaInternal))
 	}
@@ -384,6 +386,10 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		params[jen.Id("Computed")] = jen.True()
 	}
 
+	if entity.isResource() && item.IsComputed(def, entity) && item.IsReadOnly(def, entity) {
+		params[jen.Id("ReadOnly")] = jen.True()
+	}
+
 	if item.RendersAsAttribute(def, entity) {
 		params[jen.Id("IsAttribute")] = jen.True()
 	}
@@ -437,6 +443,10 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 
 		if item.IsComputed(def, entity) {
 			params[jen.Id("Computed")] = jen.True()
+		}
+
+		if entity.isResource() && item.IsComputed(def, entity) && item.IsReadOnly(def, entity) {
+			params[jen.Id("ReadOnly")] = jen.True()
 		}
 
 		if item.RendersAsAttribute(def, entity) {

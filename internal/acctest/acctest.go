@@ -31,7 +31,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/server"
 )
 
@@ -215,7 +215,7 @@ func TestAccCheckAivenServiceResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		projectName, serviceName, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		projectName, serviceName, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

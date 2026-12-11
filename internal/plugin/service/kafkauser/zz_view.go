@@ -8,7 +8,6 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -37,7 +36,7 @@ var DataSource = &protocore.Resource{
 }
 
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	rsp, err := client.ServiceUserGet(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string), common.IncludeSecrets())
+	rsp, err := client.ServiceUserGet(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string), protocore.IncludeSecrets(ctx))
 	if err != nil {
 		return err
 	}

@@ -7,7 +7,6 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func expandModifier(ctx context.Context, client avngen.Client) protocore.MapModifier {
@@ -30,7 +29,7 @@ func expandParentID(ctx context.Context, client avngen.Client) protocore.MapModi
 			return nil
 		}
 
-		parentID, err := schemautil.ConvertOrganizationToAccountID(ctx, pID, client)
+		parentID, err := protocore.ConvertOrganizationToAccountID(ctx, pID, client)
 		if err != nil {
 			return err
 		}

@@ -32,7 +32,7 @@ func TestModifyPlan(t *testing.T) {
 			opts = append(opts, protocore.WithState(state))
 		}
 
-		d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opts...)
+		d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, opts...)
 		require.NoError(t, err)
 		return d
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -53,7 +54,7 @@ to manage users and permissions with the OpenSearch Security dashboard.
 func resourceOpenSearchACLConfigRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	client := m.(*aiven.Client)
 
-	project, serviceName, err := schemautil.SplitResourceID2(d.Id())
+	project, serviceName, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -90,7 +91,7 @@ func resourceOpenSearchACLConfigUpdate(ctx context.Context, d *schema.ResourceDa
 		return diag.FromErr(err)
 	}
 
-	d.SetId(schemautil.BuildResourceID(project, serviceName))
+	d.SetId(protocore.BuildResourceID(project, serviceName))
 
 	return resourceOpenSearchACLConfigRead(ctx, d, m)
 }

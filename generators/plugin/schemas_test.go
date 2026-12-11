@@ -247,11 +247,11 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	root := &Item{Name: "root", Type: SchemaTypeObject, Properties: map[string]*Item{"foo_user_config": userConfig}}
 	setParents(root, nil)
 
-	def := &Definition{Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}}
+	def := &Definition{typeName: "aiven_foo", Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}}
 	code, err := genSchema(def, resourceType, root)
 	require.NoError(t, err)
-	got := renderCode(t, code)
-	require.Equal(t, 3, strings.Count(got, "terraform.UserConfigItemsPlanModifier(resourceSchemaInternal)"), got)
+	got := strings.Join(strings.Fields(renderCode(t, code)), " ")
+	require.Equal(t, 3, strings.Count(got, "terraform.UserConfigItemsPlanModifier(func() *protocore.Schema { return foo.Resource.Schema })"), got)
 
 	code, err = genSchema(def, datasourceType, root)
 	require.NoError(t, err)

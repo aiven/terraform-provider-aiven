@@ -39,7 +39,7 @@ func TestCreateView_withLevel(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":             project,
 			"service_name":        serviceName,
@@ -67,7 +67,7 @@ func TestCreateView_withoutLevel(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":      project,
 			"service_name": serviceName,
@@ -94,7 +94,7 @@ func TestCreateView_schemaRegistryDisabled(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":      project,
 			"service_name": serviceName,
@@ -120,7 +120,7 @@ func TestReadView_schemaRegistryDisabled(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"id":           project + "/" + serviceName,
 			"project":      project,
@@ -160,7 +160,7 @@ func TestDeleteView_resetsBackward(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"id":                  project + "/" + serviceName,
 			"project":             project,
@@ -188,7 +188,7 @@ func TestDeleteView_schemaRegistryDisabled(t *testing.T) {
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"id":           project + "/" + serviceName,
 			"project":      project,

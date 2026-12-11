@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
 	"reflect"
 	"slices"
 	"strconv"
@@ -22,27 +23,13 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
 	"github.com/hamba/avro/v2"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
 
-	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func init() {
-	DataSourceOptions.Read = readDataSource
-	// The generator currently treats an explicit minimum of zero as unset.
-	ResourceOptions.Schema = func(ctx context.Context) schema.Schema {
-		s := resourceSchema(ctx)
-		attrs := s.Blocks["references"].(schema.SetNestedBlock).NestedObject.Attributes
-		version := attrs["version"].(schema.Int64Attribute)
-		version.Validators = append(version.Validators, int64validator.AtLeast(0))
-		attrs["version"] = version
-		return s
-	}
+	DataSource.Read = readDataSource
 }
 
 const (
@@ -87,7 +74,7 @@ func protobufScanner(source string) *scanner.Scanner {
 // expandReferences returns the references sorted, so sets compare regardless of order.
 func expandReferences(v any) ([]kafkaschemaregistry.ReferenceIn, error) {
 	var refs []kafkaschemaregistry.ReferenceIn
-	if err := schemautil.Remarshal(v, &refs); err != nil {
+	if err := protocore.Remarshal(v, &refs); err != nil {
 		return nil, err
 	}
 	slices.SortFunc(refs, func(a, b kafkaschemaregistry.ReferenceIn) int {
@@ -126,7 +113,7 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	if err := putCompatibility(ctx, client, d); err != nil {
 		return err
 	}
-	return d.Set("id", schemautil.BuildResourceID(
+	return d.Set("id", protocore.BuildResourceID(
 		d.Get("project").(string),
 		d.Get("service_name").(string),
 		d.Get("subject_name").(string),
@@ -205,7 +192,12 @@ func postSchema(ctx context.Context, client avngen.Client, d protocore.ResourceD
 
 // sdkReferenceKey is the order of SDKv2's references set.
 func sdkReferenceKey(ref kafkaschemaregistry.ReferenceIn) string {
-	return strconv.Itoa(sdkschema.HashString(fmt.Sprintf("name:%s;subject:%s;version:%d;", ref.Name, ref.Subject, ref.Version)))
+	// The SDKv2 string hash: a non-negative CRC32.
+	hash := int(crc32.ChecksumIEEE(fmt.Appendf(nil, "name:%s;subject:%s;version:%d;", ref.Name, ref.Subject, ref.Version)))
+	if hash < 0 {
+		hash = max(-hash, 0)
+	}
+	return strconv.Itoa(hash)
 }
 
 func registeredVersion(s *kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut) []byte {
@@ -376,7 +368,7 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 
 	// SDKv2 string imports kept the spelling supplied by the user.
 	if d.ID() == "" {
-		values["id"] = schemautil.BuildResourceID(project, serviceName, subjectName)
+		values["id"] = protocore.BuildResourceID(project, serviceName, subjectName)
 	}
 
 	for k, v := range values {
@@ -418,7 +410,7 @@ func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 			subjectName,
 			kafkaschemaregistry.ServiceSchemaRegistrySubjectDeletePermanent(permanent),
 		)
-		if common.IsCritical(err) {
+		if err != nil && !avngen.IsNotFound(err) {
 			return err
 		}
 	}

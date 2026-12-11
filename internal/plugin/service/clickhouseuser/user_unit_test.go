@@ -28,12 +28,12 @@ func TestUpdateWithoutPasswordChange(t *testing.T) {
 	state := values()
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(plan),
 		protocore.WithState(state),
 	)
 	require.NoError(t, err)
-	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+	err = Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }
 
@@ -51,7 +51,7 @@ func TestUpdateToGeneratedPassword(t *testing.T) {
 	state["password_wo_version"] = 2
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(values()),
 		protocore.WithState(state),
 	)
@@ -62,5 +62,5 @@ func TestUpdateToGeneratedPassword(t *testing.T) {
 		ServiceClickHousePasswordReset(mock.Anything, "my-project", "my-clickhouse", "abc-uuid", &clickhouse.ServiceClickHousePasswordResetIn{}).
 		Return("generated", nil).
 		Once()
-	require.NoError(t, ResourceOptions.Update(context.Background(), client, d))
+	require.NoError(t, Resource.Update(context.Background(), client, d))
 }

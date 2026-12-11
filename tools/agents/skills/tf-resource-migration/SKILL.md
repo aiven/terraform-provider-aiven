@@ -166,7 +166,7 @@ the keys the response carries, so `delete(dto, name)` leaves whatever prior stat
 `d.Set(name, nil)` removes it.
 
 Generated example: `application_versions` in
-`internal/plugin/service/flinkjarapplication/zz_resource.go`.
+`internal/plugin/service/flinkjarapplication/tf/zz_resource.go`.
 
 ### 4. Preserve ID Structure
 
@@ -200,7 +200,7 @@ identityFields: [project, service_name, database_name]
 | `CustomizeDiff` | `modifyPlan: true` (writes plan values, `d.RequiresReplace` for replacement) — not `readModifier`, which runs inside Read |
 | Flatten/Expand functions | `expandModifier: true` / `flattenModifier: true` |
 | `DiffSuppressFunc` | No equivalent, see [Diff Suppression Has No Equivalent](#diff-suppression-has-no-equivalent) |
-| Post-Create/Update waiter (poll Read until the resource converges) | The default Read after Create and Update when the waiter only waits for the resource to appear; for a target state, `stateAttribute` with `refreshState.desired`/`refreshState.failed`, or `ResourceOptions.RefreshStateCheck` when the value is nested (see tf-resource-generator) |
+| Post-Create/Update waiter (poll Read until the resource converges) | The default Read after Create and Update when the waiter only waits for the resource to appear; for a target state, `stateAttribute` with `refreshState.desired`/`refreshState.failed`, or `Resource.RefreshStateCheck` when the value is nested (see tf-resource-generator) |
 | Multiple API calls in Update | Custom `updateView` via `init()` override |
 | Delete waiter (poll until gone/terminal state; conflicts clear as Delete is re-issued) | `deleteState` (see tf-resource-generator); avoid a custom `deleteView` |
 | Complex delete (cancel + delete state machine) | Custom `deleteView` via `init()` override |
@@ -377,7 +377,7 @@ Before marking migration complete:
 | OpenAPI default would plan a change against SDKv2 state | Workaround: `dropDefault: true` plus `useStateForUnknown: true`, and send the API default from the create view. Goes away in v5.0.0 with SDKv2 state support |
 | Optional string plans `"" -> null` against SDKv2 state, or `""` in the config is inconsistent after apply | Workaround: `emptyIsNull: true`, and keep the prior value in the read when the API has none. Goes away in v5.0.0 with SDKv2 state support |
 | Computed value must force replacement | Compute it in `modifyPlan` and call `d.RequiresReplace(name)`; schema `forceNew` runs too early to see it |
-| Post-create waiter polls a nested attribute | `ResourceOptions.RefreshStateCheck`; `stateAttribute` only accepts top-level attributes |
+| Post-create waiter polls a nested attribute | `Resource.RefreshStateCheck`; `stateAttribute` only accepts top-level attributes |
 | Renamed ID field missing in old state | Use `readModifier: true` to extract from composite ID |
 | Read fails with 404 after migration | Likely a renamed ID field is empty — use `readModifier` |
 | "was null, but now cty.X" error | Add `computed: true` + `useStateForUnknown: true` (see generator skill) |
@@ -398,7 +398,7 @@ grep -A 20 "Schema:" internal/sdkprovider/service/resource.go
 grep -A 2 "SetId" internal/sdkprovider/service/resource.go
 
 # Compare implementations
-diff internal/sdkprovider/service/resource.go internal/plugin/service/resource/zz_resource.go
+diff internal/sdkprovider/service/resource.go internal/plugin/service/resource/tf/zz_resource.go
 # (resource dir name = typeName with "aiven_" stripped and underscores removed,
 #  e.g. aiven_my_resource -> internal/plugin/service/myresource)
 

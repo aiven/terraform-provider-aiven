@@ -15,7 +15,7 @@ import (
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/acctest/template"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 const (
@@ -239,7 +239,7 @@ func testAccCheckOrganizationVPCResourceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		orgID, vpcID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		orgID, vpcID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("error splitting resource ID: %w", err)
 		}

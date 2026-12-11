@@ -22,8 +22,8 @@ var (
 )
 
 func init() {
-	svc.Wrap(&ResourceOptions, &DataSourceOptions)
-	ResourceOptions.Update = withUpgradeCheck(ResourceOptions.Update)
+	svc.Wrap(Resource, DataSource)
+	Resource.Update = withUpgradeCheck(Resource.Update)
 }
 
 // withUpgradeCheck runs upgradeCheck before the update.

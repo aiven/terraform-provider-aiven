@@ -13,9 +13,8 @@ import (
 )
 
 func init() {
-	ResourceOptions.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
-	ResourceOptions.ImportState = pluginvpc.ImportProjectPeering("gcp_project_id", "peer_vpc")
-	DataSourceOptions.Read = datasourceReadView
+	Resource.RefreshStateCheck = pluginvpc.PeeringCreateStateCheck
+	DataSource.Read = datasourceReadView
 }
 
 func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {

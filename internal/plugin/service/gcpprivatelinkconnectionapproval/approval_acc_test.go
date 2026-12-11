@@ -28,6 +28,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -117,7 +118,7 @@ func TestAccAivenGCPPrivatelinkConnectionApproval_basic(t *testing.T) {
 				ResourceName: approvalName, ImportState: true, ImportStateVerify: true,
 				ImportStateIdFunc: func(state *terraform.State) (string, error) {
 					attrs := state.RootModule().Resources[approvalName].Primary.Attributes
-					return schemautil.BuildResourceID(attrs["project"], attrs["service_name"], attrs["psc_connection_id"]), nil
+					return protocore.BuildResourceID(attrs["project"], attrs["service_name"], attrs["psc_connection_id"]), nil
 				},
 			},
 			{

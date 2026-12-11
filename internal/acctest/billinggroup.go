@@ -10,7 +10,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // defaultBillingGroupPrefix names the billing group the backend creates for a project
@@ -34,7 +34,7 @@ func TestAccCheckBillingGroupsDestroyed(s *terraform.State) error {
 
 		switch rs.Type {
 		case "aiven_organization_billing_group":
-			orgID, billingGroupID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+			orgID, billingGroupID, err := protocore.SplitResourceID2(rs.Primary.ID)
 			if err != nil {
 				return err
 			}
@@ -67,7 +67,7 @@ func checkDefaultBillingGroupDestroyed(ctx context.Context, c avngen.Client, pro
 	}
 
 	orgID := parentID
-	if !schemautil.IsOrganizationID(parentID) {
+	if !protocore.IsOrganizationID(parentID) {
 		account, err := c.AccountGet(ctx, parentID)
 		if isGone(err) {
 			return nil

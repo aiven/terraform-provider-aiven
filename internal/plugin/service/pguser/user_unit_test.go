@@ -26,7 +26,7 @@ func TestCreateView(t *testing.T) {
 		Once()
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":              "my-project",
 			"service_name":         "my-pg",
@@ -35,7 +35,7 @@ func TestCreateView(t *testing.T) {
 		}),
 	)
 	require.NoError(t, err)
-	require.NoError(t, ResourceOptions.Create(ctx, client, d))
+	require.NoError(t, Resource.Create(ctx, client, d))
 }
 
 func TestUpdateView(t *testing.T) {
@@ -52,7 +52,7 @@ func TestUpdateView(t *testing.T) {
 	newResourceData := func(t *testing.T, plan, state map[string]any) *protocore.Data {
 		d, err := protocore.NewData(
 			resourceSchemaInternal(),
-			ResourceOptions.IdentityFields,
+			Resource.IdentityFields,
 			protocore.WithPlan(plan),
 			protocore.WithState(state),
 		)
@@ -65,7 +65,7 @@ func TestUpdateView(t *testing.T) {
 		plan := values()
 		plan["timeouts"] = map[string]any{"update": "20m"}
 		d := newResourceData(t, plan, values())
-		err := ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+		err := Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 		require.ErrorIs(t, err, protocore.ErrNoChanges)
 	})
 
@@ -84,7 +84,7 @@ func TestUpdateView(t *testing.T) {
 			Return(&service.ServiceUserCredentialsModifyOut{}, nil).
 			Once()
 		d := newResourceData(t, plan, values())
-		require.NoError(t, ResourceOptions.Update(ctx, client, d))
+		require.NoError(t, Resource.Update(ctx, client, d))
 	})
 }
 
@@ -122,12 +122,12 @@ func TestRefreshStateCheck(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			d, err := protocore.NewData(
 				resourceSchemaInternal(),
-				ResourceOptions.IdentityFields,
+				Resource.IdentityFields,
 				protocore.WithConfig(tc.config, tc.config),
 				protocore.WithPlan(tc.read),
 			)
 			require.NoError(t, err)
-			err = ResourceOptions.RefreshStateCheck(d)
+			err = Resource.RefreshStateCheck(d)
 			if tc.ok {
 				require.NoError(t, err)
 			} else {

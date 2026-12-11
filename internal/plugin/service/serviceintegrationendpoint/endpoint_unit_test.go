@@ -17,7 +17,7 @@ import (
 func newResourceData(t *testing.T) *protocore.Data {
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithState(map[string]any{
 			"id":          "my-project/endpoint-id",
 			"project":     "my-project",
@@ -49,14 +49,14 @@ func TestNotFound(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run("read "+c.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := protocore.WithSecrets(context.Background(), true)
 			client := avngen.NewMockClient(t)
 			client.EXPECT().
 				ServiceIntegrationEndpointGet(ctx, "my-project", "endpoint-id", [][2]string{{"include_secrets", "true"}}).
 				Return(nil, c.err).
 				Once()
 
-			err := ResourceOptions.Read(ctx, client, newResourceData(t))
+			err := Resource.Read(ctx, client, newResourceData(t))
 			require.ErrorIs(t, err, c.err)
 			assert.Equal(t, c.notFound, protocore.IsNotFound(err))
 		})
@@ -69,7 +69,7 @@ func TestNotFound(t *testing.T) {
 				Return(c.err).
 				Once()
 
-			err := ResourceOptions.Delete(ctx, client, newResourceData(t))
+			err := Resource.Delete(ctx, client, newResourceData(t))
 			require.ErrorIs(t, err, c.err)
 			assert.Equal(t, c.notFound, protocore.IsNotFound(err))
 		})
@@ -95,7 +95,7 @@ func TestUserConfigEmptyString(t *testing.T) {
 	create := values()
 	delete(create, "id")
 	delete(create, "endpoint_id")
-	plan, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithPlan(create))
+	plan, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, protocore.WithPlan(create))
 	require.NoError(t, err)
 	req := new(service.ServiceIntegrationEndpointCreateIn)
 	require.NoError(t, plan.Expand(req, modifiers.ExpandUserConfig("endpoint_type")))
@@ -115,7 +115,7 @@ func TestUserConfigEmptyString(t *testing.T) {
 		"read":   protocore.WithState,
 	} {
 		t.Run(name, func(t *testing.T) {
-			d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, opt(values()))
+			d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, opt(values()))
 			require.NoError(t, err)
 			require.NoError(t, d.Flatten(rsp, modifiers.FlattenUserConfig("endpoint_type")))
 			assert.Equal(t, values()["datadog_user_config"], d.Get("datadog_user_config"))
@@ -125,7 +125,7 @@ func TestUserConfigEmptyString(t *testing.T) {
 			update := func(plan map[string]any) (*service.ServiceIntegrationEndpointUpdateIn, error) {
 				rd, err := protocore.NewData(
 					resourceSchemaInternal(),
-					ResourceOptions.IdentityFields,
+					Resource.IdentityFields,
 					protocore.WithPlan(plan),
 					protocore.WithState(state),
 					protocore.WithConfig(plan, plan),
@@ -167,11 +167,11 @@ func TestUpdateWithoutUserConfig(t *testing.T) {
 	state["datadog_user_config"] = []any{map[string]any{"datadog_api_key": "11111111222233334444555555555555"}}
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(values()),
 		protocore.WithState(state),
 	)
 	require.NoError(t, err)
-	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+	err = Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }

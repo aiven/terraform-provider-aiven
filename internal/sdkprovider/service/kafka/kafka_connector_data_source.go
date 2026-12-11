@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -32,7 +33,7 @@ func datasourceKafkaConnectorRead(ctx context.Context, d *schema.ResourceData, c
 
 	for _, con := range connectors.Connectors {
 		if con.Name == connectorName {
-			d.SetId(schemautil.BuildResourceID(projectName, serviceName, connectorName))
+			d.SetId(protocore.BuildResourceID(projectName, serviceName, connectorName))
 			return resourceKafkaConnectorRead(ctx, d, client)
 		}
 	}

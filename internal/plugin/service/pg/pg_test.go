@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func TestAccAivenPG_no_existing_project(t *testing.T) {
@@ -986,7 +986,7 @@ func testAccCheckAivenServiceTerminationProtection(n string) resource.TestCheckF
 		r := s.RootModule().Resources[n]
 		a := r.Primary.Attributes
 
-		projectName, serviceName, err := schemautil.SplitResourceID2(a["id"])
+		projectName, serviceName, err := protocore.SplitResourceID2(a["id"])
 		if err != nil {
 			return err
 		}

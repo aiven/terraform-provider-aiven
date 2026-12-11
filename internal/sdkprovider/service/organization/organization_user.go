@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -86,7 +87,7 @@ func resourceOrganizationUserCreate(_ context.Context, _ *schema.ResourceData, _
 
 // resourceOrganizationUserRead reads the properties of an Aiven Organization User and provides them to Terraform
 func resourceOrganizationUserRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
-	organizationID, userEmail, err := schemautil.SplitResourceID2(d.Id())
+	organizationID, userEmail, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}
@@ -119,7 +120,7 @@ func resourceOrganizationUserRead(ctx context.Context, d *schema.ResourceData, c
 func resourceOrganizationUserDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
 	invitationFound := true
 
-	organizationID, userEmail, err := schemautil.SplitResourceID2(d.Id())
+	organizationID, userEmail, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return err
 	}

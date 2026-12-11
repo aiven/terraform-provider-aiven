@@ -22,6 +22,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -788,7 +789,7 @@ func testAccCheckAivenServiceIntegrationResourceDestroy(s *terraform.State) erro
 			continue
 		}
 
-		projectName, integrationID, err := schemautil.SplitResourceID2(rs.Primary.ID)
+		projectName, integrationID, err := protocore.SplitResourceID2(rs.Primary.ID)
 		if err != nil {
 			return err
 		}

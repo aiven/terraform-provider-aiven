@@ -125,6 +125,17 @@ func exec() error {
 		return fmt.Errorf("could not save file %s: %w", providerPath, err)
 	}
 
+	registryPath := genFilePath(registryFilePath, registryFileName)
+	err = os.MkdirAll(registryFilePath, os.ModePerm)
+	if err != nil {
+		return fmt.Errorf("could not create directory %s: %w", registryFilePath, err)
+	}
+
+	err = saveGoFile(genRegistry(definitions), registryPath)
+	if err != nil {
+		return fmt.Errorf("could not save file %s: %w", registryPath, err)
+	}
+
 	return nil
 }
 
@@ -136,12 +147,20 @@ const (
 	typeNamePrefix = "aiven_"
 
 	viewFileName     = "view"
+	schemaFileName   = "schema"
 	providerFilePkg  = "plugin"
 	providerFileName = "provider"
 	providerFilePath = "internal/plugin"
+	registryFilePkg  = "registry"
+	registryFileName = "registry"
+	registryFilePath = "internal/protocore/registry"
+
+	// tfDir is the subpackage of a service package with its Terraform half.
+	tfDir = "tf"
 )
 
-// genDefinition generates zz_datasource.go, zz_resource.go, and zz_converters.go files
+// genDefinition generates the tool-neutral zz_view.go and zz_schema.go in the service package,
+// and the Terraform zz_resource.go and zz_datasource.go in its tf subpackage.
 func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 	if def.Resource == nil && def.Datasource == nil {
 		return fmt.Errorf("resource %q has no resource or datasource defined", def.fileName)
@@ -155,6 +174,10 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 
 	// Some operations must be done once: when either resource or datasource is generated
 	doOnce := true
+
+	// The neutral schemas of both entities share a file
+	pkgName := goPkgName(def.Location())
+	schemaFile := newFile(pkgName)
 
 	// The Terraform options and validators of each entity, rendered by genViews
 	var tfCodes map[entityType][]jen.Code
@@ -198,12 +221,12 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 		}
 
 		location := def.Location()
-		err = os.MkdirAll(location, os.ModePerm)
+		tfLocation := filepath.Join(location, tfDir)
+		err = os.MkdirAll(tfLocation, os.ModePerm)
 		if err != nil {
-			return fmt.Errorf("could not create directory %s: %w", location, err)
+			return fmt.Errorf("could not create directory %s: %w", tfLocation, err)
 		}
 
-		pkgName := goPkgName(location)
 		if doOnce {
 			doOnce = false
 			var codes []jen.Code
@@ -251,15 +274,17 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 			def.datasourceRoot = renderRoot
 		}
 
-		filePath := genFilePath(location, entity)
+		schemaFile.Add(schemaSimple)
+
+		filePath := genFilePath(tfLocation, entity)
 		file := newFile(
-			pkgName,
+			tfDir,
 			entity.Import(schemaPackageFmt),
 			entity.Import(planmodifierPackageFmt),
 			entity.Import(timeoutsPackageFmt),
 		)
+		file.ImportName(def.Import(), pkgName)
 		file.Add(schema)
-		file.Add(schemaSimple)
 		for _, v := range tfCodes[entity] {
 			file.Add(v).Line()
 		}
@@ -331,6 +356,11 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 		}
 	}
 
+	schemaPath := genFilePath(def.Location(), schemaFileName)
+	if err := saveGoFile(schemaFile, schemaPath); err != nil {
+		return fmt.Errorf("could not save file %s: %w", schemaPath, err)
+	}
+
 	// Persist cross-group drops into the YAML's `remove:` so they are
 	// visible and the regular remove-list path handles them next run.
 	if err := persistPrunedRemoves(def); err != nil {
@@ -386,7 +416,6 @@ func newFile(pkgName string, extraImports ...string) *jen.File {
 	for _, p := range imports {
 		file.ImportName(p, filepath.Base(p))
 	}
-
 	// avngen is alias we use for go-client-codegen
 	file.ImportAlias(avnGenPackage, "avngen")
 	return file

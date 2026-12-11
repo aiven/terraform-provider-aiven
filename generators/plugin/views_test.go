@@ -69,7 +69,7 @@ func TestGenGenericView_IncludeSecrets(t *testing.T) {
 	code, err := genGenericView(def, item, OperationRead)
 	require.NoError(t, err)
 	got := renderCode(t, code)
-	require.Contains(t, got, "client.ServiceUserGet(ctx, d.Get(\"project\").(string), d.Get(\"service_name\").(string), d.Get(\"username\").(string), common.IncludeSecrets())")
+	require.Contains(t, got, "client.ServiceUserGet(ctx, d.Get(\"project\").(string), d.Get(\"service_name\").(string), d.Get(\"username\").(string), protocore.IncludeSecrets(ctx))")
 }
 
 func TestGenNewResourceIdentityFields(t *testing.T) {
@@ -876,4 +876,34 @@ func genResourceCode(entity entityType, def *Definition, item *Item, hasConfigVa
 		return nil, err
 	}
 	return jen.Add(view, jen.Line(), options), nil
+}
+
+func TestGenRegistry(t *testing.T) {
+	t.Parallel()
+
+	definitions := []*Definition{
+		{typeName: "aiven_pg_user", Resource: &SchemaMeta{}, Datasource: &SchemaMeta{}},
+		{typeName: "aiven_kafka_topic", Resource: &SchemaMeta{}},
+		{typeName: "aiven_organization_address", Datasource: &SchemaMeta{}},
+	}
+
+	var buf bytes.Buffer
+	require.NoError(t, genRegistry(definitions).Render(&buf))
+	got := buf.String()
+
+	require.Contains(t, got, "package registry")
+	require.NotContains(t, got, "/tf\"", "the registry must not import a tf package")
+
+	var order []string
+	for line := range strings.SplitSeq(got, "\n") {
+		if strings.Contains(line, ".Resource,") || strings.Contains(line, ".DataSource,") {
+			order = append(order, strings.TrimSpace(line))
+		}
+	}
+	require.Equal(t, []string{
+		"kafkatopic.Resource,",
+		"organizationaddress.DataSource,",
+		"pguser.Resource,",
+		"pguser.DataSource,",
+	}, order)
 }

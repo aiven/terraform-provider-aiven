@@ -16,7 +16,7 @@ import (
 const fileSha256Field = "file_sha256"
 
 func init() {
-	ResourceOptions.RefreshStateCheck = waitForReady
+	Resource.RefreshStateCheck = waitForReady
 }
 
 // waitForReady keeps the post-create/update refresh polling until the backend has verified

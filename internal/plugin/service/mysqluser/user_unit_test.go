@@ -195,7 +195,7 @@ func TestResetPassword(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
-			d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+			d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields,
 				protocore.WithPlan(tt.plan),
 				protocore.WithState(tt.state),
 				protocore.WithConfig(tt.config, tt.config),
@@ -214,7 +214,7 @@ func TestResetPassword(t *testing.T) {
 
 			view := resetPassword
 			if tt.state != nil {
-				view = ResourceOptions.Update
+				view = Resource.Update
 			}
 			require.ErrorIs(t, view(ctx, client, d), tt.wantErr)
 		})

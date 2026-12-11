@@ -183,12 +183,12 @@ func TestUpdateWithoutConfig(t *testing.T) {
 	state["config"] = []any{map[string]any{"retention_ms": "100"}}
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(values()),
 		protocore.WithState(state),
 	)
 	require.NoError(t, err)
-	err = ResourceOptions.Update(context.Background(), avngen.NewMockClient(t), d)
+	err = Resource.Update(context.Background(), avngen.NewMockClient(t), d)
 	require.ErrorIs(t, err, protocore.ErrNoChanges)
 }
 
@@ -210,7 +210,7 @@ func updateTopic(t *testing.T, state, plan, config map[string]any) (*kafkatopic.
 
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(plan),
 		protocore.WithState(state),
 		protocore.WithConfig(config, config),

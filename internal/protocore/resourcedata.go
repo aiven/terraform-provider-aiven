@@ -25,6 +25,7 @@ type Data struct {
 	idFieldsOptional               []string
 	isDataSource                   bool
 	preservePlanValues             bool
+	declaredOnly                   bool
 	requiresReplace                []string
 }
 
@@ -632,6 +633,9 @@ func (d *Data) pruneResourceComputedObjectBlocks(state, norm map[string]any) {
 			continue
 		}
 
+		if !d.declaredOnly {
+			continue
+		}
 		if d.config != nil {
 			if isMapValueUnsetOrEmpty(d.config, name) {
 				delete(norm, name)
@@ -878,6 +882,21 @@ func cloneValue(v any) any {
 		return out
 	}
 	return v
+}
+
+// WithDeclaredOnly makes a resource's Flatten keep only what the config or the state declares:
+// the computed blocks and the user config options, see FlattenUserConfig. Terraform requires it:
+// it can't store a block the configuration lacks, and the API defaults would show up as diffs.
+func WithDeclaredOnly() DataOpt {
+	return func(d *Data) error {
+		d.declaredOnly = true
+		return nil
+	}
+}
+
+// DeclaredOnly tells if Flatten keeps only the declared values, see WithDeclaredOnly.
+func (d *Data) DeclaredOnly() bool {
+	return d.declaredOnly
 }
 
 // WithIsDataSource marks Data as belonging to a data source.

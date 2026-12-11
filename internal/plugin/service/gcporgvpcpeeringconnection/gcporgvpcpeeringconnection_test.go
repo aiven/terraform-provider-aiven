@@ -77,7 +77,7 @@ func newTestResourceData(t *testing.T) *protocore.Data {
 		"id":                  testOrganizationID + "/" + testOrganizationVPCID + "/" + testGCPProjectID + "/" + testPeerVPC,
 	}
 
-	d, err := protocore.NewData(resourceSchemaInternal(), ResourceOptions.IdentityFields, protocore.WithState(values))
+	d, err := protocore.NewData(resourceSchemaInternal(), Resource.IdentityFields, protocore.WithState(values))
 	require.NoError(t, err)
 	return d
 }

@@ -87,7 +87,7 @@ type Operation struct {
 	// QueryParams are sent with every call.
 	QueryParams map[string]string `yaml:"queryParams"`
 
-	// IncludeSecrets sends include_secrets with common.IncludeSecrets.
+	// IncludeSecrets sends include_secrets with protocore.IncludeSecrets.
 	IncludeSecrets bool `yaml:"includeSecrets"`
 
 	Request  *OASchema
@@ -184,7 +184,7 @@ type SchemaMeta struct {
 	RefreshState *RefreshState `yaml:"refreshState,omitempty"`
 	// DisableRefreshState skips the post-Create/Update Read.
 	DisableRefreshState bool `yaml:"disableRefreshState,omitempty"`
-	// DeleteState enables the delete poller, see terraform.DeleteStateOptions.
+	// DeleteState enables the delete poller, see protocore.DeleteStateOptions.
 	DeleteState   *DeleteState  `yaml:"deleteState,omitempty"`
 	RemoveMissing bool          `yaml:"removeMissing,omitempty"`
 	AlreadyExists AlreadyExists `yaml:"alreadyExists,omitempty"`
@@ -344,6 +344,11 @@ func (d *Definition) FixedValue(jsonName string) (string, bool) {
 // as package kafkatopic. There is no YAML field for it.
 func (d *Definition) Location() string {
 	return filepath.Join(providerFilePath, "service", strings.ReplaceAll(d.ShortName(), "_", ""))
+}
+
+// Import returns the import path of the service package.
+func (d *Definition) Import() string {
+	return projectPackagePrefix + "/" + filepath.ToSlash(d.Location())
 }
 
 // IsRemoved reports whether the given JSON path is excluded by the `remove` list.

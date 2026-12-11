@@ -37,7 +37,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
 	pluginvpc "github.com/aiven/terraform-provider-aiven/internal/plugin/vpc"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 const (
@@ -329,7 +328,7 @@ func TestAccAivenAWSVPCPeeringConnection_sharedVPC(t *testing.T) {
 				}
 			})
 			c := getAWSConfig(t)
-			c.vpcID = schemautil.BuildResourceID(fixture.project, fixture.id)
+			c.vpcID = protocore.BuildResourceID(fixture.project, fixture.id)
 			test(t, c)
 		})
 	}
@@ -442,7 +441,7 @@ func TestAccAivenAWSVPCPeeringConnection_backwardCompatWithoutRefresh(t *testing
 		resource.TestCheckResourceAttr(peeringResource, "project", c.project),
 		func(state *terraform.State) error {
 			// The unchanged parent VPC is not refreshed, so its separate project_vpc_id may still be absent.
-			_, vpcID, err := schemautil.SplitResourceID2(state.RootModule().Resources["aiven_project_vpc.aiven_vpc"].Primary.ID)
+			_, vpcID, err := protocore.SplitResourceID2(state.RootModule().Resources["aiven_project_vpc.aiven_vpc"].Primary.ID)
 			if err != nil {
 				return err
 			}
@@ -962,7 +961,7 @@ func preCheckAWSPeeringCLI(t *testing.T) {
 }
 
 func awsPeeringFixtureID(state *terraform.State, compositeVPCID, region string) (*pluginvpc.ProjectPeeringID, error) {
-	project, vpcID, err := schemautil.SplitResourceID2(compositeVPCID)
+	project, vpcID, err := protocore.SplitResourceID2(compositeVPCID)
 	if err != nil {
 		return nil, err
 	}
@@ -1189,7 +1188,7 @@ func createAWSPeeringVPCFixture(t *testing.T, project string) awsPeeringVPCFixtu
 	})
 	require.NoError(t, err)
 	fixture := awsPeeringVPCFixture{client: client, project: project, id: response.ProjectVpcId}
-	t.Logf("shared VPC: %s", schemautil.BuildResourceID(project, fixture.id))
+	t.Logf("shared VPC: %s", protocore.BuildResourceID(project, fixture.id))
 	var manifest string
 	// Register deletion before waiting for readiness or writing the recovery file.
 	t.Cleanup(func() {

@@ -17,7 +17,7 @@ func TestCreateViewSendsEmptyPeeringConnections(t *testing.T) {
 	client := avngen.NewMockClient(t)
 	d, err := protocore.NewData(
 		resourceSchemaInternal(),
-		ResourceOptions.IdentityFields,
+		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
 			"project":      "example-project",
 			"cloud_name":   "google-europe-west2",

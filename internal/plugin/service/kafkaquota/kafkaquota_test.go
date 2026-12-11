@@ -17,6 +17,7 @@ import (
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -53,9 +54,9 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 				PreConfig: func() { require.NoError(t, <-serviceIsReady) },
 				TFConfig:  testAccKafkaQuotaBackwardCompatConfig(projectName, serviceName, u1, c1, u2, c3),
 				Checks: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, c1, u1)),
-					resource.TestCheckResourceAttr(fmt.Sprintf("%s.user_only", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, "", u2)),
-					resource.TestCheckResourceAttr(fmt.Sprintf("%s.client_only", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, c3, "")),
+					resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", protocore.BuildResourceID(projectName, serviceName, c1, u1)),
+					resource.TestCheckResourceAttr(fmt.Sprintf("%s.user_only", kafkaQuotaResource), "id", protocore.BuildResourceID(projectName, serviceName, "", u2)),
+					resource.TestCheckResourceAttr(fmt.Sprintf("%s.client_only", kafkaQuotaResource), "id", protocore.BuildResourceID(projectName, serviceName, c3, "")),
 					resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "4000"),
 					resource.TestCheckResourceAttr(fmt.Sprintf("%s.user_only", kafkaQuotaResource), "request_percentage", "20.22"),
 					resource.TestCheckResourceAttr(fmt.Sprintf("%s.client_only", kafkaQuotaResource), "producer_byte_rate", "2000"),
@@ -119,7 +120,7 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 						},
 					},
 					Check: resource.ComposeTestCheckFunc(
-						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, clientID, user)),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", protocore.BuildResourceID(projectName, serviceName, clientID, user)),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "3000"),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate", "3000"),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "10"),
@@ -135,7 +136,7 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 						},
 					},
 					Check: resource.ComposeTestCheckFunc(
-						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", schemautil.BuildResourceID(projectName, serviceName, clientID, user)),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "id", protocore.BuildResourceID(projectName, serviceName, clientID, user)),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate", "3000"),
 						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate"),
 						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "10"),

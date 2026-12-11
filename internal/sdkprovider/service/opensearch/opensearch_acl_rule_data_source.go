@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
@@ -35,7 +36,7 @@ func datasourceOpenSearchACLRuleRead(ctx context.Context, d *schema.ResourceData
 		return diag.Errorf("acl rule %s/%s/%s/%s not found", projectName, serviceName, username, index)
 	}
 
-	d.SetId(schemautil.BuildResourceID(projectName, serviceName, username, index))
+	d.SetId(protocore.BuildResourceID(projectName, serviceName, username, index))
 
 	return resourceOpenSearchACLRuleRead(ctx, d, m)
 }

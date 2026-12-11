@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
@@ -75,7 +76,7 @@ func resourceAccountTeamProjectCreate(ctx context.Context, d *schema.ResourceDat
 		return err
 	}
 
-	d.SetId(schemautil.BuildResourceID(accountID, teamID, projectName))
+	d.SetId(protocore.BuildResourceID(accountID, teamID, projectName))
 
 	return resourceAccountTeamProjectRead(ctx, d, client)
 }
@@ -141,7 +142,7 @@ func resourceAccountTeamProjectUpdate(ctx context.Context, d *schema.ResourceDat
 		return err
 	}
 
-	d.SetId(schemautil.BuildResourceID(accountID, teamID, newProjectName))
+	d.SetId(protocore.BuildResourceID(accountID, teamID, newProjectName))
 
 	return resourceAccountTeamProjectRead(ctx, d, client)
 }

@@ -1,11 +1,8 @@
 package schemautil
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"net/mail"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -14,6 +11,8 @@ import (
 	"github.com/docker/go-units"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/samber/lo"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // OptionalStringPointer retrieves a string pointer to a field, empty string
@@ -215,37 +214,8 @@ func ValidateMaintenanceWindowTime(v any, k string) (ws []string, errors []error
 	return
 }
 
-func BuildResourceID(parts ...string) string {
-	finalParts := make([]string, len(parts))
-	for idx, part := range parts {
-		finalParts[idx] = url.PathEscape(part)
-	}
-	return strings.Join(finalParts, "/")
-}
-
-func SplitResourceID(resourceID string, n int) (parts []string, err error) {
-	parts = strings.SplitN(resourceID, "/", n)
-
-	for idx, part := range parts {
-		part, _ := url.PathUnescape(part)
-		parts[idx] = part
-	}
-
-	if len(parts) != n {
-		err = fmt.Errorf("invalid resource id: %s", resourceID)
-		return nil, err
-	}
-
-	return
-}
-
-func SplitResourceID2(resourceID string) (string, string, error) {
-	parts, err := SplitResourceID(resourceID, 2)
-	if err != nil {
-		return "", "", err
-	}
-
-	return parts[0], parts[1], nil
+func SplitResourceID(resourceID string, n int) ([]string, error) {
+	return protocore.SplitResourceID(resourceID, n)
 }
 
 func SplitResourceID3(resourceID string) (string, string, string, error) {
@@ -370,7 +340,7 @@ func ResourceDataGet(d ResourceData, dto any, fns ...MapModifier) error {
 		}
 	}
 
-	return Remarshal(&m, dto)
+	return protocore.Remarshal(&m, dto)
 }
 
 func serializeGet(value any) any {
@@ -415,7 +385,7 @@ var errMissingForceNew = fmt.Errorf("missing required ForceNew field")
 //	err := ResourceDataSet(d, dto, s)
 func ResourceDataSet(d ResourceData, dto any, s map[string]*schema.Schema, fns ...MapModifier) error {
 	var m map[string]any
-	err := Remarshal(dto, &m)
+	err := protocore.Remarshal(dto, &m)
 	if err != nil {
 		return err
 	}
@@ -528,19 +498,6 @@ func SetForceNew(key string, value any) MapModifier {
 		dto[key] = value
 		return nil
 	}
-}
-
-// Remarshal marshals "in" object to "out" through json
-func Remarshal(in, out any) error {
-	b, err := json.Marshal(in)
-	if err != nil {
-		return err
-	}
-
-	// Uses json.Number to avoid int->float64->int overflow issue.
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	return d.Decode(out)
 }
 
 // MergeSchemas merges multiple schema maps into the base schema.

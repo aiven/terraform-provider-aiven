@@ -375,7 +375,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps options set in the plan", func(t *testing.T) {
 		t.Parallel()
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type": "datadog",
 			"datadog_user_config": []any{map[string]any{
 				"site":         "datadoghq.com",
@@ -394,9 +394,22 @@ func TestFlattenUserConfig(t *testing.T) {
 		}, dto["datadog_user_config"])
 	})
 
-	t.Run("resource keeps options set in the state on read", func(t *testing.T) {
+	t.Run("resource keeps all options without WithDeclaredOnly", func(t *testing.T) {
 		t.Parallel()
 		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithState(map[string]any{
+			"endpoint_type": "datadog",
+		}))
+		require.NoError(t, err)
+
+		dto := response()
+		want := dto["user_config"]
+		require.NoError(t, mod(d, dto))
+		require.Equal(t, want, dto["datadog_user_config"])
+	})
+
+	t.Run("resource keeps options set in the state on read", func(t *testing.T) {
+		t.Parallel()
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithState(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"max_jmx_metrics": 1000}},
 		}))
@@ -409,7 +422,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource sets no block when it is not set", func(t *testing.T) {
 		t.Parallel()
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{},
 		}))
@@ -423,7 +436,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps an empty block", func(t *testing.T) {
 		t.Parallel()
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{}},
 		}))
@@ -436,7 +449,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource keeps the options set in each list object", func(t *testing.T) {
 		t.Parallel()
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type": "datadog",
 			"datadog_user_config": []any{map[string]any{
 				"tables": []any{
@@ -473,7 +486,7 @@ func TestFlattenUserConfig(t *testing.T) {
 	t.Run("resource drops the default list objects", func(t *testing.T) {
 		t.Parallel()
 		// A list block without blocks is planned as an empty list, not null
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"site": "datadoghq.com", "tables": []any{}}},
 		}))
@@ -492,7 +505,7 @@ func TestFlattenUserConfig(t *testing.T) {
 
 	t.Run("resource state mirrors the plan", func(t *testing.T) {
 		t.Parallel()
-		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithPlan(map[string]any{
+		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type":       "datadog",
 			"datadog_user_config": []any{map[string]any{"site": "datadoghq.com"}},
 		}))

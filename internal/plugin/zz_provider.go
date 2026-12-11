@@ -8,197 +8,197 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsorgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsprivatelink"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureorgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureprivatelink"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azurevpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/billinggroup"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsprovision"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocpermissions"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhousedatabase"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouseuser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmk"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoraws"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorazure"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorgcp"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoroci"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplication"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplicationdeployment"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplication"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplicationdeployment"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplicationversion"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcporgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpprivatelink"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpprivatelinkconnectionapproval"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschema"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaconfiguration"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaregistryacl"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopic"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopiclist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkauser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mirrormakerreplicationflow"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchuser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationaddress"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationalunit"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationuser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationusertoken"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationbillinggroup"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationbillinggrouplist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationpaymentmethodlist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationproject"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroup"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergrouplist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmember"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmemberlist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationuserlist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationvpc"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/pg"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/pgdatabase"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/pguser"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/projectvpc"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegration"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegrationendpoint"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/servicelist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplan"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplanlist"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser"
+	awsorgvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsorgvpcpeeringconnection/tf"
+	awsprivatelinktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsprivatelink/tf"
+	awsvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsvpcpeeringconnection/tf"
+	azureorgvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureorgvpcpeeringconnection/tf"
+	azureprivatelinktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureprivatelink/tf"
+	azurevpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/azurevpcpeeringconnection/tf"
+	billinggrouptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/billinggroup/tf"
+	byocawsentitytf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity/tf"
+	byocawsprovisiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsprovision/tf"
+	byocpermissionstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocpermissions/tf"
+	clickhousedatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhousedatabase/tf"
+	clickhouseusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouseuser/tf"
+	cmktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmk/tf"
+	cmkaccessorawstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoraws/tf"
+	cmkaccessorazuretf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorazure/tf"
+	cmkaccessorgcptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorgcp/tf"
+	cmkaccessorocitf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoroci/tf"
+	connectionpooltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool/tf"
+	flinkapplicationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplication/tf"
+	flinkapplicationdeploymenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplicationdeployment/tf"
+	flinkjarapplicationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplication/tf"
+	flinkjarapplicationdeploymenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplicationdeployment/tf"
+	flinkjarapplicationversiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplicationversion/tf"
+	gcporgvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcporgvpcpeeringconnection/tf"
+	gcpprivatelinktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpprivatelink/tf"
+	gcpprivatelinkconnectionapprovaltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpprivatelinkconnectionapproval/tf"
+	gcpvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection/tf"
+	governanceaccesstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess/tf"
+	grafanatf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana/tf"
+	kafkaacltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl/tf"
+	kafkaconnectcustompluginfiletf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile/tf"
+	kafkanativeacltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl/tf"
+	kafkaquotatf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota/tf"
+	kafkaschematf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschema/tf"
+	kafkaschemaconfigurationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaconfiguration/tf"
+	kafkaschemaregistryacltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaregistryacl/tf"
+	kafkatopictf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopic/tf"
+	kafkatopiclisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopiclist/tf"
+	kafkausertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkauser/tf"
+	mirrormakerreplicationflowtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mirrormakerreplicationflow/tf"
+	mysqldatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase/tf"
+	mysqlusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser/tf"
+	opensearchsecuritypluginconfigtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig/tf"
+	opensearchusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchuser/tf"
+	organizationaddresstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationaddress/tf"
+	organizationalunittf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationalunit/tf"
+	organizationapplicationusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationuser/tf"
+	organizationapplicationusertokentf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationapplicationusertoken/tf"
+	organizationbillinggrouptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationbillinggroup/tf"
+	organizationbillinggrouplisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationbillinggrouplist/tf"
+	organizationpaymentmethodlisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationpaymentmethodlist/tf"
+	organizationprojecttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationproject/tf"
+	organizationusergrouptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroup/tf"
+	organizationusergrouplisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergrouplist/tf"
+	organizationusergroupmembertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmember/tf"
+	organizationusergroupmemberlisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmemberlist/tf"
+	organizationuserlisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationuserlist/tf"
+	organizationvpctf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationvpc/tf"
+	pgtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/pg/tf"
+	pgdatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/pgdatabase/tf"
+	pgusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/pguser/tf"
+	projectvpctf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/projectvpc/tf"
+	serviceintegrationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegration/tf"
+	serviceintegrationendpointtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegrationendpoint/tf"
+	servicelisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/servicelist/tf"
+	serviceplantf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplan/tf"
+	serviceplanlisttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplanlist/tf"
+	staticiptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip/tf"
+	transitgatewayvpcattachmenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment/tf"
+	upgradesteptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep/tf"
+	valkeyusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser/tf"
 )
 
 func Resources() map[string]func() resource.Resource {
 	return map[string]func() resource.Resource{
-		"aiven_aws_org_vpc_peering_connection":      terraform.NewLazyResource(awsorgvpcpeeringconnection.ResourceOptions),
-		"aiven_aws_privatelink":                     terraform.NewLazyResource(awsprivatelink.ResourceOptions),
-		"aiven_aws_vpc_peering_connection":          terraform.NewLazyResource(awsvpcpeeringconnection.ResourceOptions),
-		"aiven_azure_org_vpc_peering_connection":    terraform.NewLazyResource(azureorgvpcpeeringconnection.ResourceOptions),
-		"aiven_azure_privatelink":                   terraform.NewLazyResource(azureprivatelink.ResourceOptions),
-		"aiven_azure_vpc_peering_connection":        terraform.NewLazyResource(azurevpcpeeringconnection.ResourceOptions),
-		"aiven_billing_group":                       terraform.NewLazyResource(billinggroup.ResourceOptions),
-		"aiven_byoc_aws_entity":                     terraform.NewLazyResource(byocawsentity.ResourceOptions),
-		"aiven_byoc_aws_provision":                  terraform.NewLazyResource(byocawsprovision.ResourceOptions),
-		"aiven_byoc_permissions":                    terraform.NewLazyResource(byocpermissions.ResourceOptions),
-		"aiven_clickhouse_database":                 terraform.NewLazyResource(clickhousedatabase.ResourceOptions),
-		"aiven_clickhouse_user":                     terraform.NewLazyResource(clickhouseuser.ResourceOptions),
-		"aiven_cmk":                                 terraform.NewLazyResource(cmk.ResourceOptions),
-		"aiven_connection_pool":                     terraform.NewLazyResource(connectionpool.ResourceOptions),
-		"aiven_flink_application":                   terraform.NewLazyResource(flinkapplication.ResourceOptions),
-		"aiven_flink_application_deployment":        terraform.NewLazyResource(flinkapplicationdeployment.ResourceOptions),
-		"aiven_flink_jar_application":               terraform.NewLazyResource(flinkjarapplication.ResourceOptions),
-		"aiven_flink_jar_application_deployment":    terraform.NewLazyResource(flinkjarapplicationdeployment.ResourceOptions),
-		"aiven_flink_jar_application_version":       terraform.NewLazyResource(flinkjarapplicationversion.ResourceOptions),
-		"aiven_gcp_org_vpc_peering_connection":      terraform.NewLazyResource(gcporgvpcpeeringconnection.ResourceOptions),
-		"aiven_gcp_privatelink":                     terraform.NewLazyResource(gcpprivatelink.ResourceOptions),
-		"aiven_gcp_privatelink_connection_approval": terraform.NewLazyResource(gcpprivatelinkconnectionapproval.ResourceOptions),
-		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyResource(gcpvpcpeeringconnection.ResourceOptions),
-		"aiven_governance_access":                   terraform.NewLazyResource(governanceaccess.ResourceOptions),
-		"aiven_grafana":                             terraform.NewLazyResource(grafana.ResourceOptions),
-		"aiven_kafka_acl":                           terraform.NewLazyResource(kafkaacl.ResourceOptions),
-		"aiven_kafka_connect_custom_plugin_file":    terraform.NewLazyResource(kafkaconnectcustompluginfile.ResourceOptions),
-		"aiven_kafka_native_acl":                    terraform.NewLazyResource(kafkanativeacl.ResourceOptions),
-		"aiven_kafka_quota":                         terraform.NewLazyResource(kafkaquota.ResourceOptions),
-		"aiven_kafka_schema":                        terraform.NewLazyResource(kafkaschema.ResourceOptions),
-		"aiven_kafka_schema_configuration":          terraform.NewLazyResource(kafkaschemaconfiguration.ResourceOptions),
-		"aiven_kafka_schema_registry_acl":           terraform.NewLazyResource(kafkaschemaregistryacl.ResourceOptions),
-		"aiven_kafka_topic":                         terraform.NewLazyResource(kafkatopic.ResourceOptions),
-		"aiven_kafka_user":                          terraform.NewLazyResource(kafkauser.ResourceOptions),
-		"aiven_mirrormaker_replication_flow":        terraform.NewLazyResource(mirrormakerreplicationflow.ResourceOptions),
-		"aiven_mysql_database":                      terraform.NewLazyResource(mysqldatabase.ResourceOptions),
-		"aiven_mysql_user":                          terraform.NewLazyResource(mysqluser.ResourceOptions),
-		"aiven_opensearch_security_plugin_config":   terraform.NewLazyResource(opensearchsecuritypluginconfig.ResourceOptions),
-		"aiven_opensearch_user":                     terraform.NewLazyResource(opensearchuser.ResourceOptions),
-		"aiven_organization_address":                terraform.NewLazyResource(organizationaddress.ResourceOptions),
-		"aiven_organization_application_user":       terraform.NewLazyResource(organizationapplicationuser.ResourceOptions),
-		"aiven_organization_application_user_token": terraform.NewLazyResource(organizationapplicationusertoken.ResourceOptions),
-		"aiven_organization_billing_group":          terraform.NewLazyResource(organizationbillinggroup.ResourceOptions),
-		"aiven_organization_project":                terraform.NewLazyResource(organizationproject.ResourceOptions),
-		"aiven_organization_user_group":             terraform.NewLazyResource(organizationusergroup.ResourceOptions),
-		"aiven_organization_user_group_member":      terraform.NewLazyResource(organizationusergroupmember.ResourceOptions),
-		"aiven_organization_vpc":                    terraform.NewLazyResource(organizationvpc.ResourceOptions),
-		"aiven_organizational_unit":                 terraform.NewLazyResource(organizationalunit.ResourceOptions),
-		"aiven_pg":                                  terraform.NewLazyResource(pg.ResourceOptions),
-		"aiven_pg_database":                         terraform.NewLazyResource(pgdatabase.ResourceOptions),
-		"aiven_pg_user":                             terraform.NewLazyResource(pguser.ResourceOptions),
-		"aiven_project_vpc":                         terraform.NewLazyResource(projectvpc.ResourceOptions),
-		"aiven_service_integration":                 terraform.NewLazyResource(serviceintegration.ResourceOptions),
-		"aiven_service_integration_endpoint":        terraform.NewLazyResource(serviceintegrationendpoint.ResourceOptions),
-		"aiven_static_ip":                           terraform.NewLazyResource(staticip.ResourceOptions),
-		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyResource(transitgatewayvpcattachment.ResourceOptions),
-		"aiven_upgrade_step":                        terraform.NewLazyResource(upgradestep.ResourceOptions),
-		"aiven_valkey_user":                         terraform.NewLazyResource(valkeyuser.ResourceOptions),
+		"aiven_aws_org_vpc_peering_connection":      terraform.NewLazyResource(awsorgvpcpeeringconnectiontf.ResourceOptions),
+		"aiven_aws_privatelink":                     terraform.NewLazyResource(awsprivatelinktf.ResourceOptions),
+		"aiven_aws_vpc_peering_connection":          terraform.NewLazyResource(awsvpcpeeringconnectiontf.ResourceOptions),
+		"aiven_azure_org_vpc_peering_connection":    terraform.NewLazyResource(azureorgvpcpeeringconnectiontf.ResourceOptions),
+		"aiven_azure_privatelink":                   terraform.NewLazyResource(azureprivatelinktf.ResourceOptions),
+		"aiven_azure_vpc_peering_connection":        terraform.NewLazyResource(azurevpcpeeringconnectiontf.ResourceOptions),
+		"aiven_billing_group":                       terraform.NewLazyResource(billinggrouptf.ResourceOptions),
+		"aiven_byoc_aws_entity":                     terraform.NewLazyResource(byocawsentitytf.ResourceOptions),
+		"aiven_byoc_aws_provision":                  terraform.NewLazyResource(byocawsprovisiontf.ResourceOptions),
+		"aiven_byoc_permissions":                    terraform.NewLazyResource(byocpermissionstf.ResourceOptions),
+		"aiven_clickhouse_database":                 terraform.NewLazyResource(clickhousedatabasetf.ResourceOptions),
+		"aiven_clickhouse_user":                     terraform.NewLazyResource(clickhouseusertf.ResourceOptions),
+		"aiven_cmk":                                 terraform.NewLazyResource(cmktf.ResourceOptions),
+		"aiven_connection_pool":                     terraform.NewLazyResource(connectionpooltf.ResourceOptions),
+		"aiven_flink_application":                   terraform.NewLazyResource(flinkapplicationtf.ResourceOptions),
+		"aiven_flink_application_deployment":        terraform.NewLazyResource(flinkapplicationdeploymenttf.ResourceOptions),
+		"aiven_flink_jar_application":               terraform.NewLazyResource(flinkjarapplicationtf.ResourceOptions),
+		"aiven_flink_jar_application_deployment":    terraform.NewLazyResource(flinkjarapplicationdeploymenttf.ResourceOptions),
+		"aiven_flink_jar_application_version":       terraform.NewLazyResource(flinkjarapplicationversiontf.ResourceOptions),
+		"aiven_gcp_org_vpc_peering_connection":      terraform.NewLazyResource(gcporgvpcpeeringconnectiontf.ResourceOptions),
+		"aiven_gcp_privatelink":                     terraform.NewLazyResource(gcpprivatelinktf.ResourceOptions),
+		"aiven_gcp_privatelink_connection_approval": terraform.NewLazyResource(gcpprivatelinkconnectionapprovaltf.ResourceOptions),
+		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyResource(gcpvpcpeeringconnectiontf.ResourceOptions),
+		"aiven_governance_access":                   terraform.NewLazyResource(governanceaccesstf.ResourceOptions),
+		"aiven_grafana":                             terraform.NewLazyResource(grafanatf.ResourceOptions),
+		"aiven_kafka_acl":                           terraform.NewLazyResource(kafkaacltf.ResourceOptions),
+		"aiven_kafka_connect_custom_plugin_file":    terraform.NewLazyResource(kafkaconnectcustompluginfiletf.ResourceOptions),
+		"aiven_kafka_native_acl":                    terraform.NewLazyResource(kafkanativeacltf.ResourceOptions),
+		"aiven_kafka_quota":                         terraform.NewLazyResource(kafkaquotatf.ResourceOptions),
+		"aiven_kafka_schema":                        terraform.NewLazyResource(kafkaschematf.ResourceOptions),
+		"aiven_kafka_schema_configuration":          terraform.NewLazyResource(kafkaschemaconfigurationtf.ResourceOptions),
+		"aiven_kafka_schema_registry_acl":           terraform.NewLazyResource(kafkaschemaregistryacltf.ResourceOptions),
+		"aiven_kafka_topic":                         terraform.NewLazyResource(kafkatopictf.ResourceOptions),
+		"aiven_kafka_user":                          terraform.NewLazyResource(kafkausertf.ResourceOptions),
+		"aiven_mirrormaker_replication_flow":        terraform.NewLazyResource(mirrormakerreplicationflowtf.ResourceOptions),
+		"aiven_mysql_database":                      terraform.NewLazyResource(mysqldatabasetf.ResourceOptions),
+		"aiven_mysql_user":                          terraform.NewLazyResource(mysqlusertf.ResourceOptions),
+		"aiven_opensearch_security_plugin_config":   terraform.NewLazyResource(opensearchsecuritypluginconfigtf.ResourceOptions),
+		"aiven_opensearch_user":                     terraform.NewLazyResource(opensearchusertf.ResourceOptions),
+		"aiven_organization_address":                terraform.NewLazyResource(organizationaddresstf.ResourceOptions),
+		"aiven_organization_application_user":       terraform.NewLazyResource(organizationapplicationusertf.ResourceOptions),
+		"aiven_organization_application_user_token": terraform.NewLazyResource(organizationapplicationusertokentf.ResourceOptions),
+		"aiven_organization_billing_group":          terraform.NewLazyResource(organizationbillinggrouptf.ResourceOptions),
+		"aiven_organization_project":                terraform.NewLazyResource(organizationprojecttf.ResourceOptions),
+		"aiven_organization_user_group":             terraform.NewLazyResource(organizationusergrouptf.ResourceOptions),
+		"aiven_organization_user_group_member":      terraform.NewLazyResource(organizationusergroupmembertf.ResourceOptions),
+		"aiven_organization_vpc":                    terraform.NewLazyResource(organizationvpctf.ResourceOptions),
+		"aiven_organizational_unit":                 terraform.NewLazyResource(organizationalunittf.ResourceOptions),
+		"aiven_pg":                                  terraform.NewLazyResource(pgtf.ResourceOptions),
+		"aiven_pg_database":                         terraform.NewLazyResource(pgdatabasetf.ResourceOptions),
+		"aiven_pg_user":                             terraform.NewLazyResource(pgusertf.ResourceOptions),
+		"aiven_project_vpc":                         terraform.NewLazyResource(projectvpctf.ResourceOptions),
+		"aiven_service_integration":                 terraform.NewLazyResource(serviceintegrationtf.ResourceOptions),
+		"aiven_service_integration_endpoint":        terraform.NewLazyResource(serviceintegrationendpointtf.ResourceOptions),
+		"aiven_static_ip":                           terraform.NewLazyResource(staticiptf.ResourceOptions),
+		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyResource(transitgatewayvpcattachmenttf.ResourceOptions),
+		"aiven_upgrade_step":                        terraform.NewLazyResource(upgradesteptf.ResourceOptions),
+		"aiven_valkey_user":                         terraform.NewLazyResource(valkeyusertf.ResourceOptions),
 	}
 }
 
 func DataSources() map[string]func() datasource.DataSource {
 	return map[string]func() datasource.DataSource{
-		"aiven_aws_org_vpc_peering_connection":      terraform.NewLazyDataSource(awsorgvpcpeeringconnection.DataSourceOptions),
-		"aiven_aws_privatelink":                     terraform.NewLazyDataSource(awsprivatelink.DataSourceOptions),
-		"aiven_aws_vpc_peering_connection":          terraform.NewLazyDataSource(awsvpcpeeringconnection.DataSourceOptions),
-		"aiven_azure_org_vpc_peering_connection":    terraform.NewLazyDataSource(azureorgvpcpeeringconnection.DataSourceOptions),
-		"aiven_azure_privatelink":                   terraform.NewLazyDataSource(azureprivatelink.DataSourceOptions),
-		"aiven_azure_vpc_peering_connection":        terraform.NewLazyDataSource(azurevpcpeeringconnection.DataSourceOptions),
-		"aiven_billing_group":                       terraform.NewLazyDataSource(billinggroup.DataSourceOptions),
-		"aiven_clickhouse_database":                 terraform.NewLazyDataSource(clickhousedatabase.DataSourceOptions),
-		"aiven_clickhouse_user":                     terraform.NewLazyDataSource(clickhouseuser.DataSourceOptions),
-		"aiven_cmk_accessor_aws":                    terraform.NewLazyDataSource(cmkaccessoraws.DataSourceOptions),
-		"aiven_cmk_accessor_azure":                  terraform.NewLazyDataSource(cmkaccessorazure.DataSourceOptions),
-		"aiven_cmk_accessor_gcp":                    terraform.NewLazyDataSource(cmkaccessorgcp.DataSourceOptions),
-		"aiven_cmk_accessor_oci":                    terraform.NewLazyDataSource(cmkaccessoroci.DataSourceOptions),
-		"aiven_connection_pool":                     terraform.NewLazyDataSource(connectionpool.DataSourceOptions),
-		"aiven_flink_application":                   terraform.NewLazyDataSource(flinkapplication.DataSourceOptions),
-		"aiven_gcp_org_vpc_peering_connection":      terraform.NewLazyDataSource(gcporgvpcpeeringconnection.DataSourceOptions),
-		"aiven_gcp_privatelink":                     terraform.NewLazyDataSource(gcpprivatelink.DataSourceOptions),
-		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyDataSource(gcpvpcpeeringconnection.DataSourceOptions),
-		"aiven_grafana":                             terraform.NewLazyDataSource(grafana.DataSourceOptions),
-		"aiven_kafka_acl":                           terraform.NewLazyDataSource(kafkaacl.DataSourceOptions),
-		"aiven_kafka_schema":                        terraform.NewLazyDataSource(kafkaschema.DataSourceOptions),
-		"aiven_kafka_schema_configuration":          terraform.NewLazyDataSource(kafkaschemaconfiguration.DataSourceOptions),
-		"aiven_kafka_schema_registry_acl":           terraform.NewLazyDataSource(kafkaschemaregistryacl.DataSourceOptions),
-		"aiven_kafka_topic":                         terraform.NewLazyDataSource(kafkatopic.DataSourceOptions),
-		"aiven_kafka_topic_list":                    terraform.NewLazyDataSource(kafkatopiclist.DataSourceOptions),
-		"aiven_kafka_user":                          terraform.NewLazyDataSource(kafkauser.DataSourceOptions),
-		"aiven_mirrormaker_replication_flow":        terraform.NewLazyDataSource(mirrormakerreplicationflow.DataSourceOptions),
-		"aiven_mysql_database":                      terraform.NewLazyDataSource(mysqldatabase.DataSourceOptions),
-		"aiven_mysql_user":                          terraform.NewLazyDataSource(mysqluser.DataSourceOptions),
-		"aiven_opensearch_security_plugin_config":   terraform.NewLazyDataSource(opensearchsecuritypluginconfig.DataSourceOptions),
-		"aiven_opensearch_user":                     terraform.NewLazyDataSource(opensearchuser.DataSourceOptions),
-		"aiven_organization_address":                terraform.NewLazyDataSource(organizationaddress.DataSourceOptions),
-		"aiven_organization_application_user":       terraform.NewLazyDataSource(organizationapplicationuser.DataSourceOptions),
-		"aiven_organization_billing_group":          terraform.NewLazyDataSource(organizationbillinggroup.DataSourceOptions),
-		"aiven_organization_billing_group_list":     terraform.NewLazyDataSource(organizationbillinggrouplist.DataSourceOptions),
-		"aiven_organization_payment_method_list":    terraform.NewLazyDataSource(organizationpaymentmethodlist.DataSourceOptions),
-		"aiven_organization_project":                terraform.NewLazyDataSource(organizationproject.DataSourceOptions),
-		"aiven_organization_user_group":             terraform.NewLazyDataSource(organizationusergroup.DataSourceOptions),
-		"aiven_organization_user_group_list":        terraform.NewLazyDataSource(organizationusergrouplist.DataSourceOptions),
-		"aiven_organization_user_group_member_list": terraform.NewLazyDataSource(organizationusergroupmemberlist.DataSourceOptions),
-		"aiven_organization_user_list":              terraform.NewLazyDataSource(organizationuserlist.DataSourceOptions),
-		"aiven_organization_vpc":                    terraform.NewLazyDataSource(organizationvpc.DataSourceOptions),
-		"aiven_organizational_unit":                 terraform.NewLazyDataSource(organizationalunit.DataSourceOptions),
-		"aiven_pg":                                  terraform.NewLazyDataSource(pg.DataSourceOptions),
-		"aiven_pg_database":                         terraform.NewLazyDataSource(pgdatabase.DataSourceOptions),
-		"aiven_pg_user":                             terraform.NewLazyDataSource(pguser.DataSourceOptions),
-		"aiven_project_vpc":                         terraform.NewLazyDataSource(projectvpc.DataSourceOptions),
-		"aiven_service_integration":                 terraform.NewLazyDataSource(serviceintegration.DataSourceOptions),
-		"aiven_service_integration_endpoint":        terraform.NewLazyDataSource(serviceintegrationendpoint.DataSourceOptions),
-		"aiven_service_list":                        terraform.NewLazyDataSource(servicelist.DataSourceOptions),
-		"aiven_service_plan":                        terraform.NewLazyDataSource(serviceplan.DataSourceOptions),
-		"aiven_service_plan_list":                   terraform.NewLazyDataSource(serviceplanlist.DataSourceOptions),
-		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyDataSource(transitgatewayvpcattachment.DataSourceOptions),
-		"aiven_valkey_user":                         terraform.NewLazyDataSource(valkeyuser.DataSourceOptions),
+		"aiven_aws_org_vpc_peering_connection":      terraform.NewLazyDataSource(awsorgvpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_aws_privatelink":                     terraform.NewLazyDataSource(awsprivatelinktf.DataSourceOptions),
+		"aiven_aws_vpc_peering_connection":          terraform.NewLazyDataSource(awsvpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_azure_org_vpc_peering_connection":    terraform.NewLazyDataSource(azureorgvpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_azure_privatelink":                   terraform.NewLazyDataSource(azureprivatelinktf.DataSourceOptions),
+		"aiven_azure_vpc_peering_connection":        terraform.NewLazyDataSource(azurevpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_billing_group":                       terraform.NewLazyDataSource(billinggrouptf.DataSourceOptions),
+		"aiven_clickhouse_database":                 terraform.NewLazyDataSource(clickhousedatabasetf.DataSourceOptions),
+		"aiven_clickhouse_user":                     terraform.NewLazyDataSource(clickhouseusertf.DataSourceOptions),
+		"aiven_cmk_accessor_aws":                    terraform.NewLazyDataSource(cmkaccessorawstf.DataSourceOptions),
+		"aiven_cmk_accessor_azure":                  terraform.NewLazyDataSource(cmkaccessorazuretf.DataSourceOptions),
+		"aiven_cmk_accessor_gcp":                    terraform.NewLazyDataSource(cmkaccessorgcptf.DataSourceOptions),
+		"aiven_cmk_accessor_oci":                    terraform.NewLazyDataSource(cmkaccessorocitf.DataSourceOptions),
+		"aiven_connection_pool":                     terraform.NewLazyDataSource(connectionpooltf.DataSourceOptions),
+		"aiven_flink_application":                   terraform.NewLazyDataSource(flinkapplicationtf.DataSourceOptions),
+		"aiven_gcp_org_vpc_peering_connection":      terraform.NewLazyDataSource(gcporgvpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_gcp_privatelink":                     terraform.NewLazyDataSource(gcpprivatelinktf.DataSourceOptions),
+		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyDataSource(gcpvpcpeeringconnectiontf.DataSourceOptions),
+		"aiven_grafana":                             terraform.NewLazyDataSource(grafanatf.DataSourceOptions),
+		"aiven_kafka_acl":                           terraform.NewLazyDataSource(kafkaacltf.DataSourceOptions),
+		"aiven_kafka_schema":                        terraform.NewLazyDataSource(kafkaschematf.DataSourceOptions),
+		"aiven_kafka_schema_configuration":          terraform.NewLazyDataSource(kafkaschemaconfigurationtf.DataSourceOptions),
+		"aiven_kafka_schema_registry_acl":           terraform.NewLazyDataSource(kafkaschemaregistryacltf.DataSourceOptions),
+		"aiven_kafka_topic":                         terraform.NewLazyDataSource(kafkatopictf.DataSourceOptions),
+		"aiven_kafka_topic_list":                    terraform.NewLazyDataSource(kafkatopiclisttf.DataSourceOptions),
+		"aiven_kafka_user":                          terraform.NewLazyDataSource(kafkausertf.DataSourceOptions),
+		"aiven_mirrormaker_replication_flow":        terraform.NewLazyDataSource(mirrormakerreplicationflowtf.DataSourceOptions),
+		"aiven_mysql_database":                      terraform.NewLazyDataSource(mysqldatabasetf.DataSourceOptions),
+		"aiven_mysql_user":                          terraform.NewLazyDataSource(mysqlusertf.DataSourceOptions),
+		"aiven_opensearch_security_plugin_config":   terraform.NewLazyDataSource(opensearchsecuritypluginconfigtf.DataSourceOptions),
+		"aiven_opensearch_user":                     terraform.NewLazyDataSource(opensearchusertf.DataSourceOptions),
+		"aiven_organization_address":                terraform.NewLazyDataSource(organizationaddresstf.DataSourceOptions),
+		"aiven_organization_application_user":       terraform.NewLazyDataSource(organizationapplicationusertf.DataSourceOptions),
+		"aiven_organization_billing_group":          terraform.NewLazyDataSource(organizationbillinggrouptf.DataSourceOptions),
+		"aiven_organization_billing_group_list":     terraform.NewLazyDataSource(organizationbillinggrouplisttf.DataSourceOptions),
+		"aiven_organization_payment_method_list":    terraform.NewLazyDataSource(organizationpaymentmethodlisttf.DataSourceOptions),
+		"aiven_organization_project":                terraform.NewLazyDataSource(organizationprojecttf.DataSourceOptions),
+		"aiven_organization_user_group":             terraform.NewLazyDataSource(organizationusergrouptf.DataSourceOptions),
+		"aiven_organization_user_group_list":        terraform.NewLazyDataSource(organizationusergrouplisttf.DataSourceOptions),
+		"aiven_organization_user_group_member_list": terraform.NewLazyDataSource(organizationusergroupmemberlisttf.DataSourceOptions),
+		"aiven_organization_user_list":              terraform.NewLazyDataSource(organizationuserlisttf.DataSourceOptions),
+		"aiven_organization_vpc":                    terraform.NewLazyDataSource(organizationvpctf.DataSourceOptions),
+		"aiven_organizational_unit":                 terraform.NewLazyDataSource(organizationalunittf.DataSourceOptions),
+		"aiven_pg":                                  terraform.NewLazyDataSource(pgtf.DataSourceOptions),
+		"aiven_pg_database":                         terraform.NewLazyDataSource(pgdatabasetf.DataSourceOptions),
+		"aiven_pg_user":                             terraform.NewLazyDataSource(pgusertf.DataSourceOptions),
+		"aiven_project_vpc":                         terraform.NewLazyDataSource(projectvpctf.DataSourceOptions),
+		"aiven_service_integration":                 terraform.NewLazyDataSource(serviceintegrationtf.DataSourceOptions),
+		"aiven_service_integration_endpoint":        terraform.NewLazyDataSource(serviceintegrationendpointtf.DataSourceOptions),
+		"aiven_service_list":                        terraform.NewLazyDataSource(servicelisttf.DataSourceOptions),
+		"aiven_service_plan":                        terraform.NewLazyDataSource(serviceplantf.DataSourceOptions),
+		"aiven_service_plan_list":                   terraform.NewLazyDataSource(serviceplanlisttf.DataSourceOptions),
+		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyDataSource(transitgatewayvpcattachmenttf.DataSourceOptions),
+		"aiven_valkey_user":                         terraform.NewLazyDataSource(valkeyusertf.DataSourceOptions),
 	}
 }

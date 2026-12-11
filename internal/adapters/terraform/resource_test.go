@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/stretchr/testify/require"
 
+	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
-	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 )
 
 func TestResourceAdapterMetadataMutableIdentity(t *testing.T) {
@@ -303,11 +304,19 @@ func TestResourceAdapterImportStateInvalidID(t *testing.T) {
 	a.ImportState(t.Context(), resource.ImportStateRequest{ID: "only-one-part"}, &rsp)
 
 	require.True(t, rsp.Diagnostics.HasError())
-	want := schemautil.BuildResourceID("project", "name")
+	want := protocore.BuildResourceID("project", "name")
 	require.Equal(t, "Unexpected Read Identifier", rsp.Diagnostics.Errors()[0].Summary())
 	require.Equal(
 		t,
 		fmt.Sprintf(`Expected import identifier with format: %q. Got: %q`, want, "only-one-part"),
 		rsp.Diagnostics.Errors()[0].Detail(),
 	)
+}
+
+func TestWithRequestIncludesSecrets(t *testing.T) {
+	var diags diag.Diagnostics
+	require.Equal(t, [2]string{"include_secrets", "true"}, protocore.IncludeSecrets(withRequest(t.Context(), &diags)))
+
+	t.Setenv(common.IncludeSecretsEnv, "false")
+	require.Equal(t, [2]string{"include_secrets", "false"}, protocore.IncludeSecrets(withRequest(t.Context(), &diags)))
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aiven/terraform-provider-aiven/internal/common"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig/stateupgrader"
 )
@@ -60,7 +61,7 @@ func ResourceFlink() *schema.Resource {
 }
 
 func flinkServiceDelete(ctx context.Context, d *schema.ResourceData, client avngen.Client) diag.Diagnostics {
-	projectName, serviceName, err := schemautil.SplitResourceID2(d.Id())
+	projectName, serviceName, err := protocore.SplitResourceID2(d.Id())
 	if err != nil {
 		return diag.Errorf("error splitting service ID: %s", err)
 	}
