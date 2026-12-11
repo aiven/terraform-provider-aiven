@@ -49,6 +49,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopiclist"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkauser"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mirrormakerreplicationflow"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysql"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig"
@@ -160,6 +161,8 @@ func Resources() []*protocore.Resource {
 		kafkauser.DataSource,
 		mirrormakerreplicationflow.Resource,
 		mirrormakerreplicationflow.DataSource,
+		mysql.Resource,
+		mysql.DataSource,
 		mysqldatabase.Resource,
 		mysqldatabase.DataSource,
 		mysqluser.Resource,
