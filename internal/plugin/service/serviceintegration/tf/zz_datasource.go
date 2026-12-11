@@ -33,7 +33,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"destination_endpoint_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Integration destination endpoint ID. The field conflicts with `destination_service_name`.",
+				MarkdownDescription: "Integration destination endpoint ID.",
 			},
 			"destination_endpoint_name": schema.StringAttribute{
 				Computed:            true,
@@ -74,7 +74,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"source_endpoint_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Integration source endpoint ID. The field conflicts with `source_service_name`.",
+				MarkdownDescription: "Integration source endpoint ID.",
 			},
 			"source_endpoint_name": schema.StringAttribute{
 				Computed:            true,

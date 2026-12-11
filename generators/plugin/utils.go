@@ -108,11 +108,21 @@ func isValidRegex(pattern string) bool {
 }
 
 func fmtDescription(def *Definition, entity entityType, item *Item) string {
-	return descriptionBuilder(def, entity, item).Build()
+	return descriptionBuilder(def, entity, item, true).Build()
 }
 
-func descriptionBuilder(def *Definition, entity entityType, item *Item) *userconfig.DescriptionBuilder {
-	b := userconfig.Desc(item.Description)
+// descriptionBuilder with terraform appends TerraformDescription: a paragraph to
+// the root, a sentence to a resource field.
+func descriptionBuilder(def *Definition, entity entityType, item *Item, terraform bool) *userconfig.DescriptionBuilder {
+	desc := item.Description
+	if terraform && item.TerraformDescription != "" && (item.IsRoot() || entity.isResource()) {
+		sep := " "
+		if item.IsRoot() {
+			sep = "\n\n"
+		}
+		desc = strings.TrimSpace(desc) + sep + strings.TrimSpace(item.TerraformDescription)
+	}
+	b := userconfig.Desc(desc)
 	if enum := itemEnumValues(item); len(enum) > 0 {
 		b.PossibleValuesString(schemautil.FlattenToString(enum)...)
 	}
@@ -167,7 +177,7 @@ func descriptionBuilder(def *Definition, entity entityType, item *Item) *usercon
 	}
 
 	switch {
-	case item.Default != nil:
+	case item.Default != nil && (item.DocDefault == nil || terraform && isResource):
 		b.DefaultValue(item.Default)
 	case item.DocDefault != nil:
 		b.DefaultValue(item.DocDefault)
@@ -183,24 +193,26 @@ func descriptionBuilder(def *Definition, entity entityType, item *Item) *usercon
 		b.Deprecated(item.DeprecationMessage)
 	}
 
-	// Validators
-	if item.AlsoRequires != nil {
-		b.RequiredWith(item.AlsoRequires...)
-	}
-	// ExactlyOneOf already implies "not together", so suppress overlapping
-	// ConflictsWith. Mirrored in genValidators.
-	exactly := item.ExactlyOneOf
-	if !isResource && item.IsRootProperty() && slices.Contains(def.Datasource.ExactlyOneOf, item.Name) {
-		exactly = def.Datasource.ExactlyOneOf
-	}
-	if conflicts := lo.Without(item.ConflictsWith, exactly...); len(conflicts) > 0 {
-		b.ConflictsWith(conflicts...)
-	}
-	if item.ExactlyOneOf != nil {
-		b.ExactlyOneOf(item.ExactlyOneOf...)
-	}
-	if item.AtLeastOneOf != nil {
-		b.AtLeastOneOf(item.AtLeastOneOf...)
+	// Validators, only where genSchemaInternal adds them
+	if !item.IsReadOnly(def, entity) {
+		if item.AlsoRequires != nil {
+			b.RequiredWith(item.AlsoRequires...)
+		}
+		// ExactlyOneOf already implies "not together", so suppress overlapping
+		// ConflictsWith. Mirrored in genValidators.
+		exactly := item.ExactlyOneOf
+		if !isResource && item.IsRootProperty() && slices.Contains(def.Datasource.ExactlyOneOf, item.Name) {
+			exactly = def.Datasource.ExactlyOneOf
+		}
+		if conflicts := lo.Without(item.ConflictsWith, exactly...); len(conflicts) > 0 {
+			b.ConflictsWith(conflicts...)
+		}
+		if item.ExactlyOneOf != nil {
+			b.ExactlyOneOf(item.ExactlyOneOf...)
+		}
+		if item.AtLeastOneOf != nil {
+			b.AtLeastOneOf(item.AtLeastOneOf...)
+		}
 	}
 
 	if item.IsRoot() {

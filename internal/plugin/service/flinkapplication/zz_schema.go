@@ -7,40 +7,54 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven for Apache Flink® application.",
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Application ID. Exactly one of the fields must be specified: `application_id` or `name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"created_at": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creation timestamp of this entity in ISO 8601 format, always in UTC.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"created_by": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creator of this entity.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/application_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Application name. Exactly one of the fields must be specified: `application_id` or `name`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"updated_at": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The update timestamp of this entity in ISO 8601 format, always in UTC.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"updated_by": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The latest updater of this entity.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -48,39 +62,47 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an [Aiven for Apache Flink® application](https://aiven.io/docs/products/flink/concepts/flink-applications).",
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Application ID.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"created_at": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creation timestamp of this entity in ISO 8601 format, always in UTC.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"created_by": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creator of this entity.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/application_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Application name. Maximum length: `128`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -93,14 +115,16 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"updated_at": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The update timestamp of this entity in ISO 8601 format, always in UTC.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"updated_by": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The latest updater of this entity.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

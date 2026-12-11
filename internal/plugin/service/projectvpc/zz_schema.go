@@ -7,70 +7,87 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about the VPC for an Aiven project.",
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Target cloud. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "IPv4 network range CIDR.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC ID. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC state. The possible values are `ACTIVE`, `APPROVED`, `DELETED` and `DELETING`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
-			"vpc_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"vpc_id": &protocore.Schema{
+				Description: "The ID of the VPC in `project/project_vpc_id` format. The field conflicts with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project_vpc_id` instead.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages a VPC for an Aiven project.",
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Target cloud. Maximum length: `256`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "IPv4 network range CIDR. Must be a valid IPv4 CIDR block, for example `10.0.0.0/24`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Project VPC ID.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC state. The possible values are `ACTIVE`, `APPROVED`, `DELETED` and `DELETING`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

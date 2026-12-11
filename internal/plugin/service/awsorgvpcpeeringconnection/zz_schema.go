@@ -7,27 +7,47 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an AWS VPC peering connection.",
 		Properties: map[string]*protocore.Schema{
-			"aws_account_id": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"aws_vpc_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
+			"aws_account_id": &protocore.Schema{
+				Description: "AWS account ID.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"aws_vpc_id": &protocore.Schema{
+				Description: "AWS VPC ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"aws_vpc_peering_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the AWS VPC peering connection.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"aws_vpc_region": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"aws_vpc_region": &protocore.Schema{
+				Description: "The AWS region of the peered VPC. For example, `eu-central-1`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"organization_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
-			"organization_vpc_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_vpc_id": &protocore.Schema{
+				Description: "Organization VPC ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peering_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Organization peering connection ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -39,47 +59,57 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an AWS VPC peering connection with an Aiven Organization VPC.",
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS account ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS VPC ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_peering_connection_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the AWS VPC peering connection.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_region": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The AWS region of the peered VPC. For example, `eu-central-1`. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peering_connection_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Organization peering connection ID.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of the peering connection. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

@@ -7,25 +7,31 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Grants [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to a principal for a resource. Permissions can be granted at the organization, organizational unit, and project level. Unit-level permissions aren't shown in the Aiven Console.\n\nTo assign permissions to multiple users and groups on the same combination of organization ID, resource ID and resource type, don't use multiple `aiven_organization_permission` resources. Instead, use multiple permission blocks as in the example usage.\n\n**Do not use the `aiven_project_user` or `aiven_organization_group_project` resources with this resource**.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/resource_type/resource_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"permissions": &protocore.Schema{
+				Description: "List of roles to set.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{
 						"create_time": &protocore.Schema{
-							Computed: true,
-							ReadOnly: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Create Time.",
+							ReadOnly:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 						"permissions": &protocore.Schema{
+							Description: "List of [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to grant\".",
 							Items: &protocore.Schema{
 								Required: true,
 								Type:     protocore.SchemaTypeString,
@@ -34,17 +40,20 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type:     protocore.SchemaTypeSet,
 						},
 						"principal_id": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "ID of the user or group to grant permissions to. Only active users who have accepted an [invite](https://aiven.io/docs/platform/howto/manage-org-users) to join the organization can be granted permissions.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 						"principal_type": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "An enumeration. The possible values are `user` and `user_group`.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 						"update_time": &protocore.Schema{
-							Computed: true,
-							ReadOnly: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Update Time.",
+							ReadOnly:    true,
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Required: true,
@@ -54,12 +63,14 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"resource_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "The ID of the organization, unit, or project to grant permissions for. The project ID is the name of the project. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"resource_type": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Resource type. The possible values are `organization`, `organization_unit` and `project`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

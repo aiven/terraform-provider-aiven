@@ -142,7 +142,7 @@ func docEntityType(entity entityType) userconfig.EntityType {
 // availability one, and the deprecation that tfplugindocs renders from
 // DeprecationMessage (not inlined in MarkdownDescription).
 func docRootDescription(def *Definition, entity entityType, renderRoot *Item) string {
-	description := strings.TrimSpace(descriptionBuilder(def, entity, renderRoot).BuildPage())
+	description := strings.TrimSpace(descriptionBuilder(def, entity, renderRoot, true).BuildPage())
 	if renderRoot.DeprecationMessage == "" {
 		return description
 	}

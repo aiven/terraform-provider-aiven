@@ -7,73 +7,93 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "A list of service plans for a given project and service type.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_type`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"service_plans": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of plans available for this type of service.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"is_cluster_plan": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "True when the plan is a cluster plan with dedicated node groups.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"managed_cluster_plan": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "True when the plan's topology is set via user config and its region price is per node.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"max_memory_percent": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Maximum amount of system memory as a percentage (0-100) the service can actually use after taking into account management overhead. This is relevant for memory bound services for which some service management operations require allocating proportional amount of memory on top the basic load.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"node_count": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of nodes in this service plan.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"primary_count": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of primary nodes in this Valkey cluster service plan.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"regions": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Service plan hourly price per cloud region.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"disk_space_cap_mb": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Maximum amount of disk space possible for the plan in the given region.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"disk_space_gb_price_usd": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Hourly additional disk space price per GiB in this region.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"disk_space_mb": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Combined amount of service disk space of all service nodes in megabytes.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"disk_space_step_mb": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Disk space change step size.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"node_cpu_count": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Number of CPU cores on each service node.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"node_memory_mb": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Amount of memory on each service node in megabytes.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"object_storage_gb_price_usd": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Hourly object storage price per GiB in this region.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"price_usd": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Hourly service price in this region.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -81,23 +101,29 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeMap,
 						},
 						"service_plan": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Subscription plan.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"service_type": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Service type code.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"shard_count": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of shards in this service plan.",
+							Type:        protocore.SchemaTypeInt,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeList,
 			},
-			"service_type": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"service_type": &protocore.Schema{
+				Description: "Service type.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,

@@ -47,7 +47,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"password_encryption_type": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The password hashing algorithm used for this PostgreSQL user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				MarkdownDescription: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
 			},
 			"password_wo": schema.StringAttribute{
 				MarkdownDescription: "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
@@ -89,7 +89,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},
-		MarkdownDescription: "Creates and manages an Aiven for PostgreSQL® service user. The built-in admin user belongs to the service itself. Write-only password management is not supported. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
+		MarkdownDescription: "Creates and manages an Aiven for PostgreSQL® service user. The built-in admin user belongs to the service itself. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
 

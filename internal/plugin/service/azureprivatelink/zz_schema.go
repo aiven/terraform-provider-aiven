@@ -7,35 +7,48 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Azure Private Link connection for an Aiven service.",
 		Properties: map[string]*protocore.Schema{
 			"azure_service_alias": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure Privatelink service alias.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"azure_service_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure Privatelink service ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"message": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Legacy response message retained for backward compatibility. **Deprecated**: This attribute is retained only for compatibility with state created by older provider versions and is no longer populated.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Privatelink resource state. The possible values are `active`, `creating` and `deleting`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"user_subscription_ids": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "IDs of Azure subscriptions allowed to connect to the service.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -48,39 +61,47 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an Azure Private Link for [selected Aiven services](https://aiven.io/docs/platform/howto/use-azure-privatelink) in a VPC.",
 		Properties: map[string]*protocore.Schema{
 			"azure_service_alias": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure Privatelink service alias.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"azure_service_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Azure Privatelink service ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"message": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Legacy response message retained for backward compatibility. **Deprecated**: This attribute is retained only for compatibility with state created by older provider versions and is no longer populated.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Privatelink resource state. The possible values are `active`, `creating` and `deleting`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -93,6 +114,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"user_subscription_ids": &protocore.Schema{
+				Description: "IDs of Azure subscriptions allowed to connect to the service.",
 				Items: &protocore.Schema{
 					Required: true,
 					Type:     protocore.SchemaTypeString,

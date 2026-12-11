@@ -211,16 +211,32 @@ func (db *DescriptionBuilder) RemoveMissing() *DescriptionBuilder {
 // The limited availability warning is an inline sentence: a callout is a page
 // element, which a schema description can't render. See BuildPage.
 func (db *DescriptionBuilder) Build() string {
-	return db.build(false)
+	return db.build(buildSchema)
 }
 
 // BuildPage builds the description for a documentation page, where the limited
 // availability warning renders as a callout box.
 func (db *DescriptionBuilder) BuildPage() string {
-	return db.build(true)
+	return db.build(buildPage)
 }
 
-func (db *DescriptionBuilder) build(page bool) string {
+// BuildNeutral builds the description for any client: it leaves out Terraform's
+// state, references, replacement and provider settings.
+func (db *DescriptionBuilder) BuildNeutral() string {
+	return db.build(buildNeutral)
+}
+
+type buildMode int
+
+const (
+	buildSchema buildMode = iota
+	buildPage
+	buildNeutral
+)
+
+func (db *DescriptionBuilder) build(mode buildMode) string {
+	page := mode == buildPage
+	neutral := mode == buildNeutral
 	builder := new(strings.Builder)
 
 	base := db.base
@@ -236,6 +252,13 @@ func (db *DescriptionBuilder) build(page bool) string {
 	// A page closes with the availability callout, see the end of this function.
 	switch {
 	case page:
+	case neutral && db.withBeta:
+		msg := ""
+		if db.withLimitedAvailability {
+			msg = LimitedAvailabilityMessage
+		}
+		builder.WriteRune(' ')
+		builder.WriteString(strings.TrimRight(fmt.Sprintf(availabilityCommonPart, db.entityType.String(), "beta", msg), " "))
 	case db.withBeta && db.withLimitedAvailability:
 		builder.WriteRune(' ')
 		fmt.Fprintf(builder, BetaLimitedAvailabilityText, db.entityType.String())
@@ -355,19 +378,22 @@ func (db *DescriptionBuilder) build(page bool) string {
 		builder.WriteString(fmt.Sprintf("Example: `%s`.", fmtValue(db.withExample)))
 	}
 
-	if db.withUseReference {
+	if db.withUseReference && !neutral {
 		builder.WriteRune(' ')
 		builder.WriteString("To set up proper dependencies please refer to this variable as a reference.")
 	}
 
-	if db.withForceNew {
+	switch {
+	case db.withForceNew && neutral:
+		builder.WriteString(" Can't be changed after creation.")
+	case db.withForceNew:
 		builder.WriteRune(' ')
 		builder.WriteString(fmt.Sprintf(
 			"Changing this property forces recreation of the %s.", db.entityType.String(),
 		))
 	}
 
-	if db.withRemoveMissing {
+	if db.withRemoveMissing && !neutral {
 		builder.WriteRune(' ')
 		builder.WriteString("If a refresh can't find this resource, it's removed from the state and a new create plan is generated.")
 	}

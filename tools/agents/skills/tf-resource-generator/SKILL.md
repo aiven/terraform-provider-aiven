@@ -144,6 +144,8 @@ identityFields: [field1, field2]
 clientHandler: project
 ```
 
+Use `description` for text that is true for any client, and name other resources in backticks, e.g. `aiven_kafka_acl`, instead of linking the registry. Put Terraform-only text (state, plans, replacement, HCL functions) in `terraformDescription`: the Terraform schema and docs append it, the client-neutral schema leaves it out. `TestSchemaMatchesTerraform` fails on Terraform wording in the neutral schema.
+
 ### 5. Reference Fields
 
 Add `ref:` to every field that references another resource, see [Field References](#field-references).
@@ -467,6 +469,7 @@ schema:
   field_name:
     type: string|integer|number|boolean|array|arrayOrdered|object
     description: "..."
+    terraformDescription: "..." # Terraform-only text appended to `description` in Terraform schemas and docs; resources only on fields
     required: true|false
     computed: true|false
     sensitive: true|false

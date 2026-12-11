@@ -7,29 +7,35 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Provisions a BYOC custom cloud environment by handing Aiven the IAM role ARN created in the customer AWS account. Transitions the environment from `draft` to `active` so services can be deployed into it.\n\nCreate this resource after the customer-side AWS infrastructure (IAM role, VPC, subnets, security groups, buckets) has been defined. \n\n**This resource is in the beta stage and may change without notice.**",
 		Properties: map[string]*protocore.Schema{
 			"aiven_aws_account_principal": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Entity that assumes the IAM role for controlling the BYOC account.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aiven_aws_assume_role_external_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "External ID for assuming the IAM role for controlling the BYOC account.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"aws_iam_role_arn": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Amazon Resource Name. Maximum length: `2048`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"custom_cloud_environment_id": &protocore.Schema{
+				Description:    "ID of a custom cloud environment. Must be a valid UUID. Can't be changed after creation.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"custom_cloud_names": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Cloud names that can be used to provision a service on this BYOC.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -39,18 +45,21 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/custom_cloud_environment_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "State of this BYOC cloud. The possible values are `active`, `creating`, `creation_failed`, `deleted`, `deleting`, `deletion_failed`, `disconnected`, `draft`, `reconnecting` and `validating`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

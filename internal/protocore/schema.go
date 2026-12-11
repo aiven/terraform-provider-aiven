@@ -32,6 +32,12 @@ type Schema struct {
 	Properties map[string]*Schema
 	Items      *Schema
 
+	// Description is the field's Markdown documentation, worded for any client.
+	Description string
+
+	// Sensitive fields hold secrets that clients must not show, e.g., a password.
+	Sensitive bool
+
 	// Computed fields are allowed to be read from the state.
 	Computed bool
 

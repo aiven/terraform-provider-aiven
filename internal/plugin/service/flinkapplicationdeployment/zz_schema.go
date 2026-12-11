@@ -7,50 +7,61 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages the deployment of an Aiven for Apache Flink® application.",
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Application Id. Must be a valid UUID. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"created_at": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creation timestamp of this entity in ISO 8601 format, always in UTC.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"created_by": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The creator of this entity.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"deployment_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Deployment ID.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/application_id/deployment_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"parallelism": &protocore.Schema{
 				Computed:       true,
+				Description:    "Reading of Flink parallel execution documentation is recommended before setting this value to other than 1. Please do not set this value higher than (total number of nodes x `number_of_task_slots`), or every new job created will fail. Value must be between `1` and `128`. The default value is `1`. Can't be changed after creation.",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"restart_enabled": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Specifies whether a Flink Job is restarted in case it fails. The default value is `true`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"starting_savepoint": &protocore.Schema{
+				Description:    "Job savepoint. Length must be between `1` and `2048`. Can't be changed after creation.",
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -65,6 +76,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"version_id": &protocore.Schema{
+				Description:    "ApplicationVersion ID. Must be a valid UUID. Can't be changed after creation.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,

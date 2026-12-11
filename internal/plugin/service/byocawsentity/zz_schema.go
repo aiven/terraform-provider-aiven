@@ -7,30 +7,36 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages a BYOC custom cloud environment on AWS. \n\n**This resource is in the beta stage and may change without notice.**",
 		Properties: map[string]*protocore.Schema{
 			"aiven_aws_account_principal": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Entity that assumes the IAM role for controlling the BYOC account.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aiven_aws_assume_role_external_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "External ID for assuming the IAM role for controlling the BYOC account.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"aiven_aws_object_storage_credentials_creator_arn": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Amazon Resource Name.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aiven_aws_object_storage_user_arn": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Amazon Resource Name.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aiven_management_cidr_blocks": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "IP address ranges for incoming connections to the bastion host from the Aiven management plane.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -40,12 +46,14 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"aiven_object_storage_credentials_creator_user": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Google account identifier.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_subnets_bastion": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Subnets to build in the bastion VPC.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -55,7 +63,8 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeMap,
 			},
 			"aws_subnets_workload": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Subnets to build in the workload VPC.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -65,7 +74,8 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeMap,
 			},
 			"bucket_names": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Names and usages of buckets required for workloads.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -75,7 +85,8 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeMap,
 			},
 			"byoc_resource_tags": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Set of tags for the resources provisioned on the BYOC account.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -85,27 +96,38 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeMap,
 			},
 			"byoc_unique_name": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Name for all the resources created for the custom cloud environment.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"cloud_provider": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Cloud provider for the BYOC cloud. The possible values are `aws`, `azure`, `google` and `oracle`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"cloud_region": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Cloud region for the BYOC cloud. Maximum length: `32`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"contact_emails": &protocore.Schema{
+				Description: "Email addresses for notifications and alerts for this BYOC cloud.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{
 						"email": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeString,
+							Description: "User email address. Maximum length: `254`.",
+							Required:    true,
+							Type:        protocore.SchemaTypeString,
 						},
-						"real_name": &protocore.Schema{Type: protocore.SchemaTypeString},
-						"role":      &protocore.Schema{Type: protocore.SchemaTypeString},
+						"real_name": &protocore.Schema{
+							Description: "User real name. Maximum length: `256`.",
+							Type:        protocore.SchemaTypeString,
+						},
+						"role": &protocore.Schema{
+							Description: "Role of this user. Maximum length: `256`.",
+							Type:        protocore.SchemaTypeString,
+						},
 					},
 					Type: protocore.SchemaTypeObject,
 				},
@@ -114,34 +136,41 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"custom_cloud_environment_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "ID of a custom cloud environment.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"deployment_model": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Deployment model for the BYOC cloud. The possible values are `direct_ipsec_ingress`, `hipaa`, `ipsec_ingress`, `pci_dss`, `standard` and `standard_public`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"display_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Short name for this BYOC cloud. Maximum length: `64`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/custom_cloud_environment_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "ID of an organization. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"reserved_cidr": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "CIDR range reserved for Aiven provisioned networks in the BYOC cloud. Must be a valid IPv4 CIDR block, for example `10.0.0.0/24`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"tags": &protocore.Schema{
-				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
-				Type:  protocore.SchemaTypeMap,
+				Description: "Set of resource tags.",
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeMap,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -153,9 +182,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"use_customer_owned_storage": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "True if this BYOC cloud is using customer owned storage.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeBool,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

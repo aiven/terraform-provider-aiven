@@ -7,32 +7,42 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "The Kafka Schema data source provides information about the existing Aiven Kafka Schema.",
 		Properties: map[string]*protocore.Schema{
 			"compatibility_level": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Compatibility level. The possible values are `BACKWARD`, `BACKWARD_TRANSITIVE`, `FORWARD`, `FORWARD_TRANSITIVE`, `FULL`, `FULL_TRANSITIVE` and `NONE`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/subject_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"references": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Schema references.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"name": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "The name used to reference the provided subject and version.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"subject": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Subject.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"version": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Version.",
+							Type:        protocore.SchemaTypeInt,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -40,22 +50,31 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"schema": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"schema_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Schema type, `AVRO` by default. Can't be changed after creation. The possible values are `AVRO`, `JSON` and `PROTOBUF`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"subject_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"subject_name": &protocore.Schema{
+				Description: "Subject name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
 			"version": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeInt,
+				Computed:    true,
+				Description: "Version.",
+				Type:        protocore.SchemaTypeInt,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -63,36 +82,44 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "The Kafka Schema resource allows the creation and management of Aiven Kafka Schemas. Schemas with references are hard deleted, while schemas without references are only soft deleted.",
 		Properties: map[string]*protocore.Schema{
 			"compatibility_level": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Compatibility level. The possible values are `BACKWARD`, `BACKWARD_TRANSITIVE`, `FORWARD`, `FORWARD_TRANSITIVE`, `FULL`, `FULL_TRANSITIVE` and `NONE`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/subject_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"references": &protocore.Schema{
+				Description: "Schema references.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{
 						"name": &protocore.Schema{
+							Description:    "The name used to reference the provided subject and version. Length must be between `1` and `1024`.",
 							Required:       true,
 							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"subject": &protocore.Schema{
+							Description:    "Subject. Length must be between `1` and `1024`.",
 							Required:       true,
 							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"version": &protocore.Schema{
-							Required: true,
-							Type:     protocore.SchemaTypeInt,
+							Description: "Version.",
+							Required:    true,
+							Type:        protocore.SchemaTypeInt,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -100,20 +127,24 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"schema": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type. Maximum length: `1048576`.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"schema_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Schema type, `AVRO` by default. Can't be changed after creation. The possible values are `AVRO`, `JSON` and `PROTOBUF`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"subject_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Subject name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -126,9 +157,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"version": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeInt,
+				Computed:    true,
+				Description: "Version.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeInt,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

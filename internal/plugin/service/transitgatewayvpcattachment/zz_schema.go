@@ -7,35 +7,49 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an AWS Transit Gateway VPC attachment for an Aiven project VPC.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/peer_cloud_account/peer_vpc/peer_region`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"peer_cloud_account": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_cloud_account": &protocore.Schema{
+				Description: "AWS account ID that owns the Transit Gateway.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peer_region": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "AWS region of the Transit Gateway. When omitted, the data source searches all regions and requires a single matching attachment.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"peer_vpc": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_vpc": &protocore.Schema{
+				Description: "AWS Transit Gateway ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peering_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Legacy AWS VPC peering connection ID (`pcx-*`) for ordinary AWS VPC peering connections, if available. This is not the AWS Transit Gateway attachment ID; TGW attachment details are exposed in `state_info`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -47,7 +61,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:       protocore.SchemaTypeObject,
 			},
 			"user_peer_network_cidrs": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of private IPv4 ranges to route through the peering connection.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -55,8 +70,9 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -64,42 +80,54 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an AWS Transit Gateway VPC attachment for an Aiven project VPC. Configure either `vpc_id` or both `project` and `project_vpc_id` to select the Aiven VPC.\n\nLegacy configurations using an AWS VPC ID (`vpc-*`) as `peer_vpc` create ordinary AWS VPC peerings. When `peer_region` is omitted, the initial lookup requires a single matching connection across all regions. The provider saves its region for subsequent refresh and deletion, including replacement cleanup. Use `aiven_aws_vpc_peering_connection` for new AWS VPC peerings.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/peer_cloud_account/peer_vpc/peer_region`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_cloud_account": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS account ID that owns the Transit Gateway. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"peer_region": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_region": &protocore.Schema{
+				Description: "AWS region of the Transit Gateway. When omitted, the Aiven project VPC region is used. Maximum length: `1024`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"peer_vpc": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS Transit Gateway ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peering_connection_id": &protocore.Schema{
 				Computed:       true,
+				Description:    "Legacy AWS VPC peering connection ID (`pcx-*`) for ordinary AWS VPC peering connections, if available. This is not the AWS Transit Gateway attachment ID; TGW attachment details are exposed in `state_info`.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -119,7 +147,8 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"user_peer_network_cidrs": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "List of private IPv4 ranges to route through the peering connection.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -127,8 +156,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

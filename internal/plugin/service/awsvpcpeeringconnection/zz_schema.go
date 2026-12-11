@@ -7,36 +7,53 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an AWS VPC peering connection.",
 		Properties: map[string]*protocore.Schema{
-			"aws_account_id": &protocore.Schema{Type: protocore.SchemaTypeString},
-			"aws_vpc_id":     &protocore.Schema{Type: protocore.SchemaTypeString},
-			"aws_vpc_peering_connection_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+			"aws_account_id": &protocore.Schema{
+				Description: "AWS account ID.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"aws_vpc_region": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"aws_vpc_id": &protocore.Schema{
+				Description: "AWS VPC ID.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"aws_vpc_peering_connection_id": &protocore.Schema{
+				Computed:    true,
+				Description: "The ID of the AWS VPC peering connection.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"aws_vpc_region": &protocore.Schema{
+				Description: "The AWS region of the peered VPC. This argument must be nonempty.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "VPC peering connection creation timestamp. Re-creating a connection updates this timestamp even when its ID stays the same. May be `null` for legacy connections whose creation time is unknown.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -48,8 +65,9 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -57,50 +75,61 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an AWS VPC peering connection with an Aiven VPC. Configure either `vpc_id` or both `project` and `project_vpc_id` to select the Aiven VPC.",
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS account ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "AWS VPC ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_peering_connection_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the AWS VPC peering connection.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_region": &protocore.Schema{
+				Description:    "The AWS region of the peered VPC. This argument must be nonempty. Length must be between `1` and `1024`. Can't be changed after creation.",
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"create_time": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "VPC peering connection creation timestamp. Re-creating a connection updates this timestamp even when its ID stays the same. May be `null` for legacy connections whose creation time is unknown.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -120,8 +149,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

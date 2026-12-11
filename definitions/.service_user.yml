@@ -34,6 +34,8 @@ remove:
   - password_updated_time
   - service
 schema:
+  password_encryption_type:
+    description: The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format.
   password:
     type: string
     optional: true

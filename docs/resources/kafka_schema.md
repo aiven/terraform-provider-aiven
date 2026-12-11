@@ -51,7 +51,7 @@ resource "aiven_kafka" "example_kafka" {
 
 - `compatibility_level` (String) Compatibility level. The possible values are `BACKWARD`, `BACKWARD_TRANSITIVE`, `FORWARD`, `FORWARD_TRANSITIVE`, `FULL`, `FULL_TRANSITIVE` and `NONE`.
 - `references` (Block Set, Max: 128) Schema references (see [below for nested schema](#nestedblock--references))
-- `schema_type` (String) Schema type, `AVRO` by default. Changing it forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.
+- `schema_type` (String) Schema type, `AVRO` by default. Can't be changed after creation. A change forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

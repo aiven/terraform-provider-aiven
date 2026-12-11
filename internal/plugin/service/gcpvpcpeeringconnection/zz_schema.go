@@ -7,35 +7,49 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "The GCP VPC Peering Connection data source provides information about the existing Aiven VPC Peering Connection.",
 		Properties: map[string]*protocore.Schema{
 			"create_time": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "VPC peering connection creation timestamp. Re-creating a connection updates this timestamp even when its ID stays the same. May be `null` for legacy connections whose creation time is unknown.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"gcp_project_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"gcp_project_id": &protocore.Schema{
+				Description: "Google Cloud project ID.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/gcp_project_id/peer_vpc`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"peer_vpc": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"peer_vpc": &protocore.Schema{
+				Description: "Google Cloud VPC network name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"self_link": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Computed Google Cloud network peering link.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -47,8 +61,9 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -56,45 +71,55 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages a Google Cloud VPC peering connection. Configure either `vpc_id` or both `project` and `project_vpc_id` to select the Aiven VPC.",
 		Properties: map[string]*protocore.Schema{
 			"create_time": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "VPC peering connection creation timestamp. Re-creating a connection updates this timestamp even when its ID stays the same. May be `null` for legacy connections whose creation time is unknown.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"gcp_project_id": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Google Cloud project ID. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/project_vpc_id/gcp_project_id/peer_vpc`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"peer_vpc": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Google Cloud VPC network name. Maximum length: `1024`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"self_link": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Computed Google Cloud network peering link.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Project VPC peering connection state. The possible values are `ACTIVE`, `APPROVED`, `APPROVED_PEER_REQUESTED`, `DELETED`, `DELETED_BY_PEER`, `DELETING`, `ERROR`, `INVALID_SPECIFICATION`, `PENDING_PEER` and `REJECTED_BY_PEER`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state_info": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "State-specific help or error information.",
 				Items: &protocore.Schema{
 					Computed: true,
 					ReadOnly: true,
@@ -114,8 +139,9 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:        protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

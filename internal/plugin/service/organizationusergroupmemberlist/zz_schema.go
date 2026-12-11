@@ -7,73 +7,90 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "List members of a user group.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `organization_id/user_group_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"members": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "User group members.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"last_activity_time": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Last Activity Time.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_id": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "User ID.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"user_info": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "OrganizationUserInfo.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"city": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "City.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"country": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Country.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"create_time": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Creation time.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"department": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Department.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"is_application_user": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Is Application User.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"job_title": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Job Title.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"managed_by_scim": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Managed By Scim.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"managing_organization_id": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Managing Organization ID.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"real_name": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Real Name.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"state": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "State.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"user_email": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "User Email.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -85,12 +102,18 @@ func datasourceSchemaInternal() *protocore.Schema {
 				},
 				Type: protocore.SchemaTypeSet,
 			},
-			"organization_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"organization_id": &protocore.Schema{
+				Description: "ID of an organization.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
 			},
-			"user_group_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"user_group_id": &protocore.Schema{
+				Description: "ID of the user group.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}

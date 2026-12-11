@@ -468,6 +468,17 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		}
 	}
 
+	// Set on the field, i.e., the list of a single object, not on its items
+	if item.Parent == nil || item.Parent.Items != item {
+		if desc := descriptionBuilder(def, entity, item, false).BuildNeutral(); desc != "" {
+			params[jen.Id("Description")] = jen.Lit(desc)
+		}
+	}
+
+	if item.Sensitive {
+		params[jen.Id("Sensitive")] = jen.True()
+	}
+
 	sch := s.Clone().Values(params)
 	if !item.IsRoot() {
 		return sch, nil

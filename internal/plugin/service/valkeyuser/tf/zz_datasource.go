@@ -26,12 +26,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"password": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`.",
+				MarkdownDescription: "The password of the service user (auto-generated if not provided).",
 				Sensitive:           true,
 			},
 			"password_encryption_type": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The password hashing algorithm used for this PostgreSQL user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
+				MarkdownDescription: "The password hashing algorithm used for this service user, derived from the stored password hash. `unknown` is reported when the hash is missing or uses an unrecognised format. The possible values are `md5`, `scram-sha-256` and `unknown`.",
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
@@ -53,7 +53,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"valkey_acl_categories": schema.ListAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature. The field is required with `valkey_acl_commands` and `valkey_acl_keys`.",
+				MarkdownDescription: "Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature.",
 			},
 			"valkey_acl_channels": schema.ListAttribute{
 				Computed:            true,
@@ -63,7 +63,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"valkey_acl_commands": schema.ListAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`. The field is required with `valkey_acl_categories` and `valkey_acl_keys`.",
+				MarkdownDescription: "Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`.",
 			},
 			"valkey_acl_databases": schema.ListAttribute{
 				Computed:            true,
@@ -73,7 +73,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"valkey_acl_keys": schema.ListAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Key access rules. Entries are defined as standard glob patterns. The field is required with `valkey_acl_categories` and `valkey_acl_commands`.",
+				MarkdownDescription: "Key access rules. Entries are defined as standard glob patterns.",
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

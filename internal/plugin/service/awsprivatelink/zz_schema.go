@@ -7,35 +7,48 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an AWS PrivateLink connection for an Aiven service.",
 		Properties: map[string]*protocore.Schema{
 			"aws_service_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "AWS VPC endpoint service ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_service_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "AWS VPC endpoint service name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"principals": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "ARNs of principals allowed connecting to the service.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
 				},
 				Type: protocore.SchemaTypeSet,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"state": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Privatelink resource state. The possible values are `active`, `creating` and `deleting`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"supported_regions": &protocore.Schema{
-				Computed: true,
+				Computed:    true,
+				Description: "Allow new connections to the endpoint from these regions, in addition to the region the endpoint is in.",
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
@@ -52,23 +65,28 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an [AWS PrivateLink for Aiven services](https://aiven.io/docs/platform/howto/use-aws-privatelinks) in a VPC.",
 		Properties: map[string]*protocore.Schema{
 			"aws_service_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "AWS VPC endpoint service ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"aws_service_name": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "AWS VPC endpoint service name.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"principals": &protocore.Schema{
+				Description: "ARNs of principals allowed connecting to the service.",
 				Items: &protocore.Schema{
 					Required: true,
 					Type:     protocore.SchemaTypeString,
@@ -78,21 +96,25 @@ func resourceSchemaInternal() *protocore.Schema {
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Privatelink resource state. The possible values are `active`, `creating` and `deleting`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"supported_regions": &protocore.Schema{
-				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
-				Type:  protocore.SchemaTypeSet,
+				Description: "Allow new connections to the endpoint from these regions, in addition to the region the endpoint is in.",
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeSet,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

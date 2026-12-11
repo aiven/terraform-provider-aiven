@@ -95,11 +95,11 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 					},
 					"local_retention_bytes": schema.StringAttribute{
 						Computed:            true,
-						MarkdownDescription: "This configuration controls the maximum bytes tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the limit is equal to overall retention time. If set to `-1`, no limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_bytes`.",
+						MarkdownDescription: "This configuration controls the maximum bytes tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the limit is equal to overall retention time. If set to `-1`, no limit is applied but it's possible only if overall retention is also `-1`.",
 					},
 					"local_retention_ms": schema.StringAttribute{
 						Computed:            true,
-						MarkdownDescription: "This configuration controls the maximum time tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the time limit is equal to overall retention time. If set to `-1`, no time limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_ms`.",
+						MarkdownDescription: "This configuration controls the maximum time tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the time limit is equal to overall retention time. If set to `-1`, no time limit is applied but it's possible only if overall retention is also `-1`.",
 					},
 					"max_compaction_lag_ms": schema.StringAttribute{
 						Computed:            true,

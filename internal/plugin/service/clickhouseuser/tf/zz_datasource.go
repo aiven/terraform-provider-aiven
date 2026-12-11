@@ -29,7 +29,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"password": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`.",
+				MarkdownDescription: "The password of the service user (auto-generated if not provided).",
 				Sensitive:           true,
 			},
 			"project": schema.StringAttribute{

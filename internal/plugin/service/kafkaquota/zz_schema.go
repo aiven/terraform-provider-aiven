@@ -7,23 +7,39 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages quotas for an Aiven for Apache Kafka® service user.",
 		Properties: map[string]*protocore.Schema{
-			"client_id":          &protocore.Schema{Type: protocore.SchemaTypeString},
-			"consumer_byte_rate": &protocore.Schema{Type: protocore.SchemaTypeInt},
+			"client_id": &protocore.Schema{
+				Description: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `255`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"consumer_byte_rate": &protocore.Schema{
+				Description: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
+				Type:        protocore.SchemaTypeInt,
+			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name/client_id/user`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"producer_byte_rate": &protocore.Schema{Type: protocore.SchemaTypeInt},
+			"producer_byte_rate": &protocore.Schema{
+				Description: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
+				Type:        protocore.SchemaTypeInt,
+			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"request_percentage": &protocore.Schema{Type: protocore.SchemaTypeFloat},
+			"request_percentage": &protocore.Schema{
+				Description: "Sets the maximum percentage of CPU time that a client group can use on request handler I/O and network threads per broker within a quota window. Exceeding this limit triggers throttling. The quota, expressed as a percentage, also indicates the total allowable CPU usage for the client groups sharing the quota. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `100`.",
+				Type:        protocore.SchemaTypeFloat,
+			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -35,7 +51,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				},
 				Type: protocore.SchemaTypeObject,
 			},
-			"user": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"user": &protocore.Schema{
+				Description: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `64`. Must match pattern: `^(\\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
 		},
 		Type: protocore.SchemaTypeObject,
 	}

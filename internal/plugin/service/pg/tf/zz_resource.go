@@ -309,7 +309,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. When set, the value should be given as a reference to set up dependencies correctly, and the VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data.",
+				MarkdownDescription: "Specifies the VPC the service should run in. If the value is not set, the service runs on the Public Internet. The VPC must be in the same cloud and region as the service itself. The service can be freely moved to and from VPC after creation, but doing so triggers migration to new servers, so the operation can take a significant amount of time to complete if the service has a lot of data. When set, give the value as a reference to set up dependencies correctly.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{terraform.EmptyIsNullPlanModifier()},
 			},
@@ -353,13 +353,13 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Service state. Services cannot be powered on or off with Terraform. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle). The possible values are `POWEROFF`, `REBALANCING`, `REBUILDING` and `RUNNING`.",
+				MarkdownDescription: "Service state. To power a service on or off, [use the Aiven Console or Aiven CLI](https://aiven.io/docs/platform/concepts/service-power-cycle). Services cannot be powered on or off with Terraform. The possible values are `POWEROFF`, `REBALANCING`, `REBUILDING` and `RUNNING`.",
 			},
 			"static_ips": schema.SetAttribute{
 				Computed:            true,
 				Default:             setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{})),
 				ElementType:         types.StringType,
-				MarkdownDescription: "Static IPs that are going to be associated with this service. Please assign a value using the `toset` function. Once a static ip resource is in the `assigned` state it cannot be unbound from the node again. The default value is `[]`.",
+				MarkdownDescription: "Static IPs that are going to be associated with this service. Once a static ip resource is in the `assigned` state it cannot be unbound from the node again. Please assign a value using the `toset` function. The default value is `[]`.",
 				Optional:            true,
 				Validators:          []validator.Set{setvalidator.SizeAtMost(128)},
 			},

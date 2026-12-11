@@ -7,44 +7,53 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "The `aiven_static_ip` resource allows the creation and deletion of static ips. Please note that once a static ip is in the `assigned` state it is bound to the node it is assigned to and cannot be deleted or disassociated until the node is recycled.",
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Target cloud. Maximum length: `256`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/static_ip_address_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"ip_address": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "IPv4 address.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Computed:       true,
+				Description:    "Service name.",
 				ReadOnly:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"state": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Static IP address state. The possible values are `assigned`, `available`, `created`, `creating`, `deleted` and `deleting`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"static_ip_address_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Static IP address identifier.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Static IP address is protected against deletion. The default value is `false`.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

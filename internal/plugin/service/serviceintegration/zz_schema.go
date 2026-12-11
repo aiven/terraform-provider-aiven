@@ -7,23 +7,28 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about an Aiven service integration.",
 		Properties: map[string]*protocore.Schema{
 			"active": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "True when integration is active.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"clickhouse_credentials_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ClickhouseCredentials user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"grants": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Grants to assign.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{"user": &protocore.Schema{
-								Computed: true,
-								Type:     protocore.SchemaTypeString,
+								Computed:    true,
+								Description: "User or role to assign the grant to. Example: `alice`.",
+								Type:        protocore.SchemaTypeString,
 							}},
 							Type: protocore.SchemaTypeObject,
 						},
@@ -34,35 +39,42 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"clickhouse_kafka_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ClickhouseKafka user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"tables": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Array of table configurations that define how Kafka topics are mapped to ClickHouse tables. Each table configuration specifies the table structure, associated Kafka topics, and read/write settings.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"auto_offset_reset": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "Determines where to start reading from Kafka when no offset is stored or the stored offset is out of range. `earliest` starts from the beginning, `latest` starts from the end. The possible values are `beginning`, `earliest`, `end`, `largest`, `latest` and `smallest`. The default value is `earliest`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"auto_offset_reset_by_duration_ms": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "When set to a non-zero value and there are no committed offsets, the consumer starts from the offset corresponding to (now - `auto_offset_reset_by_duration_ms`). This overrides `auto_offset_reset` when set. Requires ClickHouse >= `25.8`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"columns": &protocore.Schema{
-									Computed: true,
+									Computed:    true,
+									Description: "Array of column definitions that specify the structure of the ClickHouse table. Each column maps to a field in the Kafka messages.",
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{
 											"name": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "The name of the column in the ClickHouse table. This should match the field names in your Kafka message format. Example: `key`.",
+												Type:        protocore.SchemaTypeString,
 											},
 											"type": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "The ClickHouse data type for this column. Must be a valid ClickHouse data type that can handle the data format. Example: `UInt64`.",
+												Type:        protocore.SchemaTypeString,
 											},
 										},
 										Type: protocore.SchemaTypeObject,
@@ -70,37 +82,45 @@ func datasourceSchemaInternal() *protocore.Schema {
 									Type: protocore.SchemaTypeList,
 								},
 								"data_format": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The format of the messages in the Kafka topics. Determines how ClickHouse parses and serializes the data (e.g., JSON, CSV, Avro). The possible values are `Avro`, `AvroConfluent`, `CSV`, `JSONAsString`, `JSONCompactEachRow`, `JSONCompactStringsEachRow`, `JSONEachRow`, `JSONStringsEachRow`, `MsgPack`, `Parquet`, `RawBLOB`, `TSKV`, `TSV` and `TabSeparated`. The default value is `JSONEachRow`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"date_time_input_format": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "Specifies how ClickHouse should parse DateTime values from text-based input formats. `basic` uses simple parsing, `best_effort` attempts more flexible parsing. The possible values are `basic`, `best_effort` and `best_effort_us`. The default value is `basic`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"group_name": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The Kafka consumer group name. Multiple consumers with the same group name will share the workload and maintain offset positions. The default value is `clickhouse`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"handle_error_mode": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "Defines how ClickHouse should handle errors when processing Kafka messages. `default` stops on errors, `stream` continues processing and logs errors, `dead_letter_queue` saves error data to `system.dead_letter_queue` (requires ClickHouse 25.8+). The possible values are `dead_letter_queue`, `default` and `stream`. The default value is `default`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"materialized_view": &protocore.Schema{
-									Computed: true,
-									IsObject: true,
+									Computed:    true,
+									Description: "Optional materialized view that persists data from the Kafka engine table into a MergeTree-family table. When specified, a ClickHouse materialized view is created that automatically reads from the Kafka table and inserts into a durable target table.",
+									IsObject:    true,
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{
 											"database_name": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "The database to create the materialized view in. Must not be the Kafka integration database as it is not replicated and may be dropped. The default value is `default`.",
+												Type:        protocore.SchemaTypeString,
 											},
 											"engine": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "The MergeTree-family engine for the materialized view's target table. The possible values are `AggregatingMergeTree`, `CollapsingMergeTree`, `MergeTree`, `ReplacingMergeTree`, `SummingMergeTree` and `VersionedCollapsingMergeTree`. The default value is `MergeTree`.",
+												Type:        protocore.SchemaTypeString,
 											},
 											"engine_params": &protocore.Schema{
-												Computed: true,
+												Computed:    true,
+												Description: "Column names passed as engine arguments, e.g. the sign column for CollapsingMergeTree or the sign and version columns for VersionedCollapsingMergeTree.",
 												Items: &protocore.Schema{
 													Computed: true,
 													Type:     protocore.SchemaTypeString,
@@ -108,11 +128,13 @@ func datasourceSchemaInternal() *protocore.Schema {
 												Type: protocore.SchemaTypeList,
 											},
 											"local_disk_ttl_days": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeInt,
+												Computed:    true,
+												Description: "Number of days after which data is moved from local disk to remote storage (tiered storage). Must be specified together with `ttl_column`. Example: `7`.",
+												Type:        protocore.SchemaTypeInt,
 											},
 											"order_by": &protocore.Schema{
-												Computed: true,
+												Computed:    true,
+												Description: "Columns for the ORDER BY clause of the target table. Determines the sort order and primary index.",
 												Items: &protocore.Schema{
 													Computed: true,
 													Type:     protocore.SchemaTypeString,
@@ -120,16 +142,19 @@ func datasourceSchemaInternal() *protocore.Schema {
 												Type: protocore.SchemaTypeList,
 											},
 											"ttl_column": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "Date or DateTime column used for both row deletion TTL and local disk tiered storage TTL. Must be specified when `ttl_days` or `local_disk_ttl_days` is set. Example: `created_at`.",
+												Type:        protocore.SchemaTypeString,
 											},
 											"ttl_days": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeInt,
+												Computed:    true,
+												Description: "Number of days after which rows are deleted, calculated from the TTL column value. Must be specified together with `ttl_column`. Example: `30`.",
+												Type:        protocore.SchemaTypeInt,
 											},
 											"view_name": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Description: "The name of the materialized view to create. Example: `events_mv`.",
+												Type:        protocore.SchemaTypeString,
 											},
 										},
 										Type: protocore.SchemaTypeObject,
@@ -137,76 +162,94 @@ func datasourceSchemaInternal() *protocore.Schema {
 									Type: protocore.SchemaTypeList,
 								},
 								"max_block_size": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Maximum number of rows to collect before flushing data between Kafka and ClickHouse. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"max_rows_per_message": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Maximum number of rows that can be processed from a single Kafka message for row-based formats. Useful for controlling memory usage. The default value is `1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"name": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the ClickHouse table to be created. This table can consume data from and write data to the specified Kafka topics. Example: `events`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"num_consumers": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Number of Kafka consumers to run per table per replica. Increasing this can improve throughput but may increase resource usage. The default value is `1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"poll_max_batch_size": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Maximum number of messages to fetch in a single Kafka poll operation for reading. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"poll_max_timeout_ms": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Timeout in milliseconds for a single poll from Kafka. Takes the value of the `stream_flush_interval_ms` server setting by default (500ms). The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_batch_num_messages": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The maximum number of messages in a batch sent to Kafka. If the number of messages exceeds this value, the batch is sent. The default value is `10000`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_batch_size": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The maximum size in bytes of a batch of messages sent to Kafka. If the batch size is exceeded, the batch is sent. The default value is `1000000`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_compression_codec": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The compression codec to use when sending a batch of messages to Kafka. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`. The default value is `none`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"producer_compression_level": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The compression level to use when sending a batch of messages to Kafka. Usable range is algorithm-dependent: [0-9] for gzip; [0-12] for lz4; only 0 for snappy; `-1` = codec-dependent default compression level. The default value is `-1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_linger_ms": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The time in milliseconds to wait for additional messages before sending a batch. If the time is exceeded, the batch is sent. The default value is `5`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_kbytes": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The maximum size of the buffer in kilobytes before sending. The default value is `1048576`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_messages": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The maximum number of messages to buffer before sending. The default value is `100000`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_request_required_acks": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "The number of acknowledgements the leader broker must receive from ISR brokers before responding to the request: 0=Broker does not send any response/ack to client, `-1` will block until message is committed by all in sync replicas (ISRs). The default value is `-1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"skip_broken_messages": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Description: "Number of broken messages to skip before stopping processing when reading from Kafka. Useful for handling corrupted data without failing the entire integration. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"thread_per_consumer": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeBool,
+									Computed:    true,
+									Description: "When enabled, each consumer runs in its own thread, providing better isolation and potentially better performance for high-throughput scenarios. The default value is `false`.",
+									Type:        protocore.SchemaTypeBool,
 								},
 								"topics": &protocore.Schema{
-									Computed: true,
+									Computed:    true,
+									Description: "Array of Kafka topics that this table will read data from or write data to. Messages from all specified topics will be inserted into this table, and data inserted into this table will be published to the topics.",
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{"name": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeString,
+											Computed:    true,
+											Description: "The name of the Kafka topic to read messages from or write messages to. The topic must exist in the Kafka cluster. Example: `topic_name`.",
+											Type:        protocore.SchemaTypeString,
 										}},
 										Type: protocore.SchemaTypeObject,
 									},
@@ -222,22 +265,26 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"clickhouse_postgresql_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ClickhousePostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"databases": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Databases to expose. The default value is `[map[database:defaultdb schema:public]]`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"database": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "PostgreSQL database to expose. The default value is `defaultdb`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"schema": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "PostgreSQL schema to expose. The default value is `public`.",
+									Type:        protocore.SchemaTypeString,
 								},
 							},
 							Type: protocore.SchemaTypeObject,
@@ -249,38 +296,46 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"datadog_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Datadog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"datadog_dbm_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable Datadog Database Monitoring.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_function_metrics_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable collection of PL/pgSQL function metrics from `pg_stat_user_functions`. Requires `track_functions` to be set to `pl` or `all` in the service configuration.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_pg_dbname": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Database the Datadog PostgreSQL check connects to. Relation metrics are collected only from this database. The main service database is used when unset. Database Monitoring collects query statistics from every database regardless of this option. Example: `defaultdb`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"datadog_pg_relations": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Relations to collect PostgreSQL relation metrics for, such as table size, index statistics, row counts, vacuum ages and locks. No relation metrics are collected when unset.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"relation_name": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Name of a single relation to collect metrics for. Example: `orders`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"relation_regex": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Regular expression matching the names of the relations to collect metrics for. Example: `^orders_.*`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"relkind": &protocore.Schema{
-										Computed: true,
+										Computed:    true,
+										Description: "Only collect lock metrics for these relation kinds. Applies to ordinary tables when unset. Accepted values are the `relkind` values of `pg_class`: `r` (ordinary table), `i` (index), `S` (sequence), `t` (TOAST table), `m` (materialized view), `c` (composite type), `f` (foreign table), `p` (partitioned table). The possible values are `S`, `c`, `f`, `i`, `m`, `p`, `r` and `t`.",
 										Items: &protocore.Schema{
 											Computed: true,
 											Type:     protocore.SchemaTypeString,
@@ -288,7 +343,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 										Type: protocore.SchemaTypeList,
 									},
 									"schemas": &protocore.Schema{
-										Computed: true,
+										Computed:    true,
+										Description: "Only collect metrics for relations in these schemas. Applies to all schemas when unset.",
 										Items: &protocore.Schema{
 											Computed: true,
 											Type:     protocore.SchemaTypeString,
@@ -301,21 +357,25 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"datadog_pgbouncer_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable Datadog PgBouncer Metric Tracking.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_tags": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Custom tags provided by user.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"comment": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Optional tag explanation. Example: `Used to tag primary replica metrics`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"tag": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Tag format and usage are described here: https://docs.datadoghq.com/getting_started/tagging. Tags with prefix `aiven-` are reserved for Aiven. Example: `replica:primary`.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -323,7 +383,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"exclude_consumer_groups": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -331,7 +392,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"exclude_topics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of topics to exclude.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -339,7 +401,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"include_consumer_groups": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -347,7 +410,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"include_topics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of topics to include.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -355,7 +419,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"kafka_custom_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics. The possible values are `kafka.log.log_end_offset`, `kafka.log.log_size` and `kafka.log.log_start_offset`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -363,11 +428,13 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"max_jmx_metrics": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Maximum number of JMX metrics to send. Example: `2000`.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"mirrormaker_custom_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics. The possible value is `kafka_mirrormaker_summary.replication_lag`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -375,26 +442,31 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"opensearch": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Datadog Opensearch Options.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"cluster_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Cluster Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"index_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Index Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"pending_task_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Pending Task Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"pshard_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Primary Shard Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -402,13 +474,15 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"redis": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Datadog Redis Options.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{"command_stats_enabled": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeBool,
+									Computed:    true,
+									Description: "Enable `command_stats` option in the agent's configuration. The default value is `false`.",
+									Type:        protocore.SchemaTypeBool,
 								}},
 								Type: protocore.SchemaTypeObject,
 							},
@@ -420,36 +494,44 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"description": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Description of the integration.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_endpoint_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Integration destination endpoint ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_endpoint_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Destination endpoint name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_service_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Destination service name. Provide either `integration_id`, or all of `destination_service_name`, `integration_type` and `source_service_name` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_service_project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Destination service project name. Defaults to `project`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_service_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service type code.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"external_aws_cloudwatch_logs_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ExternalAwsCloudwatchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -461,23 +543,27 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"external_aws_cloudwatch_metrics_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ExternalAwsCloudwatchMetrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"dropped_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Metrics to not send to AWS CloudWatch (takes precedence over `extra_metrics`).",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"field": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Identifier of a value in the metric. Example: `used`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"metric": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Identifier of the metric. Example: `java.lang:Memory`.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -485,17 +571,20 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"extra_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Metrics to allow through to AWS CloudWatch (in addition to default metrics).",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"field": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Identifier of a value in the metric. Example: `used`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"metric": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Identifier of the metric. Example: `java.lang:Memory`.",
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -508,12 +597,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"external_elasticsearch_logs_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ExternalElasticsearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -525,12 +616,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"external_opensearch_logs_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "ExternalOpensearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -542,56 +635,67 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"flink_external_postgresql_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "FlinkExternalPostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"stringtype": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "If stringtype is set to unspecified, parameters will be sent to the server as untyped values. The possible value is `unspecified`.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeList,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/integration_id`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"integration_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Integration ID. Provide either `integration_id`, or all of `destination_service_name`, `integration_type` and `source_service_name` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"integration_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service integration type. The possible values are `alert_triage_kafka`, `alertmanager`, `autoscaler`, `caching`, `clickhouse_credentials`, `clickhouse_kafka`, `clickhouse_postgresql`, `context_catalog_postgresql`, `dashboard`, `datadog`, `datahub_metadata_ingestion`, `datasource`, `disaster_recovery`, `external_aws_cloudwatch_logs`, `external_aws_cloudwatch_metrics`, `external_elasticsearch_logs`, `external_google_cloud_logging`, `external_opensearch_logs`, `flink`, `flink_external_bigquery`, `flink_external_kafka`, `flink_external_postgresql`, `internal_connectivity`, `jolokia`, `kafka_connect`, `kafka_connect_postgresql`, `kafka_logs`, `kafka_mirrormaker`, `logs`, `metrics`, `opensearch_cross_cluster_replication`, `opensearch_cross_cluster_search`, `opentelemetry`, `pg_for_analytics_credentials`, `postgresql_clickhouse_cdc`, `prometheus`, `read_replica`, `rsyslog`, `schema_registry_proxy`, `service_composition`, `stresstester`, `thanos_distributed_query`, `thanos_migrate`, `thanos_object_storage`, `thanoscompactor`, `thanosquery`, `thanosruler`, `thanosstore`, `vector` and `vmalert`. Provide either `integration_id`, or all of `destination_service_name`, `integration_type` and `source_service_name` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"kafka_connect_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "KafkaConnect user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"kafka_connect": &protocore.Schema{
-						Computed: true,
-						IsObject: true,
+						Computed:    true,
+						Description: "Kafka Connect service configuration values.",
+						IsObject:    true,
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"config_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration data are stored.This must be the same for all workers with the same `group_id`. Example: `__connect_configs`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"group_id": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "A unique string that identifies the Connect cluster group this worker belongs to. Example: `connect`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"offset_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration offsets are stored.This must be the same for all workers with the same `group_id`. Example: `__connect_offsets`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"status_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration status updates are stored.This must be the same for all workers with the same `group_id`. Example: `__connect_status`.",
+									Type:        protocore.SchemaTypeString,
 								},
 							},
 							Type: protocore.SchemaTypeObject,
@@ -603,17 +707,20 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"kafka_logs_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "KafkaLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"kafka_topic": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Topic name. Example: `mytopic`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"selected_log_fields": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -626,80 +733,98 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"kafka_mirrormaker_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "KafkaMirrormaker user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"cluster_alias": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "The alias under which the Kafka cluster is known to MirrorMaker. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Example: `kafka-abc`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"kafka_mirrormaker": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Kafka MirrorMaker configuration values.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"consumer_auto_offset_reset": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Set where consumer starts to consume data. Value `earliest`: Start replication from the earliest offset. Value `latest`: Start replication from the latest offset. Default is `earliest`. The possible values are `earliest` and `latest`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"consumer_fetch_max_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of data the server should return for a fetch request. Default is `52428800` (50MiB).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_fetch_max_wait_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of time the server will block before answering the fetch request if there isn't sufficient data to immediately satisfy `consumer_fetch_min_bytes`. Default is `500`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_fetch_min_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The minimum amount of data the server should return for a fetch request. Default is `1`. Example: `1024`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_max_partition_fetch_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of data per partition the server will return. Default is `1048576` (1MiB).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_max_poll_records": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "Set consumer `max.poll.records`. Default is `500`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_receive_buffer_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The size of the TCP receive buffer (`SO_RCVBUF`) to use when reading data. Default is `65536` (64KiB). `-1` uses the OS default.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_request_timeout_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum time the client will wait for a response to a request. Default is `30000` (30s).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_batch_size": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The batch size in bytes producer will attempt to collect before publishing to broker. Default is `16384` (16KiB).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_buffer_memory": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The amount of bytes producer can use for buffering data before publishing to broker. Default is `33554432` (32MiB).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_compression_type": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Specify the default compression type for producers. This configuration accepts the standard compression codecs (`gzip`, `snappy`, `lz4`, `zstd`). It additionally accepts `none` which is the default and equivalent to no compression. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"producer_linger_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The linger time (ms) for waiting new data to arrive for publishing. Default is `0`. Example: `100`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_max_request_size": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum request size in bytes. Default is `1048576` (1MiB).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_request_timeout_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum time the client will wait for a response to a request. Default is `30000` (30s).",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_send_buffer_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The size of the TCP send buffer (`SO_SNDBUF`) to use when sending data. Default is `131072` (128KiB). `-1` uses the OS default.",
+										Type:        protocore.SchemaTypeInt,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -712,21 +837,25 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"logs_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Logs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"elasticsearch_index_days_max": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Elasticsearch index retention limit. The default value is `3`.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"elasticsearch_index_prefix": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Elasticsearch index prefix. The default value is `logs`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"selected_log_fields": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -739,93 +868,114 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"metrics_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Metrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"database": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of the database where to store metric datapoints. Only affects PostgreSQL destinations. Defaults to `metrics`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"retention_days": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of days to keep old metrics. Only affects PostgreSQL destinations. Set to 0 for no automatic cleanup. Defaults to 30 days.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"ro_username": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of a user that can be used to read metrics. This will be used for Grafana integration (if enabled) to prevent Grafana users from making undesired changes. Only affects PostgreSQL destinations. Defaults to `metrics_reader`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"source_mysql": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Configuration options for metrics where source service is MySQL.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{"telegraf": &protocore.Schema{
-									Computed: true,
-									IsObject: true,
+									Computed:    true,
+									Description: "Configuration options for Telegraf MySQL input plugin.",
+									IsObject:    true,
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{
 											"gather_event_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENT_WAITS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_file_events_stats": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.FILE_SUMMARY_BY_EVENT_NAME`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_index_io_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_INDEX_USAGE`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_info_schema_auto_inc": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather `auto_increment` columns and max values from information schema.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_innodb_metrics": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `INFORMATION_SCHEMA.INNODB_METRICS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_perf_events_statements": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENTS_STATEMENTS_SUMMARY_BY_DIGEST`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_process_list": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather thread state counts from `INFORMATION_SCHEMA.PROCESSLIST`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_replica_status": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from SHOW REPLICA STATUS command output.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_slave_status": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from SHOW SLAVE STATUS command output.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_io_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_TABLE`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_lock_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_LOCK_WAITS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_schema": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `INFORMATION_SCHEMA.TABLES`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"perf_events_statements_digest_text_limit": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeInt,
+												Computed:    true,
+												Description: "Truncates digest text from `perf_events_statements` into this many characters. Example: `120`.",
+												Type:        protocore.SchemaTypeInt,
 											},
 											"perf_events_statements_limit": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeInt,
+												Computed:    true,
+												Description: "Limits metrics from `perf_events_statements`. Example: `250`.",
+												Type:        protocore.SchemaTypeInt,
 											},
 											"perf_events_statements_time_limit": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeInt,
+												Computed:    true,
+												Description: "Only include `perf_events_statements` whose last seen is less than this many seconds. Example: `86400`.",
+												Type:        protocore.SchemaTypeInt,
 											},
 										},
 										Type: protocore.SchemaTypeObject,
@@ -837,90 +987,112 @@ func datasourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"username": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of the user used to write metrics. Only affects PostgreSQL destinations. Defaults to `metrics_writer`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeList,
 			},
-			"project": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"prometheus_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"source_mysql": &protocore.Schema{
-						Computed: true,
-						IsObject: true,
+						Computed:    true,
+						Description: "Configuration options for metrics where source service is MySQL.",
+						IsObject:    true,
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{"telegraf": &protocore.Schema{
-								Computed: true,
-								IsObject: true,
+								Computed:    true,
+								Description: "Configuration options for Telegraf MySQL input plugin.",
+								IsObject:    true,
 								Items: &protocore.Schema{
 									Computed: true,
 									Properties: map[string]*protocore.Schema{
 										"gather_event_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENT_WAITS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_file_events_stats": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.FILE_SUMMARY_BY_EVENT_NAME`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_index_io_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_INDEX_USAGE`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_info_schema_auto_inc": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather `auto_increment` columns and max values from information schema.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_innodb_metrics": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `INFORMATION_SCHEMA.INNODB_METRICS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_perf_events_statements": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENTS_STATEMENTS_SUMMARY_BY_DIGEST`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_process_list": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather thread state counts from `INFORMATION_SCHEMA.PROCESSLIST`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_replica_status": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from SHOW REPLICA STATUS command output.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_slave_status": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from SHOW SLAVE STATUS command output.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_io_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_TABLE`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_lock_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_LOCK_WAITS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_schema": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `INFORMATION_SCHEMA.TABLES`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"perf_events_statements_digest_text_limit": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeInt,
+											Computed:    true,
+											Description: "Truncates digest text from `perf_events_statements` into this many characters. Example: `120`.",
+											Type:        protocore.SchemaTypeInt,
 										},
 										"perf_events_statements_limit": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeInt,
+											Computed:    true,
+											Description: "Limits metrics from `perf_events_statements`. Example: `250`.",
+											Type:        protocore.SchemaTypeInt,
 										},
 										"perf_events_statements_time_limit": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeInt,
+											Computed:    true,
+											Description: "Only include `perf_events_statements` whose last seen is less than this many seconds. Example: `86400`.",
+											Type:        protocore.SchemaTypeInt,
 										},
 									},
 									Type: protocore.SchemaTypeObject,
@@ -936,18 +1108,21 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"rsyslog_user_config": &protocore.Schema{
-				Computed: true,
-				IsObject: true,
+				Computed:    true,
+				Description: "Rsyslog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"escape_newlines": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Per-service override for escaping embedded newlines in log messages. When set, it overrides the rsyslog endpoint setting for this service. When unset, the endpoint setting applies.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"octet_counted_framing": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Per-service override for octet-counted framing (RFC 6587 section `3.4.1`). When set, it overrides the rsyslog endpoint setting for this service. When unset, the endpoint setting applies.",
+							Type:        protocore.SchemaTypeBool,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -955,24 +1130,29 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"source_endpoint_id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Integration source endpoint ID.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_endpoint_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source endpoint name.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source service name. Provide either `integration_id`, or all of `destination_service_name`, `integration_type` and `source_service_name` together.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source service project name. Defaults to `project`.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_type": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service type code.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -984,23 +1164,28 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Creates and manages an Aiven [service integration](https://aiven.io/docs/platform/concepts/service-integration).\n\n-> Services integrations are not supported for services running on hobbyist plans.\n\nYou can set up an integration between two Aiven services or an Aiven service and an external service. For example, you can send metrics from an Aiven service to a Grafana service to show dashboards, or create an observability pipeline by shipping logs into Aiven for OpenSearch or Aiven for Clickhouse. For external integrations, you also need an `aiven_service_integration_endpoint` resource.\n\nYou can also use service integrations to enable the disk autoscaler.",
 		Properties: map[string]*protocore.Schema{
 			"active": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "True when integration is active.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeBool,
 			},
 			"clickhouse_credentials_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ClickhouseCredentials user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"grants": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Grants to assign.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{"user": &protocore.Schema{
+								Description:    "User or role to assign the grant to. Length must be between `1` and `64`. Example: `alice`.",
 								Required:       true,
 								Type:           protocore.SchemaTypeString,
 								ZeroNotAllowed: true,
@@ -1016,34 +1201,41 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"clickhouse_kafka_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ClickhouseKafka user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"tables": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Array of table configurations that define how Kafka topics are mapped to ClickHouse tables. Each table configuration specifies the table structure, associated Kafka topics, and read/write settings.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"auto_offset_reset": &protocore.Schema{
-									Computed: true,
-									Default:  "earliest",
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Default:     "earliest",
+									Description: "Determines where to start reading from Kafka when no offset is stored or the stored offset is out of range. `earliest` starts from the beginning, `latest` starts from the end. The possible values are `beginning`, `earliest`, `end`, `largest`, `latest` and `smallest`. The default value is `earliest`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"auto_offset_reset_by_duration_ms": &protocore.Schema{
-									Computed: true,
-									Default:  0,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     0,
+									Description: "When set to a non-zero value and there are no committed offsets, the consumer starts from the offset corresponding to (now - `auto_offset_reset_by_duration_ms`). This overrides `auto_offset_reset` when set. Requires ClickHouse >= `25.8`. Maximum value: `2147483647`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"columns": &protocore.Schema{
+									Description: "Array of column definitions that specify the structure of the ClickHouse table. Each column maps to a field in the Kafka messages.",
 									Items: &protocore.Schema{
 										Properties: map[string]*protocore.Schema{
 											"name": &protocore.Schema{
+												Description:    "The name of the column in the ClickHouse table. This should match the field names in your Kafka message format. Length must be between `1` and `40`. Example: `key`.",
 												Required:       true,
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"type": &protocore.Schema{
+												Description:    "The ClickHouse data type for this column. Must be a valid ClickHouse data type that can handle the data format. Length must be between `1` and `1000`. Example: `UInt64`.",
 												Required:       true,
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
@@ -1057,43 +1249,51 @@ func resourceSchemaInternal() *protocore.Schema {
 									ZeroNotAllowed: true,
 								},
 								"data_format": &protocore.Schema{
-									Required: true,
-									Type:     protocore.SchemaTypeString,
+									Description: "The format of the messages in the Kafka topics. Determines how ClickHouse parses and serializes the data (e.g., JSON, CSV, Avro). The possible values are `Avro`, `AvroConfluent`, `CSV`, `JSONAsString`, `JSONCompactEachRow`, `JSONCompactStringsEachRow`, `JSONEachRow`, `JSONStringsEachRow`, `MsgPack`, `Parquet`, `RawBLOB`, `TSKV`, `TSV` and `TabSeparated`. The default value is `JSONEachRow`.",
+									Required:    true,
+									Type:        protocore.SchemaTypeString,
 								},
 								"date_time_input_format": &protocore.Schema{
-									Computed: true,
-									Default:  "basic",
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Default:     "basic",
+									Description: "Specifies how ClickHouse should parse DateTime values from text-based input formats. `basic` uses simple parsing, `best_effort` attempts more flexible parsing. The possible values are `basic`, `best_effort` and `best_effort_us`. The default value is `basic`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"group_name": &protocore.Schema{
+									Description:    "The Kafka consumer group name. Multiple consumers with the same group name will share the workload and maintain offset positions. Length must be between `1` and `249`. The default value is `clickhouse`.",
 									Required:       true,
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
 								"handle_error_mode": &protocore.Schema{
-									Computed: true,
-									Default:  "default",
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Default:     "default",
+									Description: "Defines how ClickHouse should handle errors when processing Kafka messages. `default` stops on errors, `stream` continues processing and logs errors, `dead_letter_queue` saves error data to `system.dead_letter_queue` (requires ClickHouse 25.8+). The possible values are `dead_letter_queue`, `default` and `stream`. The default value is `default`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"materialized_view": &protocore.Schema{
-									Computed: true,
-									IsObject: true,
+									Computed:    true,
+									Description: "Optional materialized view that persists data from the Kafka engine table into a MergeTree-family table. When specified, a ClickHouse materialized view is created that automatically reads from the Kafka table and inserts into a durable target table.",
+									IsObject:    true,
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{
 											"database_name": &protocore.Schema{
 												Computed:       true,
 												Default:        "default",
+												Description:    "The database to create the materialized view in. Must not be the Kafka integration database as it is not replicated and may be dropped. Length must be between `1` and `40`. The default value is `default`.",
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"engine": &protocore.Schema{
-												Computed: true,
-												Default:  "MergeTree",
-												Type:     protocore.SchemaTypeString,
+												Computed:    true,
+												Default:     "MergeTree",
+												Description: "The MergeTree-family engine for the materialized view's target table. The possible values are `AggregatingMergeTree`, `CollapsingMergeTree`, `MergeTree`, `ReplacingMergeTree`, `SummingMergeTree` and `VersionedCollapsingMergeTree`. The default value is `MergeTree`.",
+												Type:        protocore.SchemaTypeString,
 											},
 											"engine_params": &protocore.Schema{
-												Computed: true,
+												Computed:    true,
+												Description: "Column names passed as engine arguments, e.g. the sign column for CollapsingMergeTree or the sign and version columns for VersionedCollapsingMergeTree.",
 												Items: &protocore.Schema{
 													Computed:       true,
 													Type:           protocore.SchemaTypeString,
@@ -1103,10 +1303,12 @@ func resourceSchemaInternal() *protocore.Schema {
 											},
 											"local_disk_ttl_days": &protocore.Schema{
 												Computed:       true,
+												Description:    "Number of days after which data is moved from local disk to remote storage (tiered storage). Must be specified together with `ttl_column`. Value must be between `1` and `36500`. Example: `7`.",
 												Type:           protocore.SchemaTypeInt,
 												ZeroNotAllowed: true,
 											},
 											"order_by": &protocore.Schema{
+												Description: "Columns for the ORDER BY clause of the target table. Determines the sort order and primary index.",
 												Items: &protocore.Schema{
 													Required:       true,
 													Type:           protocore.SchemaTypeString,
@@ -1118,15 +1320,18 @@ func resourceSchemaInternal() *protocore.Schema {
 											},
 											"ttl_column": &protocore.Schema{
 												Computed:       true,
+												Description:    "Date or DateTime column used for both row deletion TTL and local disk tiered storage TTL. Must be specified when `ttl_days` or `local_disk_ttl_days` is set. Length must be between `1` and `40`. Example: `created_at`.",
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
 											},
 											"ttl_days": &protocore.Schema{
 												Computed:       true,
+												Description:    "Number of days after which rows are deleted, calculated from the TTL column value. Must be specified together with `ttl_column`. Value must be between `1` and `36500`. Example: `30`.",
 												Type:           protocore.SchemaTypeInt,
 												ZeroNotAllowed: true,
 											},
 											"view_name": &protocore.Schema{
+												Description:    "The name of the materialized view to create. Length must be between `1` and `40`. Example: `events_mv`.",
 												Required:       true,
 												Type:           protocore.SchemaTypeString,
 												ZeroNotAllowed: true,
@@ -1137,17 +1342,20 @@ func resourceSchemaInternal() *protocore.Schema {
 									Type: protocore.SchemaTypeList,
 								},
 								"max_block_size": &protocore.Schema{
-									Computed: true,
-									Default:  0,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     0,
+									Description: "Maximum number of rows to collect before flushing data between Kafka and ClickHouse. Maximum value: `1000000000`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"max_rows_per_message": &protocore.Schema{
 									Computed:       true,
 									Default:        1,
+									Description:    "Maximum number of rows that can be processed from a single Kafka message for row-based formats. Useful for controlling memory usage. Value must be between `1` and `1000000000`. The default value is `1`.",
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"name": &protocore.Schema{
+									Description:    "The name of the ClickHouse table to be created. This table can consume data from and write data to the specified Kafka topics. Length must be between `1` and `40`. Example: `events`.",
 									Required:       true,
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
@@ -1155,73 +1363,88 @@ func resourceSchemaInternal() *protocore.Schema {
 								"num_consumers": &protocore.Schema{
 									Computed:       true,
 									Default:        1,
+									Description:    "Number of Kafka consumers to run per table per replica. Increasing this can improve throughput but may increase resource usage. Value must be between `1` and `10`. The default value is `1`.",
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"poll_max_batch_size": &protocore.Schema{
-									Computed: true,
-									Default:  0,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     0,
+									Description: "Maximum number of messages to fetch in a single Kafka poll operation for reading. Maximum value: `1000000000`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"poll_max_timeout_ms": &protocore.Schema{
-									Computed: true,
-									Default:  0,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     0,
+									Description: "Timeout in milliseconds for a single poll from Kafka. Takes the value of the `stream_flush_interval_ms` server setting by default (500ms). Maximum value: `30000`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_batch_num_messages": &protocore.Schema{
 									Computed:       true,
 									Default:        10000,
+									Description:    "The maximum number of messages in a batch sent to Kafka. If the number of messages exceeds this value, the batch is sent. Value must be between `1` and `1000000`. The default value is `10000`.",
 									Type:           protocore.SchemaTypeInt,
 									ZeroNotAllowed: true,
 								},
 								"producer_batch_size": &protocore.Schema{
-									Computed: true,
-									Default:  1000000,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     1000000,
+									Description: "The maximum size in bytes of a batch of messages sent to Kafka. If the batch size is exceeded, the batch is sent. Maximum value: `2147483647`. The default value is `1000000`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_compression_codec": &protocore.Schema{
-									Computed: true,
-									Default:  "none",
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Default:     "none",
+									Description: "The compression codec to use when sending a batch of messages to Kafka. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`. The default value is `none`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"producer_compression_level": &protocore.Schema{
-									Computed: true,
-									Default:  -1,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     -1,
+									Description: "The compression level to use when sending a batch of messages to Kafka. Usable range is algorithm-dependent: [0-9] for gzip; [0-12] for lz4; only 0 for snappy; `-1` = codec-dependent default compression level. Maximum value: `12`. The default value is `-1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_linger_ms": &protocore.Schema{
-									Computed: true,
-									Default:  5,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     5,
+									Description: "The time in milliseconds to wait for additional messages before sending a batch. If the time is exceeded, the batch is sent. Maximum value: `900000`. The default value is `5`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_kbytes": &protocore.Schema{
-									Computed: true,
-									Default:  1048576,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     1048576,
+									Description: "The maximum size of the buffer in kilobytes before sending. Maximum value: `2147483647`. The default value is `1048576`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_queue_buffering_max_messages": &protocore.Schema{
-									Computed: true,
-									Default:  100000,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     100000,
+									Description: "The maximum number of messages to buffer before sending. Maximum value: `2147483647`. The default value is `100000`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"producer_request_required_acks": &protocore.Schema{
-									Computed: true,
-									Default:  -1,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     -1,
+									Description: "The number of acknowledgements the leader broker must receive from ISR brokers before responding to the request: 0=Broker does not send any response/ack to client, `-1` will block until message is committed by all in sync replicas (ISRs). Maximum value: `1000`. The default value is `-1`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"skip_broken_messages": &protocore.Schema{
-									Computed: true,
-									Default:  0,
-									Type:     protocore.SchemaTypeInt,
+									Computed:    true,
+									Default:     0,
+									Description: "Number of broken messages to skip before stopping processing when reading from Kafka. Useful for handling corrupted data without failing the entire integration. Maximum value: `1000000000`. The default value is `0`.",
+									Type:        protocore.SchemaTypeInt,
 								},
 								"thread_per_consumer": &protocore.Schema{
-									Computed: true,
-									Default:  false,
-									Type:     protocore.SchemaTypeBool,
+									Computed:    true,
+									Default:     false,
+									Description: "When enabled, each consumer runs in its own thread, providing better isolation and potentially better performance for high-throughput scenarios. The default value is `false`.",
+									Type:        protocore.SchemaTypeBool,
 								},
 								"topics": &protocore.Schema{
+									Description: "Array of Kafka topics that this table will read data from or write data to. Messages from all specified topics will be inserted into this table, and data inserted into this table will be published to the topics.",
 									Items: &protocore.Schema{
 										Properties: map[string]*protocore.Schema{"name": &protocore.Schema{
+											Description:    "The name of the Kafka topic to read messages from or write messages to. The topic must exist in the Kafka cluster. Length must be between `1` and `249`. Example: `topic_name`.",
 											Required:       true,
 											Type:           protocore.SchemaTypeString,
 											ZeroNotAllowed: true,
@@ -1244,24 +1467,28 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"clickhouse_postgresql_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ClickhousePostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"databases": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "Databases to expose. The default value is `[map[database:defaultdb schema:public]]`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"database": &protocore.Schema{
 									Computed:       true,
 									Default:        "defaultdb",
+									Description:    "PostgreSQL database to expose. Length must be between `1` and `63`. The default value is `defaultdb`.",
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
 								"schema": &protocore.Schema{
 									Computed:       true,
 									Default:        "public",
+									Description:    "PostgreSQL schema to expose. Length must be between `1` and `63`. The default value is `public`.",
 									Type:           protocore.SchemaTypeString,
 									ZeroNotAllowed: true,
 								},
@@ -1276,40 +1503,48 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"datadog_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "Datadog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"datadog_dbm_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable Datadog Database Monitoring.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_function_metrics_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable collection of PL/pgSQL function metrics from `pg_stat_user_functions`. Requires `track_functions` to be set to `pl` or `all` in the service configuration.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_pg_dbname": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Database the Datadog PostgreSQL check connects to. Relation metrics are collected only from this database. The main service database is used when unset. Database Monitoring collects query statistics from every database regardless of this option. Maximum length: `63`. Must match pattern: `^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$`. Example: `defaultdb`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"datadog_pg_relations": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Relations to collect PostgreSQL relation metrics for, such as table size, index statistics, row counts, vacuum ages and locks. No relation metrics are collected when unset.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"relation_name": &protocore.Schema{
 										Computed:       true,
+										Description:    "Name of a single relation to collect metrics for. Length must be between `1` and `63`. Must match pattern: `^[0-9A-Za-z_][0-9A-Za-z_$]*$`. Example: `orders`.",
 										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
 									"relation_regex": &protocore.Schema{
 										Computed:       true,
+										Description:    "Regular expression matching the names of the relations to collect metrics for. Length must be between `1` and `128`. Example: `^orders_.*`.",
 										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
 									},
 									"relkind": &protocore.Schema{
-										Computed: true,
+										Computed:    true,
+										Description: "Only collect lock metrics for these relation kinds. Applies to ordinary tables when unset. Accepted values are the `relkind` values of `pg_class`: `r` (ordinary table), `i` (index), `S` (sequence), `t` (TOAST table), `m` (materialized view), `c` (composite type), `f` (foreign table), `p` (partitioned table). The possible values are `S`, `c`, `f`, `i`, `m`, `p`, `r` and `t`.",
 										Items: &protocore.Schema{
 											Computed: true,
 											Type:     protocore.SchemaTypeString,
@@ -1317,7 +1552,8 @@ func resourceSchemaInternal() *protocore.Schema {
 										Type: protocore.SchemaTypeList,
 									},
 									"schemas": &protocore.Schema{
-										Computed: true,
+										Computed:    true,
+										Description: "Only collect metrics for relations in these schemas. Applies to all schemas when unset.",
 										Items: &protocore.Schema{
 											Computed:       true,
 											Type:           protocore.SchemaTypeString,
@@ -1331,19 +1567,23 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"datadog_pgbouncer_enabled": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Enable Datadog PgBouncer Metric Tracking.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"datadog_tags": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Custom tags provided by user.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"comment": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Optional tag explanation. Maximum length: `1024`. Example: `Used to tag primary replica metrics`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"tag": &protocore.Schema{
+										Description:    "Tag format and usage are described here: https://docs.datadoghq.com/getting_started/tagging. Tags with prefix `aiven-` are reserved for Aiven. Length must be between `1` and `200`. Example: `replica:primary`.",
 										Required:       true,
 										Type:           protocore.SchemaTypeString,
 										ZeroNotAllowed: true,
@@ -1354,7 +1594,8 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"exclude_consumer_groups": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1362,7 +1603,8 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"exclude_topics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of topics to exclude.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1370,7 +1612,8 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"include_consumer_groups": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1378,7 +1621,8 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"include_topics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of topics to include.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1386,7 +1630,8 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"kafka_custom_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics. The possible values are `kafka.log.log_end_offset`, `kafka.log.log_size` and `kafka.log.log_start_offset`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1395,11 +1640,13 @@ func resourceSchemaInternal() *protocore.Schema {
 						},
 						"max_jmx_metrics": &protocore.Schema{
 							Computed:       true,
+							Description:    "Maximum number of JMX metrics to send. Value must be between `10` and `100000`. Example: `2000`.",
 							Type:           protocore.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
 						"mirrormaker_custom_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "List of custom metrics. The possible value is `kafka_mirrormaker_summary.replication_lag`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1407,26 +1654,31 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"opensearch": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Datadog Opensearch Options.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"cluster_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Cluster Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"index_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Index Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"pending_task_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Pending Task Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 									"pshard_stats_enabled": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeBool,
+										Computed:    true,
+										Description: "Enable Datadog Opensearch Primary Shard Monitoring.",
+										Type:        protocore.SchemaTypeBool,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -1434,13 +1686,15 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"redis": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Datadog Redis Options.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{"command_stats_enabled": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeBool,
+									Computed:    true,
+									Description: "Enable `command_stats` option in the agent's configuration. The default value is `false`.",
+									Type:        protocore.SchemaTypeBool,
 								}},
 								Type: protocore.SchemaTypeObject,
 							},
@@ -1452,34 +1706,46 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"description": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Description of the integration.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"destination_endpoint_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"destination_endpoint_id": &protocore.Schema{
+				Description: "Integration destination endpoint ID. The field conflicts with `destination_service_name`. Maximum length: `100`. Must match pattern: `^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"destination_endpoint_name": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Destination endpoint name.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
-			"destination_service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"destination_service_name": &protocore.Schema{
+				Description: "Destination service name. Maximum length: `64`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"destination_service_project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Destination service project name. Defaults to `project`. Maximum length: `63`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"destination_service_type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service type code.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"external_aws_cloudwatch_logs_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ExternalAwsCloudwatchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -1492,23 +1758,27 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"external_aws_cloudwatch_metrics_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ExternalAwsCloudwatchMetrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"dropped_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Metrics to not send to AWS CloudWatch (takes precedence over `extra_metrics`).",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"field": &protocore.Schema{
-										Required: true,
-										Type:     protocore.SchemaTypeString,
+										Description: "Identifier of a value in the metric. Maximum length: `1000`. Example: `used`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
 									},
 									"metric": &protocore.Schema{
-										Required: true,
-										Type:     protocore.SchemaTypeString,
+										Description: "Identifier of the metric. Maximum length: `1000`. Example: `java.lang:Memory`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -1516,17 +1786,20 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"extra_metrics": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "Metrics to allow through to AWS CloudWatch (in addition to default metrics).",
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"field": &protocore.Schema{
-										Required: true,
-										Type:     protocore.SchemaTypeString,
+										Description: "Identifier of a value in the metric. Maximum length: `1000`. Example: `used`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
 									},
 									"metric": &protocore.Schema{
-										Required: true,
-										Type:     protocore.SchemaTypeString,
+										Description: "Identifier of the metric. Maximum length: `1000`. Example: `java.lang:Memory`.",
+										Required:    true,
+										Type:        protocore.SchemaTypeString,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -1540,12 +1813,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"external_elasticsearch_logs_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ExternalElasticsearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -1558,12 +1833,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"external_opensearch_logs_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "ExternalOpensearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"selected_log_fields": &protocore.Schema{
-						Computed: true,
+						Computed:    true,
+						Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Items: &protocore.Schema{
 							Computed: true,
 							Type:     protocore.SchemaTypeString,
@@ -1576,59 +1853,70 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"flink_external_postgresql_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "FlinkExternalPostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"stringtype": &protocore.Schema{
-						Computed: true,
-						Type:     protocore.SchemaTypeString,
+						Computed:    true,
+						Description: "If stringtype is set to unspecified, parameters will be sent to the server as untyped values. The possible value is `unspecified`.",
+						Type:        protocore.SchemaTypeString,
 					}},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeList,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/integration_id`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"integration_id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Integration ID.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"integration_type": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service integration type. The possible values are `alert_triage_kafka`, `alertmanager`, `autoscaler`, `caching`, `clickhouse_credentials`, `clickhouse_kafka`, `clickhouse_postgresql`, `context_catalog_postgresql`, `dashboard`, `datadog`, `datahub_metadata_ingestion`, `datasource`, `disaster_recovery`, `external_aws_cloudwatch_logs`, `external_aws_cloudwatch_metrics`, `external_elasticsearch_logs`, `external_google_cloud_logging`, `external_opensearch_logs`, `flink`, `flink_external_bigquery`, `flink_external_kafka`, `flink_external_postgresql`, `internal_connectivity`, `jolokia`, `kafka_connect`, `kafka_connect_postgresql`, `kafka_logs`, `kafka_mirrormaker`, `logs`, `metrics`, `opensearch_cross_cluster_replication`, `opensearch_cross_cluster_search`, `opentelemetry`, `pg_for_analytics_credentials`, `postgresql_clickhouse_cdc`, `prometheus`, `read_replica`, `rsyslog`, `schema_registry_proxy`, `service_composition`, `stresstester`, `thanos_distributed_query`, `thanos_migrate`, `thanos_object_storage`, `thanoscompactor`, `thanosquery`, `thanosruler`, `thanosstore`, `vector` and `vmalert`. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"kafka_connect_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "KafkaConnect user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"kafka_connect": &protocore.Schema{
-						Computed: true,
-						IsObject: true,
+						Computed:    true,
+						Description: "Kafka Connect service configuration values.",
+						IsObject:    true,
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{
 								"config_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration data are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_configs`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"group_id": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "A unique string that identifies the Connect cluster group this worker belongs to. Maximum length: `249`. Example: `connect`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"offset_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration offsets are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_offsets`.",
+									Type:        protocore.SchemaTypeString,
 								},
 								"status_storage_topic": &protocore.Schema{
-									Computed: true,
-									Type:     protocore.SchemaTypeString,
+									Computed:    true,
+									Description: "The name of the topic where connector and task configuration status updates are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_status`.",
+									Type:        protocore.SchemaTypeString,
 								},
 							},
 							Type: protocore.SchemaTypeObject,
@@ -1641,18 +1929,21 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"kafka_logs_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "KafkaLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"kafka_topic": &protocore.Schema{
+							Description:    "Topic name. Length must be between `1` and `249`. Example: `mytopic`.",
 							Required:       true,
 							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"selected_log_fields": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1666,83 +1957,101 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"kafka_mirrormaker_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "KafkaMirrormaker user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"cluster_alias": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "The alias under which the Kafka cluster is known to MirrorMaker. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Maximum length: `128`. Must match pattern: `^[a-zA-Z0-9_.-]+$`. Example: `kafka-abc`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"kafka_mirrormaker": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Kafka MirrorMaker configuration values.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{
 									"consumer_auto_offset_reset": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Set where consumer starts to consume data. Value `earliest`: Start replication from the earliest offset. Value `latest`: Start replication from the latest offset. Default is `earliest`. The possible values are `earliest` and `latest`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"consumer_fetch_max_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of data the server should return for a fetch request. Default is `52428800` (50MiB). Maximum value: `104857600`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_fetch_max_wait_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of time the server will block before answering the fetch request if there isn't sufficient data to immediately satisfy `consumer_fetch_min_bytes`. Default is `500`. Maximum value: `600000`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_fetch_min_bytes": &protocore.Schema{
 										Computed:       true,
+										Description:    "The minimum amount of data the server should return for a fetch request. Default is `1`. Value must be between `1` and `5242880`. Example: `1024`.",
 										Type:           protocore.SchemaTypeInt,
 										ZeroNotAllowed: true,
 									},
 									"consumer_max_partition_fetch_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum amount of data per partition the server will return. Default is `1048576` (1MiB). Maximum value: `104857600`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_max_poll_records": &protocore.Schema{
 										Computed:       true,
+										Description:    "Set consumer `max.poll.records`. Default is `500`. Value must be between `100` and `20000`.",
 										Type:           protocore.SchemaTypeInt,
 										ZeroNotAllowed: true,
 									},
 									"consumer_receive_buffer_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The size of the TCP receive buffer (`SO_RCVBUF`) to use when reading data. Default is `65536` (64KiB). `-1` uses the OS default. Maximum value: `104857600`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"consumer_request_timeout_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum time the client will wait for a response to a request. Default is `30000` (30s). Maximum value: `600000`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_batch_size": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The batch size in bytes producer will attempt to collect before publishing to broker. Default is `16384` (16KiB). Maximum value: `5242880`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_buffer_memory": &protocore.Schema{
 										Computed:       true,
+										Description:    "The amount of bytes producer can use for buffering data before publishing to broker. Default is `33554432` (32MiB). Value must be between `5242880` and `134217728`.",
 										Type:           protocore.SchemaTypeInt,
 										ZeroNotAllowed: true,
 									},
 									"producer_compression_type": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeString,
+										Computed:    true,
+										Description: "Specify the default compression type for producers. This configuration accepts the standard compression codecs (`gzip`, `snappy`, `lz4`, `zstd`). It additionally accepts `none` which is the default and equivalent to no compression. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`.",
+										Type:        protocore.SchemaTypeString,
 									},
 									"producer_linger_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The linger time (ms) for waiting new data to arrive for publishing. Default is `0`. Maximum value: `5000`. Example: `100`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_max_request_size": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum request size in bytes. Default is `1048576` (1MiB). Maximum value: `268435456`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_request_timeout_ms": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The maximum time the client will wait for a response to a request. Default is `30000` (30s). Maximum value: `600000`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 									"producer_send_buffer_bytes": &protocore.Schema{
-										Computed: true,
-										Type:     protocore.SchemaTypeInt,
+										Computed:    true,
+										Description: "The size of the TCP send buffer (`SO_SNDBUF`) to use when sending data. Default is `131072` (128KiB). `-1` uses the OS default. Maximum value: `104857600`.",
+										Type:        protocore.SchemaTypeInt,
 									},
 								},
 								Type: protocore.SchemaTypeObject,
@@ -1756,6 +2065,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"logs_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "Logs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
@@ -1763,16 +2073,19 @@ func resourceSchemaInternal() *protocore.Schema {
 					Properties: map[string]*protocore.Schema{
 						"elasticsearch_index_days_max": &protocore.Schema{
 							Computed:       true,
+							Description:    "Elasticsearch index retention limit. Value must be between `1` and `10000`. The default value is `3`.",
 							Type:           protocore.SchemaTypeInt,
 							ZeroNotAllowed: true,
 						},
 						"elasticsearch_index_prefix": &protocore.Schema{
 							Computed:       true,
+							Description:    "Elasticsearch index prefix. Length must be between `1` and `1024`. Must match pattern: `^[a-z0-9][a-z0-9-_.]+$`. The default value is `logs`.",
 							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"selected_log_fields": &protocore.Schema{
-							Computed: true,
+							Computed:    true,
+							Description: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 							Items: &protocore.Schema{
 								Computed: true,
 								Type:     protocore.SchemaTypeString,
@@ -1786,94 +2099,115 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"metrics_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "Metrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"database": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of the database where to store metric datapoints. Only affects PostgreSQL destinations. Defaults to `metrics`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-_A-Za-z0-9]{0,39}$`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"retention_days": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeInt,
+							Computed:    true,
+							Description: "Number of days to keep old metrics. Only affects PostgreSQL destinations. Set to 0 for no automatic cleanup. Defaults to 30 days. Maximum value: `10000`.",
+							Type:        protocore.SchemaTypeInt,
 						},
 						"ro_username": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of a user that can be used to read metrics. This will be used for Grafana integration (if enabled) to prevent Grafana users from making undesired changes. Only affects PostgreSQL destinations. Defaults to `metrics_reader`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$`.",
+							Type:        protocore.SchemaTypeString,
 						},
 						"source_mysql": &protocore.Schema{
-							Computed: true,
-							IsObject: true,
+							Computed:    true,
+							Description: "Configuration options for metrics where source service is MySQL.",
+							IsObject:    true,
 							Items: &protocore.Schema{
 								Computed: true,
 								Properties: map[string]*protocore.Schema{"telegraf": &protocore.Schema{
-									Computed: true,
-									IsObject: true,
+									Computed:    true,
+									Description: "Configuration options for Telegraf MySQL input plugin.",
+									IsObject:    true,
 									Items: &protocore.Schema{
 										Computed: true,
 										Properties: map[string]*protocore.Schema{
 											"gather_event_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENT_WAITS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_file_events_stats": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.FILE_SUMMARY_BY_EVENT_NAME`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_index_io_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_INDEX_USAGE`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_info_schema_auto_inc": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather `auto_increment` columns and max values from information schema.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_innodb_metrics": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `INFORMATION_SCHEMA.INNODB_METRICS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_perf_events_statements": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENTS_STATEMENTS_SUMMARY_BY_DIGEST`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_process_list": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather thread state counts from `INFORMATION_SCHEMA.PROCESSLIST`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_replica_status": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from SHOW REPLICA STATUS command output.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_slave_status": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from SHOW SLAVE STATUS command output.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_io_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_TABLE`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_lock_waits": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_LOCK_WAITS`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"gather_table_schema": &protocore.Schema{
-												Computed: true,
-												Type:     protocore.SchemaTypeBool,
+												Computed:    true,
+												Description: "Gather metrics from `INFORMATION_SCHEMA.TABLES`.",
+												Type:        protocore.SchemaTypeBool,
 											},
 											"perf_events_statements_digest_text_limit": &protocore.Schema{
 												Computed:       true,
+												Description:    "Truncates digest text from `perf_events_statements` into this many characters. Value must be between `1` and `2048`. Example: `120`.",
 												Type:           protocore.SchemaTypeInt,
 												ZeroNotAllowed: true,
 											},
 											"perf_events_statements_limit": &protocore.Schema{
 												Computed:       true,
+												Description:    "Limits metrics from `perf_events_statements`. Value must be between `1` and `4000`. Example: `250`.",
 												Type:           protocore.SchemaTypeInt,
 												ZeroNotAllowed: true,
 											},
 											"perf_events_statements_time_limit": &protocore.Schema{
 												Computed:       true,
+												Description:    "Only include `perf_events_statements` whose last seen is less than this many seconds. Value must be between `1` and `2592000`. Example: `86400`.",
 												Type:           protocore.SchemaTypeInt,
 												ZeroNotAllowed: true,
 											},
@@ -1887,8 +2221,9 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type: protocore.SchemaTypeList,
 						},
 						"username": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeString,
+							Computed:    true,
+							Description: "Name of the user used to write metrics. Only affects PostgreSQL destinations. Defaults to `metrics_writer`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$`.",
+							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
@@ -1896,86 +2231,105 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"prometheus_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{"source_mysql": &protocore.Schema{
-						Computed: true,
-						IsObject: true,
+						Computed:    true,
+						Description: "Configuration options for metrics where source service is MySQL.",
+						IsObject:    true,
 						Items: &protocore.Schema{
 							Computed: true,
 							Properties: map[string]*protocore.Schema{"telegraf": &protocore.Schema{
-								Computed: true,
-								IsObject: true,
+								Computed:    true,
+								Description: "Configuration options for Telegraf MySQL input plugin.",
+								IsObject:    true,
 								Items: &protocore.Schema{
 									Computed: true,
 									Properties: map[string]*protocore.Schema{
 										"gather_event_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENT_WAITS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_file_events_stats": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.FILE_SUMMARY_BY_EVENT_NAME`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_index_io_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_INDEX_USAGE`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_info_schema_auto_inc": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather `auto_increment` columns and max values from information schema.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_innodb_metrics": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `INFORMATION_SCHEMA.INNODB_METRICS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_perf_events_statements": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.EVENTS_STATEMENTS_SUMMARY_BY_DIGEST`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_process_list": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather thread state counts from `INFORMATION_SCHEMA.PROCESSLIST`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_replica_status": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from SHOW REPLICA STATUS command output.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_slave_status": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from SHOW SLAVE STATUS command output.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_io_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_IO_WAITS_SUMMARY_BY_TABLE`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_lock_waits": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `PERFORMANCE_SCHEMA.TABLE_LOCK_WAITS`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"gather_table_schema": &protocore.Schema{
-											Computed: true,
-											Type:     protocore.SchemaTypeBool,
+											Computed:    true,
+											Description: "Gather metrics from `INFORMATION_SCHEMA.TABLES`.",
+											Type:        protocore.SchemaTypeBool,
 										},
 										"perf_events_statements_digest_text_limit": &protocore.Schema{
 											Computed:       true,
+											Description:    "Truncates digest text from `perf_events_statements` into this many characters. Value must be between `1` and `2048`. Example: `120`.",
 											Type:           protocore.SchemaTypeInt,
 											ZeroNotAllowed: true,
 										},
 										"perf_events_statements_limit": &protocore.Schema{
 											Computed:       true,
+											Description:    "Limits metrics from `perf_events_statements`. Value must be between `1` and `4000`. Example: `250`.",
 											Type:           protocore.SchemaTypeInt,
 											ZeroNotAllowed: true,
 										},
 										"perf_events_statements_time_limit": &protocore.Schema{
 											Computed:       true,
+											Description:    "Only include `perf_events_statements` whose last seen is less than this many seconds. Value must be between `1` and `2592000`. Example: `86400`.",
 											Type:           protocore.SchemaTypeInt,
 											ZeroNotAllowed: true,
 										},
@@ -1994,42 +2348,52 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"rsyslog_user_config": &protocore.Schema{
 				Computed:     true,
+				Description:  "Rsyslog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				IsObject:     true,
 				IsUserConfig: true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Properties: map[string]*protocore.Schema{
 						"escape_newlines": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Per-service override for escaping embedded newlines in log messages. When set, it overrides the rsyslog endpoint setting for this service. When unset, the endpoint setting applies.",
+							Type:        protocore.SchemaTypeBool,
 						},
 						"octet_counted_framing": &protocore.Schema{
-							Computed: true,
-							Type:     protocore.SchemaTypeBool,
+							Computed:    true,
+							Description: "Per-service override for octet-counted framing (RFC 6587 section `3.4.1`). When set, it overrides the rsyslog endpoint setting for this service. When unset, the endpoint setting applies.",
+							Type:        protocore.SchemaTypeBool,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
 				},
 				Type: protocore.SchemaTypeList,
 			},
-			"source_endpoint_id": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"source_endpoint_id": &protocore.Schema{
+				Description: "Integration source endpoint ID. The field conflicts with `source_service_name`. Maximum length: `100`. Must match pattern: `^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"source_endpoint_name": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source endpoint name.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_name": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source service name. Maximum length: `64`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_project": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Source service project name. Defaults to `project`. Maximum length: `63`. Can't be changed after creation.",
+				Type:        protocore.SchemaTypeString,
 			},
 			"source_service_type": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Service type code.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

@@ -175,6 +175,7 @@ type Scope struct {
 // Extend this struct if you need to override more fields and update the usage.
 type SchemaMeta struct {
 	Description           string `yaml:"description"`
+	TerraformDescription  string `yaml:"terraformDescription,omitempty"`
 	DeprecationMessage    string `yaml:"deprecationMessage,omitempty"`
 	TerminationProtection bool   `yaml:"terminationProtection,omitempty"`
 	// StateAttribute is the Terraform attribute polled by RefreshState.Desired and
@@ -505,15 +506,16 @@ type Item struct {
 	AtLeastOneOf  []string `yaml:"atLeastOneOf,omitempty"`
 	AlsoRequires  []string `yaml:"alsoRequires,omitempty"`
 
-	JSONName           string       `yaml:"jsonName,omitempty"`
-	HoistedFrom        string       `yaml:"_hoistedFrom,omitempty"`
-	Type               SchemaType   `yaml:"type,omitempty"`
-	Description        string       `yaml:"description,omitempty"`
-	DeprecationMessage string       `yaml:"deprecationMessage,omitempty"`
-	Format             StringFormat `yaml:"format,omitempty"`
-	Pattern            string       `yaml:"pattern,omitempty"`
-	Required           bool         `yaml:"_required,omitempty"`
-	Computed           bool         `yaml:"_computed,omitempty"`
+	JSONName             string       `yaml:"jsonName,omitempty"`
+	HoistedFrom          string       `yaml:"_hoistedFrom,omitempty"`
+	Type                 SchemaType   `yaml:"type,omitempty"`
+	Description          string       `yaml:"description,omitempty"`
+	TerraformDescription string       `yaml:"terraformDescription,omitempty"`
+	DeprecationMessage   string       `yaml:"deprecationMessage,omitempty"`
+	Format               StringFormat `yaml:"format,omitempty"`
+	Pattern              string       `yaml:"pattern,omitempty"`
+	Required             bool         `yaml:"_required,omitempty"`
+	Computed             bool         `yaml:"_computed,omitempty"`
 	// AutoComputed marks a user-settable scalar/enum that is echoed by the
 	// Read response for Optional+Computed promotion (plus UseStateForUnknown).
 	// Without this, d.Flatten(rsp) in the Read handler would write the server
@@ -568,7 +570,8 @@ type Item struct {
 	// A schema Default would plan the removed option back to the default and reset it, which SDKv2 never did.
 	// E.g. pg_stat_monitor_enable defaults to false. Its description ends with "The default value is `false`.",
 	// and removing pg_stat_monitor_enable = true from the config keeps the extension enabled.
-	DocDefault any `yaml:"_docDefault,omitempty"`
+	// A definition sets it when its Default differs from the API's: only a Terraform resource applies Default.
+	DocDefault any `yaml:"docDefault,omitempty"`
 
 	// DocExample is the example of the field schema, documented only: Example feeds the generated examples.
 	DocExample any `yaml:"_docExample,omitempty"`

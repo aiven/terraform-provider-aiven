@@ -7,29 +7,42 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func datasourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Gets information about OpenSearch Security configuration for an Aiven for OpenSearch® service.",
 		Properties: map[string]*protocore.Schema{
 			"admin_enabled": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Security plugin admin defined.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"admin_password": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Current os-sec-admin password.",
+				Sensitive:   true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"available": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Opensearch security available for the service.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"enabled": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Opensearch security enabled for the service.",
+				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				Type:        protocore.SchemaTypeString,
 			},
-			"project":      &protocore.Schema{Type: protocore.SchemaTypeString},
-			"service_name": &protocore.Schema{Type: protocore.SchemaTypeString},
+			"project": &protocore.Schema{
+				Description: "Project name.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"service_name": &protocore.Schema{
+				Description: "Service name.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,
@@ -40,39 +53,48 @@ func datasourceSchemaInternal() *protocore.Schema {
 }
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
+		Description: "Enables and manages [OpenSearch Security for an Aiven for OpenSearch® service](https://aiven.io/docs/products/opensearch/concepts/os-security).\n\nAfter enabling OpenSearch Security management, manage user authentication and access control with the OpenSearch Security Dashboard or OpenSearch Security API.\n\n**Once enabled, OpenSearch Security management cannot be disabled.** To disable it, [contact Aiven support](https://aiven.io/support-services).",
 		Properties: map[string]*protocore.Schema{
 			"admin_enabled": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Security plugin admin defined.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeBool,
 			},
 			"admin_password": &protocore.Schema{
+				Description:    "Current os-sec-admin password. Length must be between `8` and `256`.",
 				Required:       true,
+				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"available": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Opensearch security available for the service.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeBool,
 			},
 			"enabled": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeBool,
+				Computed:    true,
+				Description: "Opensearch security enabled for the service.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed: true,
-				ReadOnly: true,
-				Type:     protocore.SchemaTypeString,
+				Computed:    true,
+				Description: "Resource ID composed as: `project/service_name`.",
+				ReadOnly:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Project name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Required: true,
-				Type:     protocore.SchemaTypeString,
+				Description: "Service name. Can't be changed after creation.",
+				Required:    true,
+				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

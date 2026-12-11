@@ -127,7 +127,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"sync_group_offsets_interval_seconds": schema.Int64Attribute{
 				Computed:            true,
 				Default:             int64default.StaticInt64(1),
-				MarkdownDescription: "Frequency at which consumer group offsets are synced (default: 60, every minute). Minimum value: `1`. The default value is `1`.",
+				MarkdownDescription: "Frequency at which consumer group offsets are synced. Minimum value: `1`. The default value is `1`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 				Validators:          []validator.Int64{int64validator.AtLeast(1)},

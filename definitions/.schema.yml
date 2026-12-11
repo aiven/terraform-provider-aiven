@@ -40,6 +40,11 @@ properties:
       description:
         type: string
         description: Description/documentation for this resource type.
+      terraformDescription:
+        type: string
+        description: |
+          Terraform-only text, appended to `description` in the Terraform schema and docs.
+          The client-neutral schema leaves it out.
       deprecationMessage:
         type: string
         description: Deprecation message for this resource, if applicable.
@@ -197,6 +202,11 @@ properties:
       description:
         type: string
         description: Description/documentation for this datasource.
+      terraformDescription:
+        type: string
+        description: |
+          Terraform-only text, appended to `description` in the Terraform schema and docs.
+          The client-neutral schema leaves it out.
       deprecationMessage:
         type: string
         description: Deprecation message for this datasource, if applicable.
@@ -491,6 +501,11 @@ definitions:
       default:
         type: any
         $comment: Default value for this attribute
+      docDefault:
+        type: any
+        $comment: |
+          The API default, when `default` differs from it: other clients and the data source get
+          this one, and only the Terraform resource applies and documents `default`.
       dropDefault:
         type: boolean
         $comment: |
@@ -522,6 +537,11 @@ definitions:
         $comment: |
           Updated description for the attribute.
           Example: "The size of the instance in GB"
+      terraformDescription:
+        type: string
+        $comment: |
+          Terraform-only text, appended to `description` in the Terraform resource schema and docs.
+          Resources only. The client-neutral schema leaves it out.
       example:
         type: any
         $comment: |

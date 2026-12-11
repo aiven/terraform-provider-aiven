@@ -7,10 +7,12 @@ import (
 	"sync"
 
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/accountteam"
 	"github.com/aiven/go-client-codegen/handler/organization"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
+	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
 
 // permissionLock locks Upsert operation to run conflict validation.
@@ -25,11 +27,22 @@ const (
 var Resource = &protocore.Resource{
 	TypeName:       typeName,
 	IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
-	Schema:         resourceSchemaInternal(),
+	Schema:         patchedSchema(),
 	Read:           readPermission,
 	Create:         createPermission,
 	Update:         updatePermission,
 	Delete:         deletePermission,
+}
+
+// patchedSchema adds "permissions" enum values that are not yet in OpenAPI spec.
+// They are exactly the same as for teams.
+func patchedSchema() *protocore.Schema {
+	s := resourceSchemaInternal()
+	v := s.Properties["permissions"].Items.Properties["permissions"]
+	v.Description = userconfig.
+		Desc(v.Description).
+		PossibleValuesString(accountteam.TeamTypeChoices()...).BuildNeutral()
+	return s
 }
 
 func createPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

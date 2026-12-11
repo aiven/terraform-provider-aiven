@@ -211,3 +211,49 @@ This resource is in the limited availability stage and may change without notice
 		})
 	}
 }
+
+func TestDescriptionBuilder_BuildNeutral(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		desc *DescriptionBuilder
+		want string
+	}{
+		{
+			name: "words force new without replacement",
+			desc: Desc("Project name").ForceNew(),
+			want: "Project name. Can't be changed after creation.",
+		},
+		{
+			name: "drops the state behavior",
+			desc: Desc("Creates and manages a VPC").RemoveMissing(),
+			want: "Creates and manages a VPC.",
+		},
+		{
+			name: "drops the provider setting from the beta warning",
+			desc: Desc("Service setting").Beta().PossibleValuesString("a"),
+			want: "Service setting. \n\n**This resource is in the beta stage and may change without notice.** " +
+				"The possible value is `a`.",
+		},
+		{
+			name: "keeps the limited availability message of a beta",
+			desc: Desc("Service setting").Beta().LimitedAvailability(),
+			want: "Service setting. \n\n**This resource is in the beta stage and may change without notice.** " +
+				LimitedAvailabilityMessage,
+		},
+		{
+			name: "keeps the limited availability warning",
+			desc: Desc("Service setting").LimitedAvailability(),
+			want: Desc("Service setting").LimitedAvailability().Build(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			require.Equal(t, tt.want, tt.desc.BuildNeutral())
+		})
+	}
+}

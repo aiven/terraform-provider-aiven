@@ -42,7 +42,8 @@ remove:
 schema:
   billing_group_id:
     format: uuid
-    description: The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id). To set up proper dependencies please refer to this variable as a reference.
+    description: The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id).
+    terraformDescription: To set up proper dependencies please refer to this variable as a reference.
   name:
     required: true
   parent_id:

@@ -445,6 +445,7 @@ func createRootItem(scope *Scope) (*Item, error) {
 	// Overwrites the fields with the ones from the config
 	if scope.CurrentMeta != nil {
 		root.Description = or(scope.CurrentMeta.Description, root.Description)
+		root.TerraformDescription = or(scope.CurrentMeta.TerraformDescription, root.TerraformDescription)
 		root.DeprecationMessage = or(scope.CurrentMeta.DeprecationMessage, root.DeprecationMessage)
 	}
 
@@ -1251,6 +1252,8 @@ func mergeItem(parent, a, b *Item) (*Item, error) {
 	} else {
 		a.Description = orLonger(a.Description, b.Description)
 	}
+
+	a.TerraformDescription = or(b.TerraformDescription, a.TerraformDescription)
 
 	a.Parent = parent
 	a.AppearsIn |= b.AppearsIn
