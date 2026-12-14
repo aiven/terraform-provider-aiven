@@ -1,0 +1,25 @@
+name: Terraform script review
+
+on:
+  workflow_run:
+    workflows: [Unit Tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed Unit Tests run ID for the selected PR branch
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.path == '.github/workflows/unit-tests.yml' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Terraform script review is registered. Select the PR branch to test report publishing."
