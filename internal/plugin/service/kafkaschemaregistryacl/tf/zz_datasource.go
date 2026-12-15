@@ -9,11 +9,9 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaregistryacl"
@@ -26,7 +24,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Kafka Schema Registry ACL ID. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(40)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -36,7 +33,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("schema_registry_read", "schema_registry_write")},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
@@ -46,7 +42,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Schema Registry ACL entry resource name pattern. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name.",
@@ -56,7 +51,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Username. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

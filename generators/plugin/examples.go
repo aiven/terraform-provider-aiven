@@ -482,10 +482,10 @@ func exampleScalarItem(def *Definition, item *Item) (cty.Value, error) {
 		anyValue = stringFormats[item.Format].example
 	case !isEmpty(item.Example):
 		anyValue = item.Example
-	case item.Minimum > 0:
-		anyValue = item.Minimum
-	case item.Maximum > 0:
-		anyValue = item.Maximum
+	case item.Minimum != "":
+		anyValue = numberValue(item.Minimum)
+	case item.Maximum != "":
+		anyValue = numberValue(item.Maximum)
 	case item.IsEnum():
 		anyValue = item.Enum[0]
 	}

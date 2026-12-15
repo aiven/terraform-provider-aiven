@@ -35,7 +35,7 @@ func TestAccAivenServiceIntegration_should_fail(t *testing.T) {
 			{
 				Config:      testAccServiceIntegrationShouldFailResource(),
 				PlanOnly:    true,
-				ExpectError: regexp.MustCompile("Invalid Attribute Value Match"),
+				ExpectError: regexp.MustCompile(`(?s)source_endpoint_id.*must match the pattern`),
 			},
 		},
 	})
@@ -56,7 +56,7 @@ resource "terraform_data" "name" {
 }
 `, fields)
 	}
-	conflict := regexp.MustCompile("Invalid Attribute Combination")
+	conflict := regexp.MustCompile("can't be set with")
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
 			"aiven": providerserver.NewProtocol6WithError(&plugin.AivenProvider{GenClient: avngen.NewMockClient(t)}),
@@ -1092,7 +1092,7 @@ func TestServiceIntegrationExcludedTypes(t *testing.T) {
 				ProtoV6ProviderFactories: acc.NoopProviderServer(),
 				Steps: []resource.TestStep{{
 					PlanOnly:    true,
-					ExpectError: regexp.MustCompile(`(?s)Invalid Attribute Value Match.*integration_type`),
+					ExpectError: regexp.MustCompile(`(?s)integration_type.*must be one of`),
 					Config: fmt.Sprintf(`
 resource "aiven_service_integration" "test" {
   project                  = "my-project"

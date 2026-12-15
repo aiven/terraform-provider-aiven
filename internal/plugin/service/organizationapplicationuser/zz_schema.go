@@ -20,9 +20,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/user_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/user_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"is_super_admin": &protocore.Schema{
 				Computed:    true,
@@ -67,10 +68,11 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/user_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/user_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"is_super_admin": &protocore.Schema{
 				Computed:    true,
@@ -84,6 +86,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

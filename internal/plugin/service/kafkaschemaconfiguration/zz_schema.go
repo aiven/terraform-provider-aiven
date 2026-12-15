@@ -15,9 +15,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name.",
@@ -42,21 +43,25 @@ func resourceSchemaInternal() *protocore.Schema {
 			"compatibility_level": &protocore.Schema{
 				Computed:    true,
 				Description: "Compatibility level. The possible values are `BACKWARD`, `BACKWARD_TRANSITIVE`, `FORWARD`, `FORWARD_TRANSITIVE`, `FULL`, `FULL_TRANSITIVE` and `NONE`.",
+				Enum:        []any{"BACKWARD", "BACKWARD_TRANSITIVE", "FORWARD", "FORWARD_TRANSITIVE", "FULL", "FULL_TRANSITIVE", "NONE"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

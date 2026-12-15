@@ -797,6 +797,169 @@ func TestLifecycleUpdate(t *testing.T) {
 	})
 }
 
+func TestLifecycleUpdateForceNew(t *testing.T) {
+	t.Parallel()
+
+	str := &Schema{Type: SchemaTypeString}
+	noRefresh := func(t *testing.T, update View) (*Hub, *Resource) {
+		t.Helper()
+		r := &Resource{
+			TypeName:             lifecycleTestTypeName(t),
+			Read:                 func(context.Context, avngen.Client, ResourceData) error { return nil },
+			Update:               update,
+			RefreshStateDisabled: true,
+		}
+		completeTestResource(t, r)
+		return New(nil, &Cache{}), r
+	}
+
+	t.Run("changed root ForceNew field", func(t *testing.T) {
+		t.Parallel()
+
+		sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+			"id":     {Type: SchemaTypeString, Computed: true},
+			"region": {Type: SchemaTypeString, ForceNew: true},
+		}}
+		updateCalled := false
+		h, r := noRefresh(t, func(context.Context, avngen.Client, ResourceData) error {
+			updateCalled = true
+			return nil
+		})
+		r.Schema = sch
+
+		d, err := NewData(sch, []string{"id"},
+			WithPlan(map[string]any{"id": "r", "region": "b"}),
+			WithState(map[string]any{"id": "r", "region": "a"}),
+		)
+		require.NoError(t, err)
+
+		_, err = h.Update(t.Context(), r, d, nil)
+		var e *Error
+		require.ErrorAs(t, err, &e)
+		require.Equal(t, KindInvalid, e.Kind)
+		require.ErrorIs(t, err, ErrInvalid)
+		require.Contains(t, err.Error(), "region: can't be changed after creation")
+		require.False(t, updateCalled)
+	})
+
+	t.Run("changed ForceNew inside is object block", func(t *testing.T) {
+		t.Parallel()
+
+		sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+			"id": {Type: SchemaTypeString, Computed: true},
+			"block": {
+				Type:     SchemaTypeList,
+				IsObject: true,
+				Items: &Schema{
+					Type: SchemaTypeObject,
+					Properties: map[string]*Schema{
+						"field": {Type: SchemaTypeString, ForceNew: true},
+					},
+				},
+			},
+		}}
+		updateCalled := false
+		h, r := noRefresh(t, func(context.Context, avngen.Client, ResourceData) error {
+			updateCalled = true
+			return nil
+		})
+		r.Schema = sch
+
+		planBlock := []any{map[string]any{"field": "new"}}
+		stateBlock := []any{map[string]any{"field": "old"}}
+		d, err := NewData(sch, []string{"id"},
+			WithPlan(map[string]any{"id": "r", "block": planBlock}),
+			WithState(map[string]any{"id": "r", "block": stateBlock}),
+		)
+		require.NoError(t, err)
+
+		_, err = h.Update(t.Context(), r, d, nil)
+		var e *Error
+		require.ErrorAs(t, err, &e)
+		require.Equal(t, KindInvalid, e.Kind)
+		require.Contains(t, err.Error(), "block.0.field: can't be changed after creation")
+		require.False(t, updateCalled)
+	})
+
+	t.Run("unchanged ForceNew passes", func(t *testing.T) {
+		t.Parallel()
+
+		sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+			"id":     {Type: SchemaTypeString, Computed: true},
+			"region": {Type: SchemaTypeString, ForceNew: true},
+			"label":  str,
+		}}
+		updateCalled := false
+		h, r := noRefresh(t, func(context.Context, avngen.Client, ResourceData) error {
+			updateCalled = true
+			return nil
+		})
+		r.Schema = sch
+
+		d, err := NewData(sch, []string{"id"},
+			WithPlan(map[string]any{"id": "r", "region": "a", "label": "b"}),
+			WithState(map[string]any{"id": "r", "region": "a", "label": "a"}),
+		)
+		require.NoError(t, err)
+
+		changed, err := h.Update(t.Context(), r, d, nil)
+		require.NoError(t, err)
+		require.True(t, changed)
+		require.True(t, updateCalled)
+	})
+}
+
+func TestHubValidateSchemaRules(t *testing.T) {
+	t.Parallel()
+
+	client := struct{ avngen.Client }{}
+	tests := []struct {
+		name         string
+		client       avngen.Client
+		config       map[string]any
+		wantErr      string
+		wantValidate bool
+	}{
+		{name: "a broken rule skips ValidateConfig", client: client, config: map[string]any{"name": "ab"}, wantErr: "name: length must be at least 3"},
+		{name: "ValidateConfig runs after the rules", client: client, config: map[string]any{"name": "abc"}, wantValidate: true},
+		{name: "without a client, only the rules", config: map[string]any{"name": "abc"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			validated := false
+			r := &Resource{
+				TypeName: lifecycleTestTypeName(t),
+				Read:     func(context.Context, avngen.Client, ResourceData) error { return nil },
+				Schema: &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+					"id":   {Type: SchemaTypeString, Computed: true},
+					"name": {Type: SchemaTypeString, MinLength: 3},
+				}},
+				ValidateConfig: func(context.Context, avngen.Client, ResourceData) error {
+					validated = true
+					return nil
+				},
+			}
+			completeTestResource(t, r)
+			d, err := NewData(r.Schema, []string{"id"}, WithConfig(tt.config, tt.config))
+			require.NoError(t, err)
+
+			err = New(tt.client, &Cache{}).Validate(t.Context(), r, d)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				var e *Error
+				require.ErrorAs(t, err, &e)
+				require.Equal(t, KindInvalid, e.Kind)
+				require.ErrorIs(t, err, ErrInvalid)
+				require.ErrorContains(t, err, tt.wantErr)
+			}
+			require.Equal(t, tt.wantValidate, validated)
+		})
+	}
+}
+
 // Terraform creates resources in parallel: of those with one identity, only one reaches the API.
 func TestLifecycleCreateConcurrently(t *testing.T) {
 	t.Parallel()

@@ -5,7 +5,7 @@ resource "aiven_kafka_quota" "example" {
   // OPTIONAL FIELDS
   client_id          = "abc123" // Force new
   user               = "alice" // Force new
-  consumer_byte_rate = 1073741824
-  producer_byte_rate = 1073741824
-  request_percentage = 100
+  consumer_byte_rate = 0
+  producer_byte_rate = 0
+  request_percentage = 0
 }

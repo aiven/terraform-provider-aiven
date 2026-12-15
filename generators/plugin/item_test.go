@@ -352,7 +352,7 @@ func TestDescriptionExample(t *testing.T) {
 		"Mode. The possible values are `a` and `b`.": {Description: "Mode", Type: SchemaTypeString, Enum: []any{"a", "b"}, Example: "a"},
 		"Port, defaults to 80.":                      {Description: "Port, defaults to 80", Type: SchemaTypeInteger, Example: 8080},
 		"Messages. Example: `9223372036854775807`.": {
-			Description: "Messages", Type: SchemaTypeInteger, Maximum: math.MaxInt64, DocExample: float64(math.MaxInt64),
+			Description: "Messages", Type: SchemaTypeInteger, Maximum: "9223372036854775807", DocExample: float64(math.MaxInt64),
 		},
 	}
 	for want, item := range cases {

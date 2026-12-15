@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/dave/jennifer/jen"
 )
@@ -274,29 +276,17 @@ func genAttributeValues(def *Definition, entity entityType, item *Item) (map[str
 		}
 	}
 
-	// Validation only sees the configuration, a computed attribute needs none.
-	if item.RendersAsAttribute(def, entity) {
-		return values, nil
-	}
-
-	// So far no validations for datasources. Resource object blocks are always
-	// singletons even when rendered as ListNestedBlock for SDKv2 compatibility.
-	if !item.IsReadOnly(def, entity) || (entity.isResource() && item.IsObject()) {
-		validators, err := genValidators(def, entity, item)
+	if validatesConfig(def, entity, item) && entity.isResource() && item.Default != nil {
+		value, err := genDefault(item)
 		if err != nil {
 			return nil, err
 		}
+		values["Default"] = value
+	}
 
-		if len(validators) > 0 {
-			values["Validators"] = jen.Index().Qual(validatorPackage, item.TFType()).Values(validators...)
-		}
-
-		if entity.isResource() && item.Default != nil {
-			value, err := genDefault(item)
-			if err != nil {
-				return nil, err
-			}
-			values["Default"] = value
+	if validatesConfig(def, entity, item) && !entity.isResource() {
+		if v := newItemRules(def, entity, item).groupValidators(item); len(v) > 0 {
+			values["Validators"] = jen.Index().Qual(validatorPackage, item.TFType()).Values(v...)
 		}
 	}
 
@@ -353,7 +343,7 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 		params[jen.Id("Items")] = items
 	}
 
-	if entity.isResource() && max(item.Minimum, item.MinItems, item.MinLength) > 0 {
+	if entity.isResource() && max(numberToInt(item.Minimum, true), item.MinItems, item.MinLength) > 0 {
 		params[jen.Id("ZeroNotAllowed")] = jen.True()
 	}
 
@@ -469,10 +459,46 @@ func genSchemaInternal(def *Definition, entity entityType, item *Item) (jen.Code
 	}
 
 	// Set on the field, i.e., the list of a single object, not on its items
-	if item.Parent == nil || item.Parent.Items != item {
+	isItems := item.Parent != nil && item.Parent.Items == item
+	if !isItems {
 		if desc := descriptionBuilder(def, entity, item, false).BuildNeutral(); desc != "" {
 			params[jen.Id("Description")] = jen.Lit(desc)
 		}
+	}
+
+	if !item.IsRoot() && !isItems {
+		var rules itemRules
+		if validatesConfig(def, entity, item) {
+			rules = newItemRules(def, entity, item)
+		}
+		siblings := item.Parent.PropertiesByEntity(entity)
+		for _, name := range slices.Concat(rules.conflictsWith, rules.exactlyOneOf, rules.atLeastOneOf, rules.alsoRequires) {
+			if _, ok := siblings[name]; !ok {
+				return nil, fmt.Errorf("%s: a field group names %q, which isn't a sibling field", item.Name, name)
+			}
+		}
+		if !entity.isResource() {
+			// A data source lookup is Terraform's only: its groups are validators, see groupValidators.
+			rules.conflictsWith, rules.exactlyOneOf, rules.atLeastOneOf, rules.alsoRequires = nil, nil, nil, nil
+		}
+		for _, name := range rules.alsoRequires {
+			if terraformOnly(siblings[name]) && !terraformOnly(item) {
+				return nil, fmt.Errorf("%s: requires %q, which only Terraform has", item.Name, name)
+			}
+		}
+		maps.Copy(params, rules.schemaParams())
+		if terraformOnly(item) {
+			params[jen.Id("TerraformOnly")] = jen.True()
+		}
+	}
+
+	scalarItems := isItems && item.Parent.IsArray() && item.IsScalar() && item.Type != SchemaTypeBoolean
+	if scalarItems && len(item.Enum) > 0 && validatesConfig(def, entity, item.Parent) {
+		params[jen.Id("Enum")] = enumValues(item.Enum)
+	}
+
+	if entity.isResource() && item.ForceNew && !item.InUserConfig() && !item.IsNested() && !isItems {
+		params[jen.Id("ForceNew")] = jen.True()
 	}
 
 	if item.Sensitive {

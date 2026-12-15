@@ -44,6 +44,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"billing_group_id": &protocore.Schema{
 				Description: "Billing group ID.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"billing_group_name": &protocore.Schema{
@@ -62,12 +63,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/billing_group_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/billing_group_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"payment_method": &protocore.Schema{
@@ -116,6 +119,7 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"billing_address_id": &protocore.Schema{
 				Description: "Billing address ID. Maximum length: `36`.",
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -124,6 +128,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
 						Description: "Email. Maximum length: `254`.",
+						MaxLength:   254,
 						Required:    true,
 						Type:        protocore.SchemaTypeString,
 					}},
@@ -138,6 +143,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{"email": &protocore.Schema{
 						Description: "Email. Maximum length: `254`.",
+						MaxLength:   254,
 						Required:    true,
 						Type:        protocore.SchemaTypeString,
 					}},
@@ -155,6 +161,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"billing_group_name": &protocore.Schema{
 				Description:    "Billing Group Name. Length must be between `1` and `128`.",
+				MaxLength:      128,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
@@ -167,16 +175,20 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"custom_invoice_text": &protocore.Schema{
 				Description: "Extra billing text. Maximum length: `256`.",
+				MaxLength:   256,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/billing_group_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/billing_group_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -187,11 +199,13 @@ func resourceSchemaInternal() *protocore.Schema {
 					Properties: map[string]*protocore.Schema{
 						"payment_method_id": &protocore.Schema{
 							Description: "Payment method ID. Maximum length: `36`.",
+							MaxLength:   36,
 							Required:    true,
 							Type:        protocore.SchemaTypeString,
 						},
 						"payment_method_type": &protocore.Schema{
 							Description: "An enumeration. The possible values are `aws_subscription`, `azure_subscription`, `bank_transfer`, `credit_card`, `custom` and `gcp_subscription`.",
+							Enum:        []any{"aws_subscription", "azure_subscription", "bank_transfer", "credit_card", "custom", "gcp_subscription"},
 							Required:    true,
 							Type:        protocore.SchemaTypeString,
 						},
@@ -199,10 +213,12 @@ func resourceSchemaInternal() *protocore.Schema {
 					Required: true,
 					Type:     protocore.SchemaTypeObject,
 				},
-				Type: protocore.SchemaTypeList,
+				MaxItems: 1,
+				Type:     protocore.SchemaTypeList,
 			},
 			"shipping_address_id": &protocore.Schema{
 				Description: "Shipping address ID. Maximum length: `36`.",
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

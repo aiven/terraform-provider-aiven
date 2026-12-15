@@ -10,9 +10,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "Lists Kafka topics for a service.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name.",

@@ -21,9 +21,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/pool_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/pool_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"pool_mode": &protocore.Schema{
 				Computed:    true,
@@ -32,6 +33,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"pool_name": &protocore.Schema{
 				Description: "PgBouncer connection pool name.",
+				MaxLength:   63,
 				Type:        protocore.SchemaTypeString,
 			},
 			"pool_size": &protocore.Schema{
@@ -73,38 +75,48 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"database_name": &protocore.Schema{
 				Description: "Service database name. Maximum length: `63`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   63,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/pool_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/pool_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"pool_mode": &protocore.Schema{
 				Computed:    true,
 				Description: "PGBouncer pool mode. The possible values are `session`, `statement` and `transaction`. The default value is `transaction`.",
+				Enum:        []any{"session", "statement", "transaction"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"pool_name": &protocore.Schema{
 				Description: "PgBouncer connection pool name. Maximum length: `63`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   63,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"pool_size": &protocore.Schema{
 				Computed:       true,
 				Description:    "Size of PGBouncer's PostgreSQL side connection pool. Value must be between `1` and `10000`. The default value is `10`.",
+				Maximum:        "10000",
+				Minimum:        "1",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -120,6 +132,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"username": &protocore.Schema{
 				Description:    "Service username. Length must be between `1` and `64`.",
+				MaxLength:      64,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},

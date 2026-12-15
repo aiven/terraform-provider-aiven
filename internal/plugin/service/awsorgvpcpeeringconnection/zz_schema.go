@@ -11,10 +11,12 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
 				Description: "AWS account ID.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
 				Description: "AWS VPC ID.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_peering_connection_id": &protocore.Schema{
@@ -24,12 +26,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"aws_vpc_region": &protocore.Schema{
 				Description: "The AWS region of the peered VPC. For example, `eu-central-1`.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
@@ -37,6 +41,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peering_connection_id": &protocore.Schema{
@@ -63,11 +68,15 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
 				Description: "AWS account ID. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
 				Description: "AWS VPC ID. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -79,22 +88,28 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"aws_vpc_region": &protocore.Schema{
 				Description: "The AWS region of the peered VPC. For example, `eu-central-1`. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

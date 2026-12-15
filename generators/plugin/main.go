@@ -245,11 +245,7 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 				codes = append(codes, views...)
 			}
 
-			viewFile := newFile(
-				pkgName,
-				avnGenHandlerPackage+def.ClientHandler,
-				entity.Import(entityValidatorPkgFmt),
-			)
+			viewFile := newFile(pkgName, avnGenHandlerPackage+def.ClientHandler)
 			for _, v := range codes {
 				viewFile.Add(v).Line()
 			}
@@ -737,9 +733,6 @@ func fromOperationID(scope *Scope, operation *Operation, root *Item) error {
 var reTFName = regexp.MustCompile(`[^a-zA-Z0-9_]+`)
 
 func newItem(scope *Scope, parent *Item, name string, s *OASchema, required bool, appearsIn AppearsIn, hoistedFrom string) (*Item, error) {
-	// Item bounds are ints. Integer bounds round inward, which is exact,
-	// number bounds round outward, so no valid value is rejected.
-	isInteger := s.Type == SchemaTypeInteger
 	item := &Item{
 		Parent: parent,
 		// Adds "AppearsIn" from the parent to the item.
@@ -761,8 +754,8 @@ func newItem(scope *Scope, parent *Item, name string, s *OASchema, required bool
 		MaxItems:           s.MaxItems,
 		MinLength:          s.MinLength,
 		MaxLength:          s.MaxLength,
-		Minimum:            numberToInt(s.Minimum, isInteger),
-		Maximum:            numberToInt(s.Maximum, !isInteger),
+		Minimum:            s.Minimum,
+		Maximum:            s.Maximum,
 		Format:             s.Format,
 		Pattern:            s.Pattern,
 		ForceNew:           s.CreateOnly || s.CreateOnlyExt,
@@ -1238,10 +1231,10 @@ func mergeItem(parent, a, b *Item) (*Item, error) {
 		a.Maximum = b.Maximum
 	} else if b.AppearsIn == 0 {
 		// User defined values in definition.yml
-		if b.Minimum != 0 {
+		if b.Minimum != "" {
 			a.Minimum = b.Minimum
 		}
-		if b.Maximum != 0 {
+		if b.Maximum != "" {
 			a.Maximum = b.Maximum
 		}
 	}

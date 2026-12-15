@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -206,8 +207,8 @@ type SchemaMeta struct {
 	SchemaOverride map[string]*Item `yaml:"schemaOverride,omitempty"`
 
 	// ExactlyOneOf declares the datasource's top-level "exactly one of"
-	// discriminator group. Drives the example LOOKUP hint and the
-	// `datasourcevalidator.ExactlyOneOf` block in datasourceConfigValidators.
+	// discriminator group. Drives the example LOOKUP hint and the fields'
+	// ExactlyOneOf rule.
 	ExactlyOneOf []string `yaml:"exactlyOneOf,omitempty"`
 }
 
@@ -534,22 +535,22 @@ type Item struct {
 	//   - Appears in a Create request body AND a Read response body (per-op,
 	//     see Operations.AppearsInHandler). E.g. kafka_topic.retention_bytes:
 	//     user sets it on create, server defaults it, Read echoes the value.
-	AutoComputed bool  `yaml:"_autoComputed,omitempty"`
-	Virtual      bool  `yaml:"_virtual,omitempty"` // The field doesn't appear in API request/response. Only "id" for now.
-	Nullable     bool  `yaml:"_nullable,omitempty"`
-	Optional     bool  `yaml:"_optional,omitempty"`
-	Sensitive    bool  `yaml:"_sensitive,omitempty"`
-	ForceNew     bool  `yaml:"_forceNew,omitempty"`
-	Default      any   `yaml:"default,omitempty"`
-	Enum         []any `yaml:"enum,omitempty"`
-	EnumExclude  []any `yaml:"enumExclude,omitempty"` // Removes values from the OpenAPI enum, e.g., the internal types
-	MinLength    int   `yaml:"minLength,omitempty"`
-	MaxLength    int   `yaml:"maxLength,omitempty"`
-	MinItems     int   `yaml:"minItems,omitempty"`
-	MaxItems     int   `yaml:"maxItems,omitempty"`
-	Minimum      int   `yaml:"minimum,omitempty"`
-	Maximum      int   `yaml:"maximum,omitempty"`
-	Example      any   `yaml:"example,omitempty"`
+	AutoComputed bool        `yaml:"_autoComputed,omitempty"`
+	Virtual      bool        `yaml:"_virtual,omitempty"` // The field doesn't appear in API request/response. Only "id" for now.
+	Nullable     bool        `yaml:"_nullable,omitempty"`
+	Optional     bool        `yaml:"_optional,omitempty"`
+	Sensitive    bool        `yaml:"_sensitive,omitempty"`
+	ForceNew     bool        `yaml:"_forceNew,omitempty"`
+	Default      any         `yaml:"default,omitempty"`
+	Enum         []any       `yaml:"enum,omitempty"`
+	EnumExclude  []any       `yaml:"enumExclude,omitempty"` // Removes values from the OpenAPI enum, e.g., the internal types
+	MinLength    int         `yaml:"minLength,omitempty"`
+	MaxLength    int         `yaml:"maxLength,omitempty"`
+	MinItems     int         `yaml:"minItems,omitempty"`
+	MaxItems     int         `yaml:"maxItems,omitempty"`
+	Minimum      json.Number `yaml:"minimum,omitempty"`
+	Maximum      json.Number `yaml:"maximum,omitempty"`
+	Example      any         `yaml:"example,omitempty"`
 
 	// DisableExample keeps the field out of the generated examples, e.g., a block the service type rejects.
 	DisableExample bool `yaml:"disableExample,omitempty"`

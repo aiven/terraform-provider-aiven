@@ -6,16 +6,13 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureorgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -25,7 +22,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The ID of the Azure subscription in UUID4 format. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -41,25 +37,21 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Organization VPC ID. Must be a valid UUID. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_azure_app_id": schema.StringAttribute{
 				MarkdownDescription: "Azure app registration id in UUID4 form that is allowed to create a peering to the peer vnet. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_azure_tenant_id": schema.StringAttribute{
 				MarkdownDescription: "Azure tenant id in UUID4 form. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_resource_group": schema.StringAttribute{
 				MarkdownDescription: "The name of the Azure resource group associated with the VNet. Maximum length: `1024`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"peering_connection_id": schema.StringAttribute{
 				Computed:            true,
@@ -74,7 +66,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The name of the Azure VNet. Maximum length: `1024`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkauser"
@@ -56,7 +54,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"username": schema.StringAttribute{
 				MarkdownDescription: "Service username.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

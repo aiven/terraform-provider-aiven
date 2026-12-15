@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -39,7 +37,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"parent_id": schema.StringAttribute{
 				Computed:            true,
@@ -48,7 +45,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project_id": schema.StringAttribute{
 				MarkdownDescription: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"technical_emails": schema.SetAttribute{
 				Computed:            true,

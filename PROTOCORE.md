@@ -81,6 +81,66 @@ The move is incremental, and Terraform behavior stays the same at each step:
 TODO: move `internal/plugin/service` and `internal/plugin/modifiers` to `protocore`. "Plugin"
 names the Terraform plugin, which they no longer are.
 
+## Validation
+
+A definition gives two `protocore.Resource` values: the resource, and the data source with
+`DataSource` set. Every tool runs resources through the hub. Only Terraform runs data
+sources; the CLI and MCP read a resource by its identity fields. Below, "tf" is the
+service's `tf/` subpackage and the Terraform adapter.
+
+```
+   Terraform           Terraform              CLI, MCP:              CLI, MCP:
+   resource            data source            create, update         get
+       │                    │                      │                     │
+╭──────┴────────────────────┴──────╮               │                     │
+│ tf schema: types, Required       │               │                     │
+╰──────┬────────────────────┬──────╯               │                     │
+       │          ╭─────────┴────────╮   ╭─────────┴────────╮            │
+       │          │ tf validators:   │   │ schema without   │            │
+       │          │ lookup, groups   │   │ TerraformOnly    │            │
+       │          ╰─────────┬────────╯   ╰─────────┬────────╯            │
+       ▼                    ▼                      ▼                     │
+╭─────────────────────── Hub.Validate ────────────────────────╮          │
+│ Schema.Check: field rules, a resource's groups and Required │          │
+│ Resource.ValidateConfig: API checks, given a client         │          │
+╰──────┬────────────────────┬──────────────────────┬──────────╯          │
+       ▼                    ▼                      ▼                     ▼
+  Plan, Create,          Hub.Read            Hub.Plan, Create,       Hub.Read
+  Update, Delete                             Update
+```
+
+| Rule                                                           | Resource                                     | Data source               |
+|----------------------------------------------------------------|----------------------------------------------|---------------------------|
+| Types, `Required`                                              | tf schema, `protocore.Schema`                | tf schema                 |
+| Range, length, pattern, format, enum, item count               | `protocore.Schema`                           | `protocore.Schema`        |
+| Field groups: conflicts, requires, exactly or at least one     | `protocore.Schema`                           | tf validators             |
+| Lookup: `id` or the identity fields, `datasource.exactlyOneOf` |                                              | tf `ConfigValidators`     |
+| API checks, e.g. that a referenced object exists               | `Resource.ValidateConfig`                    |                           |
+| `ForceNew`                                                     | `Hub.Update` refuses, tf plans a replacement |                           |
+
+Terraform checks types and `Required` before the provider sees the configuration, then runs
+the tf validators, then `Hub.Validate`. The tf adapter reports each broken rule on its
+attribute. The CLI and MCP have no validators of their own, so a rule they must enforce goes
+in `protocore.Schema` or `Resource.ValidateConfig`.
+
+`Hub.Plan` is the CLI and MCP counterpart of `terraform plan`, and runs after
+`Hub.Validate`. It runs `ModifyPlan`, then the checks of `Create` (no object has the
+identity yet) or `Update` (the service is ready, and there is something to send). It also
+finds the fields that force a replacement. It writes nothing. Terraform's plan runs only
+`ModifyPlan`, through `Hub.ModifyPlan`; the checks of `Create` and `Update` run at apply.
+
+The CLI and MCP schemas leave out `TerraformOnly` fields and their rules, see the design
+decisions. A deprecated field the API still has stays an input in every tool. The
+generator copies a `TerraformOnly` field's groups onto their shared members, and fails if
+another field requires a `TerraformOnly` one: only Terraform could satisfy that. Two cases:
+
+- `aiven_aws_vpc_peering_connection` takes `exactlyOneOf: [vpc_id, project]`. `vpc_id` is
+  deprecated and so `TerraformOnly`, and `project` carries the group too. Terraform accepts
+  either field. The CLI has no `vpc_id`, so `project` is required there.
+- The `aiven_organization` data source takes exactly one of `id` and `name`. The rule is a
+  tf `ConfigValidators`, as the CLI reads the resource by its identity fields. A CLI `list`
+  would filter with its own optional fields.
+
 ## Design decisions
 
 Check every design against these.
@@ -100,4 +160,12 @@ Check every design against these.
   eventual consistency hide changes, so such a race can't be detected reliably. Races
   inside the process are guarded: two Terraform resources with the same identity conflict.
 - **The manifest is the only source of behavior.** A tool adds no rules of its own, so the
-  same input gets the same verdict everywhere.
+  same input gets the same verdict everywhere. The generator renders the rules into
+  `protocore.Schema`, and only `Hub.Validate` checks them. Every tool calls it before
+  `Create` or `Update`.
+- **Some fields and their rules exist only in Terraform.** A write-only field keeps a
+  secret out of the state. The composed `id` isn't in the API. A deprecated field the API
+  lacks has no configurations to keep working in the CLI or MCP. The generator marks these
+  fields `TerraformOnly`, and the CLI and MCP leave them out.
+- **A data source lookup is Terraform's.** The CLI and MCP read by the identity fields and
+  filter lists, so a lookup's rules stay tf validators.

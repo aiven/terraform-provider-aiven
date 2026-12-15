@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -11,7 +13,12 @@ import (
 
 // on binds r to the client and cache for one operation.
 func (h *Hub) on(r *Resource) *lifecycle {
-	return &lifecycle{client: h.client, r: r, cache: h.cache, retryNotFound: h.retryNotFound}
+	return &lifecycle{
+		client:        h.client,
+		r:             r,
+		cache:         h.cache,
+		retryNotFound: h.retryNotFound,
+	}
 }
 
 // lifecycle runs one operation of r.
@@ -182,6 +189,10 @@ func (g *lifecycle) update(ctx context.Context, d ResourceData, checkpoint Check
 	if checkpoint == nil {
 		checkpoint = func() {}
 	}
+	// Terraform plans a replacement instead, so it never gets here.
+	if path := changedForceNew(g.r.Schema, d, ""); path != "" {
+		return false, fmt.Errorf("%w: %s: can't be changed after creation", ErrInvalid, path)
+	}
 	if err := g.checkServiceReady(ctx, d); err != nil {
 		return false, err
 	}
@@ -263,4 +274,21 @@ func retryNotFound(read View, delay time.Duration) View {
 			return pollFail, err
 		})
 	}
+}
+
+// changedForceNew returns the first ForceNew field d changes. It looks into objects, but not into
+// lists, sets or maps of them.
+func changedForceNew(s *Schema, d ResourceData, path string) string {
+	for _, name := range slices.Sorted(maps.Keys(s.Properties)) {
+		prop, key := s.Properties[name], joinPath(path, name)
+		switch {
+		case prop.ForceNew && d.HasChange(key):
+			return key
+		case prop.IsObject:
+			if changed := changedForceNew(prop.Items, d, key+".0"); changed != "" {
+				return changed
+			}
+		}
+	}
+	return ""
 }

@@ -6,12 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -27,37 +24,31 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				DeprecationMessage:  "Use `parent_id` instead. This field will be removed in the next major release.",
 				MarkdownDescription: "Account ID. Maximum length: `36`. **Deprecated**: Use `parent_id` instead. This field will be removed in the next major release.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"address_lines": schema.SetAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Address lines 1 and 2. For example, street, PO box, or building.",
 				Optional:            true,
-				Validators:          []validator.Set{setvalidator.SizeAtMost(3)},
 			},
 			"billing_contact_emails": schema.SetAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "List of billing groups contact email addresses.",
 				Optional:            true,
-				Validators:          []validator.Set{setvalidator.SizeAtMost(10)},
 			},
 			"billing_currency": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Billing currency. The possible values are `AUD`, `CAD`, `CHF`, `DKK`, `EUR`, `GBP`, `JPY`, `NOK`, `NZD`, `SEK`, `SGD` and `USD`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("AUD", "CAD", "CHF", "DKK", "EUR", "GBP", "JPY", "NOK", "NZD", "SEK", "SGD", "USD")},
 			},
 			"billing_emails": schema.SetAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "List of project billing email addresses.",
 				Optional:            true,
-				Validators:          []validator.Set{setvalidator.SizeAtMost(10)},
 			},
 			"billing_extra_text": schema.StringAttribute{
 				MarkdownDescription: "Extra text to be included in all project invoices, e.g. purchase order or cost center number. Maximum length: `1000`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 			},
 			"billing_group_id": schema.StringAttribute{
 				Computed:            true,
@@ -72,13 +63,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Address city. Maximum length: `50`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(50)},
 			},
 			"company": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Name of a company. Maximum length: `83`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(83)},
 			},
 			"copy_from_billing_group": schema.StringAttribute{
 				MarkdownDescription: "Billing group ID.",
@@ -88,7 +77,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Two letter ISO country code. Maximum length: `2`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(2)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -98,7 +86,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "Billing group name. Maximum length: `128`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"parent_id": schema.StringAttribute{
 				MarkdownDescription: "Link a billing group to an existing organization by using its ID.",
@@ -107,18 +94,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"state": schema.StringAttribute{
 				MarkdownDescription: "Address state or province. Maximum length: `30`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(30)},
 			},
 			"vat_id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "EU VAT Identification Number. Maximum length: `64`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"zip_code": schema.StringAttribute{
 				MarkdownDescription: "Address zip code. Maximum length: `36`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

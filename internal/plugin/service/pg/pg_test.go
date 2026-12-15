@@ -33,7 +33,7 @@ func TestAccAivenPG_no_existing_project(t *testing.T) {
 }
 
 func TestAccAivenPG_invalid_disk_size(t *testing.T) {
-	expectErrorRegexBadString := regexp.MustCompile(`must\s+match\s+pattern\s+"\^\[1-9\]\[0-9\]\*\(GiB\|G\)\$"`)
+	expectErrorRegexBadString := regexp.MustCompile(`disk_space:\s+must\s+match\s+the\s+pattern\s+"\^\[1-9\]\[0-9\]\*\(GiB\|G\)\$"`)
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
@@ -1434,22 +1434,22 @@ func TestAccAivenPG_invalid_plan_name(t *testing.T) {
 		{
 			name:        "upper case in plan name",
 			plan:        "Business-4",
-			expectError: regexp.MustCompile(`plan must match pattern`),
+			expectError: regexp.MustCompile(`must match the pattern`),
 		},
 		{
 			name:        "invalid characters in plan name",
 			plan:        "business@4",
-			expectError: regexp.MustCompile(`plan must match pattern`),
+			expectError: regexp.MustCompile(`must match the pattern`),
 		},
 		{
 			name:        "plan name too long (>128)",
 			plan:        strings.Repeat("a", 129),
-			expectError: regexp.MustCompile(`plan string length must be between 1 and 128, got: 129`),
+			expectError: regexp.MustCompile(`length must be at most 128`),
 		},
 		{
 			name:        "plan name empty",
 			plan:        "",
-			expectError: regexp.MustCompile(`plan string length must be between 1 and 128, got: 0`),
+			expectError: regexp.MustCompile(`length must be at least 1`),
 		},
 	}
 

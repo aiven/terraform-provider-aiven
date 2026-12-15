@@ -51,22 +51,21 @@ func boolEntity(isResource bool) entityType {
 
 // Generic untyped imports
 const (
-	avnGenHandlerPackage    = "github.com/aiven/go-client-codegen/handler/"
-	projectPackagePrefix    = "github.com/aiven/terraform-provider-aiven"
-	attrPackage             = "github.com/hashicorp/terraform-plugin-framework/attr"
-	diagPackage             = "github.com/hashicorp/terraform-plugin-framework/diag"
-	typesPackage            = "github.com/hashicorp/terraform-plugin-framework/types"
-	pathPackage             = "github.com/hashicorp/terraform-plugin-framework/path"
-	validatorPackage        = "github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	utilPackage             = "github.com/aiven/terraform-provider-aiven/internal/plugin/util"
-	adapterPackage          = "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
-	protocorePackage        = "github.com/aiven/terraform-provider-aiven/internal/protocore"
-	modifiersPackage        = "github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
-	customValidatorsPackage = "github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
-	legacyTimeoutsPackage   = "github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
-	avnGenPackage           = "github.com/aiven/go-client-codegen"
-	errMsgPackage           = "github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
-	datasourcePkg           = "github.com/hashicorp/terraform-plugin-framework/datasource"
+	avnGenHandlerPackage  = "github.com/aiven/go-client-codegen/handler/"
+	projectPackagePrefix  = "github.com/aiven/terraform-provider-aiven"
+	attrPackage           = "github.com/hashicorp/terraform-plugin-framework/attr"
+	diagPackage           = "github.com/hashicorp/terraform-plugin-framework/diag"
+	typesPackage          = "github.com/hashicorp/terraform-plugin-framework/types"
+	pathPackage           = "github.com/hashicorp/terraform-plugin-framework/path"
+	validatorPackage      = "github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	utilPackage           = "github.com/aiven/terraform-provider-aiven/internal/plugin/util"
+	adapterPackage        = "github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
+	protocorePackage      = "github.com/aiven/terraform-provider-aiven/internal/protocore"
+	modifiersPackage      = "github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
+	legacyTimeoutsPackage = "github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
+	avnGenPackage         = "github.com/aiven/go-client-codegen"
+	errMsgPackage         = "github.com/aiven/terraform-provider-aiven/internal/plugin/errmsg"
+	datasourcePkg         = "github.com/hashicorp/terraform-plugin-framework/datasource"
 )
 
 func getUntypedImports() []string {
@@ -80,7 +79,6 @@ func getUntypedImports() []string {
 		adapterPackage,
 		protocorePackage,
 		modifiersPackage,
-		customValidatorsPackage,
 		legacyTimeoutsPackage,
 		errMsgPackage,
 		datasourcePkg,
