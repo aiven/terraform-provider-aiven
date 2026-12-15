@@ -48,7 +48,7 @@ func TestAccAivenKafkaNativeACL(t *testing.T) {
 						resource.TestCheckResourceAttr(resourceName, "resource_type", "Topic"),
 						resource.TestCheckResourceAttr(resourceName, "pattern_type", "LITERAL"),
 						resource.TestCheckResourceAttr(resourceName, "principal", "User:alice"),
-						resource.TestCheckResourceAttr(resourceName, "host", "host-test"),
+						resource.TestCheckResourceAttr(resourceName, "host", "10.0.0.1"),
 						resource.TestCheckResourceAttr(resourceName, "operation", "Create"),
 						resource.TestCheckResourceAttr(resourceName, "permission_type", "ALLOW"),
 
@@ -99,7 +99,7 @@ resource "aiven_kafka_native_acl" "foo" {
   resource_type   = "Topic"
   pattern_type    = "LITERAL"
   principal       = "User:alice"
-  host            = "host-test"
+  host            = "10.0.0.1"
   operation       = "Create"
   permission_type = "ALLOW"
 }
