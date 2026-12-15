@@ -284,6 +284,7 @@ Read-Only:
 - `knn_memory_circuit_breaker_enabled` (Boolean)
 - `knn_memory_circuit_breaker_limit` (Number)
 - `ml_commons_connector_access_control_enabled` (Boolean)
+- `ml_commons_connector_vertexai_enabled` (Boolean)
 - `ml_commons_max_model_on_node` (Number)
 - `ml_commons_model_access_control_enabled` (Boolean)
 - `ml_commons_model_auto_deploy_enable` (Boolean)

@@ -806,6 +806,11 @@ func opensearchUserConfig() *schema.Schema {
 						Optional:    true,
 						Type:        schema.TypeBool,
 					},
+					"ml_commons_connector_vertexai_enabled": {
+						Description: "Enable or disable the Vertex AI (`google_cloud`) connector for externally hosted models. Requires version `3.10` or later. Defaults to false.",
+						Optional:    true,
+						Type:        schema.TypeBool,
+					},
 					"ml_commons_max_model_on_node": {
 						Description: "Maximum number of ML models that can be deployed on a single ML node. Defaults to 10.",
 						Optional:    true,
