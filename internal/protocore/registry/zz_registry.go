@@ -9,6 +9,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsvpcpeeringconnection"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureorgvpcpeeringconnection"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureprivatelink"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureprivatelinkconnectionapproval"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azurevpcpeeringconnection"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/billinggroup"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity"
@@ -93,6 +94,7 @@ func Resources() []*protocore.Resource {
 		azureorgvpcpeeringconnection.DataSource,
 		azureprivatelink.Resource,
 		azureprivatelink.DataSource,
+		azureprivatelinkconnectionapproval.Resource,
 		azurevpcpeeringconnection.Resource,
 		azurevpcpeeringconnection.DataSource,
 		billinggroup.Resource,

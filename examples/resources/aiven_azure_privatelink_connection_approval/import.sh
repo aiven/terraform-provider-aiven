@@ -1,1 +1,1 @@
-terraform import aiven_azure_privatelink_connection_approval.approval PROJECT/SERVICE_NAME
+terraform import aiven_azure_privatelink_connection_approval.example PROJECT/SERVICE_NAME
