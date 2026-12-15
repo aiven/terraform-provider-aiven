@@ -775,13 +775,13 @@ func datasourceSchemaInternal() *protocore.Schema {
 						},
 						"pg_read_replica": &protocore.Schema{
 							Computed:    true,
-							Description: "Should the service which is being forked be a read replica (deprecated, use `read_replica` service integration instead).",
+							Description: "Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.",
 							Type:        protocore.SchemaTypeBool,
 						},
 						"pg_service_to_fork_from": &protocore.Schema{
 							Computed:    true,
 							CreateOnly:  true,
-							Description: "Name of the PG Service from which to fork (deprecated, use `service_to_fork_from`). This has effect only when a new service is being created. Example: `anotherservicename`.",
+							Description: "Name of the PG Service from which to fork. This has effect only when a new service is being created. Example: `anotherservicename`. **Deprecated**: Use `service_to_fork_from`.",
 							Type:        protocore.SchemaTypeString,
 						},
 						"pg_stat_monitor_enable": &protocore.Schema{
@@ -1122,7 +1122,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 						},
 						"synchronous_replication": &protocore.Schema{
 							Computed:    true,
-							Description: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`.",
+							Description: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`. **Deprecated**: Use `synchronous_commit` instead.",
 							Type:        protocore.SchemaTypeString,
 						},
 						"timescaledb": &protocore.Schema{
@@ -2140,13 +2140,13 @@ func resourceSchemaInternal() *protocore.Schema {
 						},
 						"pg_read_replica": &protocore.Schema{
 							Computed:    true,
-							Description: "Should the service which is being forked be a read replica (deprecated, use `read_replica` service integration instead).",
+							Description: "Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.",
 							Type:        protocore.SchemaTypeBool,
 						},
 						"pg_service_to_fork_from": &protocore.Schema{
 							Computed:    true,
 							CreateOnly:  true,
-							Description: "Name of the PG Service from which to fork (deprecated, use `service_to_fork_from`). This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Can't be changed after creation.",
+							Description: "Name of the PG Service from which to fork. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Can't be changed after creation. **Deprecated**: Use `service_to_fork_from`.",
 							Type:        protocore.SchemaTypeString,
 						},
 						"pg_stat_monitor_enable": &protocore.Schema{
@@ -2494,7 +2494,7 @@ func resourceSchemaInternal() *protocore.Schema {
 						},
 						"synchronous_replication": &protocore.Schema{
 							Computed:    true,
-							Description: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`.",
+							Description: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`. **Deprecated**: Use `synchronous_commit` instead.",
 							Type:        protocore.SchemaTypeString,
 						},
 						"timescaledb": &protocore.Schema{

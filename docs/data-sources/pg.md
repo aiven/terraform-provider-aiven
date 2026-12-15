@@ -203,8 +203,8 @@ Read-Only:
 - `node_count` (Number) Number of nodes for the service. Example: `3`.
 - `pg` (Block List) `postgresql.conf` configuration values (see [below for nested schema](#nestedblock--pg_user_config--pg))
 - `pg_cron` (Block List) System-wide settings for the `pg_cron` extension (see [below for nested schema](#nestedblock--pg_user_config--pg_cron))
-- `pg_read_replica` (Boolean) Should the service which is being forked be a read replica (deprecated, use `read_replica` service integration instead).
-- `pg_service_to_fork_from` (String) Name of the PG Service from which to fork (deprecated, use `service_to_fork_from`). This has effect only when a new service is being created. Example: `anotherservicename`.
+- `pg_read_replica` (Boolean, Deprecated) Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.
+- `pg_service_to_fork_from` (String, Deprecated) Name of the PG Service from which to fork. This has effect only when a new service is being created. Example: `anotherservicename`. **Deprecated**: Use `service_to_fork_from`.
 - `pg_stat_monitor_enable` (Boolean) Enable the `pg_stat_monitor` extension. Changing this parameter causes a service restart. When this extension is enabled, `pg_stat_statements` results for utility commands are unreliable. The default value is `false`.
 - `pg_stat_plans_enable` (Boolean) Enable the `pg_stat_plans` extension. Changing this parameter causes a service restart. Tracks execution plans for SQL queries. The default value is `false`.
 - `pg_version` (String) PostgreSQL major version. The possible values are `13`, `14`, `15`, `16`, `17`, `18` and `19`.
@@ -222,7 +222,7 @@ Read-Only:
 - `shared_buffers_percentage` (Number) Percentage of total RAM that the database server uses for shared memory buffers. Valid range is 20-60 (float), which corresponds to 20% - 60%. This setting adjusts the `shared_buffers` configuration value. Changing this parameter causes a service restart. Example: `41.5`.
 - `static_ips` (Boolean) Use static public IP addresses.
 - `switchover_windows` (Block List) (see [below for nested schema](#nestedblock--pg_user_config--switchover_windows))
-- `synchronous_replication` (String) This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`.
+- `synchronous_replication` (String, Deprecated) This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`. **Deprecated**: Use `synchronous_commit` instead.
 - `timescaledb` (Block List) System-wide settings for the timescaledb extension (see [below for nested schema](#nestedblock--pg_user_config--timescaledb))
 - `variant` (String) Variant of the PostgreSQL service, may affect the features that are exposed by default. The possible values are `aiven`, `pg_lake` and `timescale`.
 - `work_mem` (Number) Sets the maximum amount of memory to be used by a query operation (such as a sort or hash table) before writing to temporary disk files, in MB. The default is 1MB + 0.075% of total RAM (up to 32MB). Example: `4`.
