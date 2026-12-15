@@ -67,7 +67,8 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"vpc_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.",
+				DeprecationMessage:  "This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
+				MarkdownDescription: "The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
 				Optional:            true,
 				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"), "must match pattern \"^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\""), stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("project"), path.MatchRelative().AtParent().AtName("vpc_id"))},
 			},

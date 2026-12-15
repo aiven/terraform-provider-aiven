@@ -71,7 +71,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"vpc_id": &protocore.Schema{
 				Computed:    true,
-				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.",
+				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
 				Type:        protocore.SchemaTypeString,
 			},
 		},
@@ -157,7 +157,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"vpc_id": &protocore.Schema{
 				Computed:    true,
-				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Description: "Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
 				Type:        protocore.SchemaTypeString,
 			},
 		},

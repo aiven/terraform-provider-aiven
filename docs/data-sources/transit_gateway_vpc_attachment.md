@@ -45,7 +45,7 @@ data "aiven_transit_gateway_vpc_attachment" "example" {
 - `project` (String) The name of the project the Aiven VPC belongs to. The field is required with `project_vpc_id`.
 - `project_vpc_id` (String) The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
-- `vpc_id` (String) Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`.
+- `vpc_id` (String, Deprecated) Aiven project VPC ID in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.
 
 ### Read-Only
 
