@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -53,18 +55,22 @@ type printer struct {
 
 // scrub masks the masked values in s.
 func (p *printer) scrub(s string) string {
-	for _, v := range p.scrubbed {
-		s = strings.ReplaceAll(s, v, p.labels[v])
-	}
-	return s
+	return replaceAll(s, p.scrubbed, func(v string) string { return p.labels[v] })
 }
 
 // redact masks the sensitive values in s.
 func (p *printer) redact(s string) string {
-	for _, v := range p.secrets {
-		s = strings.ReplaceAll(s, v, sensitive)
+	return replaceAll(s, p.secrets, func(string) string { return sensitive })
+}
+
+// replaceAll replaces the values, longest first, in one pass, so a short value doesn't match
+// inside a label it wrote.
+func replaceAll(s string, values []string, with func(string) string) string {
+	pairs := make([]string, 0, 2*len(values))
+	for _, v := range values {
+		pairs = append(pairs, v, with(v))
 	}
-	return s
+	return strings.NewReplacer(pairs...).Replace(s)
 }
 
 // label returns the mask of v, the value of a masked name.
@@ -81,7 +87,8 @@ func (p *printer) label(typ, name, v string) string {
 		p.labels = make(map[string]string)
 	}
 	p.labels[v] = l
-	if v != "" && !strings.Contains(v, "/") {
+	// A volatile value isn't an ID, e.g. "RUNNING", so other values keep it.
+	if l != volatileLabel && v != "" && !strings.Contains(v, "/") {
 		p.scrubbed = append(p.scrubbed, v)
 		slices.SortFunc(p.scrubbed, func(a, b string) int { return len(b) - len(a) })
 	}
@@ -105,10 +112,14 @@ func lastName(path string) string {
 	return name
 }
 
-// value prints a plan's JSON value.
+// value prints a plan's JSON value, with the masked values inside it masked too, e.g. an ID in
+// a composite ID.
 func (p *printer) value(typ, path, v string) string {
-	if v == "null" || v == unknown || !p.masks(typ, path) {
+	switch {
+	case v == "null" || v == unknown:
 		return v
+	case !p.masks(typ, path):
+		return p.scrub(v)
 	}
 	var s string
 	if json.Unmarshal([]byte(v), &s) != nil {
@@ -207,8 +218,8 @@ func (p *printer) collectSecrets(v, flags any) {
 }
 
 // plan prints a plan's changes: "plan: + create", "~ update", "-/+ replace", "- delete",
-// "<= read" or "~ output", and for an update or a replacement, each changed value. A computed value that was unset and
-// stays unknown is left out.
+// "<= read" or "~ output", and for an update or a replacement, each changed value. A computed
+// value that was unset and stays unknown is left out.
 func (p *printer) plan(plan *tfjson.Plan, summary bool) []string {
 	lines := make([]string, 0, len(plan.ResourceChanges))
 	counts := make(map[string]int)
@@ -507,7 +518,7 @@ func (p *printer) api(calls []call, summary bool) []string {
 	if summary {
 		counts := make(map[string]int)
 		for _, c := range calls {
-			counts[c.operation]++
+			counts[cmp.Or(c.operation, c.method)]++
 		}
 		lines := make([]string, 0, len(counts))
 		for op, n := range counts {
@@ -516,43 +527,71 @@ func (p *printer) api(calls []call, summary bool) []string {
 		slices.Sort(lines)
 		return lines
 	}
-	// Labels are numbered by first appearance, so the order mustn't depend on the transport.
-	calls = slices.Clone(calls)
-	slices.SortFunc(calls, func(a, b call) int {
-		return cmp.Compare(
-			p.vars.unexpand(a.operation+" "+a.path+" "+string(a.body)),
-			p.vars.unexpand(b.operation+" "+b.path+" "+string(b.body)),
-		)
-	})
-	writes := make([][]string, 0, len(calls))
+	// A resource operation's writes keep their order, as it makes them one after another, but
+	// the operations run in parallel, so they're sorted.
+	groups := make([][]call, 0, len(calls))
+	at := make(map[int64]int)
 	for _, c := range calls {
-		line := "api: " + c.operation + " " + p.scrub(c.path)
-		var texts []string
-		if len(c.body) > 0 {
-			var body string
-			body, texts = p.body(c.body)
-			line += " " + body
+		if i, ok := at[c.change]; ok && c.change != 0 {
+			groups[i] = append(groups[i], c)
+			continue
 		}
-		writes = append(writes, append([]string{line}, texts...))
+		at[c.change] = len(groups)
+		groups = append(groups, []call{c})
 	}
-	// Sorts by placeholder, as the random names would sort differently on each run. The lines
-	// keep their values: Run puts the placeholders in, once.
-	slices.SortStableFunc(writes, func(a, b []string) int {
-		return slices.CompareFunc(a, b, func(x, y string) int {
-			return cmp.Compare(p.vars.unexpand(x), p.vars.unexpand(y))
-		})
-	})
-	return slices.Concat(writes...)
+
+	// Labels are numbered by first appearance, so the operations are sorted first by how they
+	// print with the placeholders in and without the numbers of the labels they add, which all
+	// change between runs. The lines keep their values: Run puts the placeholders in, once.
+	keys, order := make([]string, len(groups)), make([]int, len(groups))
+	for i, g := range groups {
+		dry := *p
+		dry.labels, dry.scrubbed = maps.Clone(p.labels), slices.Clone(p.scrubbed)
+		var out []string
+		for _, c := range g {
+			out = append(out, dry.write(c)...)
+		}
+		keys[i] = maskLabel.ReplaceAllStringFunc(
+			p.vars.unexpand(strings.Join(out, "\n")),
+			func(l string) string {
+				if n, _ := strconv.Atoi(l[len("<masked-") : len(l)-1]); n > p.numbered {
+					return "<masked>"
+				}
+				return l
+			},
+		)
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(keys[a], keys[b]) })
+	var lines []string
+	for _, i := range order {
+		for _, c := range groups[i] {
+			lines = append(lines, p.write(c)...)
+		}
+	}
+	return lines
 }
 
-// body prints a request body as compact JSON with sorted keys and masked fields. The
-// multi-line strings, e.g. a schema, print as blocks after it, each under its path.
-func (p *printer) body(b []byte) (string, []string) {
-	dec := json.NewDecoder(bytes.NewReader(b))
+var maskLabel = regexp.MustCompile(`<masked-\d+>`)
+
+// inlineWidth is the widest body that prints on its write's line, with the placeholders in,
+// so that the layout doesn't depend on the project's name.
+const inlineWidth = 100
+
+// write prints a write: its operation, method, path and body, as JSON with sorted keys and masked
+// fields. A body that fits in inlineWidth, or isn't JSON, quoted, prints on the line, any other
+// indented under it, which the script folds. The multi-line strings, e.g. a schema, move out
+// of the body to blocks under it, each under its path.
+func (p *printer) write(c call) []string {
+	line := "api: " + strings.TrimPrefix(c.operation+" "+c.method+" ", " ") + p.scrub(c.path)
+	if len(c.body) == 0 {
+		return []string{line}
+	}
+	dec := json.NewDecoder(bytes.NewReader(c.body))
 	dec.UseNumber()
 	var v any
 	if err := dec.Decode(&v); err != nil {
-		return string(b), nil
+		return []string{line + " " + p.scrub(strconv.Quote(string(c.body)))}
 	}
 	var texts []string
 	var walk func(path string, v any) any
@@ -587,13 +626,24 @@ func (p *printer) body(b []byte) (string, []string) {
 		}
 		return v
 	}
-	var out bytes.Buffer
-	enc := json.NewEncoder(&out)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(walk("", v)); err != nil {
-		return string(b), nil
+	v = walk("", v)
+	if inline := encodeJSON(v, ""); utf8.RuneCountInString(p.vars.unexpand(inline)) <= inlineWidth {
+		return append([]string{line + " " + inline}, texts...)
 	}
-	return strings.TrimSuffix(out.String(), "\n"), texts
+	return slices.Concat([]string{line}, strings.Split("  "+encodeJSON(v, "  "), "\n"), texts)
+}
+
+// encodeJSON encodes decoded JSON, which can't fail, compact or with each line after the first
+// prefixed with indent.
+func encodeJSON(v any, indent string) string {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if indent != "" {
+		enc.SetIndent(indent, "  ")
+	}
+	_ = enc.Encode(v)
+	return strings.TrimSuffix(b.String(), "\n")
 }
 
 // replacePaths turns the plan's replace paths, e.g. ["config", 0, "name"], into flatten's paths.

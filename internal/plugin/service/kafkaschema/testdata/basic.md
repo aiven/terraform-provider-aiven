@@ -2,12 +2,6 @@
 
 An AVRO schema evolves: a compatible change adds a version, an incompatible one fails.
 
-Record the outputs with:
-
-```sh
-SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkaschema task test-acc -- -run TestAccAivenKafkaSchema
-```
-
 1. [Create an AVRO schema](#1-create-an-avro-schema)
 2. [Add a compatible field](#2-add-a-compatible-field)
 3. [Go back to version 1](#3-go-back-to-version-1)
@@ -64,8 +58,8 @@ data "aiven_kafka_schema" "schema" {
 plan: <= read data.aiven_kafka_schema.schema
 plan: + create aiven_kafka_schema.foo
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {}
   schema:
           {
             "doc": "example",
@@ -202,7 +196,7 @@ plan: ~ update aiven_kafka_schema.foo
             "type": "record"
           }
   version: 1 -> (known after apply)
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {"schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {"schemaType":"AVRO"}
   schema:
           {
             "doc": "example",
@@ -341,7 +335,7 @@ plan: ~ update aiven_kafka_schema.foo
             "type": "record"
           }
   version: 2 -> (known after apply)
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {"schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {"schemaType":"AVRO"}
   schema:
           {
             "doc": "example",
@@ -448,6 +442,6 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
 ```

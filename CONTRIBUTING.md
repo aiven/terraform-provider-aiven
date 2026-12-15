@@ -60,9 +60,9 @@ For information about writing acceptance tests, see the main [Terraform contribu
 
 Some acceptance tests are scripts: `testdata/*.md` files next to the resource, e.g. `internal/plugin/service/kafkatopic/testdata`. Each step is a `## N. Title` section with a `terraform` command, its config, and the plan, API writes and state it must print. The [`script` package doc](internal/acctest/script/script.go) describes the format.
 
-The outputs are recorded, not written by hand. Draft the steps with their commands and configs only, with any step numbers, then record: it writes the outputs, the step numbers and the contents. Review the outputs in the diff: they are what the test asserts. Only the `error:` lines are written by hand, and `plan: no changes` for a plan you expect to be empty. An `error:` line is a substring of the error's own message, not of the config Terraform prints with it.
+The outputs are recorded, not written by hand. Draft the steps with their commands and configs only, with any step numbers, then record: it writes the outputs, the step numbers and the contents. Review the outputs in the diff: they are what the test asserts. Only the `error:` lines are written by hand, `plan: no changes` for a plan you expect to be empty, and `<set>` in place of a value the API picks, which matches any non-empty text. An `error:` line is a substring of the error's own message, not of the config Terraform prints with it.
 
-Only the current provider's Plugin Framework writes are recorded. An SDK resource's writes, e.g. a service's, and a `-provider=VERSION` step's don't show, so a missing `api:` line doesn't prove that nothing was written.
+Only the current provider's Plugin Framework writes are recorded. An SDK resource's writes, e.g. a service's, and a `-provider=VERSION` step's don't show, so a missing `api:` line doesn't prove that nothing was written. Reads aren't recorded: they vary between runs. The package doc's design decisions give the reasons.
 
 ```bash
 # record the outputs
@@ -74,6 +74,10 @@ SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -ru
 # compare against them
 PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -run TestAccAivenKafkaTopic
 ```
+
+Scripts are public. Sensitive values print as `<sensitive>` only when the schema marks them, so search the recorded scripts for credentials, your token and project name, and real hosts before pushing: the [tf-script-tests](tools/agents/skills/tf-script-tests/SKILL.md#before-pushing-no-sensitive-data) skill has the commands.
+
+`tools/scripts/test-scripts.sh` runs a package's scripts in parallel, one process per script, for scripts that create their own services, e.g. `tools/scripts/test-scripts.sh -update internal/plugin/service/grafana`. Its header describes the options.
 
 When the outputs differ, e.g. in CI, the test logs the changed lines with their line numbers in the script, then prints the patch that `SCRIPT_UPDATE=1` would apply: save it to a file and run `git apply` on it. In GitHub Actions, the failures also show as annotations on the script's lines, and the patch is in a collapsed group. `task test-unit` checks the format of every script without the API.
 

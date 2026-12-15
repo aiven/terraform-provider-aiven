@@ -72,8 +72,8 @@ plan: <= read data.aiven_kafka_schema.dep
 plan: + create aiven_kafka_schema.dep
 plan: + create aiven_kafka_schema.ref
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"NONE"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}/versions {"references":[{"name":"${ref}.proto","subject":"${ref}.proto","version":1}],"schemaType":"PROTOBUF"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"NONE"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}/versions {…}
   schema:
       syntax = "proto3";
       import "${ref}.proto";
@@ -82,7 +82,7 @@ api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${se
         string f1 = 1;
         OtherRecord f2 = 2;
       }
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}.proto/versions {"schemaType":"PROTOBUF"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}.proto/versions {"schemaType":"PROTOBUF"}
   schema:
       syntax = "proto3";
 
@@ -145,6 +145,23 @@ state: data.aiven_kafka_schema.dep
   subject_name = "${dep}"
   version = "1"
 ```
+
+<details><summary><code>ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}/versions</code></summary>
+
+```json
+{
+  "references": [
+    {
+      "name": "${ref}.proto",
+      "subject": "${ref}.proto",
+      "version": 1
+    }
+  ],
+  "schemaType": "PROTOBUF"
+}
+```
+
+</details>
 
 ## 2. Replace them with AVRO schemas
 
@@ -222,11 +239,11 @@ plan: - delete aiven_kafka_schema.dep
 plan: - delete aiven_kafka_schema.ref
 plan: ~ update aiven_kafka_schema_configuration.foo
   compatibility_level: "NONE" -> "BACKWARD"
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}?permanent=true
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}.proto?permanent=false
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions {"references":[{"name":"io.aiven.RefRecord","subject":"${avro_ref}","version":1}],"schemaType":"AVRO"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${dep}?permanent=true
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}.proto?permanent=false
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions {…}
   schema:
           {
             "type": "record",
@@ -244,7 +261,7 @@ api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${se
               }
             ]
           }
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_ref}/versions {"schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_ref}/versions {"schemaType":"AVRO"}
   schema:
           {
             "type": "record",
@@ -310,6 +327,23 @@ state: aiven_kafka_schema_configuration.foo
 + compatibility_level = "BACKWARD"
 state: - data.aiven_kafka_schema.dep
 ```
+
+<details><summary><code>ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions</code></summary>
+
+```json
+{
+  "references": [
+    {
+      "name": "io.aiven.RefRecord",
+      "subject": "${avro_ref}",
+      "version": 1
+    }
+  ],
+  "schemaType": "AVRO"
+}
+```
+
+</details>
 
 ## 3. Add a compatible field
 
@@ -410,7 +444,7 @@ plan: ~ update aiven_kafka_schema.avro_dep
             ]
           }
   version: 1 -> (known after apply)
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions {"references":[{"name":"io.aiven.RefRecord","subject":"${avro_ref}","version":1}],"schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions {…}
   schema:
           {
             "type": "record",
@@ -459,6 +493,23 @@ state: aiven_kafka_schema.avro_dep
 - version = "1"
 + version = "2"
 ```
+
+<details><summary><code>ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}/versions</code></summary>
+
+```json
+{
+  "references": [
+    {
+      "name": "io.aiven.RefRecord",
+      "subject": "${avro_ref}",
+      "version": 1
+    }
+  ],
+  "schemaType": "AVRO"
+}
+```
+
+</details>
 
 ## 4. Plan an incompatible change
 
@@ -678,8 +729,8 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}?permanent=true
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_ref}?permanent=false
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_dep}?permanent=true
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${avro_ref}?permanent=false
 ```

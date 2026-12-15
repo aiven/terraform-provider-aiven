@@ -27,7 +27,7 @@ resource "aiven_kafka_topic" "foo" {
 
 ```diff output
 plan: + create aiven_kafka_topic.foo
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"partitions":3,"replication":2,"topic_name":"${foo}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":3,"replication":2,"topic_name":"${foo}"}
 state: aiven_kafka_topic.foo
   id = "${project}/${service}/${foo}"
   partitions = "3"
@@ -81,7 +81,7 @@ $ terraform apply
 ```diff output
 plan: ~ update aiven_kafka_topic.foo
   termination_protection: true -> false
-api: ServiceKafkaTopicUpdate /v1/project/${project}/service/${service}/topic/${foo} {"partitions":3,"replication":2}
+api: ServiceKafkaTopicUpdate PUT /v1/project/${project}/service/${service}/topic/${foo} {"partitions":3,"replication":2}
 state: aiven_kafka_topic.foo
 - termination_protection = "true"
 + termination_protection = "false"
@@ -94,5 +94,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${foo}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${foo}
 ```

@@ -80,7 +80,7 @@ resource "aiven_kafka_topic" "topic_conflict" {
 ```diff output
 plan: + create aiven_kafka_topic.topic
 plan: + create aiven_kafka_topic.topic_conflict
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
 error: topic conflict, already exists: "${topic}"
 ```
 
@@ -91,5 +91,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${topic}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${topic}
 ```

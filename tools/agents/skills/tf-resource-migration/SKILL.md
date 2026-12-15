@@ -278,7 +278,7 @@ the latest version in `CHANGELOG.md`. Then:
 
 **CRITICAL**: Test that existing state from SDK version works with Plugin Framework version.
 
-In a package with script tests (see the `tf-resource-generator` skill, Testing Requirements), apply with the
+In a package with script tests (see the `tf-script-tests` skill), apply with the
 last release, then with the current provider, whose plan must be empty:
 
 ````markdown
@@ -355,6 +355,12 @@ task test-acc -- -run '^TestAccAivenResource$/^backward_compat$' # as a subtest
 ### 10. Parity Testing
 
 **CRITICAL**: Verify behavior matches SDK resource exactly.
+
+Keep the existing tests: move them only as far as they need to compile, without changing their
+steps or checks, so their passing proves the migration. The one exception is the error patterns
+that Framework diagnostics word differently, see Error handling below. Adding tests, e.g. the backward
+compatibility one or a missing update step, is fine. Rewrite the existing ones as scripts in a
+separate PR after this one merges, see the `tf-script-tests` skill.
 
 **Find SDK tests:**
 ```bash

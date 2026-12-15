@@ -27,7 +27,7 @@ resource "aiven_kafka_topic" "topic" {
 
 ```diff output
 plan: + create aiven_kafka_topic.topic
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
 state: aiven_kafka_topic.topic
   id = "${project}/${service}/${topic}"
   partitions = "5"
@@ -62,7 +62,7 @@ $ terraform apply
 
 ```diff output
 plan: + create aiven_kafka_topic.topic
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":5,"replication":2,"topic_name":"${topic}"}
 ```
 
 ## 5. Destroy
@@ -72,5 +72,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${topic}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${topic}
 ```

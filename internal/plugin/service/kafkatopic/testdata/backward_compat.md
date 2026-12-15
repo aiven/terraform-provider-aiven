@@ -104,5 +104,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${topic}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${topic}
 ```

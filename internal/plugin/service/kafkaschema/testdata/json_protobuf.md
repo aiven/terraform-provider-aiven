@@ -81,8 +81,8 @@ plan: <= read data.aiven_kafka_schema.schema2
 plan: + create aiven_kafka_schema.bar
 plan: + create aiven_kafka_schema.foo
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${json}/versions {"schemaType":"JSON"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${json}/versions {"schemaType":"JSON"}
   schema:
           {
             "type": "object",
@@ -96,7 +96,7 @@ api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${se
               }
             }
           }
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}/versions {"schemaType":"PROTOBUF"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}/versions {"schemaType":"PROTOBUF"}
   schema:
           syntax = "proto3";
 
@@ -325,7 +325,7 @@ plan: ~ update aiven_kafka_schema.bar
 +           string name = 6;
           }
   version: 1 -> (known after apply)
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}/versions {"schemaType":"PROTOBUF"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}/versions {"schemaType":"PROTOBUF"}
   schema:
           syntax = "proto3";
 
@@ -366,7 +366,7 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${json}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}?permanent=false
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${json}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${protobuf}?permanent=false
 ```

@@ -2,12 +2,6 @@
 
 Topics with config, tags, a description and an owner group, read back by data sources.
 
-Record the outputs with:
-
-```sh
-SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkatopic task test-acc -- -run TestAccAivenKafkaTopic
-```
-
 1. [Create topics and read them back](#1-create-topics-and-read-them-back)
 2. [Destroy](#2-destroy)
 
@@ -106,10 +100,10 @@ plan: + create aiven_kafka_topic.bar
 plan: + create aiven_kafka_topic.foo
 plan: + create aiven_kafka_topic.foo_strings
 plan: + create aiven_organization_user_group.owners
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"config":{"cleanup_policy":"compact","delete_retention_ms":50000,"flush_ms":10,"message_timestamp_after_max_ms":9223372036854775807,"message_timestamp_before_max_ms":9223372036854775807,"min_cleanable_dirty_ratio":0.01,"retention_bytes":1234,"segment_bytes":1610612736},"partitions":3,"replication":2,"tags":[{"key":"environment","value":"test"},{"key":"owner","value":"tf-acc"}],"topic_name":"${foo}"}
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"config":{"cleanup_policy":"compact","delete_retention_ms":50000,"flush_ms":10,"message_timestamp_after_max_ms":9223372036854775807,"message_timestamp_before_max_ms":9223372036854775807,"min_cleanable_dirty_ratio":0.01,"retention_bytes":1234,"segment_bytes":1610612736},"partitions":3,"replication":2,"topic_name":"${foo_strings}"}
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"owner_user_group_id":"<masked-1>","partitions":3,"replication":2,"topic_description":"Orders, keyed by customer","topic_name":"${bar}"}
-api: UserGroupCreate /v1/organization/${organization_id}/user-groups {"description":"test","user_group_name":"${group}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {…}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {…}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {…}
+api: UserGroupCreate POST /v1/organization/${organization_id}/user-groups {"description":"test","user_group_name":"${group}"}
 state: aiven_kafka_topic.bar
   id = "${project}/${service}/${bar}"
   owner_user_group_id = <masked-1>
@@ -241,6 +235,74 @@ state: data.aiven_kafka_topic.foo
   topic_name = "${foo}"
 ```
 
+<details><summary><code>ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic</code></summary>
+
+```json
+{
+  "config": {
+    "cleanup_policy": "compact",
+    "delete_retention_ms": 50000,
+    "flush_ms": 10,
+    "message_timestamp_after_max_ms": 9223372036854775807,
+    "message_timestamp_before_max_ms": 9223372036854775807,
+    "min_cleanable_dirty_ratio": 0.01,
+    "retention_bytes": 1234,
+    "segment_bytes": 1610612736
+  },
+  "partitions": 3,
+  "replication": 2,
+  "tags": [
+    {
+      "key": "environment",
+      "value": "test"
+    },
+    {
+      "key": "owner",
+      "value": "tf-acc"
+    }
+  ],
+  "topic_name": "${foo}"
+}
+```
+
+</details>
+
+<details><summary><code>ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic</code></summary>
+
+```json
+{
+  "config": {
+    "cleanup_policy": "compact",
+    "delete_retention_ms": 50000,
+    "flush_ms": 10,
+    "message_timestamp_after_max_ms": 9223372036854775807,
+    "message_timestamp_before_max_ms": 9223372036854775807,
+    "min_cleanable_dirty_ratio": 0.01,
+    "retention_bytes": 1234,
+    "segment_bytes": 1610612736
+  },
+  "partitions": 3,
+  "replication": 2,
+  "topic_name": "${foo_strings}"
+}
+```
+
+</details>
+
+<details><summary><code>ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic</code></summary>
+
+```json
+{
+  "owner_user_group_id": "<masked-1>",
+  "partitions": 3,
+  "replication": 2,
+  "topic_description": "Orders, keyed by customer",
+  "topic_name": "${bar}"
+}
+```
+
+</details>
+
 ## 2. Destroy
 
 ```console
@@ -248,8 +310,8 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${bar}
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${foo_strings}
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${foo}
-api: UserGroupDelete /v1/organization/${organization_id}/user-groups/<masked-1>
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${bar}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${foo_strings}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${foo}
+api: UserGroupDelete DELETE /v1/organization/${organization_id}/user-groups/<masked-1>
 ```

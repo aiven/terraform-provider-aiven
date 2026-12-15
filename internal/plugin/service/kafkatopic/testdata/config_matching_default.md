@@ -30,7 +30,7 @@ resource "aiven_kafka_topic" "foo" {
 
 ```diff output
 plan: + create aiven_kafka_topic.foo
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"config":{"retention_ms":604800000},"partitions":3,"replication":2,"topic_name":"${foo}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"config":{"retention_ms":604800000},"partitions":3,"replication":2,"topic_name":"${foo}"}
 state: aiven_kafka_topic.foo
   config.0.retention_ms = "604800000"
   id = "${project}/${service}/${foo}"
@@ -67,5 +67,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${foo}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${foo}
 ```

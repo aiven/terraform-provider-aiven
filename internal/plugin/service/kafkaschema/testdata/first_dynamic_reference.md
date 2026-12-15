@@ -31,8 +31,8 @@ resource "aiven_kafka_schema" "source" {
 ```diff output
 plan: + create aiven_kafka_schema.ref
 plan: + create aiven_kafka_schema.source
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}/versions {"schema":"{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"record\",\"name\":\"Order\",\"fields\":[]}"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}/versions {"schema":"{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"record\",\"name\":\"Order\",\"fields\":[]}"}
 state: aiven_kafka_schema.ref
   id = "${project}/${service}/${ref}"
   project = "${project}"
@@ -90,7 +90,7 @@ $ terraform apply
 plan: ~ update aiven_kafka_schema.source
   version: 1 -> (known after apply)
 plan: + create terraform_data.names
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"references":[{"name":"Ref","subject":"${ref}","version":1}],"schema":"{\"type\":\"record\",\"name\":\"Order\",\"fields\":[]}","schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {…}
 state: aiven_kafka_schema.source
 + references.0.name = "Ref"
 + references.0.subject = "${ref}"
@@ -103,6 +103,24 @@ state: terraform_data.names
   output.0 = "${ref}"
 ```
 
+<details><summary><code>ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions</code></summary>
+
+```json
+{
+  "references": [
+    {
+      "name": "Ref",
+      "subject": "${ref}",
+      "version": 1
+    }
+  ],
+  "schema": "{\"type\":\"record\",\"name\":\"Order\",\"fields\":[]}",
+  "schemaType": "AVRO"
+}
+```
+
+</details>
+
 ## 3. Destroy
 
 ```console
@@ -110,7 +128,7 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=true
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=true
 ```

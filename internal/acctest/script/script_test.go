@@ -139,7 +139,22 @@ func TestParseFlags(t *testing.T) {
 	_, _, err = parse(md("```console\n$ terraform plan -expect-changes\n```\n\n```hcl\na\n```"))
 	require.Error(t, err, "only an apply takes -expect-changes")
 	_, _, err = parse(md("```console\n$ terraform plan -state=full\n```\n\n```hcl\na\n```"))
-	assert.Error(t, err, "only an apply takes -state=full")
+	require.Error(t, err, "only an apply takes -state=full")
+
+	_, steps, err = parse(md(
+		"```console\n$ AIVEN_ALLOW_IP_FILTER_PURGE=1 terraform apply\n```\n\n```hcl\na\n```",
+		"```console\n$ terraform apply\n```\n\n```hcl\na\n```",
+		destroy,
+	))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"AIVEN_ALLOW_IP_FILTER_PURGE=1"}, steps[0].env)
+	assert.Empty(t, steps[1].env)
+	_, _, err = parse(md(applyA, "```console\n$ AIVEN_ALLOW_IP_FILTER_PURGE=1 terraform destroy\n```"))
+	require.Error(t, err, "destroy rejects environment variables")
+	_, _, err = parse(md(planA, "```console\n$ allow_ip=1 terraform apply\n```\n\n```hcl\na\n```", planA, destroy))
+	require.Error(t, err, "lowercase env prefix is an unknown command")
+	_, _, err = parse(md(planA, "```console\n$ FOO=1 api DELETE /x\n```", planA, destroy))
+	require.Error(t, err, "api rejects environment variables")
 }
 
 func TestParseAPIBody(t *testing.T) {
@@ -198,6 +213,77 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, got, render(preamble, steps, [][]string{{"plan: + create aiven_x.x"}, nil}), "renumbered")
 }
 
+func TestRenderBodies(t *testing.T) {
+	_, steps, err := parse(md(applyA, destroy))
+	require.NoError(t, err)
+	wantOutput := []string{
+		"api: Create /x/<masked-1>",
+		"  {",
+		`    "a": 1`,
+		"  }",
+		"  schema:",
+		"      x",
+		"api: Delete /y",
+		"api: Put /z {}",
+		"api: Put /z",
+		"  [",
+		"    1",
+		"  ]",
+	}
+	got := render(nil, steps, [][]string{wantOutput, nil})
+	want := []string{
+		"1. [Step](#1-step)", "2. [Step](#2-step)", "",
+		"## 1. Step", "", "```console", "$ terraform apply", "```", "", "```hcl", "a", "```",
+		"", "```diff output",
+		"api: Create /x/<masked-1> {…}",
+		"  schema:",
+		"      x",
+		"api: Delete /y",
+		"api: Put /z {}",
+		"api: Put /z {…}",
+		"```",
+		"", "<details><summary><code>Create /x/&lt;masked-1&gt;</code></summary>", "", "```json", "{", `  "a": 1`, "}", "```", "", "</details>",
+		"", "<details><summary><code>Put /z</code></summary>", "", "```json", "[", "  1", "]", "```", "", "</details>",
+		"",
+		"## 2. Step", "", "```console", "$ terraform destroy", "```",
+	}
+	assert.Equal(t, want, got)
+
+	preamble, steps, err := parse(got)
+	require.NoError(t, err)
+	assert.Equal(t, wantOutput, steps[0].want, "the bodies go back under their writes")
+	assert.Equal(t, slices.Index(got, `  "a": 1`)+1, steps[0].wantAt[2], "a body line is at its line in the script")
+	require.NoError(t, checkLayout(got, preamble, steps))
+
+	cases := map[string]struct {
+		lines []string
+		err   string
+	}{
+		"no body": {
+			md(planA + "\n\n```diff output\napi: Create /x {…}\n```"),
+			"no json block",
+		},
+		"extra body": {
+			md(planA + "\n\n```diff output\nplan: no changes\n```\n\n<details><summary>x</summary>\n\n```json\n{}\n```\n\n</details>"),
+			"a json block without a write",
+		},
+		"no close": {
+			md(planA + "\n\n```diff output\napi: Create /x {…}\n```\n\n<details><summary>x</summary>\n\n```json\n{}\n```"),
+			"no </details>",
+		},
+		"stray html": {
+			md(planA + "\n\n<details><summary>x</summary>\n\n```diff output\nplan: no changes\n```"),
+			"text after the command",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := parse(c.lines)
+			assert.ErrorContains(t, err, c.err)
+		})
+	}
+}
+
 func TestHasStrings(t *testing.T) {
 	assert.True(t, hasStrings(`{"compatibilityLevel":"FULL"}`, `{"compatibility":"FULL"}`))
 	assert.False(t, hasStrings(`{"compatibilityLevel":"BACKWARD"}`, `{"compatibility":"FULL"}`))
@@ -229,16 +315,23 @@ func TestErrorPattern(t *testing.T) {
 
 func TestPrinterMask(t *testing.T) {
 	p := &printer{vars: newVars("", nil), mask: []string{"group_id", "aiven_x.id"}, volatile: []string{"update_time"}}
-	body, _ := p.body([]byte(`{"name":"a","n":9223372036854775807,"group_id":"x","nested":[{"group_id":"y"}]}`))
-	assert.JSONEq(t, `{"group_id":"<masked-1>","n":9223372036854775807,"name":"a","nested":[{"group_id":"<masked-2>"}]}`, body)
-	assert.Contains(t, body, `"n":9223372036854775807`, "an int64 keeps its digits")
+	got := p.write(call{method: "POST", path: "/x", body: []byte(`{"n":9223372036854775807,"group_id":"x","l":[{"group_id":"y"}]}`)})
+	want := `api: POST /x {"group_id":"<masked-1>","l":[{"group_id":"<masked-2>"}],"n":9223372036854775807}`
+	assert.Equal(t, []string{want}, got, "an int64 keeps its digits")
 
 	attrs := map[string]string{"id": "p/s/x", "group_id": "x", "tag.#": "1", "tag.0.key": "k", "empty": "", "update_time": "t"}
-	want := []string{`  group_id = <masked-1>`, `  id = "p/s/<masked-1>"`, `  tag.0.key = "k"`, `  update_time = <set>`}
-	assert.Equal(t, want, valueLines(p.values("aiven_y", attrs)), "a composite value masks its masked part")
+	wantLines := []string{`  group_id = <masked-1>`, `  id = "p/s/<masked-1>"`, `  tag.0.key = "k"`, `  update_time = <set>`}
+	assert.Equal(t, wantLines, valueLines(p.values("aiven_y", attrs)), "a composite value masks its masked part")
 	assert.Equal(t, `  id = <masked-3>`, valueLines(p.values("aiven_x", attrs))[1], "a masked composite value gets its own label")
 
-	assert.Equal(t, []string{"api: Delete /v1/p/s/<masked-1>"}, p.api([]call{{operation: "Delete", path: "/v1/p/s/x"}}, false))
+	assert.Equal(t, `"p/s/<masked-1>"`, p.value("aiven_y", "vpc_id", `"p/s/x"`), "a plan value masks its masked part")
+	assert.Equal(
+		t,
+		[]string{`  note = "RUNNING"`, `  update_time = <set>`},
+		valueLines(p.values("aiven_y", map[string]string{"update_time": "RUNNING", "note": "RUNNING"})),
+		"other values keep a volatile value",
+	)
+	assert.Equal(t, []string{"api: DELETE /v1/p/s/<masked-1>"}, p.api([]call{{method: "DELETE", path: "/v1/p/s/x"}}, false))
 	imported := p.imported([]*terraform.InstanceState{{
 		ID:        "p/s/x",
 		Ephemeral: terraform.EphemeralState{Type: "aiven_y"},
@@ -275,8 +368,39 @@ func TestPrinterText(t *testing.T) {
 		"      }",
 	}, p.plan(plan, false))
 
-	got := p.api([]call{{operation: "Post", path: "/s", body: []byte(`{"schema":"{\n}","schemaType":"AVRO"}`)}}, false)
-	assert.Equal(t, []string{`api: Post /s {"schemaType":"AVRO"}`, "  schema:", "      {", "      }"}, got)
+	got := p.write(call{method: "POST", path: "/s", body: []byte(`{"schema":"{\n}","schemaType":"AVRO"}`)})
+	assert.Equal(t, []string{`api: POST /s {"schemaType":"AVRO"}`, "  schema:", "      {", "      }"}, got)
+	assert.Equal(
+		t,
+		[]string{`api: POST /s "a=1\nb=2"`},
+		p.write(call{method: "POST", path: "/s", body: []byte("a=1\nb=2")}),
+		"a body that isn't JSON prints quoted, on one line",
+	)
+}
+
+func TestPrinterWriteWidth(t *testing.T) {
+	name := strings.Repeat("n", 80)
+	body := []byte(`{"tags":[{"key":"k"}],"topic_name":"` + name + `"}`)
+	p := &printer{vars: newVars("", nil)}
+	assert.Equal(t, []string{
+		"api: POST /topic",
+		"  {",
+		`    "tags": [`,
+		"      {",
+		`        "key": "k"`,
+		"      }",
+		"    ],",
+		`    "topic_name": "` + name + `"`,
+		"  }",
+	}, p.write(call{method: "POST", path: "/topic", body: body}), "a body wider than inlineWidth indents")
+
+	p = &printer{vars: newVars("", map[string]string{"topic": name})}
+	assert.Equal(
+		t,
+		[]string{`api: POST /topic {"tags":[{"key":"k"}],"topic_name":"` + name + `"}`},
+		p.write(call{method: "POST", path: "/topic", body: body}),
+		"the width counts the placeholders, not their values",
+	)
 }
 
 func TestPrinterSecrets(t *testing.T) {
@@ -335,9 +459,8 @@ func TestSchemaSecrets(t *testing.T) {
 			Attributes: map[string]string{"name": "n", "password": secret},
 		}}),
 	)
-	body, texts := p.body([]byte(`{"key":"k","token":"t0ken","note":"has a \"quoted\"\nmulti-line secret"}`))
-	assert.JSONEq(t, `{"key":"k","note":"has <sensitive>","token":"<sensitive>"}`, body)
-	assert.Empty(t, texts)
+	got := p.write(call{method: "POST", path: "/x", body: []byte(`{"key":"k","token":"t0ken","note":"has a \"quoted\"\nmulti-line secret"}`)})
+	assert.Equal(t, []string{`api: POST /x {"key":"k","note":"has <sensitive>","token":"<sensitive>"}`}, got)
 
 	plan := &tfjson.Plan{ResourceChanges: []*tfjson.ResourceChange{{
 		Address: "aiven_x.x",
@@ -394,17 +517,41 @@ func TestPrinterPlanMarks(t *testing.T) {
 
 func TestPrinterAPIMasksInOrder(t *testing.T) {
 	calls := []call{
-		{operation: "Create", path: "/x", body: []byte(`{"name":"b","group_id":"g2"}`)},
-		{operation: "Create", path: "/x", body: []byte(`{"name":"a","group_id":"g1"}`)},
+		{method: "POST", path: "/x", body: []byte(`{"group_id":"g1","name":"b"}`)},
+		{method: "POST", path: "/x", body: []byte(`{"group_id":"g2","name":"a"}`)},
 	}
 	p := &printer{vars: newVars("", nil), mask: []string{"group_id"}}
 	want := []string{
-		`api: Create /x {"group_id":"<masked-1>","name":"a"}`,
-		`api: Create /x {"group_id":"<masked-2>","name":"b"}`,
+		`api: POST /x {"group_id":"<masked-1>","name":"a"}`,
+		`api: POST /x {"group_id":"<masked-2>","name":"b"}`,
 	}
 	assert.Equal(t, want, p.api(calls, false))
 	p = &printer{vars: newVars("", nil), mask: []string{"group_id"}}
 	assert.Equal(t, want, p.api([]call{calls[1], calls[0]}, false), "the transport order doesn't matter")
+
+	learned := func() *printer {
+		p := &printer{vars: newVars("", nil), mask: []string{"group_id"}}
+		p.label("", "group_id", "g2")
+		p.label("", "group_id", "g1")
+		return p
+	}
+	same := []call{
+		{method: "DELETE", path: "/x", body: []byte(`{"group_id":"g1"}`)},
+		{method: "DELETE", path: "/x", body: []byte(`{"group_id":"g2"}`)},
+	}
+	want = []string{`api: DELETE /x {"group_id":"<masked-1>"}`, `api: DELETE /x {"group_id":"<masked-2>"}`}
+	assert.Equal(t, want, learned().api(same, false))
+	assert.Equal(t, want, learned().api([]call{same[1], same[0]}, false), "the labels from an earlier step sort the writes")
+}
+
+func TestPrinterScrubOnePass(t *testing.T) {
+	p := &printer{vars: newVars("", nil), mask: []string{"id"}}
+	p.label("", "id", "abcdefgh")
+	p.label("", "id", "1")
+	assert.Equal(t, "<masked-1>/<masked-2>", p.scrub("abcdefgh/1"), "a short value doesn't match inside a label")
+	p.addSecret("hunter2")
+	p.addSecret("sens")
+	assert.Equal(t, "<sensitive> <sensitive>", p.redact("hunter2 sens"))
 }
 
 func TestPrinterHide(t *testing.T) {
@@ -510,6 +657,19 @@ func TestTextLinesCR(t *testing.T) {
 	assert.Equal(t, []string{`a\r`, "b"}, textLines("a\r\nb\n"))
 }
 
+// applyServer is a provider whose ApplyResourceChange runs apply.
+type applyServer struct {
+	tfprotov6.ProviderServer
+	apply func(ctx context.Context) error
+}
+
+func (s applyServer) ApplyResourceChange(
+	ctx context.Context,
+	_ *tfprotov6.ApplyResourceChangeRequest,
+) (*tfprotov6.ApplyResourceChangeResponse, error) {
+	return &tfprotov6.ApplyResourceChangeResponse{}, s.apply(ctx)
+}
+
 func TestRecorder(t *testing.T) {
 	statuses := []int{http.StatusServiceUnavailable, http.StatusCreated}
 	var requests atomic.Int32
@@ -537,12 +697,18 @@ func TestRecorder(t *testing.T) {
 		avngen.DebugOpt(false),
 	)
 	require.NoError(t, err)
-	err = client.ServiceKafkaTopicCreate(context.Background(), "p", "s", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "t"})
+	provider := numbered{rec: rec, ProviderServer: applyServer{apply: func(ctx context.Context) error {
+		return client.ServiceKafkaTopicCreate(ctx, "p", "s", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "t"})
+	}}}
+	_, err = provider.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{})
 	require.NoError(t, err)
 	assert.Equal(t, int32(len(statuses)), requests.Load(), "the client retried the 503")
 
+	calls := rec.take()
+	require.Len(t, calls, 1)
+	assert.Equal(t, int64(1), calls[0].change, "the write carries its resource operation's number")
 	p := &printer{vars: newVars("", nil)}
-	assert.Equal(t, []string{`api: ServiceKafkaTopicCreate /v1/project/p/service/s/topic {"topic_name":"t"}`}, p.api(rec.take(), false))
+	assert.Equal(t, []string{`api: ServiceKafkaTopicCreate POST /v1/project/p/service/s/topic {"topic_name":"t"}`}, p.api(calls, false))
 	assert.Empty(t, rec.take())
 }
 
@@ -570,14 +736,37 @@ func TestRecorderQuery(t *testing.T) {
 	require.NoError(t, err)
 
 	p := &printer{vars: newVars("", nil)}
-	want := "api: ServiceSchemaRegistrySubjectDelete /v1/project/p/service/s/kafka/schema/subjects/x?permanent=true"
+	want := "api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/p/service/s/kafka/schema/subjects/x?permanent=true"
 	assert.Equal(t, []string{want}, p.api(rec.take(), false))
+}
+
+func TestPrinterAPIGroupsChanges(t *testing.T) {
+	create := func(name string, change int64) call {
+		return call{operation: "ServiceCreate", method: "POST", path: "/s", body: []byte(`{"service_name":"` + name + `"}`), change: change}
+	}
+	tags := func(name string, change int64) call {
+		return call{operation: "ProjectServiceTagsReplace", method: "PUT", path: "/s/" + name + "/tags", change: change}
+	}
+	want := []string{
+		`api: ServiceCreate POST /s {"service_name":"a"}`,
+		"api: ProjectServiceTagsReplace PUT /s/a/tags",
+		`api: ServiceCreate POST /s {"service_name":"b"}`,
+		"api: ProjectServiceTagsReplace PUT /s/b/tags",
+	}
+	p := &printer{vars: newVars("", nil)}
+	assert.Equal(t, want, p.api([]call{create("b", 1), create("a", 2), tags("a", 2), tags("b", 1)}, false))
+	assert.Equal(
+		t,
+		want,
+		p.api([]call{create("a", 4), create("b", 3), tags("b", 3), tags("a", 4)}, false),
+		"an operation's writes keep their order, the operations are sorted",
+	)
 }
 
 func TestPrinterAPISortsByPlaceholder(t *testing.T) {
 	p := &printer{vars: newVars("", map[string]string{"foo": "acc-foo-a", "foo_strings": "acc-foo-strings-b"})}
-	got := p.api([]call{{operation: "Delete", path: "/acc-foo-strings-b"}, {operation: "Delete", path: "/acc-foo-a"}}, false)
-	assert.Equal(t, []string{"api: Delete /acc-foo-strings-b", "api: Delete /acc-foo-a"}, got)
+	got := p.api([]call{{method: "DELETE", path: "/acc-foo-strings-b"}, {method: "DELETE", path: "/acc-foo-a"}}, false)
+	assert.Equal(t, []string{"api: DELETE /acc-foo-strings-b", "api: DELETE /acc-foo-a"}, got)
 }
 
 func TestReporterLocate(t *testing.T) {
@@ -617,6 +806,19 @@ func TestDiff(t *testing.T) {
 		),
 	)
 	assert.Equal(t, []string{"+a"}, diff(nil, []string{"a"}))
+	assert.Equal(t, []string{"-a = <set>", `+a = "1"`}, diff([]string{"a = <set>"}, []string{`a = "1"`}), "diff is exact")
+}
+
+func TestKeepSet(t *testing.T) {
+	want := []string{"state: aiven_x.x", "  dow = <set>", `  uri = "<set>:443"`, `  name = "a"`, "  time = <set>"}
+	got := []string{"state: aiven_x.x", `  dow = "monday"`, `  new = "x"`, `  uri = "h.io:443"`, `  name = "b"`, "  time = "}
+	assert.Equal(
+		t,
+		[]string{"state: aiven_x.x", "  dow = <set>", `  new = "x"`, `  uri = "<set>:443"`, `  name = "b"`, "  time = "},
+		keepSet(want, got),
+		"keeps the matched <set> lines and the got lines, but <set> doesn't match no text",
+	)
+	assert.Equal(t, []string{`  dow = "monday"`}, keepSet([]string{"  time = <set>"}, []string{`  dow = "monday"`}))
 }
 
 func TestOutputDiff(t *testing.T) {

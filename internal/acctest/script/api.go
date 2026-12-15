@@ -12,9 +12,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 )
 
 // queries are the POST operations that only read, so they aren't writes.
@@ -23,17 +25,37 @@ var queries = map[string]bool{
 	"ServiceSchemaRegistryCompatibility": true,
 }
 
-// call is a write the API accepted.
+// call is a write the API accepted, made by the resource operation numbered change.
 type call struct {
-	operation, path string
-	body            []byte
+	operation, method, path string
+	body                    []byte
+	change                  int64
 }
 
 // recorder records the writes the API accepted. It wraps the transport, below the client's
 // retries, so it skips failed attempts: a retried write is recorded once.
 type recorder struct {
-	mu    sync.Mutex
-	calls []call
+	mu      sync.Mutex
+	calls   []call
+	changes atomic.Int64
+}
+
+type changeKey struct{}
+
+// numbered gives each resource's create, update or delete a number in its context, which its
+// writes carry, as Terraform runs them in parallel. It hides the optional servers, e.g. list
+// resources or actions, which the provider doesn't have yet.
+type numbered struct {
+	tfprotov6.ProviderServer
+	rec *recorder
+}
+
+func (s numbered) ApplyResourceChange(
+	ctx context.Context,
+	req *tfprotov6.ApplyResourceChangeRequest,
+) (*tfprotov6.ApplyResourceChangeResponse, error) {
+	ctx = context.WithValue(ctx, changeKey{}, s.rec.changes.Add(1))
+	return s.ProviderServer.ApplyResourceChange(ctx, req)
 }
 
 func (r *recorder) wrap(next http.RoundTripper) http.RoundTripper {
@@ -66,7 +88,14 @@ func (r *recorder) wrap(next http.RoundTripper) http.RoundTripper {
 				path += "?" + q.Encode()
 			}
 			r.mu.Lock()
-			r.calls = append(r.calls, call{operation: cmp.Or(op, req.Method), path: path, body: body})
+			change, _ := req.Context().Value(changeKey{}).(int64)
+			r.calls = append(r.calls, call{
+				operation: op,
+				method:    req.Method,
+				path:      path,
+				body:      body,
+				change:    change,
+			})
 			r.mu.Unlock()
 		}
 		return rsp, nil
