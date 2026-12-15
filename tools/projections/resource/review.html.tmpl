@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{with index . 0}}{{if .SchemaOnly}}Terraform · Schema &amp; docs{{else}}{{.Verdict}} · {{.Resource}}{{end}}{{end}}</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172a38;--dim:#516678;--edge:#d8e1e9;--blue:#125eb4;--ok:#116349;--warn:#994800}
+body{margin:0 auto;padding:30px 4vw 50px;max-width:1280px;color:var(--ink);background:#f7f9fb;font:15px/1.5 system-ui,sans-serif}
+header,footer,.between,summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:3px solid #498edb;outline-offset:3px}
+nav{display:flex;gap:18px} h1,h2,p{margin:0} h1{font-size:clamp(20px,2.2vw,29px);letter-spacing:-.7px;line-height:1.3;overflow-wrap:anywhere}
+header{margin-bottom:18px}header b{font-size:12px;letter-spacing:1.8px;text-transform:uppercase}
+p,footer,small{color:var(--dim);font-size:14px}small{display:block}code,td:nth-child(2),td:nth-child(3){font:13px/1.65 ui-monospace,Consolas,monospace}
+main{border:1px solid var(--edge);background:white;border-radius:12px;padding:24px;margin:12px 0 24px}
+h2{font-size:18px}.intro{margin:8px 0 18px}.tag{border-radius:5px;font-weight:650;font-size:12px;display:inline-block;padding:2px 8px;color:#1c518a;background:#e8f2ff}
+.Review,.Incomplete,.Unverified{background:#fff0d6;color:var(--warn)}.Failed,.Not{color:#a11628;background:#ffe6e9}.OK,.Fixed{color:var(--ok);background:#def6eb}.Same{background:#edf1f4;color:#516678}
+.tag.verdict{font-size:18px;padding:4px 14px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0 0;text-align:left;font-size:14px}
+th,td{padding:12px 12px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-line}
+th:nth-child(1){width:23%}th:nth-child(2){width:22%}th:nth-child(3){width:29%}th{font-size:12px;letter-spacing:.5px;background:#edf2f7;color:#486075}
+td{border-top:1px solid var(--edge)}
+td:nth-child(3){background:#f1f7fc}td:first-child{font-weight:600}td:last-child{color:var(--dim)}
+td .tag{display:block;width:max-content;margin:0 0 5px}
+td a{display:inline-block;margin-right:12px}summary{cursor:pointer;font-size:16px;font-weight:640;justify-content:start;padding:16px 20px;list-style:none}summary::before{content:"＋";color:var(--blue)}[open]>summary:before{content:"−"}
+summary small{font-size:13px;margin-left:auto;font-weight:500}details{border:1px solid var(--edge);border-radius:9px;margin:10px 0;background:white}details>div{padding:0 18px 14px}footer{margin-top:24px}
+summary small{overflow-wrap:anywhere;white-space:pre-wrap}
+main .tag.Review:not(.verdict){display:none}
+main tr:only-child .tag.Failed{display:none}
+main td:first-child{box-shadow:inset 3px 0 #d9a95e}
+main td:first-child:has(.Failed){box-shadow:inset 3px 0 #d25c61}
+main td{padding-top:16px;padding-bottom:16px}
+td:has(.Same){color:var(--dim)}
+@media(max-width:730px){body{padding:16px}main{padding:16px}nav{gap:12px;font-size:13px}thead{display:none}table,tbody,tr,td{display:block;width:100%}td{padding:7px 8px;border:0}td:first-child{border-top:1px solid var(--edge);padding-top:14px}main td{padding:9px 10px}td:nth-child(2):before,td:nth-child(3):before{font:600 12px system-ui;display:block;color:var(--dim);content:'Before'}td:nth-child(3):before{content:'After'}td:last-child{padding-bottom:16px}summary{padding:12px;gap:6px}summary small{margin-left:26px}}
+</style></head>
+<body>
+{{define "table"}}
+<table>
+  <thead><tr><th>Check</th><th>Before</th><th>After</th><th>Evidence</th></tr></thead>
+  <tbody>
+    {{range .}}
+    <tr>
+      <td><span class="tag {{.Status}}">{{.Status}}</span>{{.Check}}</td>
+      <td>{{.Before}}</td>
+      <td>{{.After}}</td>
+      <td>{{.Note}}{{if or .Left .Right}}<div>
+          {{- if .Left}}<a href="{{.Left}}">Base ↗</a>{{end}}
+          {{- if .Right}}<a href="{{.Right}}">Head ↗</a>{{end -}}
+      </div>{{end}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{end}}
+{{range .}}
+{{$schema := .SchemaOnly}}
+<header>
+  <b>Terraform · {{if $schema}}Schema &amp; docs{{else}}Resource review{{end}}</b>
+  <nav>
+    {{if .Plans}}<a href="terraform-plans.html">Plans ↗</a>{{end}}
+    {{if .Requests}}<a href="terraform-requests.html">Request order ↗</a>{{end}}
+  </nav>
+</header>
+<main>
+  <div class="between">
+    <h1>{{range $i, $part := split .Resource "_"}}{{if $i}}_<wbr>{{end}}{{$part}}{{end}}</h1>
+    <span class="tag verdict {{.Verdict}}">{{.Verdict}}</span>
+  </div>
+  <p class="intro"><code>{{.Base}} → {{.Head}}</code> &nbsp;·&nbsp; {{if $schema}}Locally built providers · Follow source links for the exact text.{{else}}{{.Matched}} matched steps &nbsp;·&nbsp; {{.Added}} steps only in Head &nbsp;·&nbsp; Local fixtures{{end}}</p>
+  {{with .Findings}}
+    <h2>Check these changes</h2>
+    {{template "table" .}}
+  {{else}}
+    <h2>No flagged changes in the checks below</h2>
+  {{end}}
+</main>
+{{range .Sections}}
+  {{if .Rows}}
+  <details{{if $schema}} open{{end}}>
+    <summary>{{.Title}}<small>{{if .Summary}}{{.Summary}}{{else}}{{len .Rows}} check{{if ne (len .Rows) 1}}s{{end}}{{end}}</small></summary>
+    <div>
+      <p>{{.Scope}}</p>
+      {{template "table" .Rows}}
+    </div>
+  </details>
+  {{end}}
+{{end}}
+{{if not $schema}}<footer>HTTP totals cover matched steps only. Each revision uses its own local API. Live cloud behavior is outside this comparison.</footer>{{end}}
+{{end}}
+</body>
+</html>

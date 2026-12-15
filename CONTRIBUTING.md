@@ -62,7 +62,7 @@ Some acceptance tests are scripts: `testdata/*.md` files next to the resource, e
 
 The outputs are recorded, not written by hand. Draft the steps with their commands and configs only, with any step numbers, then record: it writes the outputs, the step numbers and the contents. Review the outputs in the diff: they are what the test asserts. Only the `error:` lines are written by hand, `plan: no changes` for a plan you expect to be empty, and `<set>` in place of a value the API picks, which matches any non-empty text. An `error:` line is a substring of the error's own message, not of the config Terraform prints with it.
 
-Only the current provider's Plugin Framework writes are recorded. An SDK resource's writes, e.g. a service's, and a `-provider=VERSION` step's don't show, so a missing `api:` line doesn't prove that nothing was written. Reads aren't recorded: they vary between runs. The package doc's design decisions give the reasons.
+Live scripts record only the current provider's Plugin Framework writes. An SDK resource's writes, e.g. a service's, and a `-provider=VERSION` step's don't show, so a missing `api:` line doesn't prove that nothing was written. Reads aren't recorded: they vary between runs. The package doc's design decisions give the reasons.
 
 ```bash
 # record the outputs
@@ -79,7 +79,21 @@ Scripts are public. Sensitive values print as `<sensitive>` only when the schema
 
 `tools/scripts/test-scripts.sh` runs a package's scripts in parallel, one process per script, for scripts that create their own services, e.g. `tools/scripts/test-scripts.sh -update internal/plugin/service/grafana`. Its header describes the options.
 
-When the outputs differ, e.g. in CI, the test logs the changed lines with their line numbers in the script, then prints the patch that `SCRIPT_UPDATE=1` would apply: save it to a file and run `git apply` on it. In GitHub Actions, the failures also show as annotations on the script's lines, and the patch is in a collapsed group. `task test-unit` checks the format of every script without the API.
+When the outputs differ, GitHub Actions annotates the affected step and line. Run the test locally for the diagnostic, changed lines and patch that `SCRIPT_UPDATE=1` would apply. Check the patch for sensitive values before saving or sharing it. `task test-unit` checks the format of every script without the API.
+
+For local Terraform tests, use `script.RunUnit` in a test named `Test…TerraformScript...`. Set `UnitOptions.ProviderFactories` to `script.FrameworkFactories` and `UnitOptions.API` to an in-memory HTTP handler. Use `script.NoAPICalls(t)` when the test must fail on any API request. Local scripts reject `api` commands and `-provider=VERSION` because both bypass the injected transport.
+
+To record SDKv2 behavior before a migration, supply a factory that configures the SDK resource with `script.SDKClient(t, transport, operations)`. Map each fixture route (`METHOD /path`) to the generated client's operation name. Both clients then record accepted writes in Markdown. Keep the script path, step titles, HCL and local API the same across the migration to compare both runs.
+
+```bash
+task test-script
+```
+
+If a step sets environment variables or the factory uses `script.SDKClient`, avoid `t.Parallel` in the test and its parent tests. Both paths call `t.Setenv`, which Go disallows in parallel tests.
+
+Use the live runner for `aiven_kafka_topic` scripts for now. The [topic repository](internal/plugin/kafkatopicrepository/repository.go) reuses the first client in the process, so a later `RunUnit` test can send requests to an earlier test's handler.
+
+These tests also run in `task test-unit`. Use `SCRIPT_UPDATE=1` to record local script outputs. With Projections installed, `task review-scripts > review.md` compares script expectations with `HEAD` using Markdown tables and Mermaid diagrams. See [Reviewing Terraform scripts](.github/projections/README.md) for the interactive PR reports and how to include HTTP requests from local tests.
 
 #### Testing examples
 

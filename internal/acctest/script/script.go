@@ -1,6 +1,6 @@
-// Package script runs acceptance tests written as scripts: Terraform steps against the real
-// API, each followed by what it printed. A script is a testdata/*.md file: a title, prose,
-// the contents, then a "## N. Title" section per step:
+// Package script runs Terraform acceptance tests against the live API (Run) or an
+// in-memory API (RunUnit). A testdata/*.md script has a title, prose, the contents,
+// then a "## N. Title" section per step with the command and its expected output.
 //
 //	## 1. Create a topic
 //
@@ -68,30 +68,29 @@
 //
 // A failure names the step, e.g. `testdata/lifecycle.md:30: step 2 "Increase partitions": ...`,
 // and a differing output prints its changed lines under their line in the script. The test
-// then prints the patch that SCRIPT_UPDATE=1 would apply. In GitHub Actions, failures are
-// also annotations at the script's line, and the patch is folded.
+// then prints the patch that SCRIPT_UPDATE=1 would apply. In GitHub Actions the reporter
+// gives the location and failure category only. A patch can include credentials.
 //
 // # Design decisions
 //
-//   - Only writes are recorded. The reads, GETs and the POSTs that only read, vary between
-//     runs with polling, caching and Terraform's refreshes, and the state shows what they
-//     returned.
-//   - Only the current provider's Plugin Framework writes are recorded: an SDK resource and a
-//     released provider use their own clients. A missing "api:" line doesn't prove that
-//     nothing was written.
+//   - The script records only writes. Reads vary between runs with polling, caching and
+//     Terraform's refreshes. RunUnit can also trace all requests in SCRIPT_TRACE_DIR.
+//   - Run records the current provider's Plugin Framework writes. RunUnit records all writes
+//     through its local transport, including SDKv2. Released providers use their own clients.
 //   - A resource's writes print in the order it made them, and the resources' are sorted, as
 //     Terraform runs them in parallel. Retried attempts and failed writes aren't printed.
 //   - A value that changes between runs prints as a stand-in: a name as its placeholder, a
 //     masked ID as "<masked-N>", numbered by first appearance, and a volatile value as "<set>".
-//   - A package's scripts run one after another in one process, sharing one client: the
-//     provider keeps the first client in singletons, e.g. the topic repository.
+//   - A package's live scripts share one client and run one after another in one process.
+//     The provider keeps the first client in singletons, e.g. the topic repository.
 package script
 
 import (
 	"cmp"
 	"context"
 	"fmt"
-	"html"
+	"maps"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -105,20 +104,27 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
+	"github.com/aiven/terraform-provider-aiven/internal/acctest/script/format"
 	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin"
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/server"
 )
 
 // Options configure a run.
 type Options struct {
+	// TerraformVersionChecks run before the first step, e.g. for scripts using terraform_data.
+	TerraformVersionChecks []tfversion.TerraformVersionCheck
+
 	// Vars are the values of the "${name}" placeholders. Any other placeholder gets a random
 	// name, e.g. "${topic}" gives "test-acc-topic-<random>".
 	Vars map[string]string
@@ -140,6 +146,15 @@ type Options struct {
 	// CheckDestroy checks that the API removed the resources of the state before the destroy,
 	// e.g. by polling, for a delete that doesn't wait.
 	CheckDestroy func(*terraform.State) error
+}
+
+// UnitOptions configures a script with a local provider and API.
+type UnitOptions struct {
+	Options
+	// ProviderFactories connects the provider to the local transport, below HTTP retries.
+	ProviderFactories func(*testing.T, http.RoundTripper) map[string]func() (tfprotov6.ProviderServer, error)
+	// API handles requests in memory. Use NoAPICalls(t) when the script expects no requests.
+	API http.Handler
 }
 
 // volatile are the attributes that change on every run. They print as "<set>".
@@ -179,11 +194,75 @@ func Run(t *testing.T, path string, opts Options) {
 		}
 	}
 
+	client, err := newClient()
+	require.NoError(t, err)
+	rec.take()
+	provider := func() (tfprotov6.ProviderServer, error) {
+		return server.NewMuxServerWith(
+			context.Background(),
+			"test",
+			&plugin.AivenProvider{GenClient: client, Client: acc.GetTestAivenClient()},
+		)
+	}
+	run(t, path, opts, rec, map[string]func() (tfprotov6.ProviderServer, error){"aiven": provider}, nil)
+}
+
+// RunUnit runs Terraform without TF_ACC, credentials or a listening HTTP server.
+// The provider's client still encodes requests, retries and decodes responses.
+func RunUnit(t *testing.T, path string, opts UnitOptions) {
+	t.Helper()
+	require.NotNil(t, opts.API, "RunUnit requires an API handler. Use script.NoAPICalls(t) if no requests are expected.")
+	require.NotNil(t, opts.ProviderFactories)
+
+	localRecorder := new(recorder)
+	transport := &localTransport{t: t, handler: opts.API}
+	if dir := os.Getenv("SCRIPT_TRACE_DIR"); dir != "" && os.Getenv("SCRIPT_UPDATE") != "1" {
+		out := tracePath(dir, path)
+		require.NotEmpty(t, out, "SCRIPT_TRACE_DIR requires a script inside the Go module, got %q", path)
+		t.Cleanup(func() { transport.writeTrace(out) })
+	}
+	factories := opts.ProviderFactories(t, localRecorder.wrap(transport))
+	require.NotNil(t, factories["aiven"])
+	run(t, path, opts.Options, localRecorder, factories, transport)
+}
+
+// FrameworkFactories runs the Plugin Framework provider with its generated client.
+func FrameworkFactories(t *testing.T, transport http.RoundTripper) map[string]func() (tfprotov6.ProviderServer, error) {
+	t.Helper()
+	client, err := avngen.NewClient(
+		avngen.HostOpt("https://aiven.invalid"),
+		avngen.TokenOpt("local-test"),
+		avngen.DebugOpt(false),
+		avngen.RetryWaitMinOpt(0),
+		avngen.RetryWaitMaxOpt(0),
+		avngen.TransportOpt(func(http.RoundTripper) http.RoundTripper { return transport }),
+	)
+	require.NoError(t, err)
+	// Share a private cache across the steps of this script only.
+	p := &plugin.AivenProvider{GenClient: client, Hub: protocore.New(client, nil)}
+	return map[string]func() (tfprotov6.ProviderServer, error){
+		"aiven": providerserver.NewProtocol6WithError(p),
+	}
+}
+
+// TODO: Let Run and RunUnit choose the Terraform runner and step checks explicitly.
+// Currently, run infers the execution mode from the transport used for step tracing.
+func run(
+	t *testing.T, path string, opts Options, rec *recorder,
+	factories map[string]func() (tfprotov6.ProviderServer, error), transport *localTransport,
+) {
+	t.Helper()
 	lines, err := read(path)
 	require.NoError(t, err)
 	preamble, steps, err := parse(lines)
 	if err != nil {
+		if os.Getenv("GITHUB_ACTIONS") == "true" {
+			t.Fatalf("%s: invalid Terraform script, check the Markdown locally", path)
+		}
 		t.Fatalf("%s:%v", path, err)
+	}
+	if transport != nil {
+		require.NoError(t, checkUnitSteps(steps))
 	}
 	update := os.Getenv("SCRIPT_UPDATE") == "1"
 	if !update {
@@ -191,36 +270,32 @@ func Run(t *testing.T, path string, opts Options) {
 			t.Fatalf("%s: %v", path, err)
 		}
 	}
-	r := &reporter{T: t, path: path, annotate: os.Getenv("GITHUB_ACTIONS") == "true"}
-
 	p := &printer{
 		vars:     newVars(strings.Join(lines, "\n"), opts.Vars),
 		mask:     opts.Mask,
 		volatile: slices.Concat(volatile, opts.Volatile),
 		hide:     opts.Hide,
 	}
-	client, err := newClient()
-	require.NoError(t, err)
-	rec.take()
-	provider := func() (tfprotov6.ProviderServer, error) {
-		srv, err := server.NewMuxServerWith(
-			context.Background(),
-			"test",
-			&plugin.AivenProvider{GenClient: client, Client: acc.GetTestAivenClient()},
-		)
+	// An API diagnostic can echo the authentication token before Terraform
+	// has a plan or state from which to learn other sensitive values.
+	p.addSecret(os.Getenv("AIVEN_TOKEN"))
+	r := &reporter{T: t, path: path, annotate: os.Getenv("GITHUB_ACTIONS") == "true", redact: p.redact}
+	provider := factories["aiven"]
+	factories = maps.Clone(factories)
+	factories["aiven"] = func() (tfprotov6.ProviderServer, error) {
+		srv, err := provider()
 		return numbered{ProviderServer: srv, rec: rec}, err
 	}
-	srv, err := provider()
+	srv, err := factories["aiven"]()
 	require.NoError(t, err)
 	schema, err := srv.GetProviderSchema(t.Context(), &tfprotov6.GetProviderSchemaRequest{})
 	require.NoError(t, err)
 	p.secretPaths, p.secretFields = schemaSecrets(schema)
-	factories := map[string]func() (tfprotov6.ProviderServer, error){"aiven": provider}
 
 	// The variables the steps set, which t.Setenv restores after the run.
 	var env []string
 	for _, s := range steps {
-		for _, e := range s.env {
+		for _, e := range s.Env {
 			name, _, _ := strings.Cut(e, "=")
 			if !slices.Contains(env, name) {
 				env = append(env, name)
@@ -236,34 +311,41 @@ func Run(t *testing.T, path string, opts Options) {
 			require.NoError(t, os.Unsetenv(name))
 		}
 		if s != nil {
-			for _, e := range s.env {
+			for _, e := range s.Env {
 				name, val, _ := strings.Cut(e, "=")
-				require.NoError(t, os.Setenv(name, p.vars.expand(val)))
+				value := p.vars.expand(val)
+				if name == "AIVEN_TOKEN" {
+					p.addSecret(value)
+				}
+				require.NoError(t, os.Setenv(name, value))
 			}
 		}
 		if current != nil {
-			current.got = append(current.got, p.api(rec.take(), current.summary)...)
+			current.got = append(current.got, p.api(rec.take(), current.Summary)...)
 		}
 		current = s
+		if transport != nil && s != nil {
+			transport.start(&s.Step)
+		}
 	}
-	var tc resource.TestCase
+	tc := resource.TestCase{TerraformVersionChecks: opts.TerraformVersionChecks}
 	var calls []*step
 	for _, s := range steps {
-		switch s.verb {
-		case verbAPI:
+		switch s.Verb {
+		case format.API:
 			calls = append(calls, s)
-		case verbDestroy:
+		case format.Destroy:
 			r.destroy = s
 			r.steps = append(r.steps, s)
-			// Ends the last step before the destroy, as a failed one runs no check.
+			// A failed step runs no check. The final refresh ends it and belongs to destroy.
 			tc.Steps = append(tc.Steps, resource.TestStep{
-				PreConfig:                func() { start(nil) },
+				PreConfig:                func() { start(s) },
 				RefreshState:             true,
 				ExpectNonEmptyPlan:       true,
 				ProtoV6ProviderFactories: factories,
 			})
 			tc.CheckDestroy = func(st *terraform.State) error {
-				s.got = p.api(rec.take(), s.summary)
+				s.got = p.api(rec.take(), s.Summary)
 				if opts.CheckDestroy == nil {
 					return nil
 				}
@@ -276,9 +358,12 @@ func Run(t *testing.T, path string, opts Options) {
 			ts.PreConfig = func() {
 				start(s)
 				for _, c := range pending {
-					method, path, body := p.vars.expand(c.args[0]), p.vars.expand(c.args[1]), p.vars.expand(c.args[2])
+					method, path, body := p.vars.expand(c.Args[0]), p.vars.expand(c.Args[1]), p.vars.expand(c.Args[2])
 					if err := callOutOfBand(t.Context(), method, path, body); err != nil {
-						t.Fatalf("%s: %v", r.where(c), err)
+						if r.annotate {
+							t.Fatalf("%s:%d: API command failed", r.path, c.Line)
+						}
+						t.Fatalf("%s: %s", r.where(c), p.redact(err.Error()))
 					}
 				}
 			}
@@ -300,8 +385,8 @@ func Run(t *testing.T, path string, opts Options) {
 			for _, l := range s.got {
 				got = append(got, p.vars.unexpand(p.redact(l)))
 			}
-			got = keepSet(s.want, append(got, errorLines(s.want)...))
-			if !update && !slices.Equal(s.want, got) {
+			got = keepSet(s.Output, append(got, s.ErrorLines()...))
+			if !update && !slices.Equal(s.Output, got) {
 				same = false
 				r.differs(s, got)
 			}
@@ -312,10 +397,13 @@ func Run(t *testing.T, path string, opts Options) {
 		case update:
 			require.NoError(t, os.WriteFile(path, []byte(strings.Join(rendered, "\n")+"\n"), 0o644))
 		case !same:
-			// For runs that can't write the file, e.g. in CI.
 			r.patch(lines, rendered)
 		}
 	}()
+	if transport != nil {
+		resource.UnitTest(r, tc)
+		return
+	}
 	resource.Test(r, tc)
 }
 
@@ -325,15 +413,24 @@ func read(path string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := strings.ReplaceAll(string(src), "\r\n", "\n")
-	return strings.Split(strings.TrimSuffix(s, "\n"), "\n"), nil
+	return format.Lines(string(src)), nil
+}
+
+// Both commands bypass the injected client. Reject the entire script before starting Terraform.
+func checkUnitSteps(steps []*step) error {
+	for _, s := range steps {
+		if s.Verb == format.API || s.Provider != "" {
+			return fmt.Errorf("line %d: RunUnit cannot run api commands or use -provider", s.Line)
+		}
+	}
+	return nil
 }
 
 // checkLayout reports whether the step numbers and the contents are up to date.
 func checkLayout(lines, preamble []string, steps []*step) error {
 	outputs := make([][]string, 0, len(steps))
 	for _, s := range steps {
-		outputs = append(outputs, s.want)
+		outputs = append(outputs, s.Output)
 	}
 	if !slices.Equal(lines, render(preamble, steps, outputs)) {
 		return fmt.Errorf("the step numbers or the contents are out of date, SCRIPT_UPDATE=1 fixes them")
@@ -346,6 +443,7 @@ func checkLayout(lines, preamble []string, steps []*step) error {
 // don't match the script's, as API calls run in the next step, and a destroy adds one.
 type reporter struct {
 	*testing.T
+	redact  func(string) string
 	path    string
 	steps   []*step // By the framework's step number, from 1.
 	destroy *step   // The location of the failures after the steps.
@@ -376,14 +474,19 @@ func (r *reporter) Errorf(format string, args ...any) {
 	r.T.Error(r.report(fmt.Sprintf(format, args...)))
 }
 
+// A diagnostic can echo the configuration, request parameters or an API
+// response, even before Terraform has identified any sensitive fields.
 func (r *reporter) report(msg string) string {
 	s, msg := r.locate(msg)
 	if r.annotate {
 		line, title := 1, "script"
 		if s != nil {
-			line, title = s.line, fmt.Sprintf("step %d %q", s.num, s.title)
+			line, title = s.Line, fmt.Sprintf("step %d (%s)", s.Number, s.Verb)
 		}
+		msg = fmt.Sprintf("%s:%d: %s failed. Run the script locally for the diagnostic.", r.path, line, title)
 		annotate(r.path, line, title, msg)
+	} else if r.redact != nil {
+		msg = r.redact(msg)
 	}
 	return msg
 }
@@ -402,7 +505,7 @@ func (r *reporter) locate(msg string) (*step, string) {
 		return nil, r.path + ": " + msg
 	}
 	if strings.Contains(msg, "expected an error") {
-		msg += "\nwant:\n" + strings.Join(errorLines(s.want), "\n")
+		msg += "\nwant:\n" + strings.Join(s.ErrorLines(), "\n")
 	}
 	return s, r.where(s) + ": " + msg
 }
@@ -411,15 +514,13 @@ func (r *reporter) locate(msg string) (*step, string) {
 // part under its line in the script.
 func (r *reporter) differs(s *step, got []string) {
 	line, text := outputDiff(r.path, s, got)
-	r.T.Errorf("%s (%s): the output differs, - want + got:%s", r.where(s), s.command, text)
 	if r.annotate {
-		annotate(
-			r.path,
-			line,
-			fmt.Sprintf("step %d %q: the output differs", s.num, s.title),
-			strings.TrimPrefix(text, "\n"),
-		)
+		msg := fmt.Sprintf("step %d (%s): the output differs. Run the script locally for the diff.", s.Number, s.Verb)
+		annotate(r.path, line, "Unexpected script output", msg)
+		r.T.Errorf("%s:%d: %s", r.path, line, msg)
+		return
 	}
+	r.T.Errorf("%s (%s): the output differs, - want + got:%s", r.where(s), s.Verb, r.redact(text))
 }
 
 // outputDiff returns the line of a step's first changed output line, and the changed lines, as
@@ -427,12 +528,12 @@ func (r *reporter) differs(s *step, got []string) {
 func outputDiff(path string, s *step, got []string) (int, string) {
 	line := 0
 	var b strings.Builder
-	for _, h := range hunks(s.want, got, 2) {
+	for _, h := range hunks(s.Output, got, 2) {
 		// The script's line of the hunk's first want line, or past them, of the last one, or
 		// without them, the step's last line.
-		at := s.line + len(s.pre) - 1
-		if n := len(s.wantAt); n > 0 {
-			at = s.wantAt[min(max(h.old-1, 0), n-1)]
+		at := s.Line + len(s.BeforeOutput) - 1
+		if n := len(s.OutputAt); n > 0 {
+			at = s.OutputAt[min(max(h.old-1, 0), n-1)]
 		}
 		if line == 0 {
 			line = at
@@ -451,21 +552,16 @@ func outputDiff(path string, s *step, got []string) (int, string) {
 	return line, b.String()
 }
 
-// patch prints what SCRIPT_UPDATE=1 would change, as a patch that "git apply" takes. In GitHub
-// Actions, it's folded.
+// Patches include the original HCL and commands. Only print them locally.
 func (r *reporter) patch(old, nu []string) {
+	if r.annotate {
+		return
+	}
 	path := repoPath(r.path)
 	r.Logf("%s: SCRIPT_UPDATE=1 would apply the patch printed below", r.path)
 	lines := patchLines(path, old, nu)
-	if r.annotate {
-		lines = slices.Concat(
-			[]string{"::group::" + path + ": the patch SCRIPT_UPDATE=1 would apply"},
-			lines,
-			[]string{"::endgroup::"},
-		)
-	}
 	// Not t.Log, which indents the lines.
-	fmt.Println(strings.Join(lines, "\n"))
+	fmt.Println(r.redact(strings.Join(lines, "\n")))
 }
 
 func patchLines(path string, old, nu []string) []string {
@@ -500,23 +596,44 @@ func annotate(path string, line int, title, msg string) {
 
 // repoPath returns a path relative to the module's root, e.g. for a patch or an annotation.
 func repoPath(path string) string {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return path
+	_, rel := scriptLocation(path)
+	return rel
+}
+
+// Go tests run in the package directory, but review-scripts reads traces from the module root.
+func tracePath(dir, script string) string {
+	root, rel := scriptLocation(script)
+	if root == "" {
+		return ""
 	}
-	for dir := filepath.Dir(abs); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(root, dir)
+	}
+	return filepath.Join(dir, rel+".json")
+}
+
+func scriptLocation(path string) (root, relative string) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return "", path
+	}
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(cwd, path)
+	}
+	for dir := cwd; dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			if rel, err := filepath.Rel(dir, abs); err == nil {
-				return filepath.ToSlash(rel)
+			if rel, err := filepath.Rel(dir, abs); err == nil && filepath.IsLocal(rel) {
+				return dir, filepath.ToSlash(rel)
 			}
 			break
 		}
 	}
-	return path
+	return "", path
 }
 
 func (r *reporter) where(s *step) string {
-	return fmt.Sprintf("%s:%d: step %d %q", r.path, s.line, s.num, s.title)
+	return fmt.Sprintf("%s:%d: step %d %q", r.path, s.Line, s.Number, s.Title)
 }
 
 // unbox drops the box Terraform draws around a diagnostic.
@@ -685,39 +802,39 @@ func testStep(
 	factories map[string]func() (tfprotov6.ProviderServer, error),
 ) resource.TestStep {
 	ts := resource.TestStep{Config: p.vars.expand(s.config)}
-	if s.provider != "" {
-		ts.ExternalProviders = map[string]resource.ExternalProvider{"aiven": acc.ExternalAivenProvider(t, s.provider)}
+	if s.Provider != "" {
+		ts.ExternalProviders = map[string]resource.ExternalProvider{"aiven": acc.ExternalAivenProvider(t, s.Provider)}
 	} else {
 		ts.ProtoV6ProviderFactories = factories
 	}
 
 	printPlan := []plancheck.PlanCheck{
 		checkPlan(func(plan *tfjson.Plan) {
-			s.got = append(s.got, p.plan(plan, s.summary)...)
+			s.got = append(s.got, p.plan(plan, s.Summary)...)
 		}),
 	}
-	switch s.verb {
-	case verbApply:
-		ts.ExpectNonEmptyPlan = s.changes
+	switch s.Verb {
+	case format.Apply:
+		ts.ExpectNonEmptyPlan = s.ExpectChanges
 		ts.ConfigPlanChecks.PreApply = printPlan
 		ts.Check = func(state *terraform.State) error {
-			if s.provider != "" {
+			if s.Provider != "" {
 				// The old providers can read a new topic or ACL as missing in the refresh.
 				time.Sleep(oldProviderSettle)
 			}
-			lines := p.state(state, s.summary, s.fullState)
-			s.got = append(s.got, p.api(rec.take(), s.summary)...)
+			lines := p.state(state, s.Summary, s.FullState)
+			s.got = append(s.got, p.api(rec.take(), s.Summary)...)
 			s.got = append(s.got, lines...)
 			return nil
 		}
-	case verbPlan:
+	case format.Plan:
 		ts.PlanOnly = true
-		ts.ExpectNonEmptyPlan = !slices.Contains(s.want, planNoChanges)
+		ts.ExpectNonEmptyPlan = !slices.Contains(s.Output, planNoChanges)
 		ts.ConfigPlanChecks.PostApplyPostRefresh = printPlan
-	case verbImport:
-		ts.ResourceName = p.vars.expand(s.args[0])
-		if len(s.args) > 1 {
-			ts.ImportStateId = p.vars.expand(s.args[1])
+	case format.Import:
+		ts.ResourceName = p.vars.expand(s.Args[0])
+		if len(s.Args) > 1 {
+			ts.ImportStateId = p.vars.expand(s.Args[1])
 		}
 		ts.ImportState = true
 		ts.ImportStateCheck = func(states []*terraform.InstanceState) error {
@@ -725,7 +842,7 @@ func testStep(
 			return nil
 		}
 	}
-	if lines := errorLines(s.want); len(lines) > 0 {
+	if lines := s.ErrorLines(); len(lines) > 0 {
 		expanded := make([]string, 0, len(lines))
 		for _, l := range lines {
 			expanded = append(expanded, p.vars.expand(l))
@@ -747,361 +864,41 @@ func errorPattern(lines []string) *regexp.Regexp {
 	return regexp.MustCompile(strings.Join(words, `[\s│]+`))
 }
 
-func errorLines(lines []string) []string {
-	i := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "error: ") })
-	if i < 0 {
-		return nil
-	}
-	return lines[i:]
-}
-
-// verb is what a step runs.
-type verb string
-
-const (
-	// verbApply runs "terraform apply" and prints the plan, the API writes and the state.
-	verbApply verb = "apply"
-	// verbPlan runs "terraform plan" without applying and prints the plan.
-	verbPlan verb = "plan"
-	// verbImport runs "terraform import" and prints the imported state.
-	verbImport verb = "import"
-	// verbDestroy runs "terraform destroy", the last step of a script that applies, and prints
-	// the API writes.
-	verbDestroy verb = "destroy"
-	// verbAPI calls the API behind Terraform's back, before the next step.
-	verbAPI verb = "api"
-)
-
-// step is a section of a script file: a heading, prose, a command, its config and its output.
+// step adds the resolved configuration and observed output to a parsed step.
 type step struct {
-	line      int // Of the heading.
-	num       int
-	title     string
-	pre       []string // The lines before the output, from the heading.
-	post      []string // The lines after the output.
-	command   string   // As written, e.g. "$ terraform apply".
-	verb      verb
-	args      []string
-	provider  string
-	summary   bool
-	changes   bool
-	fullState bool
-	env       []string // NAME=VALUE
-	config    string
-	want      []string
-	wantAt    []int // The script's line of each want line.
-	got       []string
+	format.Step
+	config string
+	got    []string
 }
 
-const (
-	// outputFence is the info string of an output block. Renderers highlight by the first word.
-	outputFence = "diff output"
-	jsonFence   = "json"
-	// collapsed ends an API write whose body prints in a collapsed block after the output.
-	collapsed  = " {…}"
-	detailsEnd = "</details>"
-)
+var tocLine = regexp.MustCompile(`^\d+\. \[.*\]\(#.*\)$`)
 
-var (
-	heading   = regexp.MustCompile(`^## (\d+)\. (.+)$`)
-	tocLine   = regexp.MustCompile(`^\d+\. \[.*\]\(#.*\)$`)
-	envAssign = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*=`)
-	details   = regexp.MustCompile(`^(<details><summary>.*</summary>|</details>)$`)
-)
-
-// fold renders an output block. A write's indented body, from "  {" to "  }", moves to a
-// collapsed json block after it, and the write ends with "{…}".
-func fold(out []string) []string {
-	block := []string{"", "```" + outputFence}
-	var bodies []string
-	for i := 0; i < len(out); i++ {
-		l, end := out[i], -1
-		if strings.HasPrefix(l, "api: ") && i+1 < len(out) && (out[i+1] == "  {" || out[i+1] == "  [") {
-			closing := strings.NewReplacer("{", "}", "[", "]").Replace(out[i+1])
-			if j := slices.Index(out[i+1:], closing); j >= 0 {
-				end = i + 1 + j
-			}
-		}
-		if end < 0 {
-			block = append(block, l)
-			continue
-		}
-		block = append(block, l+collapsed)
-		write := html.EscapeString(strings.TrimPrefix(l, "api: "))
-		bodies = append(
-			bodies,
-			"",
-			"<details><summary><code>"+write+"</code></summary>",
-			"",
-			"```"+jsonFence,
-		)
-		for _, b := range out[i+1 : end+1] {
-			bodies = append(bodies, strings.TrimPrefix(b, "  "))
-		}
-		bodies = append(bodies, "```", "", detailsEnd)
-		i = end
-	}
-	return slices.Concat(block, []string{"```"}, bodies)
-}
-
-// unfold reverses fold: it puts each json block under the write that ends with "{…}". It
-// returns the lines and their lines in the script, whose section starts at line.
-func unfold(out fence, bodies []fence, line int) ([]string, []int, error) {
-	lines, at := make([]string, 0, len(out.body)), make([]int, 0, len(out.body))
-	for k, l := range out.body {
-		lines, at = append(lines, l), append(at, line+out.start+1+k)
-		write, ok := strings.CutSuffix(l, collapsed)
-		if !ok || !strings.HasPrefix(l, "api: ") {
-			continue
-		}
-		lines[len(lines)-1] = write
-		if len(bodies) == 0 {
-			return nil, nil, fmt.Errorf("no json block for %q", l)
-		}
-		b := bodies[0]
-		bodies = bodies[1:]
-		for i, bl := range b.body {
-			lines, at = append(lines, "  "+bl), append(at, line+b.start+1+i)
-		}
-	}
-	if len(bodies) > 0 {
-		return nil, nil, fmt.Errorf(`a json block without a write that ends with %q`, collapsed)
-	}
-	return lines, at, nil
-}
-
-type fence struct {
-	info       string
-	body       []string
-	start, end int // The lines of the opening and the closing fence, in the section.
-}
-
-// parse returns the lines before the first step, e.g. the title and the contents, and the
-// steps.
 func parse(lines []string) ([]string, []*step, error) {
-	// The step headings, outside the fences, e.g. not a "## 1. x" line in a heredoc.
-	var heads []int
-	inFence := false
-	for j, l := range lines {
-		switch {
-		case strings.HasPrefix(l, "```"):
-			inFence = !inFence
-		case inFence:
-		case heading.MatchString(l):
-			heads = append(heads, j)
-		case len(heads) == 0 && strings.HasPrefix(l, "##"):
-			return nil, nil, fmt.Errorf(`%d: a heading before the steps, want "## N. Title"`, j+1)
-		}
+	preamble, parsed, err := format.Parse(lines)
+	if err != nil {
+		return nil, nil, err
 	}
-	heads = append(heads, len(lines))
-	preamble := lines[:heads[0]]
-	steps := make([]*step, 0, len(heads)-1)
-	var applied, last string
-	for h, i := range heads[:len(heads)-1] {
-		end := heads[h+1]
-		s, body, err := parseStep(lines[i:end], i+1, len(steps)+1)
+	steps := make([]*step, 0, len(parsed))
+	var history format.ConfigHistory
+	for i := range parsed {
+		s := &step{Step: parsed[i]}
+		s.config, err = history.Resolve(&s.Step)
 		if err != nil {
 			return nil, nil, err
 		}
-
-		config := cmp.Or(applied, last)
-		switch body.info {
-		case "hcl":
-			config = strings.Join(body.body, "\n")
-		case "diff":
-			from, to, err := applyDiff(body.body)
-			if err != nil {
-				return nil, nil, s.errorf("%w", err)
-			}
-			if from != cmp.Or(applied, last) {
-				return nil, nil, s.errorf("the diff's old lines don't match the last config that applied")
-			}
-			config = to
-		}
-		switch s.verb {
-		case verbApply, verbPlan, verbImport:
-			if config == "" {
-				return nil, nil, s.errorf("no config to run, or an empty one: Terraform needs a line, e.g. a comment")
-			}
-			s.config, last = config, config
-			lines := errorLines(s.want)
-			if s.verb == verbApply && lines == nil {
-				applied = config
-			}
-			if lines == nil {
-				break
-			}
+		if lines := s.ErrorLines(); s.config != "" && lines != nil {
 			re := errorPattern(lines)
 			if re.String() == "" {
-				return nil, nil, s.errorf("the error lines are empty, which would match any error")
+				return nil, nil, s.Errorf("the error lines are empty, which would match any error")
 			}
 			// Terraform prints the config line of an attribute's error.
-			if re.MatchString(config) {
-				return nil, nil, s.errorf("the error lines match the config, want the error's own text")
+			if re.MatchString(s.config) {
+				return nil, nil, s.Errorf("the error lines match the config, want the error's own text")
 			}
 		}
 		steps = append(steps, s)
 	}
 	return preamble, steps, validate(steps)
-}
-
-// parseStep parses a section: its heading, prose, then a console block with the command, an hcl or
-// a diff block with the config, and a "diff output" block with the output.
-func parseStep(section []string, line, num int) (*step, fence, error) {
-	m := heading.FindStringSubmatch(section[0])
-	s := &step{line: line, num: num, title: m[2]}
-	var fences []fence
-	for j := 1; j < len(section); j++ {
-		l := section[j]
-		if !strings.HasPrefix(l, "```") {
-			if strings.HasPrefix(l, "#") {
-				return nil, fence{}, s.errorf(`line %d: a heading inside the step, want "## N. Title"`, line+j)
-			}
-			if l == "" || len(fences) == 0 {
-				continue
-			}
-			// The details lines wrap the json blocks after the output.
-			info := fences[len(fences)-1].info
-			if details.MatchString(l) && (info == outputFence || info == jsonFence) {
-				continue
-			}
-			return nil, fence{}, s.errorf("line %d: text after the command, put it before", line+j)
-		}
-		f := fence{info: strings.TrimSpace(strings.TrimPrefix(l, "```")), start: j}
-		for j++; j < len(section) && strings.TrimRight(section[j], " ") != "```"; j++ {
-			f.body = append(f.body, section[j])
-		}
-		if j == len(section) {
-			return nil, fence{}, s.errorf("line %d: no ``` ends the block", line+f.start)
-		}
-		f.end = j
-		fences = append(fences, f)
-	}
-	if len(fences) == 0 || fences[0].info != "console" || len(fences[0].body) != 1 || !strings.HasPrefix(fences[0].body[0], "$ ") {
-		return nil, fence{}, s.errorf(`want a console block with one "$ " command`)
-	}
-	rest := fences[1:]
-	var config fence
-	if len(rest) > 0 && (rest[0].info == "hcl" || rest[0].info == "diff") {
-		config, rest = rest[0], rest[1:]
-	}
-	out := fences[len(fences)-1]
-	s.pre, s.post = section[:out.end+1], section[out.end+1:]
-	if len(rest) > 0 && rest[0].info == outputFence {
-		out, rest = rest[0], rest[1:]
-		if len(out.body) == 0 {
-			return nil, fence{}, s.errorf("an empty output block, remove it")
-		}
-		s.pre = section[:out.start]
-		for len(s.pre) > 1 && s.pre[len(s.pre)-1] == "" {
-			s.pre = s.pre[:len(s.pre)-1]
-		}
-		var bodies []fence
-		for len(rest) > 0 && rest[0].info == jsonFence {
-			bodies, rest = append(bodies, rest[0]), rest[1:]
-		}
-		var err error
-		if s.want, s.wantAt, err = unfold(out, bodies, line); err != nil {
-			return nil, fence{}, s.errorf("%w", err)
-		}
-		s.post = section[out.end+1:]
-		if len(bodies) > 0 {
-			s.post = section[bodies[len(bodies)-1].end+1:]
-			i := slices.Index(s.post, detailsEnd)
-			if i < 0 {
-				return nil, fence{}, s.errorf("no %s after the last json block", detailsEnd)
-			}
-			s.post = s.post[i+1:]
-		}
-	}
-	if len(rest) > 0 {
-		return nil, fence{}, s.errorf(`unexpected %q block: want console, then hcl or diff, then "diff output"`, rest[0].info)
-	}
-
-	s.command = fences[0].body[0]
-	command := strings.TrimPrefix(s.command, "$ ")
-	for {
-		word, rest, _ := strings.Cut(command, " ")
-		if !envAssign.MatchString(word) {
-			break
-		}
-		s.env = append(s.env, word)
-		command = strings.TrimLeft(rest, " ")
-	}
-	if strings.HasPrefix(command, "api ") {
-		if len(s.env) > 0 {
-			return nil, fence{}, s.errorf("takes no environment variables")
-		}
-		if err := s.setAPI(command); err != nil {
-			return nil, fence{}, s.errorf("%w", err)
-		}
-		if config.info != "" || s.want != nil {
-			return nil, fence{}, s.errorf("takes no config and prints nothing, the next step shows its effect")
-		}
-		return s, config, nil
-	}
-	if err := s.setCommand(strings.Fields(command), config.info != ""); err != nil {
-		return nil, fence{}, s.errorf("%w", err)
-	}
-	return s, config, nil
-}
-
-// errorf returns an error at the step's heading, e.g. `12: step 2 "Increase partitions": ...`.
-func (s *step) errorf(format string, args ...any) error {
-	return fmt.Errorf("%d: step %d %q: %w", s.line, s.num, s.title, fmt.Errorf(format, args...))
-}
-
-// setAPI sets an "api METHOD PATH [BODY]" command. The body is the rest of the line.
-func (s *step) setAPI(line string) error {
-	parts := strings.SplitN(strings.TrimPrefix(line, "api "), " ", 3)
-	if len(parts) < 2 || !strings.HasPrefix(parts[1], "/") {
-		return fmt.Errorf(`want "api METHOD PATH [BODY]"`)
-	}
-	switch parts[0] {
-	case "DELETE", "POST", "PUT", "PATCH":
-	default:
-		return fmt.Errorf("unknown method %q, want DELETE, POST, PUT or PATCH", parts[0])
-	}
-	s.verb, s.args = verbAPI, append(parts, "")[:3]
-	return nil
-}
-
-func (s *step) setCommand(words []string, hasConfig bool) error {
-	if len(words) < 2 || words[0] != "terraform" {
-		return fmt.Errorf(`unknown command, want "terraform ..." or "api METHOD PATH [BODY]"`)
-	}
-	s.verb = verb(words[1])
-
-	for _, w := range words[2:] {
-		switch {
-		case strings.HasPrefix(w, "-provider="):
-			s.provider = strings.TrimPrefix(w, "-provider=")
-		case w == "-summary":
-			s.summary = true
-		case w == "-expect-changes" && s.verb == verbApply:
-			s.changes = true
-		case w == "-state=full" && s.verb == verbApply:
-			s.fullState = true
-		case strings.HasPrefix(w, "-"):
-			return fmt.Errorf("unknown flag %q", w)
-		default:
-			s.args = append(s.args, w)
-		}
-	}
-
-	maxArgs := map[verb]int{verbApply: 0, verbPlan: 0, verbImport: 2, verbDestroy: 0}
-	n, ok := maxArgs[s.verb]
-	switch {
-	case !ok:
-		return fmt.Errorf("unknown command %q", s.verb)
-	case len(s.args) > n || s.verb == verbImport && len(s.args) == 0:
-		return fmt.Errorf("takes at most %d arguments, got %d", n, len(s.args))
-	case s.verb == verbDestroy && (hasConfig || s.provider != "" || len(s.env) > 0):
-		return fmt.Errorf("takes no config, provider or environment variables")
-	case s.provider != "" && s.verb == verbImport:
-		return fmt.Errorf("takes no provider")
-	}
-	return nil
 }
 
 func validate(steps []*step) error {
@@ -1110,22 +907,22 @@ func validate(steps []*step) error {
 	}
 	applies := false
 	for i, s := range steps {
-		applies = applies || s.verb == verbApply
-		switch s.verb {
-		case verbDestroy:
+		applies = applies || s.Verb == format.Apply
+		switch s.Verb {
+		case format.Destroy:
 			if i != len(steps)-1 {
-				return s.errorf("must be the last step")
+				return s.Errorf("must be the last step")
 			}
-			if errorLines(s.want) != nil {
-				return s.errorf("a destroy can't expect an error")
+			if s.ErrorLines() != nil {
+				return s.Errorf("a destroy can't expect an error")
 			}
-		case verbAPI:
-			if i == len(steps)-1 || steps[i+1].verb == verbDestroy {
-				return s.errorf("an apply, a plan or an import must follow")
+		case format.API:
+			if i == len(steps)-1 || steps[i+1].Verb == format.Destroy {
+				return s.Errorf("an apply, a plan or an import must follow")
 			}
 		}
 	}
-	if applies && steps[len(steps)-1].verb != verbDestroy {
+	if applies && steps[len(steps)-1].Verb != format.Destroy {
 		return fmt.Errorf(`a script that applies must end with a "terraform destroy" step`)
 	}
 	return nil
@@ -1136,7 +933,7 @@ func validate(steps []*step) error {
 func render(preamble []string, steps []*step, outputs [][]string) []string {
 	toc := make([]string, 0, len(steps))
 	for _, s := range steps {
-		toc = append(toc, fmt.Sprintf("%d. [%s](#%s)", s.num, s.title, anchor(fmt.Sprintf("%d. %s", s.num, s.title))))
+		toc = append(toc, fmt.Sprintf("%d. [%s](#%s)", s.Number, s.Title, anchor(fmt.Sprintf("%d. %s", s.Number, s.Title))))
 	}
 	first := slices.IndexFunc(preamble, tocLine.MatchString)
 	if first < 0 {
@@ -1149,12 +946,12 @@ func render(preamble []string, steps []*step, outputs [][]string) []string {
 	}
 	lines := slices.Concat(preamble[:first], toc, preamble[after:])
 	for i, s := range steps {
-		lines = append(lines, fmt.Sprintf("## %d. %s", s.num, s.title))
-		lines = append(lines, s.pre[1:]...)
+		lines = append(lines, fmt.Sprintf("## %d. %s", s.Number, s.Title))
+		lines = append(lines, s.BeforeOutput[1:]...)
 		if len(outputs[i]) > 0 {
-			lines = append(lines, fold(outputs[i])...)
+			lines = append(lines, format.Fold(outputs[i])...)
 		}
-		lines = append(lines, s.post...)
+		lines = append(lines, s.AfterOutput...)
 	}
 	return lines
 }
@@ -1171,29 +968,6 @@ func anchor(heading string) string {
 		}
 	}
 	return b.String()
-}
-
-// applyDiff returns the old and the new side of a diff with full context. A blank line is
-// context.
-func applyDiff(lines []string) (from, to string, err error) {
-	var old, nu []string
-	for _, l := range lines {
-		mark, text := " ", l
-		if l != "" {
-			mark, text = l[:1], l[1:]
-		}
-		switch mark {
-		case " ":
-			old, nu = append(old, text), append(nu, text)
-		case "-":
-			old = append(old, text)
-		case "+":
-			nu = append(nu, text)
-		default:
-			return "", "", fmt.Errorf("a diff line starts with %q, not \" \", \"-\" or \"+\": %q", mark, l)
-		}
-	}
-	return strings.Join(old, "\n"), strings.Join(nu, "\n"), nil
 }
 
 var placeholder = regexp.MustCompile(`\$\{([a-z][a-z0-9_]*)\}`)
