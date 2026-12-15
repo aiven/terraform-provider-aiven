@@ -25,14 +25,12 @@ resource "aiven_azure_privatelink_connection_approval" "test" {
 ```diff output
 plan: + create aiven_azure_privatelink_connection_approval.test
 api: ServicePrivatelinkAzureRefresh POST /v1/project/test-project/service/test-service/privatelink/azure/refresh
-api: ServicePrivatelinkAzureRefresh POST /v1/project/test-project/service/test-service/privatelink/azure/refresh
 api: ServicePrivatelinkAzureConnectionApproval POST /v1/project/test-project/service/test-service/privatelink/azure/connections/plc-one/approve
-api: ServicePrivatelinkAzureRefresh POST /v1/project/test-project/service/test-service/privatelink/azure/refresh
 api: ServicePrivatelinkAzureConnectionUpdate PUT /v1/project/test-project/service/test-service/privatelink/azure/connections/plc-one {"user_ip_address":"10.0.2.4"}
-api: ServicePrivatelinkAzureRefresh POST /v1/project/test-project/service/test-service/privatelink/azure/refresh
 state: aiven_azure_privatelink_connection_approval.test
   endpoint_ip_address = "10.0.2.4"
   id = "test-project/test-service"
+  private_endpoint_id = "${aiven_endpoint_id}"
   privatelink_connection_id = "plc-one"
   project = "test-project"
   service_name = "test-service"
@@ -59,6 +57,7 @@ $ terraform import aiven_azure_privatelink_connection_approval.test test-project
 import: aiven_azure_privatelink_connection_approval test-project/test-service
   endpoint_ip_address = "10.0.2.4"
   id = "test-project/test-service"
+  private_endpoint_id = "${aiven_endpoint_id}"
   privatelink_connection_id = "plc-one"
   project = "test-project"
   service_name = "test-service"

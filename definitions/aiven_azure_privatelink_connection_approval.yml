@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=.schema.yml
+resource:
+  # Create approves an existing connection, so a pre-create read would find it.
+  alreadyExists: upsert
+  # The update operation's summary omits the approval that grants access.
+  description: |
+    Approves an Azure Private Link connection to an Aiven service and assigns the IP address of its private endpoint.
+    The service must have exactly one Private Link connection for discovery, import and writes.
+    The `active` state confirms that Aiven has recorded the IP. DNS and service configuration can take longer.
+
+    ~> **Set `private_endpoint_id` to verify which endpoint you approve.** If you omit it, you can unintentionally approve another team's endpoint when it is the only one Aiven lists. A private IP address alone cannot identify the endpoint.
+  terraformDescription: |
+    **Switching endpoints.** Changing only `endpoint_ip_address` updates the saved connection in place.
+    To switch to a different endpoint, remove the old private endpoint in Azure once it is safe to disconnect it.
+    Replacing the approval alone leaves the old endpoint connected.
+
+    **Recreating an endpoint under the same name.** Azure can reuse both the resource ID and the IP address.
+    If the connection returns to `pending-user-approval` with its previous IP, Terraform can show a warning
+    and an empty plan. The provider does not automatically reapprove the connection in this case.
+
+    **Replacing the approval in either case.** Run `avn service privatelink azure refresh --project PROJECT SERVICE`
+    once to start synchronization with Azure.
+    Aiven may still show the previous connection as `active` while synchronization runs.
+    Check `avn service privatelink azure connection list --project PROJECT SERVICE` until Aiven lists only the
+    intended endpoint. If you reused the endpoint name, wait for `pending-user-approval`.
+
+    Verify the endpoint ID and set both `private_endpoint_id` and `endpoint_ip_address` from the new endpoint,
+    even if you previously omitted the IP address. Then replace the approval resource.
+    For the example below, run `terraform apply -replace=aiven_azure_privatelink_connection_approval.example`.
+
+    Destroying this resource removes it from Terraform state only. It does not revoke approval or delete the endpoint.
+    To remove the connection, delete its private endpoint in Azure and request synchronization in Aiven.
+  # Keep the hand-written example with the consumer private endpoint.
+  disableExample: true
+  removeMissing: true
+  # Create and Update confirm the selected connection's state and IP.
+  disableRefreshState: true
+  # Validate the planned IP and compare known Azure resource IDs without regard to case.
+  modifyPlan: true
+clientHandler: privatelink
+identityFields: [project, service_name]
+legacyTimeouts: true
+operations:
+  - id: ServicePrivatelinkAzureConnectionApproval
+    type: create
+    disableView: true
+  - id: ServicePrivatelinkAzureConnectionList
+    type: read
+    resultKey: connections
+    disableView: true
+  - id: ServicePrivatelinkAzureConnectionUpdate
+    type: update
+    disableView: true
+remove:
+  # A rename would enforce maxLength on the raw config before ignore_changes.
+  # Validate the planned endpoint_ip_address in modifyPlan instead.
+  - user_ip_address
+schema:
+  # SDKv2 validation. Without it, a typo plans a replacement that drops the resource from the state and fails with 404.
+  project:
+    pattern: '^[a-zA-Z0-9_-]*$'
+  service_name:
+    pattern: '^[a-zA-Z0-9_-]*$'
+  private_endpoint_id:
+    # Aiven returns the ARM ID but only accepts the connection ID for writes.
+    optional: true
+    useStateForUnknown: true
+    pattern: '(?i)^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\.Network/privateEndpoints/[^/]+$'
+    terraformDescription: (case-insensitive). Use the `id` of the same `azurerm_private_endpoint` that supplies `endpoint_ip_address`.
+  endpoint_ip_address:
+    type: string
+    # Optional in SDKv2. Without it, the connection keeps the IP it has in Aiven.
+    optional: true
+    computed: true
+    useStateForUnknown: true
+    description: Private IPv4 address of the Azure private endpoint (RFC 1918). Required to approve and activate a connection. An active connection keeps its current IP when this field is omitted.
+  privatelink_connection_id:
+    # The approval URL requires this ID, but the provider discovers it.
+    computed: true
+    required: false
+    forceNew: false
