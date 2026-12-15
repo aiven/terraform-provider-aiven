@@ -8,22 +8,24 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"testing"
 	"time"
 
+	"github.com/aiven/aiven-go-client/v2"
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
-)
+	"github.com/stretchr/testify/require"
 
-// queries are the POST operations that only read, so they aren't writes.
-var queries = map[string]bool{
-	"ServiceKafkaTopicListV2":            true,
-	"ServiceSchemaRegistryCompatibility": true,
-}
+	"github.com/aiven/terraform-provider-aiven/internal/acctest/script/format"
+)
 
 // call is a write the API accepted, made by the resource operation numbered change.
 type call struct {
@@ -60,7 +62,8 @@ func (s numbered) ApplyResourceChange(
 
 func (r *recorder) wrap(next http.RoundTripper) http.RoundTripper {
 	return roundTripper(func(req *http.Request) (*http.Response, error) {
-		if req.Method == http.MethodGet || req.Method == http.MethodHead {
+		op, _ := req.Context().Value(avngen.OperationIDKey{}).(string)
+		if (format.Call{Method: req.Method, Operation: op}).IsRead() {
 			return next.RoundTrip(req)
 		}
 		var body []byte
@@ -78,26 +81,23 @@ func (r *recorder) wrap(next http.RoundTripper) http.RoundTripper {
 		if err != nil || rsp.StatusCode < 200 || rsp.StatusCode > 299 {
 			return rsp, err
 		}
-		op, _ := req.Context().Value(avngen.OperationIDKey{}).(string)
-		if !queries[op] {
-			// The client adds "limit" to every request.
-			q := req.URL.Query()
-			q.Del("limit")
-			path := req.URL.Path
-			if len(q) > 0 {
-				path += "?" + q.Encode()
-			}
-			r.mu.Lock()
-			change, _ := req.Context().Value(changeKey{}).(int64)
-			r.calls = append(r.calls, call{
-				operation: op,
-				method:    req.Method,
-				path:      path,
-				body:      body,
-				change:    change,
-			})
-			r.mu.Unlock()
+		// The client adds "limit" to every request.
+		q := req.URL.Query()
+		q.Del("limit")
+		path := req.URL.Path
+		if len(q) > 0 {
+			path += "?" + q.Encode()
 		}
+		r.mu.Lock()
+		change, _ := req.Context().Value(changeKey{}).(int64)
+		r.calls = append(r.calls, call{
+			operation: op,
+			method:    req.Method,
+			path:      path,
+			body:      body,
+			change:    change,
+		})
+		r.mu.Unlock()
 		return rsp, nil
 	})
 }
@@ -115,6 +115,89 @@ type roundTripper func(*http.Request) (*http.Response, error)
 
 func (f roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
+}
+
+// SDKClient connects a legacy resource to RunUnit. The handwritten client has no
+// operation IDs, so the fixture names its routes by "METHOD /path".
+func SDKClient(t *testing.T, transport http.RoundTripper, operations map[string]string) *aiven.Client {
+	t.Helper()
+	t.Setenv("AIVEN_CA_CERT", "")
+	client, err := aiven.NewTokenClient("local-test", "script")
+	require.NoError(t, err)
+	// Replacing client.Client.Transport would disable the SDK client's retry policy.
+	retry, ok := client.Client.Transport.(*retryablehttp.RoundTripper)
+	require.True(t, ok, "unexpected SDK client transport %T", client.Client.Transport)
+	retry.Client.RetryWaitMin, retry.Client.RetryWaitMax = 0, 0
+	retry.Client.HTTPClient.Transport = roundTripper(func(req *http.Request) (*http.Response, error) {
+		op := operations[req.Method+" "+req.URL.Path]
+		if op == "" {
+			t.Errorf("missing operation name for SDK request %s %s", req.Method, req.URL.Path)
+		}
+		ctx := context.WithValue(req.Context(), avngen.OperationIDKey{}, op)
+		return transport.RoundTrip(req.WithContext(ctx))
+	})
+	return client
+}
+
+// NoAPICalls fails the test on any request sent to this handler.
+func NoAPICalls(t *testing.T) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("expected no API calls, got %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(http.StatusBadRequest)
+	}
+}
+
+// localTransport routes requests to an in-memory handler and records them by script step.
+type localTransport struct {
+	t       *testing.T
+	handler http.Handler
+	mu      sync.Mutex
+	steps   []format.TraceStep
+}
+
+func (tr *localTransport) start(s *format.Step) {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	tr.steps = append(tr.steps, format.TraceStep{Line: s.Line, Title: s.Title, Command: s.Verb, Calls: []format.Call{}})
+}
+
+func (tr *localTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Body != nil {
+		defer req.Body.Close()
+	}
+	if err := req.Context().Err(); err != nil {
+		return nil, err
+	}
+	op, _ := req.Context().Value(avngen.OperationIDKey{}).(string)
+	tr.mu.Lock()
+	if len(tr.steps) == 0 {
+		tr.mu.Unlock()
+		err := fmt.Errorf("unexpected API request before the first step: %s", op)
+		tr.t.Error(err)
+		return nil, err
+	}
+	s := &tr.steps[len(tr.steps)-1]
+	s.Calls = append(s.Calls, format.Call{Method: req.Method, Operation: op})
+	tr.mu.Unlock()
+	w := httptest.NewRecorder()
+	tr.handler.ServeHTTP(w, req)
+	if err := req.Context().Err(); err != nil {
+		return nil, err
+	}
+	resp := w.Result()
+	resp.Request = req // Both clients check the request when deciding whether to retry.
+	return resp, nil
+}
+
+// Write only after a successful comparison. Mirroring the package path keeps
+// identically named scripts in different packages separate.
+func (tr *localTransport) writeTrace(out string) {
+	tr.mu.Lock()
+	data, err := json.MarshalIndent(tr.steps, "", "  ")
+	tr.mu.Unlock()
+	require.NoError(tr.t, err)
+	require.NoError(tr.t, os.MkdirAll(filepath.Dir(out), 0o755))
+	require.NoError(tr.t, os.WriteFile(out, data, 0o600))
 }
 
 // callOutOfBand calls the API behind Terraform's back, then waits until the change shows: a

@@ -36,7 +36,7 @@ type AivenProvider struct {
 	// GenClient is the generated Aiven client
 	GenClient avngen.Client
 
-	// Hub runs the Plugin Framework resources. It shares the cache with the SDK resources.
+	// Hub runs the Plugin Framework resources. By default it shares the cache with the SDK resources.
 	Hub *protocore.Hub
 }
 
@@ -150,7 +150,9 @@ func (p *AivenProvider) Configure(
 		p.Client = client
 	}
 
-	p.Hub = protocore.New(p.GenClient, protocore.SharedCache)
+	if p.Hub == nil {
+		p.Hub = protocore.New(p.GenClient, protocore.SharedCache)
+	}
 
 	// Pass the provider itself as the provider data
 	resp.DataSourceData = p

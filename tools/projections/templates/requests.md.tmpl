@@ -1,0 +1,45 @@
+## Local Terraform runs
+
+{{range .Runs -}}
+### {{cell .File}}
+
+{{if .Before -}}
+{{with .Changes -}}
+| Step | Before | After |
+| --- | --- | --- |
+{{range . -}}
+| {{cell .Title}} | {{cell .Before}} | {{cell .After}} |
+{{end}}
+{{else -}}
+Same request sequence in both runs.
+
+{{end -}}
+{{else if .Columns -}}
+| Step |{{range .Columns}} {{cell .}} |{{end}}
+| --- |{{range .Columns}} ---: |{{end}}
+{{range .Steps -}}
+| {{cell .Title}} |{{range .Counts}} {{.}} |{{end}}
+{{end}}
+{{else if eq (len .Steps) 1 -}}
+No API calls observed in this step.
+
+{{else -}}
+No API calls observed across {{len .Steps}} steps.
+
+{{end -}}
+{{if and .Columns $.Diagrams -}}
+```mermaid
+sequenceDiagram
+    participant P as Terraform provider
+    participant A as Local Aiven API
+{{range $i, $step := .Steps}}    Note over P,A: {{inc $i}}. {{label .Command}} - {{label .Title}}{{if not .Groups}} (no requests){{end}}
+{{range .Groups}}    P->>A: {{label .Caption}}
+{{end -}}
+{{end -}}
+```
+
+{{end -}}
+{{else -}}
+No successful local script traces available.
+
+{{end -}}
