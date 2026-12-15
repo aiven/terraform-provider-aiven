@@ -664,7 +664,7 @@ func TestAivenAWSVPCPeeringConnection_requiresRegion(t *testing.T) {
   aws_vpc_region = ""
 }`, block),
 					PlanOnly:    true,
-					ExpectError: regexp.MustCompile(`Attribute aws_vpc_region string length must be between 1 and 1024`),
+					ExpectError: regexp.MustCompile(`(?s)aws_vpc_region.*length must be at least 1`),
 				}},
 			})
 		})
@@ -764,7 +764,7 @@ resource "aiven_aws_vpc_peering_connection" "peering_connection" {
 				// Existing resources obey the same nonempty-region requirement.
 				Config:      fmt.Sprintf(config, "", false),
 				PlanOnly:    true,
-				ExpectError: regexp.MustCompile(`Attribute aws_vpc_region string length must be between 1 and 1024`),
+				ExpectError: regexp.MustCompile(`(?s)aws_vpc_region.*length must be at least 1`),
 			},
 			{
 				Config:           fmt.Sprintf(config, "eu-west-1", false),

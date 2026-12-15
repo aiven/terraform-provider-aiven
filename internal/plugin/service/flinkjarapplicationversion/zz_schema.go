@@ -11,6 +11,8 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
 				Description: "Application Id. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -95,18 +97,21 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/application_id/application_version_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/application_id/application_version_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

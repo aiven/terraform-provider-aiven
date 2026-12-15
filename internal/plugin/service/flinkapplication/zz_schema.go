@@ -12,6 +12,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"application_id": &protocore.Schema{
 				Computed:    true,
 				Description: "Application ID. Exactly one of the fields must be specified: `application_id` or `name`.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"created_at": &protocore.Schema{
@@ -25,13 +26,15 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/application_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/application_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Computed:    true,
 				Description: "Application name. Exactly one of the fields must be specified: `application_id` or `name`.",
+				MaxLength:   128,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
@@ -84,23 +87,27 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/application_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/application_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Description: "Application name. Maximum length: `128`.",
+				MaxLength:   128,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

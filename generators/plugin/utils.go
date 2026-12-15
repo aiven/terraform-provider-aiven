@@ -178,12 +178,13 @@ func descriptionBuilder(def *Definition, entity entityType, item *Item, terrafor
 			b.FormatHint(f.hint)
 		}
 
-		if item.Minimum > 0 {
-			b.Minimum(item.Minimum)
+		isInteger := item.Type == SchemaTypeInteger
+		if m := numberToInt(item.Minimum, isInteger); m > 0 {
+			b.Minimum(m)
 		}
 
-		if item.Maximum > 0 {
-			b.Maximum(item.Maximum)
+		if m := numberToInt(item.Maximum, !isInteger); m > 0 {
+			b.Maximum(m)
 		}
 
 		if isValidRegex(item.Pattern) {
@@ -218,7 +219,7 @@ func descriptionBuilder(def *Definition, entity entityType, item *Item, terrafor
 			b.RequiredWith(item.AlsoRequires...)
 		}
 		// ExactlyOneOf already implies "not together", so suppress overlapping
-		// ConflictsWith. Mirrored in genValidators.
+		// ConflictsWith. Mirrored in newItemRules.
 		exactly := item.ExactlyOneOf
 		if !isResource && item.IsRootProperty() && slices.Contains(def.Datasource.ExactlyOneOf, item.Name) {
 			exactly = def.Datasource.ExactlyOneOf
@@ -262,8 +263,10 @@ func descExample(item *Item) any {
 	}
 	for _, v := range []any{item.Example, item.DocExample} {
 		// The spec's float64 rounds an int64 maximum up, e.g., 9223372036854775807 to 9223372036854775808
-		if f, ok := v.(float64); ok && item.Maximum > 0 && f >= float64(item.Maximum) {
-			v = item.Maximum
+		if f, ok := v.(float64); ok {
+			if m, err := item.Maximum.Float64(); err == nil && m > 0 && f >= m {
+				v = numberValue(item.Maximum)
+			}
 		}
 		switch v.(type) {
 		case string, int, float64:

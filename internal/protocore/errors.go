@@ -49,6 +49,9 @@ var (
 
 	// ErrConflict is returned by Create when the resource exists, see AlreadyExistsConflict.
 	ErrConflict = errors.New("already exists")
+
+	// ErrInvalid is returned by Validate and Update when the input breaks a schema rule, see Schema.Check.
+	ErrInvalid = errors.New("invalid input")
 )
 
 // Kind tells what went wrong, so each tool can name the next step in its own terms.
@@ -63,6 +66,7 @@ const (
 	KindRefreshFailed // the API applied Create or Update, but the resource isn't ready
 	KindTimeout
 	KindCanceled // the tool canceled the context, e.g. on Ctrl-C
+	KindInvalid  // the input breaks a schema rule
 )
 
 // Error is what every operation of the hub returns. Its message is the cause's, so tools that
@@ -87,6 +91,8 @@ func kindOf(err error) Kind {
 		return KindTimeout
 	case errors.Is(err, context.Canceled):
 		return KindCanceled
+	case errors.Is(err, ErrInvalid):
+		return KindInvalid
 	case errors.Is(err, ErrConflict):
 		return KindConflict
 	case errors.Is(err, ErrServicePoweredOff):

@@ -26,12 +26,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/project_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/project_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"parent_id": &protocore.Schema{
@@ -41,6 +43,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"project_id": &protocore.Schema{
 				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix.",
+				MaxLength:   63,
 				Type:        protocore.SchemaTypeString,
 			},
 			"tag": &protocore.Schema{
@@ -88,11 +91,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			"base_port": &protocore.Schema{
 				Computed:       true,
 				Description:    "Valid port number (10000-30000) to use as a base for service port allocation. Value must be between `10000` and `30000`.",
+				Maximum:        "30000",
+				Minimum:        "10000",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"billing_group_id": &protocore.Schema{
 				Description:    "Billing group ID to assign to the project. It's required when moving projects between organizations. Must be a valid UUID.",
+				Format:         protocore.FormatUUID,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
@@ -105,13 +111,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/project_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/project_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Maximum length: `36`.",
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -122,6 +130,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"project_id": &protocore.Schema{
 				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   63,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

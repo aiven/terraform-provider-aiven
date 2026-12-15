@@ -39,6 +39,10 @@ func (d *Data) GetConfigOk(key string) (any, bool) {
 	return v, ok
 }
 
+func (d *Data) RawConfig() map[string]any {
+	return d.configRaw
+}
+
 // ID returns the value of the "id" field
 // which is mandatory for all resources and datasources.
 func (d *Data) ID() string {

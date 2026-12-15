@@ -18,7 +18,7 @@ func TestServiceIntegrationEndpointExcludedTypes(t *testing.T) {
 		ProtoV6ProviderFactories: acc.NoopProviderServer(),
 		Steps: []resource.TestStep{{
 			PlanOnly:    true,
-			ExpectError: regexp.MustCompile(`(?s)Invalid Attribute Value Match.*endpoint_type`),
+			ExpectError: regexp.MustCompile(`(?s)endpoint_type.*must be one of`),
 			Config: `
 resource "aiven_service_integration_endpoint" "test" {
   project       = "my-project"

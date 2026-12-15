@@ -9,15 +9,12 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplication"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -27,7 +24,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Application ID. Exactly one of the fields must be specified: `application_id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"created_at": schema.StringAttribute{
 				Computed:            true,
@@ -45,7 +41,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Application name. Exactly one of the fields must be specified: `application_id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",

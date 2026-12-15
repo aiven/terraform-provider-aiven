@@ -7,17 +7,13 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -77,13 +73,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Cloud provider for the BYOC cloud. The possible values are `aws`, `azure`, `google` and `oracle`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("aws", "azure", "google", "oracle")},
 			},
 			"cloud_region": schema.StringAttribute{
 				MarkdownDescription: "Cloud region for the BYOC cloud. Maximum length: `32`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(32)},
 			},
 			"custom_cloud_environment_id": schema.StringAttribute{
 				Computed:            true,
@@ -94,12 +88,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Deployment model for the BYOC cloud. The possible values are `direct_ipsec_ingress`, `hipaa`, `ipsec_ingress`, `pci_dss`, `standard` and `standard_public`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("direct_ipsec_ingress", "hipaa", "ipsec_ingress", "pci_dss", "standard", "standard_public")},
 			},
 			"display_name": schema.StringAttribute{
 				MarkdownDescription: "Short name for this BYOC cloud. Maximum length: `64`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -115,7 +107,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "CIDR range reserved for Aiven provisioned networks in the BYOC cloud. Must be a valid IPv4 CIDR block, for example `10.0.0.0/24`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.IPv4CIDR()},
 			},
 			"tags": schema.MapAttribute{
 				ElementType:         types.StringType,
@@ -134,20 +125,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"email": schema.StringAttribute{
 						MarkdownDescription: "User email address. Maximum length: `254`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(254)},
 					},
 					"real_name": schema.StringAttribute{
 						MarkdownDescription: "User real name. Maximum length: `256`.",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"role": schema.StringAttribute{
 						MarkdownDescription: "Role of this user. Maximum length: `256`.",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 				}},
-				Validators: []validator.Set{setvalidator.SizeBetween(1, 10)},
 			},
 			"timeouts": timeouts.BlockAll(ctx),
 		},

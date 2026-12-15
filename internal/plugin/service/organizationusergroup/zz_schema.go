@@ -22,12 +22,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"group_id": &protocore.Schema{
 				Computed:    true,
 				Description: "ID of the user group. Exactly one of the fields must be specified: `group_id` or `name`.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/group_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/group_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"managed_by_scim": &protocore.Schema{
 				Computed:    true,
@@ -37,6 +39,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"name": &protocore.Schema{
 				Computed:    true,
 				Description: "User Group Name. Exactly one of the fields must be specified: `group_id` or `name`.",
+				MaxLength:   128,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
@@ -68,6 +71,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"description": &protocore.Schema{
 				Description: "Description. Maximum length: `4096`.",
+				MaxLength:   4096,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -78,10 +82,11 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/group_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/group_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"managed_by_scim": &protocore.Schema{
 				Computed:    true,
@@ -91,11 +96,13 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"name": &protocore.Schema{
 				Description: "User Group Name. Maximum length: `128`.",
+				MaxLength:   128,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

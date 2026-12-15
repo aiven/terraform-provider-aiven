@@ -11,12 +11,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"database_name": &protocore.Schema{
 				Description: "Service database name.",
+				MaxLength:   40,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/database_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/database_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"lc_collate": &protocore.Schema{
 				Computed:    true,
@@ -37,9 +39,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -55,41 +58,53 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"database_name": &protocore.Schema{
 				Description: "Service database name. Maximum length: `40`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   40,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/database_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/database_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"lc_collate": &protocore.Schema{
 				Computed:       true,
 				Description:    "Default string sort order (`LC_COLLATE`) of the database. Length must be between `1` and `128`. The default value is `en_US.UTF-8`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      128,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"lc_ctype": &protocore.Schema{
 				Computed:       true,
 				Description:    "Default character classification (`LC_CTYPE`) of the database. Length must be between `1` and `128`. The default value is `en_US.UTF-8`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      128,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

@@ -49,9 +49,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/source_cluster/target_cluster`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/source_cluster/target_cluster`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"offset_lag_max": &protocore.Schema{
 				Computed:    true,
@@ -83,6 +84,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"source_cluster": &protocore.Schema{
 				Description: "The alias of the source cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`.",
+				MaxLength:   128,
 				Type:        protocore.SchemaTypeString,
 			},
 			"sync_group_offsets_enabled": &protocore.Schema{
@@ -97,6 +99,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"target_cluster": &protocore.Schema{
 				Description: "The alias of the target cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`.",
+				MaxLength:   128,
 				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
@@ -165,44 +168,53 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/source_cluster/target_cluster`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/source_cluster/target_cluster`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"offset_lag_max": &protocore.Schema{
 				Computed:    true,
 				Description: "How out-of-sync a remote partition can be before it is resynced (default: 100).",
+				Minimum:     "0",
 				Type:        protocore.SchemaTypeInt,
 			},
 			"offset_syncs_topic_location": &protocore.Schema{
 				Computed:    true,
 				Description: "The location of the offset-syncs topic. The possible values are `source` and `target`.",
+				Enum:        []any{"source", "target"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"replication_factor": &protocore.Schema{
 				Computed:       true,
 				Description:    "Replication factor used when creating the remote topics. If the replication factor surpasses the number of nodes in the target cluster, topic creation will fail. Minimum value: `1`.",
+				Minimum:        "1",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"replication_policy_class": &protocore.Schema{
 				Computed:    true,
 				Description: "Class which defines the remote topic naming convention. The possible values are `org.apache.kafka.connect.mirror.DefaultReplicationPolicy` and `org.apache.kafka.connect.mirror.IdentityReplicationPolicy`.",
+				Enum:        []any{"org.apache.kafka.connect.mirror.DefaultReplicationPolicy", "org.apache.kafka.connect.mirror.IdentityReplicationPolicy"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"source_cluster": &protocore.Schema{
 				Description: "The alias of the source cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Maximum length: `128`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   128,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -214,11 +226,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			"sync_group_offsets_interval_seconds": &protocore.Schema{
 				Computed:       true,
 				Description:    "Frequency at which consumer group offsets are synced. Minimum value: `1`. The default value is `60`.",
+				Minimum:        "1",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"target_cluster": &protocore.Schema{
 				Description: "The alias of the target cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Maximum length: `128`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   128,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -235,11 +250,13 @@ func resourceSchemaInternal() *protocore.Schema {
 			"topics": &protocore.Schema{
 				Description: "Topic names and regular expressions that match topic names that should be replicated. MirrorMaker will replicate these topics if they are not matched by `topics_blacklist`. The topics to include are defined by a [list of regular expressions in Java format](https://aiven.io/docs/products/kafka/kafka-mirrormaker/concepts/replication-flow-topics-regex).",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				MaxItems:    8192,
 				Type:        protocore.SchemaTypeList,
 			},
 			"topics_blacklist": &protocore.Schema{
 				Description: "Topic names and regular expressions that match topic names that should not be replicated. MirrorMaker will not replicate these topics even if they are matched by `topics`. The topics to exclude are defined by a [list of regular expressions in Java format](https://aiven.io/docs/products/kafka/kafka-mirrormaker/concepts/replication-flow-topics-regex).",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				MaxItems:    8192,
 				Type:        protocore.SchemaTypeList,
 			},
 		},

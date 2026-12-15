@@ -6,22 +6,17 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplicationdeployment"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -31,7 +26,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Application Id. Must be a valid UUID. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"created_at": schema.StringAttribute{
 				Computed:            true,
@@ -53,7 +47,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The fully qualified name of the entry class to pass during Flink job submission through the entryClass parameter. Length must be between `1` and `128`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 128)},
 			},
 			"error_msg": schema.StringAttribute{
 				Computed:            true,
@@ -78,7 +71,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Reading of Flink parallel execution documentation is recommended before setting this value to other than 1. Please do not set this value higher than (total number of nodes x `number_of_task_slots`), or every new job created will fail. Value must be between `1` and `128`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.RequiresReplace(), int64planmodifier.UseStateForUnknown()},
-				Validators:          []validator.Int64{int64validator.Between(1, 128)},
 			},
 			"program_args": schema.SetAttribute{
 				Computed:            true,
@@ -86,7 +78,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Arguments to pass during Flink job submission through the programArgsList parameter. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Set{setplanmodifier.RequiresReplace()},
-				Validators:          []validator.Set{setvalidator.SizeAtMost(32)},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -109,7 +100,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Job savepoint. Length must be between `1` and `2048`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 2048)},
 			},
 			"status": schema.StringAttribute{
 				Computed:            true,
@@ -119,7 +109,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "ApplicationVersion ID. Must be a valid UUID. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

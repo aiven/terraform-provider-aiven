@@ -12,12 +12,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"cloud_name": &protocore.Schema{
 				Computed:    true,
 				Description: "Target cloud. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
+				MaxLength:   256,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/project_vpc_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/project_vpc_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
 				Computed:    true,
@@ -32,6 +34,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"project_vpc_id": &protocore.Schema{
 				Computed:    true,
 				Description: "Project VPC ID. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
@@ -44,8 +47,9 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Description: "The ID of the VPC in `project/project_vpc_id` format. The field conflicts with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project_vpc_id` instead.",
-				Type:        protocore.SchemaTypeString,
+				Description:   "The ID of the VPC in `project/project_vpc_id` format. The field conflicts with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project_vpc_id` instead.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -57,22 +61,28 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
 				Description: "Target cloud. Maximum length: `256`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   256,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/project_vpc_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/project_vpc_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
 				Description: "IPv4 network range CIDR. Must be a valid IPv4 CIDR block, for example `10.0.0.0/24`. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatIPv4CIDR,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

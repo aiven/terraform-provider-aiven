@@ -7,12 +7,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -31,17 +28,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				ElementType:         types.StringType,
 				MarkdownDescription: "Address lines.",
 				Required:            true,
-				Validators:          []validator.List{listvalidator.SizeBetween(1, 3)},
 			},
 			"city": schema.StringAttribute{
 				MarkdownDescription: "City. Maximum length: `50`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(50)},
 			},
 			"country_code": schema.StringAttribute{
 				MarkdownDescription: "Country Code. Maximum length: `2`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(2)},
 			},
 			"create_time": schema.StringAttribute{
 				Computed:            true,
@@ -56,18 +50,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "Name. Length must be between `1` and `83`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 83)},
 			},
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"state": schema.StringAttribute{
 				MarkdownDescription: "State. Maximum length: `30`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(30)},
 			},
 			"update_time": schema.StringAttribute{
 				Computed:            true,
@@ -76,7 +67,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"zip_code": schema.StringAttribute{
 				MarkdownDescription: "Zip Code. Maximum length: `36`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.BlockAll(ctx)},

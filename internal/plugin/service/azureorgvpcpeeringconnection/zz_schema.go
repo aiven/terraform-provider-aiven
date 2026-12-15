@@ -11,12 +11,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"azure_subscription_id": &protocore.Schema{
 				Description: "The ID of the Azure subscription in UUID4 format.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
@@ -24,6 +26,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_app_id": &protocore.Schema{
@@ -38,6 +41,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"peer_resource_group": &protocore.Schema{
 				Description: "The name of the Azure resource group associated with the VNet.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peering_connection_id": &protocore.Schema{
@@ -56,6 +60,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"vnet_name": &protocore.Schema{
 				Description: "The name of the Azure VNet.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 		},
@@ -68,37 +73,49 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"azure_subscription_id": &protocore.Schema{
 				Description: "The ID of the Azure subscription in UUID4 format. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/azure_subscription_id/vnet_name/peer_resource_group`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_app_id": &protocore.Schema{
 				Description: "Azure app registration id in UUID4 form that is allowed to create a peering to the peer vnet. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_azure_tenant_id": &protocore.Schema{
 				Description: "Azure tenant id in UUID4 form. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_resource_group": &protocore.Schema{
 				Description: "The name of the Azure resource group associated with the VNet. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -127,6 +144,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"vnet_name": &protocore.Schema{
 				Description: "The name of the Azure VNet. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

@@ -9,16 +9,13 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegrationendpoint"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -33,13 +30,11 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Integration endpoint ID. Exactly one of the fields must be specified: `endpoint_id` or `endpoint_name`.",
 				Optional:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"endpoint_name": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Integration endpoint name. Exactly one of the fields must be specified: `endpoint_id` or `endpoint_name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 			},
 			"endpoint_type": schema.StringAttribute{
 				Computed:            true,

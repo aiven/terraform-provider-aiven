@@ -6,16 +6,13 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcporgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -25,7 +22,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Google Cloud project ID. Maximum length: `1024`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -41,13 +37,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Organization VPC ID. Must be a valid UUID. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_vpc": schema.StringAttribute{
 				MarkdownDescription: "Google Cloud VPC network name. Maximum length: `1024`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"self_link": schema.StringAttribute{
 				Computed:            true,

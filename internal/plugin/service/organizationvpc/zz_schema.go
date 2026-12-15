@@ -25,9 +25,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
 				Computed:    true,
@@ -36,10 +37,12 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "The ID of the Aiven Organization VPC.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
@@ -66,6 +69,7 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
 				Description: "The cloud provider and region where the service is hosted in the format `CLOUD_PROVIDER-REGION_NAME`. For example, `google-europe-west1` or `aws-us-east-2`. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -78,21 +82,27 @@ func resourceSchemaInternal() *protocore.Schema {
 			"display_name": &protocore.Schema{
 				Computed:    true,
 				Description: "User defined display name for this VPC. Maximum length: `64`.",
+				MaxLength:   64,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"network_cidr": &protocore.Schema{
 				Description: "Network address range used by the VPC. For example, `192.168.0.0/24`. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatCIDR,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

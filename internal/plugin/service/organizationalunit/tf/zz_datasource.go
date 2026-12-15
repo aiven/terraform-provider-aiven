@@ -9,11 +9,9 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationalunit"
@@ -30,13 +28,11 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "The ID of this resource. Exactly one of the fields must be specified: `id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"name": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "The name of the organizational unit. Exactly one of the fields must be specified: `id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(83)},
 			},
 			"parent_id": schema.StringAttribute{
 				Computed:            true,

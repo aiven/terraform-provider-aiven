@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -23,13 +21,11 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Organization ID. Exactly one of the fields must be specified: `id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"name": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Name of the organization. Exactly one of the fields must be specified: `id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(83)},
 			},
 			"tenant_id": schema.StringAttribute{
 				Computed:            true,

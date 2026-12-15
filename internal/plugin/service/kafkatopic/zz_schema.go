@@ -172,9 +172,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeList,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/topic_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/topic_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"owner_user_group_id": &protocore.Schema{
 				Computed:    true,
@@ -221,9 +222,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeSet,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -236,6 +238,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"topic_name": &protocore.Schema{
 				Description: "Kafka topic name.",
+				MaxLength:   249,
+				MinLength:   1,
 				Type:        protocore.SchemaTypeString,
 			},
 		},
@@ -256,11 +260,13 @@ func resourceSchemaInternal() *protocore.Schema {
 						"cleanup_policy": &protocore.Schema{
 							Computed:    true,
 							Description: "The retention policy to use on old segments. Possible values include `delete`, `compact`, or a comma-separated list of them. The default policy (`delete`) will discard old segments when their retention time or size limit has been reached. The `compact` setting will enable log compaction on the topic. The possible values are `compact`, `compact,delete` and `delete`.",
+							Enum:        []any{"compact", "compact,delete", "delete"},
 							Type:        protocore.SchemaTypeString,
 						},
 						"compression_type": &protocore.Schema{
 							Computed:    true,
 							Description: "Specify the final compression type for a given topic. This configuration accepts the standard compression codecs (`gzip`, `snappy`, `lz4`, `zstd`). It additionally accepts `uncompressed` which is equivalent to no compression; and `producer` which means retain the original compression codec set by the producer. The possible values are `gzip`, `lz4`, `producer`, `snappy`, `uncompressed` and `zstd`.",
+							Enum:        []any{"gzip", "lz4", "producer", "snappy", "uncompressed", "zstd"},
 							Type:        protocore.SchemaTypeString,
 						},
 						"delete_retention_ms": &protocore.Schema{
@@ -294,14 +300,16 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type:        protocore.SchemaTypeString,
 						},
 						"local_retention_bytes": &protocore.Schema{
-							Computed:    true,
-							Description: "This configuration controls the maximum bytes tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the limit is equal to overall retention time. If set to `-1`, no limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_bytes`.",
-							Type:        protocore.SchemaTypeString,
+							AlsoRequires: []string{"retention_bytes"},
+							Computed:     true,
+							Description:  "This configuration controls the maximum bytes tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the limit is equal to overall retention time. If set to `-1`, no limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_bytes`.",
+							Type:         protocore.SchemaTypeString,
 						},
 						"local_retention_ms": &protocore.Schema{
-							Computed:    true,
-							Description: "This configuration controls the maximum time tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the time limit is equal to overall retention time. If set to `-1`, no time limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_ms`.",
-							Type:        protocore.SchemaTypeString,
+							AlsoRequires: []string{"retention_ms"},
+							Computed:     true,
+							Description:  "This configuration controls the maximum time tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the time limit is equal to overall retention time. If set to `-1`, no time limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_ms`.",
+							Type:         protocore.SchemaTypeString,
 						},
 						"max_compaction_lag_ms": &protocore.Schema{
 							Computed:    true,
@@ -321,6 +329,7 @@ func resourceSchemaInternal() *protocore.Schema {
 						"message_format_version": &protocore.Schema{
 							Computed:    true,
 							Description: "Specify the message format version the broker will use to append messages to the logs. The value should be a valid ApiVersion. Some examples are: `0.8.2`, `0.9.0.0`, `0.10.0`, check ApiVersion for more details. By setting a particular message format version, the user is certifying that all the existing messages on disk are smaller or equal than the specified version. Setting this value incorrectly will cause consumers with older versions to break as they will receive messages with a format that they don't understand. Deprecated in Kafka 4.0+: this configuration is removed and any supplied value will be ignored; for services upgraded to 4.0+, the returned value may be `None`. The possible values are `0.10.0`, `0.10.0-IV0`, `0.10.0-IV1`, `0.10.1`, `0.10.1-IV0`, `0.10.1-IV1`, `0.10.1-IV2`, `0.10.2`, `0.10.2-IV0`, `0.11.0`, `0.11.0-IV0`, `0.11.0-IV1`, `0.11.0-IV2`, `0.8.0`, `0.8.1`, `0.8.2`, `0.9.0`, `1.0`, `1.0-IV0`, `1.1`, `1.1-IV0`, `2.0`, `2.0-IV0`, `2.0-IV1`, `2.1`, `2.1-IV0`, `2.1-IV1`, `2.1-IV2`, `2.2`, `2.2-IV0`, `2.2-IV1`, `2.3`, `2.3-IV0`, `2.3-IV1`, `2.4`, `2.4-IV0`, `2.4-IV1`, `2.5`, `2.5-IV0`, `2.6`, `2.6-IV0`, `2.7`, `2.7-IV0`, `2.7-IV1`, `2.7-IV2`, `2.8`, `2.8-IV0`, `2.8-IV1`, `3.0`, `3.0-IV0`, `3.0-IV1`, `3.1`, `3.1-IV0`, `3.2`, `3.2-IV0`, `3.3`, `3.3-IV0`, `3.3-IV1`, `3.3-IV2`, `3.3-IV3`, `3.4`, `3.4-IV0`, `3.5`, `3.5-IV0`, `3.5-IV1`, `3.5-IV2`, `3.6`, `3.6-IV0`, `3.6-IV1`, `3.6-IV2`, `3.7`, `3.7-IV0`, `3.7-IV1`, `3.7-IV2`, `3.7-IV3`, `3.7-IV4`, `3.8`, `3.8-IV0`, `3.9`, `3.9-IV0`, `3.9-IV1`, `4.0`, `4.0-IV0`, `4.1`, `4.1-IV0`, `4.2`, `4.2-IV0`, `4.3`, `4.3-IV0`, `4.4`, `4.4-IV0`, `4.4-IV1` and `4.4-IV2`.",
+							Enum:        []any{"0.10.0", "0.10.0-IV0", "0.10.0-IV1", "0.10.1", "0.10.1-IV0", "0.10.1-IV1", "0.10.1-IV2", "0.10.2", "0.10.2-IV0", "0.11.0", "0.11.0-IV0", "0.11.0-IV1", "0.11.0-IV2", "0.8.0", "0.8.1", "0.8.2", "0.9.0", "1.0", "1.0-IV0", "1.1", "1.1-IV0", "2.0", "2.0-IV0", "2.0-IV1", "2.1", "2.1-IV0", "2.1-IV1", "2.1-IV2", "2.2", "2.2-IV0", "2.2-IV1", "2.3", "2.3-IV0", "2.3-IV1", "2.4", "2.4-IV0", "2.4-IV1", "2.5", "2.5-IV0", "2.6", "2.6-IV0", "2.7", "2.7-IV0", "2.7-IV1", "2.7-IV2", "2.8", "2.8-IV0", "2.8-IV1", "3.0", "3.0-IV0", "3.0-IV1", "3.1", "3.1-IV0", "3.2", "3.2-IV0", "3.3", "3.3-IV0", "3.3-IV1", "3.3-IV2", "3.3-IV3", "3.4", "3.4-IV0", "3.5", "3.5-IV0", "3.5-IV1", "3.5-IV2", "3.6", "3.6-IV0", "3.6-IV1", "3.6-IV2", "3.7", "3.7-IV0", "3.7-IV1", "3.7-IV2", "3.7-IV3", "3.7-IV4", "3.8", "3.8-IV0", "3.9", "3.9-IV0", "3.9-IV1", "4.0", "4.0-IV0", "4.1", "4.1-IV0", "4.2", "4.2-IV0", "4.3", "4.3-IV0", "4.4", "4.4-IV0", "4.4-IV1", "4.4-IV2"},
 							Type:        protocore.SchemaTypeString,
 						},
 						"message_timestamp_after_max_ms": &protocore.Schema{
@@ -341,11 +350,14 @@ func resourceSchemaInternal() *protocore.Schema {
 						"message_timestamp_type": &protocore.Schema{
 							Computed:    true,
 							Description: "Define whether the timestamp in the message is message create time or log append time. The possible values are `CreateTime` and `LogAppendTime`.",
+							Enum:        []any{"CreateTime", "LogAppendTime"},
 							Type:        protocore.SchemaTypeString,
 						},
 						"min_cleanable_dirty_ratio": &protocore.Schema{
 							Computed:    true,
 							Description: "This configuration controls how frequently the log compactor will attempt to clean the log (assuming log compaction is enabled). By default we will avoid cleaning a log where more than 50% of the log has been compacted. This ratio bounds the maximum space wasted in the log by duplicates (at 50% at most 50% of the log could be duplicates). A higher ratio will mean fewer, more efficient cleanings but will mean more wasted space in the log. If the `max.compaction.lag.ms` or the `min.compaction.lag.ms` configurations are also specified, then the log compactor considers the log to be eligible for compaction as soon as either: (i) the dirty ratio threshold has been met and the log has had dirty (uncompacted) records for at least the `min.compaction.lag.ms` duration, or (ii) if the log has had dirty (uncompacted) records for at most the `max.compaction.lag.ms` period. Maximum value: `1`.",
+							Maximum:     "1",
+							Minimum:     "0",
 							Type:        protocore.SchemaTypeFloat,
 						},
 						"min_compaction_lag_ms": &protocore.Schema{
@@ -409,38 +421,47 @@ func resourceSchemaInternal() *protocore.Schema {
 					},
 					Type: protocore.SchemaTypeObject,
 				},
-				Type: protocore.SchemaTypeList,
+				MaxItems: 1,
+				Type:     protocore.SchemaTypeList,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/topic_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/topic_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"owner_user_group_id": &protocore.Schema{
 				Description:    "The user group that owns this topic. Length must be between `1` and `36`.",
+				MaxLength:      36,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"partitions": &protocore.Schema{
 				Description:    "Number of partitions. Value must be between `1` and `1000000`.",
+				Maximum:        "1000000",
+				Minimum:        "1",
 				Required:       true,
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"replication": &protocore.Schema{
 				Description:    "Number of replicas. Minimum value: `1`.",
+				Minimum:        "1",
 				Required:       true,
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -450,23 +471,28 @@ func resourceSchemaInternal() *protocore.Schema {
 					Properties: map[string]*protocore.Schema{
 						"key": &protocore.Schema{
 							Description:    "Tag key. Length must be between `1` and `64`.",
+							MaxLength:      64,
+							MinLength:      1,
 							Required:       true,
 							Type:           protocore.SchemaTypeString,
 							ZeroNotAllowed: true,
 						},
 						"value": &protocore.Schema{
 							Description: "Tag value. Maximum length: `256`.",
+							MaxLength:   256,
 							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
 				},
-				Type: protocore.SchemaTypeSet,
+				MaxItems: 25,
+				Type:     protocore.SchemaTypeSet,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{
@@ -480,11 +506,16 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"topic_description": &protocore.Schema{
 				Description:    "Topic description. Length must be between `1` and `256`.",
+				MaxLength:      256,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"topic_name": &protocore.Schema{
 				Description:    "Kafka topic name. Length must be between `1` and `249`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      249,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,

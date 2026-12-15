@@ -5,19 +5,13 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -42,7 +36,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Integration destination endpoint ID. The field conflicts with `destination_service_name`. Maximum length: `100`. Must match pattern: `^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(100), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$\""), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("destination_service_name"))},
 			},
 			"destination_endpoint_name": schema.StringAttribute{
 				Computed:            true,
@@ -53,14 +46,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Destination service name. Maximum length: `64`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"destination_service_project": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Destination service project name. Defaults to `project`. Maximum length: `63`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"destination_service_type": schema.StringAttribute{
 				Computed:            true,
@@ -81,7 +72,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Service integration type. The possible values are `alert_triage_kafka`, `alertmanager`, `autoscaler`, `caching`, `clickhouse_credentials`, `clickhouse_kafka`, `clickhouse_postgresql`, `context_catalog_postgresql`, `dashboard`, `datadog`, `datahub_metadata_ingestion`, `datasource`, `disaster_recovery`, `external_aws_cloudwatch_logs`, `external_aws_cloudwatch_metrics`, `external_elasticsearch_logs`, `external_google_cloud_logging`, `external_opensearch_logs`, `flink`, `flink_external_bigquery`, `flink_external_kafka`, `flink_external_postgresql`, `internal_connectivity`, `jolokia`, `kafka_connect`, `kafka_connect_postgresql`, `kafka_logs`, `kafka_mirrormaker`, `logs`, `metrics`, `opensearch_cross_cluster_replication`, `opensearch_cross_cluster_search`, `opentelemetry`, `pg_for_analytics_credentials`, `postgresql_clickhouse_cdc`, `prometheus`, `read_replica`, `rsyslog`, `schema_registry_proxy`, `service_composition`, `stresstester`, `thanos_distributed_query`, `thanos_migrate`, `thanos_object_storage`, `thanoscompactor`, `thanosquery`, `thanosruler`, `thanosstore`, `vector` and `vmalert`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("alert_triage_kafka", "alertmanager", "autoscaler", "caching", "clickhouse_credentials", "clickhouse_kafka", "clickhouse_postgresql", "context_catalog_postgresql", "dashboard", "datadog", "datahub_metadata_ingestion", "datasource", "disaster_recovery", "external_aws_cloudwatch_logs", "external_aws_cloudwatch_metrics", "external_elasticsearch_logs", "external_google_cloud_logging", "external_opensearch_logs", "flink", "flink_external_bigquery", "flink_external_kafka", "flink_external_postgresql", "internal_connectivity", "jolokia", "kafka_connect", "kafka_connect_postgresql", "kafka_logs", "kafka_mirrormaker", "logs", "metrics", "opensearch_cross_cluster_replication", "opensearch_cross_cluster_search", "opentelemetry", "pg_for_analytics_credentials", "postgresql_clickhouse_cdc", "prometheus", "read_replica", "rsyslog", "schema_registry_proxy", "service_composition", "stresstester", "thanos_distributed_query", "thanos_migrate", "thanos_object_storage", "thanoscompactor", "thanosquery", "thanosruler", "thanosstore", "vector", "vmalert")},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -92,7 +82,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Integration source endpoint ID. The field conflicts with `source_service_name`. Maximum length: `100`. Must match pattern: `^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(100), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$\""), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("source_service_name"))},
 			},
 			"source_endpoint_name": schema.StringAttribute{
 				Computed:            true,
@@ -104,14 +93,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Source service name. Maximum length: `64`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"source_service_project": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Source service project name. Defaults to `project`. Maximum length: `63`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"source_service_type": schema.StringAttribute{
 				Computed:            true,
@@ -127,14 +114,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{"user": schema.StringAttribute{
 						MarkdownDescription: "User or role to assign the grant to. Length must be between `1` and `64`. Example: `alice`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 					}}},
 					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 						return serviceintegration.Resource.Schema
 					})},
-					Validators: []validator.List{listvalidator.SizeBetween(1, 64)},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"clickhouse_kafka_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ClickhouseKafka user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -146,124 +130,103 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Computed:            true,
 								MarkdownDescription: "Determines where to start reading from Kafka when no offset is stored or the stored offset is out of range. `earliest` starts from the beginning, `latest` starts from the end. The possible values are `beginning`, `earliest`, `end`, `largest`, `latest` and `smallest`. The default value is `earliest`.",
 								Optional:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("beginning", "earliest", "end", "largest", "latest", "smallest")},
 							},
 							"auto_offset_reset_by_duration_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "When set to a non-zero value and there are no committed offsets, the consumer starts from the offset corresponding to (now - `auto_offset_reset_by_duration_ms`). This overrides `auto_offset_reset` when set. Requires ClickHouse >= `25.8`. Maximum value: `2147483647`. The default value is `0`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(2147483647)},
 							},
 							"data_format": schema.StringAttribute{
 								MarkdownDescription: "The format of the messages in the Kafka topics. Determines how ClickHouse parses and serializes the data (e.g., JSON, CSV, Avro). The possible values are `Avro`, `AvroConfluent`, `CSV`, `JSONAsString`, `JSONCompactEachRow`, `JSONCompactStringsEachRow`, `JSONEachRow`, `JSONStringsEachRow`, `MsgPack`, `Parquet`, `RawBLOB`, `TSKV`, `TSV` and `TabSeparated`. The default value is `JSONEachRow`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("Avro", "AvroConfluent", "CSV", "JSONAsString", "JSONCompactEachRow", "JSONCompactStringsEachRow", "JSONEachRow", "JSONStringsEachRow", "MsgPack", "Parquet", "RawBLOB", "TSKV", "TSV", "TabSeparated")},
 							},
 							"date_time_input_format": schema.StringAttribute{
 								Computed:            true,
 								MarkdownDescription: "Specifies how ClickHouse should parse DateTime values from text-based input formats. `basic` uses simple parsing, `best_effort` attempts more flexible parsing. The possible values are `basic`, `best_effort` and `best_effort_us`. The default value is `basic`.",
 								Optional:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("basic", "best_effort", "best_effort_us")},
 							},
 							"group_name": schema.StringAttribute{
 								MarkdownDescription: "The Kafka consumer group name. Multiple consumers with the same group name will share the workload and maintain offset positions. Length must be between `1` and `249`. The default value is `clickhouse`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 							},
 							"handle_error_mode": schema.StringAttribute{
 								Computed:            true,
 								MarkdownDescription: "Defines how ClickHouse should handle errors when processing Kafka messages. `default` stops on errors, `stream` continues processing and logs errors, `dead_letter_queue` saves error data to `system.dead_letter_queue` (requires ClickHouse 25.8+). The possible values are `dead_letter_queue`, `default` and `stream`. The default value is `default`.",
 								Optional:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("dead_letter_queue", "default", "stream")},
 							},
 							"max_block_size": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Maximum number of rows to collect before flushing data between Kafka and ClickHouse. Maximum value: `1000000000`. The default value is `0`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(1000000000)},
 							},
 							"max_rows_per_message": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Maximum number of rows that can be processed from a single Kafka message for row-based formats. Useful for controlling memory usage. Value must be between `1` and `1000000000`. The default value is `1`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.Between(1, 1000000000)},
 							},
 							"name": schema.StringAttribute{
 								MarkdownDescription: "The name of the ClickHouse table to be created. This table can consume data from and write data to the specified Kafka topics. Length must be between `1` and `40`. Example: `events`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 							},
 							"num_consumers": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Number of Kafka consumers to run per table per replica. Increasing this can improve throughput but may increase resource usage. Value must be between `1` and `10`. The default value is `1`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.Between(1, 10)},
 							},
 							"poll_max_batch_size": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Maximum number of messages to fetch in a single Kafka poll operation for reading. Maximum value: `1000000000`. The default value is `0`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(1000000000)},
 							},
 							"poll_max_timeout_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Timeout in milliseconds for a single poll from Kafka. Takes the value of the `stream_flush_interval_ms` server setting by default (500ms). Maximum value: `30000`. The default value is `0`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(30000)},
 							},
 							"producer_batch_num_messages": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum number of messages in a batch sent to Kafka. If the number of messages exceeds this value, the batch is sent. Value must be between `1` and `1000000`. The default value is `10000`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.Between(1, 1000000)},
 							},
 							"producer_batch_size": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum size in bytes of a batch of messages sent to Kafka. If the batch size is exceeded, the batch is sent. Maximum value: `2147483647`. The default value is `1000000`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(2147483647)},
 							},
 							"producer_compression_codec": schema.StringAttribute{
 								Computed:            true,
 								MarkdownDescription: "The compression codec to use when sending a batch of messages to Kafka. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`. The default value is `none`.",
 								Optional:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("gzip", "lz4", "none", "snappy", "zstd")},
 							},
 							"producer_compression_level": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The compression level to use when sending a batch of messages to Kafka. Usable range is algorithm-dependent: [0-9] for gzip; [0-12] for lz4; only 0 for snappy; `-1` = codec-dependent default compression level. Maximum value: `12`. The default value is `-1`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(12)},
 							},
 							"producer_linger_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The time in milliseconds to wait for additional messages before sending a batch. If the time is exceeded, the batch is sent. Maximum value: `900000`. The default value is `5`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(900000)},
 							},
 							"producer_queue_buffering_max_kbytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum size of the buffer in kilobytes before sending. Maximum value: `2147483647`. The default value is `1048576`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(2147483647)},
 							},
 							"producer_queue_buffering_max_messages": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum number of messages to buffer before sending. Maximum value: `2147483647`. The default value is `100000`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(2147483647)},
 							},
 							"producer_request_required_acks": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The number of acknowledgements the leader broker must receive from ISR brokers before responding to the request: 0=Broker does not send any response/ack to client, `-1` will block until message is committed by all in sync replicas (ISRs). Maximum value: `1000`. The default value is `-1`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(1000)},
 							},
 							"skip_broken_messages": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Number of broken messages to skip before stopping processing when reading from Kafka. Useful for handling corrupted data without failing the entire integration. Maximum value: `1000000000`. The default value is `0`.",
 								Optional:            true,
-								Validators:          []validator.Int64{int64validator.AtMost(1000000000)},
 							},
 							"thread_per_consumer": schema.BoolAttribute{
 								Computed:            true,
@@ -278,15 +241,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									"name": schema.StringAttribute{
 										MarkdownDescription: "The name of the column in the ClickHouse table. This should match the field names in your Kafka message format. Length must be between `1` and `40`. Example: `key`.",
 										Required:            true,
-										Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 									},
 									"type": schema.StringAttribute{
 										MarkdownDescription: "The ClickHouse data type for this column. Must be a valid ClickHouse data type that can handle the data format. Length must be between `1` and `1000`. Example: `UInt64`.",
 										Required:            true,
-										Validators:          []validator.String{stringvalidator.LengthBetween(1, 1000)},
 									},
 								}},
-								Validators: []validator.List{listvalidator.SizeBetween(1, 100), listvalidator.IsRequired()},
 							},
 							"materialized_view": schema.ListNestedBlock{
 								MarkdownDescription: "Optional materialized view that persists data from the Kafka engine table into a MergeTree-family table. When specified, a ClickHouse materialized view is created that automatically reads from the Kafka table and inserts into a durable target table.",
@@ -295,70 +255,57 @@ func resourceSchema(ctx context.Context) schema.Schema {
 										Computed:            true,
 										MarkdownDescription: "The database to create the materialized view in. Must not be the Kafka integration database as it is not replicated and may be dropped. Length must be between `1` and `40`. The default value is `default`.",
 										Optional:            true,
-										Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 									},
 									"engine": schema.StringAttribute{
 										Computed:            true,
 										MarkdownDescription: "The MergeTree-family engine for the materialized view's target table. The possible values are `AggregatingMergeTree`, `CollapsingMergeTree`, `MergeTree`, `ReplacingMergeTree`, `SummingMergeTree` and `VersionedCollapsingMergeTree`. The default value is `MergeTree`.",
 										Optional:            true,
-										Validators:          []validator.String{stringvalidator.OneOf("AggregatingMergeTree", "CollapsingMergeTree", "MergeTree", "ReplacingMergeTree", "SummingMergeTree", "VersionedCollapsingMergeTree")},
 									},
 									"engine_params": schema.ListAttribute{
 										Computed:            true,
 										ElementType:         types.StringType,
 										MarkdownDescription: "Column names passed as engine arguments, e.g. the sign column for CollapsingMergeTree or the sign and version columns for VersionedCollapsingMergeTree.",
 										Optional:            true,
-										Validators:          []validator.List{listvalidator.SizeAtMost(10)},
 									},
 									"local_disk_ttl_days": schema.Int64Attribute{
 										Computed:            true,
 										MarkdownDescription: "Number of days after which data is moved from local disk to remote storage (tiered storage). Must be specified together with `ttl_column`. Value must be between `1` and `36500`. Example: `7`.",
 										Optional:            true,
-										Validators:          []validator.Int64{int64validator.Between(1, 36500)},
 									},
 									"order_by": schema.ListAttribute{
 										ElementType:         types.StringType,
 										MarkdownDescription: "Columns for the ORDER BY clause of the target table. Determines the sort order and primary index.",
 										Required:            true,
-										Validators:          []validator.List{listvalidator.SizeBetween(1, 100)},
 									},
 									"ttl_column": schema.StringAttribute{
 										Computed:            true,
 										MarkdownDescription: "Date or DateTime column used for both row deletion TTL and local disk tiered storage TTL. Must be specified when `ttl_days` or `local_disk_ttl_days` is set. Length must be between `1` and `40`. Example: `created_at`.",
 										Optional:            true,
-										Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 									},
 									"ttl_days": schema.Int64Attribute{
 										Computed:            true,
 										MarkdownDescription: "Number of days after which rows are deleted, calculated from the TTL column value. Must be specified together with `ttl_column`. Value must be between `1` and `36500`. Example: `30`.",
 										Optional:            true,
-										Validators:          []validator.Int64{int64validator.Between(1, 36500)},
 									},
 									"view_name": schema.StringAttribute{
 										MarkdownDescription: "The name of the materialized view to create. Length must be between `1` and `40`. Example: `events_mv`.",
 										Required:            true,
-										Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 									},
 								}},
-								Validators: []validator.List{listvalidator.SizeAtMost(1)},
 							},
 							"topics": schema.ListNestedBlock{
 								MarkdownDescription: "Array of Kafka topics that this table will read data from or write data to. Messages from all specified topics will be inserted into this table, and data inserted into this table will be published to the topics.",
 								NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{"name": schema.StringAttribute{
 									MarkdownDescription: "The name of the Kafka topic to read messages from or write messages to. The topic must exist in the Kafka cluster. Length must be between `1` and `249`. Example: `topic_name`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 								}}},
-								Validators: []validator.List{listvalidator.SizeBetween(1, 100), listvalidator.IsRequired()},
 							},
 						},
 					},
 					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 						return serviceintegration.Resource.Schema
 					})},
-					Validators: []validator.List{listvalidator.SizeAtMost(400)},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"clickhouse_postgresql_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ClickhousePostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -369,21 +316,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							MarkdownDescription: "PostgreSQL database to expose. Length must be between `1` and `63`. The default value is `defaultdb`.",
 							Optional:            true,
-							Validators:          []validator.String{stringvalidator.LengthBetween(1, 63)},
 						},
 						"schema": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "PostgreSQL schema to expose. Length must be between `1` and `63`. The default value is `public`.",
 							Optional:            true,
-							Validators:          []validator.String{stringvalidator.LengthBetween(1, 63)},
 						},
 					}},
 					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 						return serviceintegration.Resource.Schema
 					})},
-					Validators: []validator.List{listvalidator.SizeAtMost(10)},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"datadog_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Datadog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -406,7 +349,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Database the Datadog PostgreSQL check connects to. Relation metrics are collected only from this database. The main service database is used when unset. Database Monitoring collects query statistics from every database regardless of this option. Maximum length: `63`. Must match pattern: `^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$`. Example: `defaultdb`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$"), "must match pattern \"^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$\"")},
 						},
 						"datadog_pgbouncer_enabled": schema.BoolAttribute{
 							Computed:            true,
@@ -420,7 +362,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of custom metrics.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 						},
 						"exclude_topics": schema.ListAttribute{
 							Computed:            true,
@@ -428,7 +369,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of topics to exclude.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 						},
 						"include_consumer_groups": schema.ListAttribute{
 							Computed:            true,
@@ -436,7 +376,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of custom metrics.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 						},
 						"include_topics": schema.ListAttribute{
 							Computed:            true,
@@ -444,7 +383,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of topics to include.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 						},
 						"kafka_custom_metrics": schema.ListAttribute{
 							Computed:            true,
@@ -452,14 +390,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of custom metrics. The possible values are `kafka.log.log_end_offset`, `kafka.log.log_size` and `kafka.log.log_start_offset`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024), listvalidator.ValueStringsAre(stringvalidator.OneOf("kafka.log.log_end_offset", "kafka.log.log_size", "kafka.log.log_start_offset"))},
 						},
 						"max_jmx_metrics": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Maximum number of JMX metrics to send. Value must be between `10` and `100000`. Example: `2000`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(10, 100000)},
 						},
 						"mirrormaker_custom_metrics": schema.ListAttribute{
 							Computed:            true,
@@ -467,7 +403,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "List of custom metrics. The possible value is `kafka_mirrormaker_summary.replication_lag`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1024), listvalidator.ValueStringsAre(stringvalidator.OneOf("kafka_mirrormaker_summary.replication_lag"))},
 						},
 					},
 					Blocks: map[string]schema.Block{
@@ -478,33 +413,28 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Computed:            true,
 									MarkdownDescription: "Name of a single relation to collect metrics for. Length must be between `1` and `63`. Must match pattern: `^[0-9A-Za-z_][0-9A-Za-z_$]*$`. Example: `orders`.",
 									Optional:            true,
-									Validators:          []validator.String{stringvalidator.LengthBetween(1, 63), stringvalidator.RegexMatches(regexp.MustCompile("^[0-9A-Za-z_][0-9A-Za-z_$]*$"), "must match pattern \"^[0-9A-Za-z_][0-9A-Za-z_$]*$\"")},
 								},
 								"relation_regex": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Regular expression matching the names of the relations to collect metrics for. Length must be between `1` and `128`. Example: `^orders_.*`.",
 									Optional:            true,
-									Validators:          []validator.String{stringvalidator.LengthBetween(1, 128)},
 								},
 								"relkind": schema.ListAttribute{
 									Computed:            true,
 									ElementType:         types.StringType,
 									MarkdownDescription: "Only collect lock metrics for these relation kinds. Applies to ordinary tables when unset. Accepted values are the `relkind` values of `pg_class`: `r` (ordinary table), `i` (index), `S` (sequence), `t` (TOAST table), `m` (materialized view), `c` (composite type), `f` (foreign table), `p` (partitioned table). The possible values are `S`, `c`, `f`, `i`, `m`, `p`, `r` and `t`.",
 									Optional:            true,
-									Validators:          []validator.List{listvalidator.SizeAtMost(8), listvalidator.ValueStringsAre(stringvalidator.OneOf("S", "c", "f", "i", "m", "p", "r", "t"))},
 								},
 								"schemas": schema.ListAttribute{
 									Computed:            true,
 									ElementType:         types.StringType,
 									MarkdownDescription: "Only collect metrics for relations in these schemas. Applies to all schemas when unset.",
 									Optional:            true,
-									Validators:          []validator.List{listvalidator.SizeAtMost(8)},
 								},
 							}},
 							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 								return serviceintegration.Resource.Schema
 							})},
-							Validators: []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"datadog_tags": schema.ListNestedBlock{
 							MarkdownDescription: "Custom tags provided by user.",
@@ -513,18 +443,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Computed:            true,
 									MarkdownDescription: "Optional tag explanation. Maximum length: `1024`. Example: `Used to tag primary replica metrics`.",
 									Optional:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 								},
 								"tag": schema.StringAttribute{
 									MarkdownDescription: "Tag format and usage are described here: https://docs.datadoghq.com/getting_started/tagging. Tags with prefix `aiven-` are reserved for Aiven. Length must be between `1` and `200`. Example: `replica:primary`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 								},
 							}},
 							PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 								return serviceintegration.Resource.Schema
 							})},
-							Validators: []validator.List{listvalidator.SizeAtMost(32)},
 						},
 						"opensearch": schema.ListNestedBlock{
 							MarkdownDescription: "Datadog Opensearch Options.",
@@ -554,7 +481,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"redis": schema.ListNestedBlock{
 							MarkdownDescription: "Datadog Redis Options.",
@@ -564,11 +490,9 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 							}}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 					},
 				},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_aws_cloudwatch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAwsCloudwatchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -578,9 +502,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					MarkdownDescription: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 					Optional:            true,
 					PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-					Validators:          []validator.List{listvalidator.SizeAtMost(5), listvalidator.ValueStringsAre(stringvalidator.OneOf("HOSTNAME", "PRIORITY", "REALTIME_TIMESTAMP", "SYSTEMD_UNIT", "service_name"))},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_aws_cloudwatch_metrics_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAwsCloudwatchMetrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -591,18 +513,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							"field": schema.StringAttribute{
 								MarkdownDescription: "Identifier of a value in the metric. Maximum length: `1000`. Example: `used`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 							"metric": schema.StringAttribute{
 								MarkdownDescription: "Identifier of the metric. Maximum length: `1000`. Example: `java.lang:Memory`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
 						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 							return serviceintegration.Resource.Schema
 						})},
-						Validators: []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 					"extra_metrics": schema.ListNestedBlock{
 						MarkdownDescription: "Metrics to allow through to AWS CloudWatch (in addition to default metrics).",
@@ -610,21 +529,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							"field": schema.StringAttribute{
 								MarkdownDescription: "Identifier of a value in the metric. Maximum length: `1000`. Example: `used`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 							"metric": schema.StringAttribute{
 								MarkdownDescription: "Identifier of the metric. Maximum length: `1000`. Example: `java.lang:Memory`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 							},
 						}},
 						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 							return serviceintegration.Resource.Schema
 						})},
-						Validators: []validator.List{listvalidator.SizeAtMost(1024)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_elasticsearch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalElasticsearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -634,9 +549,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					MarkdownDescription: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 					Optional:            true,
 					PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-					Validators:          []validator.List{listvalidator.SizeAtMost(5), listvalidator.ValueStringsAre(stringvalidator.OneOf("HOSTNAME", "PRIORITY", "REALTIME_TIMESTAMP", "SYSTEMD_UNIT", "service_name"))},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_opensearch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalOpensearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -646,9 +559,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					MarkdownDescription: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 					Optional:            true,
 					PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-					Validators:          []validator.List{listvalidator.SizeAtMost(5), listvalidator.ValueStringsAre(stringvalidator.OneOf("HOSTNAME", "PRIORITY", "REALTIME_TIMESTAMP", "SYSTEMD_UNIT", "service_name"))},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"flink_external_postgresql_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "FlinkExternalPostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -657,9 +568,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					MarkdownDescription: "If stringtype is set to unspecified, parameters will be sent to the server as untyped values. The possible value is `unspecified`.",
 					Optional:            true,
 					PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-					Validators:          []validator.String{stringvalidator.OneOf("unspecified")},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"kafka_connect_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "KafkaConnect user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -671,33 +580,27 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "The name of the topic where connector and task configuration data are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_configs`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(249)},
 						},
 						"group_id": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "A unique string that identifies the Connect cluster group this worker belongs to. Maximum length: `249`. Example: `connect`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(249)},
 						},
 						"offset_storage_topic": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "The name of the topic where connector and task configuration offsets are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_offsets`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(249)},
 						},
 						"status_storage_topic": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "The name of the topic where connector and task configuration status updates are stored.This must be the same for all workers with the same `group_id`. Maximum length: `249`. Example: `__connect_status`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(249)},
 						},
 					}},
-					Validators: []validator.List{listvalidator.SizeAtMost(1)},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"kafka_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "KafkaLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -705,7 +608,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"kafka_topic": schema.StringAttribute{
 						MarkdownDescription: "Topic name. Length must be between `1` and `249`. Example: `mytopic`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 					},
 					"selected_log_fields": schema.ListAttribute{
 						Computed:            true,
@@ -713,10 +615,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.List{listvalidator.SizeAtMost(5), listvalidator.ValueStringsAre(stringvalidator.OneOf("HOSTNAME", "PRIORITY", "REALTIME_TIMESTAMP", "SYSTEMD_UNIT", "service_name"))},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"kafka_mirrormaker_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "KafkaMirrormaker user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -726,7 +626,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "The alias under which the Kafka cluster is known to MirrorMaker. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Maximum length: `128`. Must match pattern: `^[a-zA-Z0-9_.-]+$`. Example: `kafka-abc`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_.-]+$"), "must match pattern \"^[a-zA-Z0-9_.-]+$\"")},
 					}},
 					Blocks: map[string]schema.Block{"kafka_mirrormaker": schema.ListNestedBlock{
 						MarkdownDescription: "Kafka MirrorMaker configuration values.",
@@ -736,111 +635,94 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "Set where consumer starts to consume data. Value `earliest`: Start replication from the earliest offset. Value `latest`: Start replication from the latest offset. Default is `earliest`. The possible values are `earliest` and `latest`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-								Validators:          []validator.String{stringvalidator.OneOf("earliest", "latest")},
 							},
 							"consumer_fetch_max_bytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum amount of data the server should return for a fetch request. Default is `52428800` (50MiB). Maximum value: `104857600`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(104857600)},
 							},
 							"consumer_fetch_max_wait_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum amount of time the server will block before answering the fetch request if there isn't sufficient data to immediately satisfy `consumer_fetch_min_bytes`. Default is `500`. Maximum value: `600000`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(600000)},
 							},
 							"consumer_fetch_min_bytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The minimum amount of data the server should return for a fetch request. Default is `1`. Value must be between `1` and `5242880`. Example: `1024`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(1, 5242880)},
 							},
 							"consumer_max_partition_fetch_bytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum amount of data per partition the server will return. Default is `1048576` (1MiB). Maximum value: `104857600`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(104857600)},
 							},
 							"consumer_max_poll_records": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Set consumer `max.poll.records`. Default is `500`. Value must be between `100` and `20000`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(100, 20000)},
 							},
 							"consumer_receive_buffer_bytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The size of the TCP receive buffer (`SO_RCVBUF`) to use when reading data. Default is `65536` (64KiB). `-1` uses the OS default. Maximum value: `104857600`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(104857600)},
 							},
 							"consumer_request_timeout_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum time the client will wait for a response to a request. Default is `30000` (30s). Maximum value: `600000`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(600000)},
 							},
 							"producer_batch_size": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The batch size in bytes producer will attempt to collect before publishing to broker. Default is `16384` (16KiB). Maximum value: `5242880`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(5242880)},
 							},
 							"producer_buffer_memory": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The amount of bytes producer can use for buffering data before publishing to broker. Default is `33554432` (32MiB). Value must be between `5242880` and `134217728`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(5242880, 134217728)},
 							},
 							"producer_compression_type": schema.StringAttribute{
 								Computed:            true,
 								MarkdownDescription: "Specify the default compression type for producers. This configuration accepts the standard compression codecs (`gzip`, `snappy`, `lz4`, `zstd`). It additionally accepts `none` which is the default and equivalent to no compression. The possible values are `gzip`, `lz4`, `none`, `snappy` and `zstd`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-								Validators:          []validator.String{stringvalidator.OneOf("gzip", "lz4", "none", "snappy", "zstd")},
 							},
 							"producer_linger_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The linger time (ms) for waiting new data to arrive for publishing. Default is `0`. Maximum value: `5000`. Example: `100`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(5000)},
 							},
 							"producer_max_request_size": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum request size in bytes. Default is `1048576` (1MiB). Maximum value: `268435456`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(268435456)},
 							},
 							"producer_request_timeout_ms": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The maximum time the client will wait for a response to a request. Default is `30000` (30s). Maximum value: `600000`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(600000)},
 							},
 							"producer_send_buffer_bytes": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "The size of the TCP send buffer (`SO_SNDBUF`) to use when sending data. Default is `131072` (128KiB). `-1` uses the OS default. Maximum value: `104857600`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.AtMost(104857600)},
 							},
 						}},
-						Validators: []validator.List{listvalidator.SizeAtMost(1)},
 					}},
 				},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Logs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -850,14 +732,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Elasticsearch index retention limit. Value must be between `1` and `10000`. The default value is `3`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-						Validators:          []validator.Int64{int64validator.Between(1, 10000)},
 					},
 					"elasticsearch_index_prefix": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Elasticsearch index prefix. Length must be between `1` and `1024`. Must match pattern: `^[a-z0-9][a-z0-9-_.]+$`. The default value is `logs`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1024), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9][a-z0-9-_.]+$"), "must match pattern \"^[a-z0-9][a-z0-9-_.]+$\"")},
 					},
 					"selected_log_fields": schema.ListAttribute{
 						Computed:            true,
@@ -865,10 +745,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "The list of logging fields that will be sent to the integration logging service. The MESSAGE and timestamp fields are always sent. The possible values are `HOSTNAME`, `PRIORITY`, `REALTIME_TIMESTAMP`, `SYSTEMD_UNIT` and `service_name`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.List{listvalidator.SizeAtMost(5), listvalidator.ValueStringsAre(stringvalidator.OneOf("HOSTNAME", "PRIORITY", "REALTIME_TIMESTAMP", "SYSTEMD_UNIT", "service_name"))},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"metrics_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Metrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -879,28 +757,24 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Name of the database where to store metric datapoints. Only affects PostgreSQL destinations. Defaults to `metrics`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-_A-Za-z0-9]{0,39}$`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(40), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-_A-Za-z0-9]{0,39}$"), "must match pattern \"^[_A-Za-z0-9][-_A-Za-z0-9]{0,39}$\"")},
 						},
 						"retention_days": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Number of days to keep old metrics. Only affects PostgreSQL destinations. Set to 0 for no automatic cleanup. Defaults to 30 days. Maximum value: `10000`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.AtMost(10000)},
 						},
 						"ro_username": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Name of a user that can be used to read metrics. This will be used for Grafana integration (if enabled) to prevent Grafana users from making undesired changes. Only affects PostgreSQL destinations. Defaults to `metrics_reader`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(40), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$"), "must match pattern \"^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$\"")},
 						},
 						"username": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Name of the user used to write metrics. Only affects PostgreSQL destinations. Defaults to `metrics_writer`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(40), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$"), "must match pattern \"^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$\"")},
 						},
 					},
 					Blocks: map[string]schema.Block{"source_mysql": schema.ListNestedBlock{
@@ -985,29 +859,23 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Truncates digest text from `perf_events_statements` into this many characters. Value must be between `1` and `2048`. Example: `120`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-									Validators:          []validator.Int64{int64validator.Between(1, 2048)},
 								},
 								"perf_events_statements_limit": schema.Int64Attribute{
 									Computed:            true,
 									MarkdownDescription: "Limits metrics from `perf_events_statements`. Value must be between `1` and `4000`. Example: `250`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-									Validators:          []validator.Int64{int64validator.Between(1, 4000)},
 								},
 								"perf_events_statements_time_limit": schema.Int64Attribute{
 									Computed:            true,
 									MarkdownDescription: "Only include `perf_events_statements` whose last seen is less than this many seconds. Value must be between `1` and `2592000`. Example: `86400`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-									Validators:          []validator.Int64{int64validator.Between(1, 2592000)},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						}}},
-						Validators: []validator.List{listvalidator.SizeAtMost(1)},
 					}},
 				},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"prometheus_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -1093,28 +961,22 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "Truncates digest text from `perf_events_statements` into this many characters. Value must be between `1` and `2048`. Example: `120`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(1, 2048)},
 							},
 							"perf_events_statements_limit": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Limits metrics from `perf_events_statements`. Value must be between `1` and `4000`. Example: `250`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(1, 4000)},
 							},
 							"perf_events_statements_time_limit": schema.Int64Attribute{
 								Computed:            true,
 								MarkdownDescription: "Only include `perf_events_statements` whose last seen is less than this many seconds. Value must be between `1` and `2592000`. Example: `86400`.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-								Validators:          []validator.Int64{int64validator.Between(1, 2592000)},
 							},
 						}},
-						Validators: []validator.List{listvalidator.SizeAtMost(1)},
 					}}},
-					Validators: []validator.List{listvalidator.SizeAtMost(1)},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"rsyslog_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Rsyslog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -1132,7 +994,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},

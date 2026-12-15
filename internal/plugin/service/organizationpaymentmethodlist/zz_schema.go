@@ -10,9 +10,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "Lists payment methods for an organization.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID, equal to `organization_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID, equal to `organization_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",

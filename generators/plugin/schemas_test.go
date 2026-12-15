@@ -2,9 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/dave/jennifer/jen"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,6 +31,15 @@ func genResourceSchemaCode(t *testing.T, root *Item) string {
 	code, err := genSchema(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
 	require.NoError(t, err)
 	return renderCode(t, code)
+}
+
+// genResourceSchemaInternalCode renders the protocore schema with its whitespace collapsed.
+func genResourceSchemaInternalCode(t *testing.T, root *Item) string {
+	t.Helper()
+
+	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	return strings.Join(strings.Fields(renderCode(t, code)), " ")
 }
 
 // A read-only collection renders as a computed attribute, see Item.RendersAsAttribute.
@@ -212,6 +223,165 @@ func TestGenSchemaInternalSetsUserConfigItemDefaults(t *testing.T) {
 	require.NotContains(t, renderCode(t, code), "Default")
 }
 
+// The rules go on the configured fields, an array's item enum on its items.
+func TestGenSchemaInternalEmitsRules(t *testing.T) {
+	root := &Item{
+		Name: "root",
+		Type: SchemaTypeObject,
+		Properties: map[string]*Item{
+			"name": {
+				Name:          "name",
+				Type:          SchemaTypeString,
+				Required:      true,
+				ForceNew:      true,
+				MinLength:     1,
+				MaxLength:     63,
+				Pattern:       "^[a-z]+$",
+				ConflictsWith: []string{"alias", "label"},
+				ExactlyOneOf:  []string{"label"},
+			},
+			"alias": {Name: "alias", Type: SchemaTypeString, Optional: true},
+			"label": {Name: "label", Type: SchemaTypeString, Optional: true},
+			"cidr":  {Name: "cidr", Type: SchemaTypeString, Optional: true, Format: StringFormatCIDR, MaxLength: 43},
+			"tags": {
+				Name:     "tags",
+				Type:     SchemaTypeArray,
+				Optional: true,
+				MaxItems: 5,
+				Items:    &Item{Name: "tags", Type: SchemaTypeString, Enum: []any{"b", "a", "b"}},
+			},
+			"host": {Name: "host", Type: SchemaTypeString, Computed: true, MaxLength: 255},
+			"block": {
+				Name:     "block",
+				Type:     SchemaTypeObject,
+				Optional: true,
+				Properties: map[string]*Item{
+					"size":  {Name: "size", Type: SchemaTypeInteger, Optional: true, ForceNew: true, Minimum: "1", Maximum: "9"},
+					"count": {Name: "count", Type: SchemaTypeInteger, Optional: true, Minimum: "0"},
+					"ratio": {Name: "ratio", Type: SchemaTypeNumber, Optional: true, Maximum: "99.5"},
+				},
+			},
+		},
+	}
+	setParents(root, nil)
+
+	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	got := renderCode(t, code)
+	name := schemaField(t, got, "name")
+	for _, want := range []string{
+		"ForceNew: true",
+		"MinLength: 1",
+		"MaxLength: 63",
+		`Pattern: "^[a-z]+$"`,
+		`ConflictsWith: []string{"alias"}`,
+		`ExactlyOneOf: []string{"label"}`,
+	} {
+		require.Contains(t, name, want)
+	}
+
+	cidr := schemaField(t, got, "cidr")
+	require.Contains(t, cidr, "Format: protocore.FormatCIDR")
+	require.NotContains(t, cidr, "MaxLength", "a format supersedes the length")
+
+	tags := schemaField(t, got, "tags")
+	require.Contains(t, tags, "MaxItems: 5")
+	require.Contains(t, schemaField(t, tags, "Items"), `Enum: []any{"a", "b"}`)
+
+	require.NotContains(t, schemaField(t, got, "host"), "MaxLength", "a computed field isn't configured")
+
+	size := schemaField(t, got, "size")
+	require.Contains(t, size, "ForceNew: true")
+	require.Contains(t, size, `Minimum: "1"`)
+	require.Contains(t, size, `Maximum: "9"`)
+	require.Contains(t, schemaField(t, got, "count"), `Minimum: "0"`)
+	require.Contains(t, schemaField(t, got, "ratio"), `Maximum: "99.5"`)
+}
+
+// Other tools hide the composed id, a write-only field with the fields required with it, and a
+// deprecated field the API doesn't have.
+func TestGenSchemaInternalMarksTerraformOnly(t *testing.T) {
+	root := &Item{
+		Name: "root",
+		Type: SchemaTypeObject,
+		Properties: map[string]*Item{
+			"id":         {Name: "id", Type: SchemaTypeString, Computed: true, Virtual: true},
+			"secret_wo":  {Name: "secret_wo", Type: SchemaTypeString, Optional: true, WriteOnly: true, AlsoRequires: []string{"secret_ver"}},
+			"secret_ver": {Name: "secret_ver", Type: SchemaTypeInteger, Optional: true},
+			"old":        {Name: "old", Type: SchemaTypeString, Optional: true, DeprecationMessage: "Use name."},
+			"name":       {Name: "name", Type: SchemaTypeString, Optional: true},
+		},
+	}
+	setParents(root, nil)
+
+	code, err := genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	got := renderCode(t, code)
+	for _, name := range []string{"id", "secret_wo", "secret_ver", "old"} {
+		require.Contains(t, schemaField(t, got, name), "TerraformOnly: true", name)
+	}
+	require.NotContains(t, schemaField(t, got, "name"), "TerraformOnly")
+	require.False(t, terraformOnly(&Item{DeprecationMessage: "Use name.", AppearsIn: CreateHandler | RequestBody}))
+
+	root.Properties["old"].ExactlyOneOf = []string{"old", "name"}
+	code, err = genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.NoError(t, err)
+	require.Contains(t, schemaField(t, renderCode(t, code), "name"), `ExactlyOneOf: []string{"old", "name"}`, "carries the group of a hidden field")
+
+	root.Properties["name"].AlsoRequires = []string{"old"}
+	_, err = genSchemaInternal(&Definition{Resource: &SchemaMeta{}}, resourceType, root)
+	require.ErrorContains(t, err, `name: requires "old", which only Terraform has`)
+}
+
+// A data source lookup is Terraform's only: its groups are validators, not protocore rules.
+func TestDatasourceGroupsAreTerraformValidators(t *testing.T) {
+	root := &Item{
+		Name: "root",
+		Type: SchemaTypeObject,
+		Properties: map[string]*Item{
+			"group_id": {Name: "group_id", Type: SchemaTypeString, Optional: true, FromSchemaOverride: true, MaxLength: 36, ConflictsWith: []string{"name"}},
+			"name":     {Name: "name", Type: SchemaTypeString, Optional: true},
+		},
+	}
+	setParents(root, nil)
+
+	def := &Definition{Datasource: &SchemaMeta{}}
+	code, err := genSchemaInternal(def, datasourceType, root)
+	require.NoError(t, err)
+	groupID := schemaField(t, renderCode(t, code), "group_id")
+	require.Contains(t, groupID, "MaxLength: 36")
+	require.NotContains(t, groupID, "ConflictsWith")
+
+	values, err := genAttributeValues(def, datasourceType, root.Properties["group_id"])
+	require.NoError(t, err)
+	require.Contains(t, renderCode(t, jen.Var().Id("v").Op("=").Add(values["Validators"])), "stringvalidator.ConflictsWith(")
+}
+
+// schemaField returns the rendered &protocore.Schema{...} of the field name in code, or the Items of the field.
+func schemaField(t *testing.T, code, name string) string {
+	t.Helper()
+	prefix := fmt.Sprintf("%q: &protocore.Schema{", name)
+	if name == "Items" {
+		prefix = "Items: &protocore.Schema{"
+	}
+	start := strings.Index(code, prefix)
+	require.NotEqual(t, -1, start, "no field %s in:\n%s", name, code)
+	depth := 0
+	for i := start + len(prefix) - 1; i < len(code); i++ {
+		switch code[i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return strings.Join(strings.Fields(code[start:i+1]), " ")
+			}
+		}
+	}
+	t.Fatalf("unbalanced braces in:\n%s", code)
+	return ""
+}
+
 // The outermost user config lists of objects get the items modifier, a list in a list item doesn't: the outer one plans it.
 func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	objects := func(name string, props map[string]*Item) *Item {
@@ -258,9 +428,9 @@ func TestGenSchemaAddsUserConfigItemsPlanModifier(t *testing.T) {
 	require.NotContains(t, renderCode(t, code), "UserConfigItemsPlanModifier")
 }
 
-// A configurable object stays a block, and keeps the singleton validator.
-func TestGenSchemaAddsSingletonValidatorForOptionalObjectBlocks(t *testing.T) {
-	got := genResourceSchemaCode(t, rootWithObject(&Item{
+// A configurable object stays a block of at most one item.
+func TestGenSchemaAddsSingletonRuleForOptionalObjectBlocks(t *testing.T) {
+	root := rootWithObject(&Item{
 		Name:     "config",
 		Type:     SchemaTypeObject,
 		Optional: true,
@@ -268,10 +438,10 @@ func TestGenSchemaAddsSingletonValidatorForOptionalObjectBlocks(t *testing.T) {
 		Properties: map[string]*Item{
 			"retention_ms": {Name: "retention_ms", Type: SchemaTypeString, Optional: true, Computed: true},
 		},
-	}))
+	})
 
-	require.Contains(t, got, `"config": schema.ListNestedBlock{`)
-	require.Contains(t, got, `[]validator.List{listvalidator.SizeAtMost(1)}`)
+	require.Contains(t, genResourceSchemaCode(t, root), `"config": schema.ListNestedBlock{`)
+	require.Contains(t, schemaField(t, genResourceSchemaInternalCode(t, root), "config"), "MaxItems: 1")
 }
 
 // One settable field is enough to keep the block syntax.
@@ -285,10 +455,10 @@ func TestGenSchemaKeepsObjectWithOptionalFieldAsBlock(t *testing.T) {
 		},
 	}))
 
-	require.Contains(t, got, `"config": schema.ListNestedBlock{`)
+	require.Contains(t, strings.Join(strings.Fields(got), " "), `"config": schema.ListNestedBlock{`)
 }
 
-func TestGenSchemaAddsCIDRValidatorForCIDRFormat(t *testing.T) {
+func TestGenSchemaAddsCIDRRuleForCIDRFormat(t *testing.T) {
 	root := &Item{
 		Name: "root",
 		Type: SchemaTypeObject,
@@ -308,10 +478,11 @@ func TestGenSchemaAddsCIDRValidatorForCIDRFormat(t *testing.T) {
 	require.NoError(t, err)
 
 	got := renderCode(t, code)
-	require.Contains(t, got, `"network_cidr": schema.StringAttribute{`)
-	require.Contains(t, got, `[]validator.String{validators.CIDR()}`)
 	require.NotContains(t, got, "Length")
 	require.NotContains(t, got, "length")
+	field := schemaField(t, genResourceSchemaInternalCode(t, root), "network_cidr")
+	require.Contains(t, field, "Format: protocore.FormatCIDR")
+	require.NotContains(t, field, "MaxLength")
 }
 
 func TestGenSchemaIPv4FromOpenAPI(t *testing.T) {
@@ -359,9 +530,11 @@ func TestGenSchemaIPv4FromOpenAPI(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, StringFormatIPv4, root.Properties["user_ip_address"].Format)
 	got := genResourceSchemaCode(t, root)
-	require.Contains(t, got, `[]validator.String{validators.IPv4()}`)
 	require.Contains(t, got, "Endpoint address. Must be a valid IPv4 address.")
 	require.NotContains(t, got, "LengthAtMost")
+	field := schemaField(t, genResourceSchemaInternalCode(t, root), "user_ip_address")
+	require.Contains(t, field, "Format: protocore.FormatIPv4")
+	require.NotContains(t, field, "MaxLength")
 	value, err := exampleScalarItem(def, root.Properties["user_ip_address"])
 	require.NoError(t, err)
 	require.Equal(t, "10.20.30.40", value.AsString())
@@ -424,11 +597,11 @@ func TestGenSchemaAddsCIDRHintWithoutIPExample(t *testing.T) {
 
 	got := renderCode(t, code)
 	require.Contains(t, got, "\"Reserved range. Must be a valid CIDR block, for example `10.0.0.0/24`.\"")
-	require.Equal(t, 2, strings.Count(got, "validators.CIDR()"))
+	require.Equal(t, 2, strings.Count(genResourceSchemaInternalCode(t, root), "Format: protocore.FormatCIDR"))
 	require.Contains(t, got, "\"Network range. For example, `192.168.0.0/24`.\"")
 }
 
-func TestGenSchemaAddsUUIDValidatorForUUIDFormat(t *testing.T) {
+func TestGenSchemaAddsUUIDRuleForUUIDFormat(t *testing.T) {
 	root := &Item{
 		Name: "root",
 		Type: SchemaTypeObject,
@@ -460,8 +633,10 @@ func TestGenSchemaAddsUUIDValidatorForUUIDFormat(t *testing.T) {
 
 	got := renderCode(t, code)
 	require.Contains(t, got, `"tenant_id": schema.StringAttribute{`)
-	require.Contains(t, got, `[]validator.String{validators.UUID()}`)
 	require.NotContains(t, got, "Length")
+	internal := genResourceSchemaInternalCode(t, root)
+	require.Equal(t, 2, strings.Count(internal, "Format: protocore.FormatUUID"))
+	require.NotContains(t, internal, "Length")
 	require.NotContains(t, got, "length")
 	require.Contains(t, got, `"Tenant ID. Must be a valid UUID."`)
 	require.Contains(t, got, `"App ID in UUID4 form."`)

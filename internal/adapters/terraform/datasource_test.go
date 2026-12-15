@@ -63,7 +63,8 @@ func TestDataSourceAdapterOptionalIDFields(t *testing.T) {
 			validated = true
 			return d.Flatten(map[string]any{"name": "connection"})
 		}
-		a := NewDataSource(opts).(datasource.DataSourceWithValidateConfig)
+		a := NewDataSource(opts).(*datasourceAdapter)
+		a.hub = protocore.New(struct{ avngen.Client }{}, nil) // ValidateConfig needs a client
 		var rsp datasource.ValidateConfigResponse
 		a.ValidateConfig(t.Context(), datasource.ValidateConfigRequest{Config: config}, &rsp)
 		require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)

@@ -10,9 +10,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "A list of all services in a project.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID, equal to `project`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID, equal to `project`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name.",

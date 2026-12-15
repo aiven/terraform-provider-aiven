@@ -7,13 +7,10 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/azureorgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -22,7 +19,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"azure_subscription_id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the Azure subscription in UUID4 format.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -35,7 +31,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_vpc_id": schema.StringAttribute{
 				MarkdownDescription: "Organization VPC ID.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_azure_app_id": schema.StringAttribute{
 				Computed:            true,
@@ -48,7 +43,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"peer_resource_group": schema.StringAttribute{
 				MarkdownDescription: "The name of the Azure resource group associated with the VNet.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"peering_connection_id": schema.StringAttribute{
 				Computed:            true,
@@ -61,7 +55,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"vnet_name": schema.StringAttribute{
 				MarkdownDescription: "The name of the Azure VNet.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

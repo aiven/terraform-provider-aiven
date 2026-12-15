@@ -11,6 +11,8 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
 				Description: "Application Id. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -36,6 +38,9 @@ func resourceSchemaInternal() *protocore.Schema {
 			"entry_class": &protocore.Schema{
 				Computed:       true,
 				Description:    "The fully qualified name of the entry class to pass during Flink job submission through the entryClass parameter. Length must be between `1` and `128`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      128,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -46,10 +51,11 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/application_id/deployment_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/application_id/deployment_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"job_id": &protocore.Schema{
 				Computed:       true,
@@ -68,36 +74,47 @@ func resourceSchemaInternal() *protocore.Schema {
 			"parallelism": &protocore.Schema{
 				Computed:       true,
 				Description:    "Reading of Flink parallel execution documentation is recommended before setting this value to other than 1. Please do not set this value higher than (total number of nodes x `number_of_task_slots`), or every new job created will fail. Value must be between `1` and `128`. Can't be changed after creation.",
+				ForceNew:       true,
+				Maximum:        "128",
+				Minimum:        "1",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"program_args": &protocore.Schema{
 				Computed:    true,
 				Description: "Arguments to pass during Flink job submission through the programArgsList parameter. Can't be changed after creation.",
+				ForceNew:    true,
 				Items: &protocore.Schema{
 					Computed: true,
 					Type:     protocore.SchemaTypeString,
 				},
-				Type: protocore.SchemaTypeSet,
+				MaxItems: 32,
+				Type:     protocore.SchemaTypeSet,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"restart_enabled": &protocore.Schema{
 				Computed:    true,
 				Description: "Specifies whether a Flink Job is restarted in case it fails. Can't be changed after creation.",
+				ForceNew:    true,
 				Type:        protocore.SchemaTypeBool,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"starting_savepoint": &protocore.Schema{
 				Computed:       true,
 				Description:    "Job savepoint. Length must be between `1` and `2048`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      2048,
+				MinLength:      1,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
@@ -119,6 +136,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"version_id": &protocore.Schema{
 				Description:    "ApplicationVersion ID. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:       true,
+				Format:         protocore.FormatUUID,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,

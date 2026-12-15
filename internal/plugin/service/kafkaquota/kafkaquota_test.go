@@ -81,13 +81,11 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 						projectName, serviceName, user, clientID,
 						1000, 1000, 101,
 					),
-					ExpectError: regexp.MustCompile(`101\s+is\s+greater\s+than\s+the\s+maximum\s+of\s+100`),
+					ExpectError: regexp.MustCompile(`request_percentage:\s+must\s+be\s+at\s+most\s+100`),
 				},
 				{
-					Config: testAccKafkaQuotaMissingIdentityConfig(projectName, serviceName),
-					ExpectError: regexp.MustCompile(
-						`At\s+least\s+one\s+attribute\s+out\s+of\s+\[\S*client_id\S*user\S*\]\s+must\s+be\s+specified`,
-					),
+					Config:      testAccKafkaQuotaMissingIdentityConfig(projectName, serviceName),
+					ExpectError: regexp.MustCompile(`at\s+least\s+one\s+of\s+client_id,\s+user\s+must\s+be\s+set`),
 				},
 				{
 					Config: testAccKafkaQuotaFullConfig(projectName, serviceName, user, clientID, 1000, 1000, 10),

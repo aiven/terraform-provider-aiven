@@ -21,6 +21,8 @@ func resourceSchemaInternal() *protocore.Schema {
 									"host": &protocore.Schema{
 										Computed:    true,
 										Description: "The IP address from which a principal is allowed or denied access to the resource. Use `*` for all hosts. Maximum length: `256`. Can't be changed after creation.",
+										ForceNew:    true,
+										MaxLength:   256,
 										Type:        protocore.SchemaTypeString,
 									},
 									"id": &protocore.Schema{
@@ -31,6 +33,8 @@ func resourceSchemaInternal() *protocore.Schema {
 									},
 									"operation": &protocore.Schema{
 										Description: "An enumeration. The possible values are `Read` and `Write`. Can't be changed after creation.",
+										Enum:        []any{"Read", "Write"},
+										ForceNew:    true,
 										Required:    true,
 										Type:        protocore.SchemaTypeString,
 									},
@@ -42,6 +46,8 @@ func resourceSchemaInternal() *protocore.Schema {
 									},
 									"permission_type": &protocore.Schema{
 										Description: "An enumeration. The possible value is `ALLOW`. Can't be changed after creation.",
+										Enum:        []any{"ALLOW"},
+										ForceNew:    true,
 										Required:    true,
 										Type:        protocore.SchemaTypeString,
 									},
@@ -53,11 +59,15 @@ func resourceSchemaInternal() *protocore.Schema {
 									},
 									"resource_name": &protocore.Schema{
 										Description: "Acl resource name. Maximum length: `256`. Can't be changed after creation.",
+										ForceNew:    true,
+										MaxLength:   256,
 										Required:    true,
 										Type:        protocore.SchemaTypeString,
 									},
 									"resource_type": &protocore.Schema{
 										Description: "An enumeration. The possible value is `Topic`. Can't be changed after creation.",
+										Enum:        []any{"Topic"},
+										ForceNew:    true,
 										Required:    true,
 										Type:        protocore.SchemaTypeString,
 									},
@@ -70,24 +80,28 @@ func resourceSchemaInternal() *protocore.Schema {
 						},
 						"project_name": &protocore.Schema{
 							Description: "Project name. Can't be changed after creation.",
+							ForceNew:    true,
 							Required:    true,
 							Type:        protocore.SchemaTypeString,
 						},
 						"service_name": &protocore.Schema{
 							Description: "Service name. Can't be changed after creation.",
+							ForceNew:    true,
 							Required:    true,
 							Type:        protocore.SchemaTypeString,
 						},
 						"username": &protocore.Schema{
 							Computed:    true,
 							Description: "The service username assigned to the access. Can't be changed after creation.",
+							ForceNew:    true,
 							Type:        protocore.SchemaTypeString,
 						},
 					},
 					Required: true,
 					Type:     protocore.SchemaTypeObject,
 				},
-				Type: protocore.SchemaTypeList,
+				MaxItems: 1,
+				Type:     protocore.SchemaTypeList,
 			},
 			"access_id": &protocore.Schema{
 				Computed:    true,
@@ -97,27 +111,34 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"access_name": &protocore.Schema{
 				Description: "Label to describe the access. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"access_type": &protocore.Schema{
 				Description: "An enumeration. The possible value is `KAFKA`. Can't be changed after creation.",
+				Enum:        []any{"KAFKA"},
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/access_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/access_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"owner_user_group_id": &protocore.Schema{
 				Description: "The ID of the group that will own the access. Maximum length: `36`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{

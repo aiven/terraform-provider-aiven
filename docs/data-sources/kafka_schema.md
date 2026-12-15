@@ -22,7 +22,7 @@ data "aiven_kafka_schema" "example" {
   references {
     name    = "container1.proto"
     subject = "topic1-values"
-    version = 42
+    version = 0
   }
   schema = jsonencode({
     fields = [{

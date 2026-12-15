@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool"
@@ -38,7 +36,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"pool_name": schema.StringAttribute{
 				MarkdownDescription: "PgBouncer connection pool name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"pool_size": schema.Int64Attribute{
 				Computed:            true,

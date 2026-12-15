@@ -7,18 +7,14 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationproject"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -29,12 +25,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Valid port number (10000-30000) to use as a base for service port allocation. Value must be between `10000` and `30000`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-				Validators:          []validator.Int64{int64validator.Between(10000, 30000)},
 			},
 			"billing_group_id": schema.StringAttribute{
 				MarkdownDescription: "Billing group ID to assign to the project. It's required when moving projects between organizations. Must be a valid UUID.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"ca_cert": schema.StringAttribute{
 				Computed:            true,
@@ -48,7 +42,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization. Maximum length: `36`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"parent_id": schema.StringAttribute{
 				MarkdownDescription: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID. To set up proper dependencies please refer to this variable as a reference.",
@@ -58,7 +51,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"technical_emails": schema.SetAttribute{
 				ElementType:         types.StringType,

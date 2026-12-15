@@ -63,6 +63,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"billing_group_id": &protocore.Schema{
 				Description: "The [ID of the billing group](https://aiven.io/docs/platform/reference/get-resource-IDs#get-a-billing-group-id).",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"card_id": &protocore.Schema{
@@ -91,9 +92,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID, equal to `billing_group_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID, equal to `billing_group_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Computed:    true,
@@ -135,6 +137,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			"account_id": &protocore.Schema{
 				Computed:    true,
 				Description: "Account ID. Maximum length: `36`. **Deprecated**: Use `parent_id` instead. This field will be removed in the next major release.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"address_lines": &protocore.Schema{
@@ -144,7 +147,8 @@ func resourceSchemaInternal() *protocore.Schema {
 					ReadOnly: true,
 					Type:     protocore.SchemaTypeString,
 				},
-				Type: protocore.SchemaTypeSet,
+				MaxItems: 3,
+				Type:     protocore.SchemaTypeSet,
 			},
 			"billing_contact_emails": &protocore.Schema{
 				Description: "List of billing groups contact email addresses.",
@@ -159,11 +163,13 @@ func resourceSchemaInternal() *protocore.Schema {
 					ReadOnly: true,
 					Type:     protocore.SchemaTypeString,
 				},
-				Type: protocore.SchemaTypeSet,
+				MaxItems: 10,
+				Type:     protocore.SchemaTypeSet,
 			},
 			"billing_currency": &protocore.Schema{
 				Computed:    true,
 				Description: "Billing currency. The possible values are `AUD`, `CAD`, `CHF`, `DKK`, `EUR`, `GBP`, `JPY`, `NOK`, `NZD`, `SEK`, `SGD` and `USD`.",
+				Enum:        []any{"AUD", "CAD", "CHF", "DKK", "EUR", "GBP", "JPY", "NOK", "NZD", "SEK", "SGD", "USD"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"billing_emails": &protocore.Schema{
@@ -179,10 +185,12 @@ func resourceSchemaInternal() *protocore.Schema {
 					ReadOnly: true,
 					Type:     protocore.SchemaTypeString,
 				},
-				Type: protocore.SchemaTypeSet,
+				MaxItems: 10,
+				Type:     protocore.SchemaTypeSet,
 			},
 			"billing_extra_text": &protocore.Schema{
 				Description: "Extra text to be included in all project invoices, e.g. purchase order or cost center number. Maximum length: `1000`.",
+				MaxLength:   1000,
 				Type:        protocore.SchemaTypeString,
 			},
 			"billing_group_id": &protocore.Schema{
@@ -199,11 +207,13 @@ func resourceSchemaInternal() *protocore.Schema {
 			"city": &protocore.Schema{
 				Computed:    true,
 				Description: "Address city. Maximum length: `50`.",
+				MaxLength:   50,
 				Type:        protocore.SchemaTypeString,
 			},
 			"company": &protocore.Schema{
 				Computed:    true,
 				Description: "Name of a company. Maximum length: `83`.",
+				MaxLength:   83,
 				Type:        protocore.SchemaTypeString,
 			},
 			"copy_from_billing_group": &protocore.Schema{
@@ -213,16 +223,19 @@ func resourceSchemaInternal() *protocore.Schema {
 			"country_code": &protocore.Schema{
 				Computed:    true,
 				Description: "Two letter ISO country code. Maximum length: `2`.",
+				MaxLength:   2,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID, equal to `billing_group_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID, equal to `billing_group_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Description: "Billing group name. Maximum length: `128`.",
+				MaxLength:   128,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -233,6 +246,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"state": &protocore.Schema{
 				Description: "Address state or province. Maximum length: `30`.",
+				MaxLength:   30,
 				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
@@ -248,10 +262,12 @@ func resourceSchemaInternal() *protocore.Schema {
 			"vat_id": &protocore.Schema{
 				Computed:    true,
 				Description: "EU VAT Identification Number. Maximum length: `64`.",
+				MaxLength:   64,
 				Type:        protocore.SchemaTypeString,
 			},
 			"zip_code": &protocore.Schema{
 				Description: "Address zip code. Maximum length: `36`.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 		},

@@ -11,14 +11,17 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"cloud_name": &protocore.Schema{
 				Description: "Target cloud. Maximum length: `256`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   256,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/static_ip_address_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/static_ip_address_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"ip_address": &protocore.Schema{
 				Computed:    true,
@@ -28,6 +31,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

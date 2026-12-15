@@ -7,13 +7,10 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/awsorgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -22,12 +19,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"aws_account_id": schema.StringAttribute{
 				MarkdownDescription: "AWS account ID.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"aws_vpc_id": schema.StringAttribute{
 				MarkdownDescription: "AWS VPC ID.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"aws_vpc_peering_connection_id": schema.StringAttribute{
 				Computed:            true,
@@ -36,7 +31,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"aws_vpc_region": schema.StringAttribute{
 				MarkdownDescription: "The AWS region of the peered VPC. For example, `eu-central-1`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -49,7 +43,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_vpc_id": schema.StringAttribute{
 				MarkdownDescription: "Organization VPC ID.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peering_connection_id": schema.StringAttribute{
 				Computed:            true,

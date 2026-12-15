@@ -12,6 +12,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			"content_type": &protocore.Schema{
 				Computed:    true,
 				Description: "MIME type of the plugin file being uploaded. Use `application/java-archive` for a single JAR file or `application/zip` for a ZIP plugin bundle. Defaults to `application/java-archive` when omitted. The possible values are `application/java-archive` and `application/zip`. Can't be changed after creation.",
+				Enum:        []any{"application/java-archive", "application/zip"},
+				ForceNew:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"created_at": &protocore.Schema{
@@ -28,6 +30,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"file_description": &protocore.Schema{
 				Description: "Optional human-readable change notes specific to this plugin version. Maximum length: `256`.",
+				MaxLength:   256,
 				Type:        protocore.SchemaTypeString,
 			},
 			"file_sha256": &protocore.Schema{
@@ -49,13 +52,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/plugin_file_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/plugin_file_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -152,18 +157,26 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"plugin_name": &protocore.Schema{
 				Description:    "User-provided name identifying this custom plugin (e.g. `my-custom-connectors`). Length must be between `1` and `64`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      64,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"plugin_version": &protocore.Schema{
 				Description:    "User-provided version string for this plugin upload. Must be a valid PEP 440 version (e.g. `2.7.14`, `1.0.0a1`, `2.7.14.dev0`). Length must be between `1` and `32`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      32,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"service_type": &protocore.Schema{
 				Description: "The Aiven service type this plugin is intended for. The possible value is `kafka_connect`. Can't be changed after creation.",
+				Enum:        []any{"kafka_connect"},
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

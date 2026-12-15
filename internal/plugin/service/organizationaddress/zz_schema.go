@@ -11,6 +11,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"address_id": &protocore.Schema{
 				Description: "Address ID.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"address_lines": &protocore.Schema{
@@ -38,9 +39,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/address_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/address_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Computed:    true,
@@ -49,6 +51,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
@@ -90,17 +93,21 @@ func resourceSchemaInternal() *protocore.Schema {
 					Required: true,
 					Type:     protocore.SchemaTypeString,
 				},
+				MaxItems:       3,
+				MinItems:       1,
 				Required:       true,
 				Type:           protocore.SchemaTypeList,
 				ZeroNotAllowed: true,
 			},
 			"city": &protocore.Schema{
 				Description: "City. Maximum length: `50`.",
+				MaxLength:   50,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"country_code": &protocore.Schema{
 				Description: "Country Code. Maximum length: `2`.",
+				MaxLength:   2,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -111,24 +118,30 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/address_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/address_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Description:    "Name. Length must be between `1` and `83`.",
+				MaxLength:      83,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   36,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
 				Description: "State. Maximum length: `30`.",
+				MaxLength:   30,
 				Type:        protocore.SchemaTypeString,
 			},
 			"timeouts": &protocore.Schema{
@@ -148,6 +161,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"zip_code": &protocore.Schema{
 				Description: "Zip Code. Maximum length: `36`.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 		},
