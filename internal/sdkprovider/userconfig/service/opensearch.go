@@ -546,7 +546,7 @@ func opensearchUserConfig() *schema.Schema {
 						Type:     schema.TypeList,
 					},
 					"cluster_filecache_remote_data_ratio": {
-						Description: "Defines a limit of how much total remote data can be referenced as a ratio of the size of the disk reserved for the file cache. This is designed to be a safeguard to prevent oversubscribing a cluster. Defaults to 0.",
+						Description: "Defines a limit of how much total remote data can be referenced as a ratio of the size of the disk reserved for the file cache. This is designed to be a safeguard to prevent oversubscribing a cluster. Must be at least 1. When unset, the OpenSearch default applies. Example: `5`.",
 						Optional:    true,
 						Type:        schema.TypeFloat,
 					},
@@ -677,7 +677,7 @@ func opensearchUserConfig() *schema.Schema {
 						Type:        schema.TypeBool,
 					},
 					"enable_searchable_snapshots": {
-						Description: "Enable searchable snapshots.",
+						Description: "(DEPRECATED) Enable searchable snapshots.",
 						Optional:    true,
 						Type:        schema.TypeBool,
 					},

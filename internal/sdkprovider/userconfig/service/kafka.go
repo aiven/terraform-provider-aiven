@@ -773,7 +773,7 @@ func kafkaUserConfig() *schema.Schema {
 				Type:     schema.TypeList,
 			},
 			"kafka_diskless": {
-				Description: "Kafka Diskless configuration values",
+				Description: "When omitted on a new Inkless service, Diskless is enabled by default if the plan, project, cloud, Kafka version and node quota allow it. Set `enabled` explicitly to override",
 				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
 					"auto_diskless_topic_regexes": {
 						Description: "The regexes of topics to auto enable diskless. Topics matching any of the regexes will be created as diskless topics.",

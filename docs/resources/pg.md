@@ -150,6 +150,7 @@ Optional:
 - `migration` (Block List, Max: 1) Migrate data from existing server (see [below for nested schema](#nestedblock--pg_user_config--migration))
 - `node_count` (Number) Number of nodes for the service. Example: `3`.
 - `pg` (Block List, Max: 1) `postgresql.conf` configuration values (see [below for nested schema](#nestedblock--pg_user_config--pg))
+- `pg_cron` (Block List, Max: 1) System-wide settings for the `pg_cron` extension (see [below for nested schema](#nestedblock--pg_user_config--pg_cron))
 - `pg_qualstats` (Block List, Max: 1, Deprecated) System-wide settings for the `pg_qualstats` extension (see [below for nested schema](#nestedblock--pg_user_config--pg_qualstats))
 - `pg_read_replica` (Boolean) Should the service which is being forked be a read replica (deprecated, use `read_replica` service integration instead).
 - `pg_service_to_fork_from` (String) Name of the PG Service from which to fork (deprecated, use `service_to_fork_from`). This has effect only when a new service is being created. Example: `anotherservicename`.
@@ -269,6 +270,14 @@ Optional:
 - `track_io_timing` (String) Enum: `off`, `on`. Enables timing of database I/O calls. The default is `off`. When on, it will repeatedly query the operating system for the current time, which may cause significant overhead on some platforms.
 - `wal_sender_timeout` (Number) Terminate replication connections that are inactive for longer than this amount of time, in milliseconds. Setting this value to zero disables the timeout. Example: `60000`.
 - `wal_writer_delay` (Number) WAL flush interval in milliseconds. The default is `200`. Setting this parameter to a lower value may negatively impact performance. Example: `50`.
+
+
+<a id="nestedblock--pg_user_config--pg_cron"></a>
+### Nested Schema for `pg_user_config.pg_cron`
+
+Optional:
+
+- `max_running_jobs` (Number) Maximum number of `pg_cron` jobs that can run concurrently. Only applied to services with the granite service architecture; legacy services accept the value but do not apply it. When omitted, PostgreSQL applies the `pg_cron` default for the active scheduler mode. Must not exceed `max_worker_processes` minus one. Changing this parameter causes a service restart. Example: `10`.
 
 
 <a id="nestedblock--pg_user_config--pg_qualstats"></a>

@@ -125,7 +125,7 @@ Optional:
 - `kafka_connect_config` (Block List, Max: 1) Kafka Connect configuration values (see [below for nested schema](#nestedblock--kafka_user_config--kafka_connect_config))
 - `kafka_connect_plugin_versions` (Block List) The plugin selected by the user (see [below for nested schema](#nestedblock--kafka_user_config--kafka_connect_plugin_versions))
 - `kafka_connect_secret_providers` (Block List) Configure external secret providers in order to reference external secrets in connector configuration. Currently Hashicorp Vault (provider: vault, `auth_method`: token) and AWS Secrets Manager (provider: aws, `auth_method`: credentials) are supported. Secrets can be referenced in connector config with `${<provider_name>:<secret_path>:<key_name>}` (see [below for nested schema](#nestedblock--kafka_user_config--kafka_connect_secret_providers))
-- `kafka_diskless` (Block List, Max: 1) Kafka Diskless configuration values (see [below for nested schema](#nestedblock--kafka_user_config--kafka_diskless))
+- `kafka_diskless` (Block List, Max: 1) When omitted on a new Inkless service, Diskless is enabled by default if the plan, project, cloud, Kafka version and node quota allow it. Set `enabled` explicitly to override (see [below for nested schema](#nestedblock--kafka_user_config--kafka_diskless))
 - `kafka_rest` (Boolean) Enable Kafka-REST service. Default: `false`.
 - `kafka_rest_authorization` (Boolean) Enable authorization in Kafka-REST service.
 - `kafka_rest_config` (Block List, Max: 1) Kafka REST configuration (see [below for nested schema](#nestedblock--kafka_user_config--kafka_rest_config))

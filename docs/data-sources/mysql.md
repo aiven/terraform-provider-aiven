@@ -172,6 +172,7 @@ Read-Only:
 - `information_schema_stats_expiry` (Number)
 - `innodb_adaptive_hash_index` (Boolean)
 - `innodb_change_buffer_max_size` (Number)
+- `innodb_change_buffering` (String)
 - `innodb_flush_neighbors` (Number)
 - `innodb_ft_cache_size` (Number)
 - `innodb_ft_enable_stopword` (Boolean)
