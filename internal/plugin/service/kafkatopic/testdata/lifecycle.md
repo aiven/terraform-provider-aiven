@@ -31,7 +31,7 @@ resource "aiven_kafka_topic" "orders" {
 
 ```diff output
 plan: + create aiven_kafka_topic.orders
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"config":{"cleanup_policy":"delete","retention_ms":86400000},"partitions":3,"replication":2,"topic_name":"${orders}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {…}
 state: aiven_kafka_topic.orders
   config.0.cleanup_policy = "delete"
   config.0.retention_ms = "86400000"
@@ -43,6 +43,22 @@ state: aiven_kafka_topic.orders
   termination_protection = "false"
   topic_name = "${orders}"
 ```
+
+<details><summary><code>ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic</code></summary>
+
+```json
+{
+  "config": {
+    "cleanup_policy": "delete",
+    "retention_ms": 86400000
+  },
+  "partitions": 3,
+  "replication": 2,
+  "topic_name": "${orders}"
+}
+```
+
+</details>
 
 ## 2. Increase the partitions
 
@@ -69,7 +85,7 @@ $ terraform apply
 ```diff output
 plan: ~ update aiven_kafka_topic.orders
   partitions: 3 -> 4
-api: ServiceKafkaTopicUpdate /v1/project/${project}/service/${service}/topic/${orders} {"config":{"cleanup_policy":"delete","retention_ms":86400000},"partitions":4,"replication":2}
+api: ServiceKafkaTopicUpdate PUT /v1/project/${project}/service/${service}/topic/${orders} {"config":{"cleanup_policy":"delete","retention_ms":86400000},"partitions":4,"replication":2}
 state: aiven_kafka_topic.orders
 - partitions = "3"
 + partitions = "4"
@@ -129,14 +145,30 @@ $ terraform apply
 plan: -/+ replace aiven_kafka_topic.orders
   id: "${project}/${service}/${orders}" -> (known after apply)
   topic_name: "${orders}" -> "${orders_v2}" (forces replacement)
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"config":{"cleanup_policy":"delete","retention_ms":86400000},"partitions":4,"replication":2,"topic_name":"${orders_v2}"}
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${orders}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {…}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${orders}
 state: aiven_kafka_topic.orders
 - id = "${project}/${service}/${orders}"
 + id = "${project}/${service}/${orders_v2}"
 - topic_name = "${orders}"
 + topic_name = "${orders_v2}"
 ```
+
+<details><summary><code>ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic</code></summary>
+
+```json
+{
+  "config": {
+    "cleanup_policy": "delete",
+    "retention_ms": 86400000
+  },
+  "partitions": 4,
+  "replication": 2,
+  "topic_name": "${orders_v2}"
+}
+```
+
+</details>
 
 ## 5. Destroy
 
@@ -145,5 +177,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${orders_v2}
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${orders_v2}
 ```

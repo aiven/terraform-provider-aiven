@@ -19,3 +19,16 @@ Don't flag a race that needs another client to act between two calls of one oper
 
 Do flag a race between two `conflict` resources with the same identity in one configuration,
 or one caused by the provider's own retry.
+
+## Scripts record writes only
+
+An acceptance test script, `testdata/*.md`, records the current provider's Plugin Framework writes only, see the
+design decisions in the [`script` package doc](internal/acctest/script/script.go). Don't flag a missing read, e.g. the
+`GET` of a service plan's specs during a create, a missing write of an SDK resource, or the order of the writes of
+different resources.
+
+## Scripts don't pin versions
+
+Services get updates: the API retires old versions and moves its default, e.g. next month. Do flag a script that sets
+a service's version, e.g. `grafana_version` or `pg_version`, without testing it, or records the default as a value,
+e.g. `grafana_version = "13"`, instead of `<set>`. It passes today and fails at the next release.

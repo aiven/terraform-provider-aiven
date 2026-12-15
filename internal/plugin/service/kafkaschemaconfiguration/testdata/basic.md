@@ -3,12 +3,6 @@
 The registry's global compatibility level: set, changed, reset on delete, and restored after a
 change outside Terraform.
 
-Record the outputs with:
-
-```sh
-SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkaschemaconfiguration task test-acc -- -run TestAccAivenKafkaSchemaConfiguration
-```
-
 1. [Set the level](#1-set-the-level)
 2. [Change the level](#2-change-the-level)
 3. [Delete the configuration](#3-delete-the-configuration)
@@ -33,7 +27,7 @@ resource "aiven_kafka_schema_configuration" "foo" {
 
 ```diff output
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
 state: aiven_kafka_schema_configuration.foo
   compatibility_level = "BACKWARD"
   id = "${project}/${service}"
@@ -59,7 +53,7 @@ $ terraform apply
 ```diff output
 plan: ~ update aiven_kafka_schema_configuration.foo
   compatibility_level: "BACKWARD" -> "FORWARD"
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"FORWARD"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"FORWARD"}
 state: aiven_kafka_schema_configuration.foo
 - compatibility_level = "BACKWARD"
 + compatibility_level = "FORWARD"
@@ -84,7 +78,7 @@ $ terraform apply
 
 ```diff output
 plan: - delete aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
 state: - aiven_kafka_schema_configuration.foo
 ```
 
@@ -137,7 +131,7 @@ $ terraform apply
 ```diff output
 plan: ~ update aiven_kafka_schema_configuration.foo
   compatibility_level: "FULL" -> "BACKWARD"
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
 ```
 
 ## 7. Destroy
@@ -147,5 +141,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility":"BACKWARD"}
 ```

@@ -71,8 +71,8 @@ resource "aiven_kafka_schema" "foo" {
 plan: + create aiven_kafka.bar
 plan: + create aiven_kafka_schema.foo
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
   schema:
           {
             "doc": "example",
@@ -246,8 +246,8 @@ $ terraform apply
 plan: ~ update aiven_kafka.bar
 plan: + create aiven_kafka_schema.foo
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
   schema:
           {
             "doc": "example",
@@ -329,8 +329,8 @@ $ terraform apply
 plan: ~ update aiven_kafka.bar
 plan: - delete aiven_kafka_schema.foo
 plan: - delete aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle?permanent=false
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle?permanent=false
 state: - aiven_kafka_schema.foo
 state: - aiven_kafka_schema_configuration.foo
 ```
@@ -427,8 +427,8 @@ $ terraform apply
 ```diff output
 plan: + create aiven_kafka_schema.foo
 plan: + create aiven_kafka_schema_configuration.foo
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle/versions {}
   schema:
           {
             "doc": "example",
@@ -482,6 +482,6 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistryGlobalConfigPut /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle?permanent=false
+api: ServiceSchemaRegistryGlobalConfigPut PUT /v1/project/${project}/service/${kafka}/kafka/schema/config {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${kafka}/kafka/schema/subjects/kafka-schema-lifecycle?permanent=false
 ```

@@ -70,6 +70,6 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${topic}
-api: ServiceSchemaRegistryAclDelete /v1/project/${project}/service/${service}/kafka/schema-registry/acl/<masked-1>
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${topic}
+api: ServiceSchemaRegistryAclDelete DELETE /v1/project/${project}/service/${service}/kafka/schema-registry/acl/<masked-1>
 ```

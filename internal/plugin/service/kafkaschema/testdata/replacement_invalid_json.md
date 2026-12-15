@@ -45,9 +45,9 @@ resource "aiven_kafka_schema" "source" {
 ```diff output
 plan: + create aiven_kafka_schema.ref
 plan: + create aiven_kafka_schema.source
-api: ServiceSchemaRegistrySubjectConfigPut /v1/project/${project}/service/${service}/kafka/schema/config/${source} {"compatibility":"NONE"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}/versions {"schema":"{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"references":[{"name":"Ref","subject":"${ref}","version":1}],"schema":"{\"type\":\"record\",\"name\":\"Original\",\"fields\":[{\"name\":\"ref\",\"type\":\"Ref\"}]}"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}/versions {"schema":"{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {…}
+api: ServiceSchemaRegistrySubjectConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config/${source} {"compatibility":"NONE"}
 state: aiven_kafka_schema.ref
   id = "${project}/${service}/${ref}"
   project = "${project}"
@@ -69,6 +69,23 @@ state: aiven_kafka_schema.source
   subject_name = "${source}"
   version = "1"
 ```
+
+<details><summary><code>ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions</code></summary>
+
+```json
+{
+  "references": [
+    {
+      "name": "Ref",
+      "subject": "${ref}",
+      "version": 1
+    }
+  ],
+  "schema": "{\"type\":\"record\",\"name\":\"Original\",\"fields\":[{\"name\":\"ref\",\"type\":\"Ref\"}]}"
+}
+```
+
+</details>
 
 ## 2. Drop the reference
 
@@ -109,7 +126,7 @@ plan: ~ update aiven_kafka_schema.source
   references[0].version: 1 -> null
   schema: "{\"type\":\"record\",\"name\":\"Original\",\"fields\":[{\"name\":\"ref\",\"type\":\"Ref\"}]}" -> "{\"type\":\"string\"}"
   version: 1 -> (known after apply)
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"string\"}","schemaType":"AVRO"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"string\"}","schemaType":"AVRO"}
 state: aiven_kafka_schema.source
 - references.0.name = "Ref"
 - references.0.subject = "${ref}"
@@ -303,7 +320,7 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=true
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${ref}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=true
 ```

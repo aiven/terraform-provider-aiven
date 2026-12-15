@@ -16,14 +16,16 @@
 //
 //	```diff output
 //	plan: + create aiven_kafka_topic.orders
-//	api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {...}
+//	api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":3,"topic_name":"${orders}"}
 //	state: aiven_kafka_topic.orders
 //	  partitions = "3"
 //	```
 //
 // A step has a console block with one "$ " command, then optionally an hcl or a diff block
 // with its config, then a "diff output" block with its output: highlighted as a diff, as the
-// changes print as "-" and "+" lines. Prose goes before the command. The commands:
+// changes print as "-" and "+" lines. An API write's JSON body prints on its line, or if it's
+// longer than 100 characters, in a collapsed json block after the output, and the write ends
+// with "{…}". Prose goes before the command. The commands:
 //
 //   - "terraform apply" applies the config, then prints the plan, the API writes and the
 //     state. Every apply must end with an empty plan. Without a config, it applies the last
@@ -46,35 +48,50 @@
 // compatibility. "-summary" prints counts instead of lines, e.g. for a config with count; the
 // next apply prints the whole state. "-state=full" prints an apply's whole state.
 // "-expect-changes" lets the plan after an apply have changes, e.g. when the apply makes a
-// resource unreadable.
+// resource unreadable. "NAME=VALUE terraform ..." sets an environment variable for the step,
+// e.g. one the provider reads, with the placeholders in VALUE replaced; it's unset in the other
+// steps.
 //
 // "${name}" is a placeholder: the Go test sets some, e.g. "${project}", and any other gets a
-// random name. The output prints the placeholders back.
-//
-// Only the current provider's Plugin Framework writes are recorded: an SDK resource's writes
-// and a "-provider=VERSION" step's don't show, so a missing "api:" line doesn't prove that
-// nothing was written.
+// random name. The output prints the placeholders back. "<set>" in an output line matches any
+// non-empty text, e.g. a value the API picks, `maintenance_window_dow = <set>`, and
+// SCRIPT_UPDATE=1 keeps it.
 //
 // SCRIPT_UPDATE=1 rewrites the outputs, the step numbers and the contents, a list of links to
 // the steps, so a draft needs only the headings, commands and configs. The "error:" lines are
 // written by hand and matched as a substring, as Terraform's errors can't be captured. They
-// must match the error's own text, not the config Terraform prints with it. API writes are sorted, since Terraform runs them in parallel; retried attempts
-// and failed writes aren't printed.
+// must match the error's own text, not the config Terraform prints with it.
 //
 // A multi-line string, e.g. a schema, prints as an indented block under its name, and in a
 // plan as a line diff, with "-" and "+" for the changed lines. In an API write, it moves out
-// of the JSON body to a block after it.
+// of the JSON body to a block under the write.
 //
 // A failure names the step, e.g. `testdata/lifecycle.md:30: step 2 "Increase partitions": ...`,
 // and a differing output prints its changed lines under their line in the script. The test
 // then prints the patch that SCRIPT_UPDATE=1 would apply. In GitHub Actions, failures are
 // also annotations at the script's line, and the patch is folded.
+//
+// # Design decisions
+//
+//   - Only writes are recorded. The reads, GETs and the POSTs that only read, vary between
+//     runs with polling, caching and Terraform's refreshes, and the state shows what they
+//     returned.
+//   - Only the current provider's Plugin Framework writes are recorded: an SDK resource and a
+//     released provider use their own clients. A missing "api:" line doesn't prove that
+//     nothing was written.
+//   - A resource's writes print in the order it made them, and the resources' are sorted, as
+//     Terraform runs them in parallel. Retried attempts and failed writes aren't printed.
+//   - A value that changes between runs prints as a stand-in: a name as its placeholder, a
+//     masked ID as "<masked-N>", numbered by first appearance, and a volatile value as "<set>".
+//   - A package's scripts run one after another in one process, sharing one client: the
+//     provider keeps the first client in singletons, e.g. the topic repository.
 package script
 
 import (
 	"cmp"
 	"context"
 	"fmt"
+	"html"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -111,6 +128,10 @@ type Options struct {
 	// too, e.g. "${project}/${service}/<masked-1>". Sensitive and write-only values always
 	// print as "<sensitive>".
 	Mask []string
+
+	// Volatile lists the attributes whose values change outside Terraform, e.g. a service's
+	// state after an update that doesn't wait. They print as "<set>", like "create_time".
+	Volatile []string
 
 	// Hide lists the resource types whose values don't print, only their addresses, e.g. a
 	// service, whose many computed values would bury the script.
@@ -175,18 +196,19 @@ func Run(t *testing.T, path string, opts Options) {
 	p := &printer{
 		vars:     newVars(strings.Join(lines, "\n"), opts.Vars),
 		mask:     opts.Mask,
-		volatile: volatile,
+		volatile: slices.Concat(volatile, opts.Volatile),
 		hide:     opts.Hide,
 	}
 	client, err := newClient()
 	require.NoError(t, err)
 	rec.take()
 	provider := func() (tfprotov6.ProviderServer, error) {
-		return server.NewMuxServerWith(
+		srv, err := server.NewMuxServerWith(
 			context.Background(),
 			"test",
 			&plugin.AivenProvider{GenClient: client, Client: acc.GetTestAivenClient()},
 		)
+		return numbered{ProviderServer: srv, rec: rec}, err
 	}
 	srv, err := provider()
 	require.NoError(t, err)
@@ -195,9 +217,30 @@ func Run(t *testing.T, path string, opts Options) {
 	p.secretPaths, p.secretFields = schemaSecrets(schema)
 	factories := map[string]func() (tfprotov6.ProviderServer, error){"aiven": provider}
 
+	// The variables the steps set, which t.Setenv restores after the run.
+	var env []string
+	for _, s := range steps {
+		for _, e := range s.env {
+			name, _, _ := strings.Cut(e, "=")
+			if !slices.Contains(env, name) {
+				env = append(env, name)
+				t.Setenv(name, "")
+			}
+		}
+	}
+
 	// A failed step runs no state check, so its writes go to it when the next step starts.
 	var current *step
 	start := func(s *step) {
+		for _, name := range env {
+			require.NoError(t, os.Unsetenv(name))
+		}
+		if s != nil {
+			for _, e := range s.env {
+				name, val, _ := strings.Cut(e, "=")
+				require.NoError(t, os.Setenv(name, p.vars.expand(val)))
+			}
+		}
 		if current != nil {
 			current.got = append(current.got, p.api(rec.take(), current.summary)...)
 		}
@@ -257,7 +300,7 @@ func Run(t *testing.T, path string, opts Options) {
 			for _, l := range s.got {
 				got = append(got, p.vars.unexpand(p.redact(l)))
 			}
-			got = append(got, errorLines(s.want)...)
+			got = keepSet(s.want, append(got, errorLines(s.want)...))
 			if !update && !slices.Equal(s.want, got) {
 				same = false
 				r.differs(s, got)
@@ -382,15 +425,15 @@ func (r *reporter) differs(s *step, got []string) {
 // outputDiff returns the line of a step's first changed output line, and the changed lines, as
 // "- " for the wanted lines, "+ " for the got ones, and two spaces for both.
 func outputDiff(path string, s *step, got []string) (int, string) {
-	// The output block's first line, or without one, the step's last line.
-	first := s.line + len(s.pre) - 1
-	if s.want != nil {
-		first += 3
-	}
 	line := 0
 	var b strings.Builder
 	for _, h := range hunks(s.want, got, 2) {
-		at := first + max(h.old-1, 0)
+		// The script's line of the hunk's first want line, or past them, of the last one, or
+		// without them, the step's last line.
+		at := s.line + len(s.pre) - 1
+		if n := len(s.wantAt); n > 0 {
+			at = s.wantAt[min(max(h.old-1, 0), n-1)]
+		}
 		if line == 0 {
 			line = at
 		}
@@ -492,17 +535,51 @@ func unbox(msg string) string {
 	return strings.Join(out, "\n")
 }
 
+// keepSet returns got with each line that a want line with "<set>" matches replaced by it, so
+// an update keeps it. "<set>" matches any text, but not none.
+func keepSet(want, got []string) []string {
+	patterns := make(map[string]*regexp.Regexp)
+	for _, l := range want {
+		if strings.Contains(l, volatileLabel) {
+			parts := strings.Split(l, volatileLabel)
+			for i := range parts {
+				parts[i] = regexp.QuoteMeta(parts[i])
+			}
+			patterns[l] = regexp.MustCompile("^" + strings.Join(parts, ".+") + "$")
+		}
+	}
+	if len(patterns) == 0 {
+		return got
+	}
+	matches := func(w, g string) bool {
+		re := patterns[w]
+		return w == g || re != nil && re.MatchString(g)
+	}
+	kept := make([]string, 0, len(got))
+	for _, l := range diffFunc(want, got, matches) {
+		if l[0] != '-' {
+			kept = append(kept, l[1:])
+		}
+	}
+	return kept
+}
+
 // diff marks the lines of want and got as in a diff: " " in both, "-" only in want, "+" only
 // in got.
 func diff(want, got []string) []string {
+	return diffFunc(want, got, func(w, g string) bool { return w == g })
+}
+
+// diffFunc is diff with an equality function. A line in both prints as in want.
+func diffFunc(want, got []string, eq func(w, g string) bool) []string {
 	// The common ends are context, so the matrix covers the changed middle only, e.g. of a
 	// long schema.
 	pre := 0
-	for pre < len(want) && pre < len(got) && want[pre] == got[pre] {
+	for pre < len(want) && pre < len(got) && eq(want[pre], got[pre]) {
 		pre++
 	}
 	suf := 0
-	for suf < len(want)-pre && suf < len(got)-pre && want[len(want)-1-suf] == got[len(got)-1-suf] {
+	for suf < len(want)-pre && suf < len(got)-pre && eq(want[len(want)-1-suf], got[len(got)-1-suf]) {
 		suf++
 	}
 	out := make([]string, 0, len(want)+len(got))
@@ -518,7 +595,7 @@ func diff(want, got []string) []string {
 	}
 	for i := len(want) - 1; i >= 0; i-- {
 		for j := len(got) - 1; j >= 0; j-- {
-			if want[i] == got[j] {
+			if eq(want[i], got[j]) {
 				lcs[i][j] = lcs[i+1][j+1] + 1
 			} else {
 				lcs[i][j] = max(lcs[i+1][j], lcs[i][j+1])
@@ -528,7 +605,7 @@ func diff(want, got []string) []string {
 	i, j := 0, 0
 	for i < len(want) || j < len(got) {
 		switch {
-		case i < len(want) && j < len(got) && want[i] == got[j]:
+		case i < len(want) && j < len(got) && eq(want[i], got[j]):
 			out = append(out, " "+want[i])
 			i, j = i+1, j+1
 		case i < len(want) && (j == len(got) || lcs[i+1][j] >= lcs[i][j+1]):
@@ -709,18 +786,89 @@ type step struct {
 	summary   bool
 	changes   bool
 	fullState bool
+	env       []string // NAME=VALUE
 	config    string
 	want      []string
+	wantAt    []int // The script's line of each want line.
 	got       []string
 }
 
-// outputFence is the info string of an output block. Renderers highlight by the first word.
-const outputFence = "diff output"
+const (
+	// outputFence is the info string of an output block. Renderers highlight by the first word.
+	outputFence = "diff output"
+	jsonFence   = "json"
+	// collapsed ends an API write whose body prints in a collapsed block after the output.
+	collapsed  = " {…}"
+	detailsEnd = "</details>"
+)
 
 var (
-	heading = regexp.MustCompile(`^## (\d+)\. (.+)$`)
-	tocLine = regexp.MustCompile(`^\d+\. \[.*\]\(#.*\)$`)
+	heading   = regexp.MustCompile(`^## (\d+)\. (.+)$`)
+	tocLine   = regexp.MustCompile(`^\d+\. \[.*\]\(#.*\)$`)
+	envAssign = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*=`)
+	details   = regexp.MustCompile(`^(<details><summary>.*</summary>|</details>)$`)
 )
+
+// fold renders an output block. A write's indented body, from "  {" to "  }", moves to a
+// collapsed json block after it, and the write ends with "{…}".
+func fold(out []string) []string {
+	block := []string{"", "```" + outputFence}
+	var bodies []string
+	for i := 0; i < len(out); i++ {
+		l, end := out[i], -1
+		if strings.HasPrefix(l, "api: ") && i+1 < len(out) && (out[i+1] == "  {" || out[i+1] == "  [") {
+			closing := strings.NewReplacer("{", "}", "[", "]").Replace(out[i+1])
+			if j := slices.Index(out[i+1:], closing); j >= 0 {
+				end = i + 1 + j
+			}
+		}
+		if end < 0 {
+			block = append(block, l)
+			continue
+		}
+		block = append(block, l+collapsed)
+		write := html.EscapeString(strings.TrimPrefix(l, "api: "))
+		bodies = append(
+			bodies,
+			"",
+			"<details><summary><code>"+write+"</code></summary>",
+			"",
+			"```"+jsonFence,
+		)
+		for _, b := range out[i+1 : end+1] {
+			bodies = append(bodies, strings.TrimPrefix(b, "  "))
+		}
+		bodies = append(bodies, "```", "", detailsEnd)
+		i = end
+	}
+	return slices.Concat(block, []string{"```"}, bodies)
+}
+
+// unfold reverses fold: it puts each json block under the write that ends with "{…}". It
+// returns the lines and their lines in the script, whose section starts at line.
+func unfold(out fence, bodies []fence, line int) ([]string, []int, error) {
+	lines, at := make([]string, 0, len(out.body)), make([]int, 0, len(out.body))
+	for k, l := range out.body {
+		lines, at = append(lines, l), append(at, line+out.start+1+k)
+		write, ok := strings.CutSuffix(l, collapsed)
+		if !ok || !strings.HasPrefix(l, "api: ") {
+			continue
+		}
+		lines[len(lines)-1] = write
+		if len(bodies) == 0 {
+			return nil, nil, fmt.Errorf("no json block for %q", l)
+		}
+		b := bodies[0]
+		bodies = bodies[1:]
+		for i, bl := range b.body {
+			lines, at = append(lines, "  "+bl), append(at, line+b.start+1+i)
+		}
+	}
+	if len(bodies) > 0 {
+		return nil, nil, fmt.Errorf(`a json block without a write that ends with %q`, collapsed)
+	}
+	return lines, at, nil
+}
 
 type fence struct {
 	info       string
@@ -809,10 +957,15 @@ func parseStep(section []string, line, num int) (*step, fence, error) {
 			if strings.HasPrefix(l, "#") {
 				return nil, fence{}, s.errorf(`line %d: a heading inside the step, want "## N. Title"`, line+j)
 			}
-			if l != "" && len(fences) > 0 {
-				return nil, fence{}, s.errorf("line %d: text after the command, put it before", line+j)
+			if l == "" || len(fences) == 0 {
+				continue
 			}
-			continue
+			// The details lines wrap the json blocks after the output.
+			info := fences[len(fences)-1].info
+			if details.MatchString(l) && (info == outputFence || info == jsonFence) {
+				continue
+			}
+			return nil, fence{}, s.errorf("line %d: text after the command, put it before", line+j)
 		}
 		f := fence{info: strings.TrimSpace(strings.TrimPrefix(l, "```")), start: j}
 		for j++; j < len(section) && strings.TrimRight(section[j], " ") != "```"; j++ {
@@ -835,14 +988,31 @@ func parseStep(section []string, line, num int) (*step, fence, error) {
 	out := fences[len(fences)-1]
 	s.pre, s.post = section[:out.end+1], section[out.end+1:]
 	if len(rest) > 0 && rest[0].info == outputFence {
-		if len(rest[0].body) == 0 {
+		out, rest = rest[0], rest[1:]
+		if len(out.body) == 0 {
 			return nil, fence{}, s.errorf("an empty output block, remove it")
 		}
 		s.pre = section[:out.start]
 		for len(s.pre) > 1 && s.pre[len(s.pre)-1] == "" {
 			s.pre = s.pre[:len(s.pre)-1]
 		}
-		s.want, rest = rest[0].body, rest[1:]
+		var bodies []fence
+		for len(rest) > 0 && rest[0].info == jsonFence {
+			bodies, rest = append(bodies, rest[0]), rest[1:]
+		}
+		var err error
+		if s.want, s.wantAt, err = unfold(out, bodies, line); err != nil {
+			return nil, fence{}, s.errorf("%w", err)
+		}
+		s.post = section[out.end+1:]
+		if len(bodies) > 0 {
+			s.post = section[bodies[len(bodies)-1].end+1:]
+			i := slices.Index(s.post, detailsEnd)
+			if i < 0 {
+				return nil, fence{}, s.errorf("no %s after the last json block", detailsEnd)
+			}
+			s.post = s.post[i+1:]
+		}
 	}
 	if len(rest) > 0 {
 		return nil, fence{}, s.errorf(`unexpected %q block: want console, then hcl or diff, then "diff output"`, rest[0].info)
@@ -850,7 +1020,18 @@ func parseStep(section []string, line, num int) (*step, fence, error) {
 
 	s.command = fences[0].body[0]
 	command := strings.TrimPrefix(s.command, "$ ")
+	for {
+		word, rest, _ := strings.Cut(command, " ")
+		if !envAssign.MatchString(word) {
+			break
+		}
+		s.env = append(s.env, word)
+		command = strings.TrimLeft(rest, " ")
+	}
 	if strings.HasPrefix(command, "api ") {
+		if len(s.env) > 0 {
+			return nil, fence{}, s.errorf("takes no environment variables")
+		}
 		if err := s.setAPI(command); err != nil {
 			return nil, fence{}, s.errorf("%w", err)
 		}
@@ -915,8 +1096,8 @@ func (s *step) setCommand(words []string, hasConfig bool) error {
 		return fmt.Errorf("unknown command %q", s.verb)
 	case len(s.args) > n || s.verb == verbImport && len(s.args) == 0:
 		return fmt.Errorf("takes at most %d arguments, got %d", n, len(s.args))
-	case s.verb == verbDestroy && (hasConfig || s.provider != ""):
-		return fmt.Errorf("takes no config or provider")
+	case s.verb == verbDestroy && (hasConfig || s.provider != "" || len(s.env) > 0):
+		return fmt.Errorf("takes no config, provider or environment variables")
 	case s.provider != "" && s.verb == verbImport:
 		return fmt.Errorf("takes no provider")
 	}
@@ -971,9 +1152,7 @@ func render(preamble []string, steps []*step, outputs [][]string) []string {
 		lines = append(lines, fmt.Sprintf("## %d. %s", s.num, s.title))
 		lines = append(lines, s.pre[1:]...)
 		if len(outputs[i]) > 0 {
-			lines = append(lines, "", "```"+outputFence)
-			lines = append(lines, outputs[i]...)
-			lines = append(lines, "```")
+			lines = append(lines, fold(outputs[i])...)
 		}
 		lines = append(lines, s.post...)
 	}

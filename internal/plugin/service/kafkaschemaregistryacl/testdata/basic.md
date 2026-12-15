@@ -2,12 +2,6 @@
 
 A registry ACL for a topic's subject, read back by its ID and by its fields, then imported.
 
-Record the outputs with:
-
-```sh
-SCRIPT_UPDATE=1 PKG_PATH=internal/plugin/service/kafkaschemaregistryacl task test-acc -- -run TestAccAivenKafkaSchemaRegistryACL
-```
-
 1. [Create an ACL and read it back](#1-create-an-acl-and-read-it-back)
 2. [Import it](#2-import-it)
 3. [Destroy](#3-destroy)
@@ -55,8 +49,8 @@ plan: <= read data.aiven_kafka_schema_registry_acl.by_fields
 plan: <= read data.aiven_kafka_schema_registry_acl.by_id
 plan: + create aiven_kafka_schema_registry_acl.foo
 plan: + create aiven_kafka_topic.foo
-api: ServiceKafkaTopicCreate /v1/project/${project}/service/${service}/topic {"partitions":3,"replication":2,"topic_name":"${topic}"}
-api: ServiceSchemaRegistryAclAdd /v1/project/${project}/service/${service}/kafka/schema-registry/acl {"permission":"schema_registry_read","resource":"Subject:${topic}","username":"${user}"}
+api: ServiceKafkaTopicCreate POST /v1/project/${project}/service/${service}/topic {"partitions":3,"replication":2,"topic_name":"${topic}"}
+api: ServiceSchemaRegistryAclAdd POST /v1/project/${project}/service/${service}/kafka/schema-registry/acl {"permission":"schema_registry_read","resource":"Subject:${topic}","username":"${user}"}
 state: aiven_kafka_schema_registry_acl.foo
   acl_id = <masked-1>
   id = "${project}/${service}/<masked-1>"
@@ -115,6 +109,6 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceKafkaTopicDelete /v1/project/${project}/service/${service}/topic/${topic}
-api: ServiceSchemaRegistryAclDelete /v1/project/${project}/service/${service}/kafka/schema-registry/acl/<masked-1>
+api: ServiceKafkaTopicDelete DELETE /v1/project/${project}/service/${service}/topic/${topic}
+api: ServiceSchemaRegistryAclDelete DELETE /v1/project/${project}/service/${service}/kafka/schema-registry/acl/<masked-1>
 ```

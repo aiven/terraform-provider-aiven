@@ -104,5 +104,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
 ```

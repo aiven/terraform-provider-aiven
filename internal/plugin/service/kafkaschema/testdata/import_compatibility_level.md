@@ -41,8 +41,7 @@ resource "aiven_kafka_schema" "schema" {
 
 ```diff output
 plan: + create aiven_kafka_schema.schema
-api: ServiceSchemaRegistrySubjectConfigPut /v1/project/${project}/service/${service}/kafka/schema/config/${subject} {"compatibility":"FULL_TRANSITIVE"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}/versions {}
   schema:
           {
             "doc": "example",
@@ -59,6 +58,7 @@ api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${se
             "namespace": "example",
             "type": "record"
           }
+api: ServiceSchemaRegistrySubjectConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config/${subject} {"compatibility":"FULL_TRANSITIVE"}
 state: aiven_kafka_schema.schema
   compatibility_level = "FULL_TRANSITIVE"
   id = "${project}/${service}/${subject}"
@@ -110,5 +110,5 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${subject}?permanent=false
 ```

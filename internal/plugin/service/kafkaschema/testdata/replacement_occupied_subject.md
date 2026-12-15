@@ -37,10 +37,10 @@ resource "aiven_kafka_schema" "source" {
 ```diff output
 plan: + create aiven_kafka_schema.source
 plan: + create aiven_kafka_schema.target
-api: ServiceSchemaRegistrySubjectConfigPut /v1/project/${project}/service/${service}/kafka/schema/config/${source} {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectConfigPut /v1/project/${project}/service/${service}/kafka/schema/config/${target} {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"string\"}"}
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${target}/versions {"schema":"{\"type\":\"int\"}"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}/versions {"schema":"{\"type\":\"string\"}"}
+api: ServiceSchemaRegistrySubjectConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config/${source} {"compatibility":"BACKWARD"}
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${target}/versions {"schema":"{\"type\":\"int\"}"}
+api: ServiceSchemaRegistrySubjectConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config/${target} {"compatibility":"BACKWARD"}
 state: aiven_kafka_schema.source
   compatibility_level = "BACKWARD"
   id = "${project}/${service}/${source}"
@@ -185,9 +185,9 @@ plan: -/+ replace aiven_kafka_schema.source
   schema_type: "AVRO" -> (known after apply)
   subject_name: "${source}" -> "${source}-free" (forces replacement)
   version: 1 -> (known after apply)
-api: ServiceSchemaRegistrySubjectConfigPut /v1/project/${project}/service/${service}/kafka/schema/config/${source}-free {"compatibility":"BACKWARD"}
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
-api: ServiceSchemaRegistrySubjectVersionPost /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}-free/versions {"schema":"{\"type\":\"string\"}"}
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}?permanent=false
+api: ServiceSchemaRegistrySubjectVersionPost POST /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}-free/versions {"schema":"{\"type\":\"string\"}"}
+api: ServiceSchemaRegistrySubjectConfigPut PUT /v1/project/${project}/service/${service}/kafka/schema/config/${source}-free {"compatibility":"BACKWARD"}
 state: aiven_kafka_schema.source
 - id = "${project}/${service}/${source}"
 + id = "${project}/${service}/${source}-free"
@@ -202,6 +202,6 @@ $ terraform destroy
 ```
 
 ```diff output
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}-free?permanent=false
-api: ServiceSchemaRegistrySubjectDelete /v1/project/${project}/service/${service}/kafka/schema/subjects/${target}?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${source}-free?permanent=false
+api: ServiceSchemaRegistrySubjectDelete DELETE /v1/project/${project}/service/${service}/kafka/schema/subjects/${target}?permanent=false
 ```
