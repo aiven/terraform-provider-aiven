@@ -47,7 +47,6 @@ data "aiven_grafana" "foo" {
 plan: <= read data.aiven_grafana.foo
 plan: + create aiven_grafana.foo
 api: ServiceCreate POST /v1/project/${project}/service {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
   cloud_name = "google-europe-west1"
   components.0.component = "grafana"
@@ -229,7 +228,6 @@ plan: ~ update aiven_grafana.foo
   service_username: "avnadmin" -> (known after apply)
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - components.1.component = "grafana"
 - components.1.connection_uri = "<masked-2>:443"
@@ -346,7 +344,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].public_access[0].grafana: false -> null
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter.0 = "10.13.37.0/24"
 - grafana_user_config.0.ip_filter.1 = "127.0.0.1/32"
@@ -426,7 +423,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter[1]: null -> "127.0.0.1/32"
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 + grafana_user_config.0.ip_filter.0 = "10.13.37.0/24"
 + grafana_user_config.0.ip_filter.1 = "127.0.0.1/32"
@@ -552,7 +548,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].auth_github[0].team_ids[2]: null -> 111
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 + grafana_user_config.0.auth_github.0.client_id = "my_client_id"
 + grafana_user_config.0.auth_github.0.client_secret = <sensitive>
@@ -645,7 +640,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].auth_github[0].team_ids[2]: 111 -> null
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.auth_github.0.team_ids.0 = "100"
 + grafana_user_config.0.auth_github.0.team_ids.0 = "111"

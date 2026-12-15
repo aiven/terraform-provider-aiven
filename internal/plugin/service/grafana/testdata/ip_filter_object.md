@@ -56,7 +56,6 @@ resource "aiven_grafana" "foo" {
 plan: + create aiven_grafana.foo
 plan: + create terraform_data.count
 api: ServiceCreate POST /v1/project/${project}/service {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
   cloud_name = "google-europe-west1"
   components.0.component = "grafana"
@@ -236,7 +235,6 @@ plan: ~ update aiven_grafana.foo
   state: <set> -> (known after apply)
 plan: - delete terraform_data.count
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter_object.0.description = "my 192.168.0.0/24"
 + grafana_user_config.0.ip_filter_object.0.description = "my 10.0.0.0/8"
@@ -344,7 +342,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter_object[2].network: null -> "192.168.0.0/16"
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 + grafana_user_config.0.ip_filter_object.1.description = "my 172.16.0.0/12"
 + grafana_user_config.0.ip_filter_object.1.network = "172.16.0.0/12"
@@ -451,7 +448,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter_object[2].network: "192.168.0.0/16" -> null
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter_object.1.description = "my 172.16.0.0/12"
 + grafana_user_config.0.ip_filter_object.1.description = "my 192.168.0.0/16"
@@ -668,7 +664,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter_object[1].network: "192.168.0.0/16" -> null
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter_object.0.description = "my 10.0.0.0/8"
 - grafana_user_config.0.ip_filter_object.0.network = "10.0.0.0/8"

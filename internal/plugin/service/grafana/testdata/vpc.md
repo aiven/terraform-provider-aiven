@@ -49,9 +49,7 @@ plan: + create aiven_grafana.inside
 plan: + create aiven_grafana.outside
 plan: + create aiven_project_vpc.foo
 api: ServiceCreate POST /v1/project/${project}/service {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${inside}/tags {"tags":{}}
 api: ServiceCreate POST /v1/project/${project}/service {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${outside}/tags {"tags":{}}
 api: VpcCreate POST /v1/project/${project}/vpcs {"cloud_name":"google-europe-west3","network_cidr":"192.168.1.0/24","peering_connections":[]}
 state: aiven_grafana.inside
   cloud_name = "google-europe-west3"
@@ -226,7 +224,6 @@ plan: ~ update aiven_grafana.inside
   service_username: "avnadmin" -> (known after apply)
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${inside} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${inside}/tags {"tags":{}}
 state: aiven_grafana.inside
 - project_vpc_id = "${project}/<masked-3>"
 ```

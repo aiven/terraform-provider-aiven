@@ -153,7 +153,7 @@ func (s Service) urisOnly() bool {
 	return s.Type == "grafana"
 }
 
-// waitCreate waits for the service and sets the tags.
+// waitCreate waits for the service and sets the tags, if any.
 func waitCreate(create operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		// The create view stores the response, which has no tags and static IPs yet
@@ -170,15 +170,20 @@ func waitCreate(create operation) operation {
 
 		// ServiceGet may still return 404 for a new service, while its databases, users, etc. can be created
 		protocore.SharedCache.StoreService(project, name, rsp)
+		if list, _ := tags.([]any); len(list) == 0 {
+			return nil
+		}
 		return replaceTags(ctx, client, project, name, tags)
 	}
 }
 
-// waitUpdate associates the new static IPs, waits for the service, dissociates the removed ones and sets the tags.
+// waitUpdate associates the new static IPs, waits for the service, dissociates the removed ones and sets the tags,
+// if changed.
 func waitUpdate(update operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		tags, ips := d.Get("tag"), toStrings(d.Get("static_ips"))
+		tagsChanged := d.HasChange("tag")
 		have, err := serviceStaticIPs(ctx, client, project, name)
 		if err != nil {
 			return err
@@ -235,6 +240,9 @@ func waitUpdate(update operation) operation {
 			if err != nil {
 				return fmt.Errorf("error waiting for Static IPs dissociation: %w", err)
 			}
+		}
+		if !tagsChanged {
+			return nil
 		}
 		return replaceTags(ctx, client, project, name, tags)
 	}

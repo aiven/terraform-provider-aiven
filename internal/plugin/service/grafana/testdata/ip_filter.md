@@ -44,7 +44,6 @@ resource "aiven_grafana" "foo" {
 ```diff output
 plan: + create aiven_grafana.foo
 api: ServiceCreate POST /v1/project/${project}/service {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
   cloud_name = "google-europe-west1"
   components.0.component = "grafana"
@@ -162,7 +161,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter[1]: null -> "::/0"
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 + grafana_user_config.0.ip_filter.0 = "0.0.0.0/0"
 + grafana_user_config.0.ip_filter.1 = "::/0"
@@ -396,7 +394,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter[2]: null -> "::/0"
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter.1 = "::/0"
 + grafana_user_config.0.ip_filter.1 = "127.0.0.1/32"
@@ -532,7 +529,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter[2]: "::/0" -> null
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter.1 = "127.0.0.1/32"
 - grafana_user_config.0.ip_filter.2 = "::/0"
@@ -645,7 +641,6 @@ plan: ~ update aiven_grafana.foo
   grafana_user_config[0].ip_filter[0]: "0.0.0.0/0" -> "::/0"
   state: <set> -> (known after apply)
 api: ServiceUpdate PUT /v1/project/${project}/service/${grafana} {…}
-api: ProjectServiceTagsReplace PUT /v1/project/${project}/service/${grafana}/tags {"tags":{}}
 state: aiven_grafana.foo
 - grafana_user_config.0.ip_filter.0 = "0.0.0.0/0"
 + grafana_user_config.0.ip_filter.0 = "::/0"
