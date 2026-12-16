@@ -105,10 +105,11 @@ schema:
     computed: true
     forceNew: false
     exactlyOneOf: [vpc_id, project]
+    deprecationMessage: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.
     # This Terraform selector is absent from OpenAPI; its VPC component must be a lowercase UUID.
     pattern: '^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     description: The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation.
-    terraformDescription: A change forces recreation of the resource; switching to `project` and `project_vpc_id` doesn't.
+    terraformDescription: A change forces recreation of the resource; switching to `project` and `project_vpc_id` of the same VPC doesn't, unless their values are unknown until apply, so check the plan.
     example: example-project/1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d
   aws_account_id:
     description: AWS account ID.
