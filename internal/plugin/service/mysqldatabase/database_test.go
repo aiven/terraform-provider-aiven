@@ -57,6 +57,18 @@ func TestAccAivenMySQLDatabase(t *testing.T) {
 					resource.TestCheckResourceAttr(datasourceName, "project", projectName),
 					resource.TestCheckResourceAttr(datasourceName, "service_name", serviceName),
 					resource.TestCheckResourceAttr(datasourceName, "database_name", dbName),
+
+					// Creates are asynchronous: the old provider doesn't retry, so the refresh after
+					// this step can miss the new database in the listing.
+					func(*terraform.State) error {
+						require.Eventually(t, func() bool {
+							list, err := client.ServiceDatabaseList(t.Context(), projectName, serviceName)
+							return err == nil && slices.ContainsFunc(list.Databases, func(db service.DatabaseOut) bool {
+								return db.DatabaseName == dbName
+							})
+						}, 2*time.Minute, 5*time.Second)
+						return nil
+					},
 				),
 			}),
 		})

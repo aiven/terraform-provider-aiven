@@ -229,6 +229,12 @@ func TestAccAivenMySQLUser_basic(t *testing.T) {
 					PreConfig: func() {
 						err := client.ServiceUserDelete(t.Context(), projectName, serviceName, userName)
 						require.NoError(t, err)
+
+						// Wait for deletion to propagate across API nodes
+						require.Eventually(t, func() bool {
+							_, err := client.ServiceUserGet(t.Context(), projectName, serviceName, userName)
+							return avngen.IsNotFound(err)
+						}, 30*time.Second, time.Second, "delete did not propagate")
 					},
 					PlanOnly:           true,
 					ExpectNonEmptyPlan: true,
@@ -329,13 +335,18 @@ func testAccCheckAivenMySQLUserResourceDestroy(s *terraform.State) error {
 			return err
 		}
 
-		_, err = c.ServiceUserGet(ctx, projectName, serviceName, username)
-		if err != nil && !avngen.IsNotFound(err) {
-			return fmt.Errorf("error checking if user was destroyed: %w", err)
-		}
-
-		if err == nil {
-			return fmt.Errorf("mysql user (%s) still exists", rs.Primary.ID)
+		// Deletes are asynchronous: reads can return the user for a while.
+		for deadline := time.Now().Add(time.Minute); ; time.Sleep(2 * time.Second) {
+			_, err = c.ServiceUserGet(ctx, projectName, serviceName, username)
+			if avngen.IsNotFound(err) {
+				break
+			}
+			if err != nil {
+				return fmt.Errorf("error checking if user was destroyed: %w", err)
+			}
+			if time.Now().After(deadline) {
+				return fmt.Errorf("mysql user (%s) still exists", rs.Primary.ID)
+			}
 		}
 	}
 
