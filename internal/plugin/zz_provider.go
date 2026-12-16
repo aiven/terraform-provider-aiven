@@ -86,6 +86,7 @@ import (
 	thanostf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/thanos/tf"
 	transitgatewayvpcattachmenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment/tf"
 	upgradesteptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep/tf"
+	valkeytf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkey/tf"
 	valkeyusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser/tf"
 )
 
@@ -156,6 +157,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_thanos":                              terraform.NewLazyResource(thanostf.ResourceOptions),
 		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyResource(transitgatewayvpcattachmenttf.ResourceOptions),
 		"aiven_upgrade_step":                        terraform.NewLazyResource(upgradesteptf.ResourceOptions),
+		"aiven_valkey":                              terraform.NewLazyResource(valkeytf.ResourceOptions),
 		"aiven_valkey_user":                         terraform.NewLazyResource(valkeyusertf.ResourceOptions),
 	}
 }
@@ -223,6 +225,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_service_plan_list":                   terraform.NewLazyDataSource(serviceplanlisttf.DataSourceOptions),
 		"aiven_thanos":                              terraform.NewLazyDataSource(thanostf.DataSourceOptions),
 		"aiven_transit_gateway_vpc_attachment":      terraform.NewLazyDataSource(transitgatewayvpcattachmenttf.DataSourceOptions),
+		"aiven_valkey":                              terraform.NewLazyDataSource(valkeytf.DataSourceOptions),
 		"aiven_valkey_user":                         terraform.NewLazyDataSource(valkeyusertf.DataSourceOptions),
 	}
 }
