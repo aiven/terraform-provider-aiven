@@ -731,4 +731,3 @@ $ terraform destroy
 ```diff output
 api: ServiceDelete DELETE /v1/project/${project}/service/${grafana}
 ```
-

@@ -255,6 +255,11 @@ func valkeyUserConfig() *schema.Schema {
 				Optional:    true,
 				Type:        schema.TypeBool,
 			},
+			"valkey_forkless_save": {
+				Description: "Take RDB snapshots without the `fork` system call, avoiding the copy-on-write memory spike and the fork pause. Requires Valkey `9.2` or later and no modules in `valkey_modules_enabled`. Changing it replaces the service nodes. Default: `false`.",
+				Optional:    true,
+				Type:        schema.TypeBool,
+			},
 			"valkey_hotkeys_sampling_percentage": {
 				Description: "Percentage of key accesses sampled for hot key detection. Lower values reduce overhead at the cost of accuracy. Only takes effect when `valkey_hotkeys_top_k` is above 0. Defaults to 1. Requires Valkey `9.2` or later.",
 				Optional:    true,

@@ -34,4 +34,3 @@ resource "aiven_grafana" "foo" {
 ```diff output
 error: tag keys should be unique, duplicate with the key: test
 ```
-
