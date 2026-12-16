@@ -73,8 +73,7 @@ func Provider(version string) (*schema.Provider, error) {
 			"aiven_opensearch_acl_rule":   opensearch.DatasourceOpenSearchACLRule(),
 
 			// kafka
-			"aiven_kafka_connector":   kafka.DatasourceKafkaConnector(),
-			"aiven_kafka_mirrormaker": kafka.DatasourceKafkaMirrormaker(),
+			"aiven_kafka_connector": kafka.DatasourceKafkaConnector(),
 
 			// clickhouse
 
@@ -119,8 +118,7 @@ func Provider(version string) (*schema.Provider, error) {
 			"aiven_opensearch_acl_rule":   opensearch.ResourceOpenSearchACLRule(),
 
 			// kafka
-			"aiven_kafka_connector":   kafka.ResourceKafkaConnector(),
-			"aiven_kafka_mirrormaker": kafka.ResourceKafkaMirrormaker(),
+			"aiven_kafka_connector": kafka.ResourceKafkaConnector(),
 
 			// clickhouse
 			"aiven_clickhouse_role":  clickhouse.ResourceClickhouseRole(),
