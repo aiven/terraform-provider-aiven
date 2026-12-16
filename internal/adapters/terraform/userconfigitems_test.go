@@ -30,6 +30,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		"tags":        types.ListType{ElemType: types.StringType},
 		"options":     types.ObjectType{AttrTypes: ruleType.AttrTypes},
 		"rule":        types.ListType{ElemType: ruleType},
+		"key":         types.StringType,
 	}}
 
 	// item returns an item with the given attributes, the others are null
@@ -60,14 +61,24 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		return m
 	}
 
-	// The API defaults: port = 8080, ratio = 0.5, rule.value = "y"
+	// The API defaults: port = 8080, ratio = 0.5, rule.value = "y". The fields are computed, but key, e.g., a variant's.
 	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema {
 		items := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
-			"port":  {Type: protocore.SchemaTypeInt, Default: 8080},
-			"ratio": {Type: protocore.SchemaTypeFloat, Default: 0.5},
-			"rule": {Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
-				"value": {Type: protocore.SchemaTypeString, Default: "y"},
+			"network":     {Type: protocore.SchemaTypeString, Computed: true},
+			"description": {Type: protocore.SchemaTypeString, Computed: true},
+			"port":        {Type: protocore.SchemaTypeInt, Computed: true, Default: 8080},
+			"enabled":     {Type: protocore.SchemaTypeBool, Computed: true},
+			"ratio":       {Type: protocore.SchemaTypeFloat, Computed: true, Default: 0.5},
+			"tags":        {Type: protocore.SchemaTypeList, Computed: true, Items: &protocore.Schema{Type: protocore.SchemaTypeString}},
+			"options": {Type: protocore.SchemaTypeObject, Computed: true, Properties: map[string]*protocore.Schema{
+				"name":  {Type: protocore.SchemaTypeString, Computed: true},
+				"value": {Type: protocore.SchemaTypeString, Computed: true},
+			}},
+			"rule": {Type: protocore.SchemaTypeList, Computed: true, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+				"name":  {Type: protocore.SchemaTypeString, Computed: true},
+				"value": {Type: protocore.SchemaTypeString, Computed: true, Default: "y"},
 			}}},
+			"key": {Type: protocore.SchemaTypeString},
 		}}}
 		userConfig := &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
 			Type:       protocore.SchemaTypeObject,
@@ -95,6 +106,12 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			config: []attr.Value{item(with(office, "description", types.StringNull()))},
 			state:  []attr.Value{item(office)},
 			want:   []attr.Value{item(with(office, "description", types.StringUnknown()))},
+		},
+		{
+			name:   "removed non-computed field is null",
+			config: []attr.Value{item(office)},
+			state:  []attr.Value{item(with(office, "key", types.StringValue("secret")))},
+			want:   []attr.Value{item(office)},
 		},
 		{
 			name:   "removed field keeps the zero state values SDKv2 stored",
