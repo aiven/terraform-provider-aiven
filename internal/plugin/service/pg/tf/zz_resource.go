@@ -465,13 +465,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						},
 						"pg_read_replica": schema.BoolAttribute{
 							Computed:            true,
-							MarkdownDescription: "Should the service which is being forked be a read replica (deprecated, use `read_replica` service integration instead).",
+							DeprecationMessage:  "Use `read_replica` service integration instead.",
+							MarkdownDescription: "Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 						},
 						"pg_service_to_fork_from": schema.StringAttribute{
 							Computed:            true,
-							MarkdownDescription: "Name of the PG Service from which to fork (deprecated, use `service_to_fork_from`). This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource.",
+							DeprecationMessage:  "Use `service_to_fork_from`.",
+							MarkdownDescription: "Name of the PG Service from which to fork. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource. **Deprecated**: Use `service_to_fork_from`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
@@ -542,7 +544,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						},
 						"synchronous_replication": schema.StringAttribute{
 							Computed:            true,
-							MarkdownDescription: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`.",
+							DeprecationMessage:  "Use `synchronous_commit` instead.",
+							MarkdownDescription: "This setting is deprecated. Use `synchronous_commit` instead. Any change to this setting will automatically update `synchronous_commit`. Setting the value to quorum changes `synchronous_commit` to `remote_write`, while setting it to off changes `synchronous_commit` to off. The possible values are `off` and `quorum`. **Deprecated**: Use `synchronous_commit` instead.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.OneOf("off", "quorum")},

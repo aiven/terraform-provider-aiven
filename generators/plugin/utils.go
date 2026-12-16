@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"reflect"
@@ -80,19 +81,37 @@ func sortedKeys[K ~string, V any](m map[K]V) []K {
 	return keys
 }
 
-// cutDeprecated splits a description with the "DEPRECATED:" prefix, e.g., "DEPRECATED: use index_patterns instead",
-// into the title, which describes the field then, e.g., "(DEPRECATED) Maximum index count", and the deprecation message.
-func cutDeprecated(description, title string) (string, string, bool) {
-	msg, ok := strings.CutPrefix(description, "DEPRECATED:")
-	if !ok {
+// reDeprecated matches the deprecation marks of the spec, in any case: "(DEPRECATED)", "[DEPRECATED]",
+// "(DEPRECATED: msg)", "(deprecated, msg)", and "DEPRECATED: msg" up to the end, which starts the text or a
+// sentence. It takes the periods around a mark, so cutting it keeps one.
+var reDeprecated = regexp.MustCompile(
+	`(?i)(\.?)\s*[(\[]deprecated(?:[:,]\s*([^)\]]*))?[)\]](\.?)|(?:^|(\.)\s+)deprecated:\s*(?s:(.*))$`,
+)
+
+// cutDeprecated tells if the description or the spec texts it comes from, e.g., the title, have a deprecation
+// mark. It returns the description without the marks, e.g., "(DEPRECATED) Maximum index count" gives
+// "Maximum index count", or the first spec text left, and the deprecation message, e.g.,
+// "DEPRECATED: use index_patterns instead" gives "Use `index_patterns` instead.".
+func cutDeprecated(description string, sources ...string) (string, string, bool) {
+	texts := append([]string{description}, sources...)
+	if !slices.ContainsFunc(texts, reDeprecated.MatchString) {
 		return description, "", false
 	}
 
-	msg = strings.TrimSpace(msg)
-	title = strings.TrimSpace(strings.TrimPrefix(title, "(DEPRECATED)"))
+	var msg string
+	for i, s := range texts {
+		texts[i] = strings.TrimSpace(reDeprecated.ReplaceAllStringFunc(s, func(mark string) string {
+			m := reDeprecated.FindStringSubmatch(mark)
+			msg = or(msg, strings.TrimSpace(m[2]+m[5]))
+			if m[1]+m[3]+m[4] != "" {
+				return "."
+			}
+			return ""
+		}))
+	}
 
 	// The docs render the message as is. An empty one would drop the deprecation.
-	return or(title, msg), or(userconfig.Desc(msg).Build(), "This field is deprecated."), true
+	return cmp.Or(append(texts, msg)...), or(userconfig.Desc(msg).Build(), "This field is deprecated."), true
 }
 
 // isValidRegex reports whether pattern is a non-empty regular expression

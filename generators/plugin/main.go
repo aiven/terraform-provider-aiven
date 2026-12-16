@@ -815,7 +815,7 @@ func newItem(scope *Scope, parent *Item, name string, s *OASchema, required bool
 	}
 
 	// A user config description might be the title already
-	if description, deprecation, ok := cutDeprecated(s.Description, s.Title); ok {
+	if description, deprecation, ok := cutDeprecated(item.Description, s.Description, s.Title); ok {
 		item.Description = description
 		item.DeprecationMessage = deprecation
 	}
