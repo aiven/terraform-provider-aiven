@@ -14,6 +14,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsprovision"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocpermissions"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouse"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhousedatabase"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouseuser"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmk"
@@ -101,6 +102,8 @@ func Resources() []*protocore.Resource {
 		byocawsentity.Resource,
 		byocawsprovision.Resource,
 		byocpermissions.Resource,
+		clickhouse.Resource,
+		clickhouse.DataSource,
 		clickhousedatabase.Resource,
 		clickhousedatabase.DataSource,
 		clickhouseuser.Resource,
