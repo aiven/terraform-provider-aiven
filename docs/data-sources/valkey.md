@@ -142,6 +142,7 @@ Read-Only:
 - `valkey_active_defrag_threshold_lower` (Number)
 - `valkey_active_expire_effort` (Number)
 - `valkey_activedefrag` (Boolean)
+- `valkey_forkless_save` (Boolean)
 - `valkey_hotkeys_sampling_percentage` (Number)
 - `valkey_hotkeys_top_k` (Number)
 - `valkey_hotkeys_window_seconds` (Number)

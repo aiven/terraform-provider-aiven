@@ -385,7 +385,7 @@ func pgUserConfig() *schema.Schema {
 						Type:        schema.TypeInt,
 					},
 					"max_worker_processes": {
-						Description: "Sets the maximum number of background processes that the system can support. The default is `8`. Changing this parameter causes a service restart.",
+						Description: "Sets the maximum number of background processes that the system can support. The default is `8` (`10 + number of CPU cores` on `pg_lake` services). Changing this parameter causes a service restart.",
 						Optional:    true,
 						Type:        schema.TypeInt,
 					},
