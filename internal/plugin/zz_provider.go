@@ -37,6 +37,7 @@ import (
 	gcpvpcpeeringconnectiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection/tf"
 	governanceaccesstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess/tf"
 	grafanatf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana/tf"
+	kafkatf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafka/tf"
 	kafkaacltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl/tf"
 	kafkaconnectcustompluginfiletf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaconnectcustompluginfile/tf"
 	kafkanativeacltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkanativeacl/tf"
@@ -108,6 +109,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyResource(gcpvpcpeeringconnectiontf.ResourceOptions),
 		"aiven_governance_access":                   terraform.NewLazyResource(governanceaccesstf.ResourceOptions),
 		"aiven_grafana":                             terraform.NewLazyResource(grafanatf.ResourceOptions),
+		"aiven_kafka":                               terraform.NewLazyResource(kafkatf.ResourceOptions),
 		"aiven_kafka_acl":                           terraform.NewLazyResource(kafkaacltf.ResourceOptions),
 		"aiven_kafka_connect_custom_plugin_file":    terraform.NewLazyResource(kafkaconnectcustompluginfiletf.ResourceOptions),
 		"aiven_kafka_native_acl":                    terraform.NewLazyResource(kafkanativeacltf.ResourceOptions),
@@ -165,6 +167,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_gcp_privatelink":                     terraform.NewLazyDataSource(gcpprivatelinktf.DataSourceOptions),
 		"aiven_gcp_vpc_peering_connection":          terraform.NewLazyDataSource(gcpvpcpeeringconnectiontf.DataSourceOptions),
 		"aiven_grafana":                             terraform.NewLazyDataSource(grafanatf.DataSourceOptions),
+		"aiven_kafka":                               terraform.NewLazyDataSource(kafkatf.DataSourceOptions),
 		"aiven_kafka_acl":                           terraform.NewLazyDataSource(kafkaacltf.DataSourceOptions),
 		"aiven_kafka_schema":                        terraform.NewLazyDataSource(kafkaschematf.DataSourceOptions),
 		"aiven_kafka_schema_configuration":          terraform.NewLazyDataSource(kafkaschemaconfigurationtf.DataSourceOptions),
