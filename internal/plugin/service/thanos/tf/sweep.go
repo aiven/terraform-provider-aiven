@@ -1,4 +1,4 @@
-package thanos
+package tf
 
 import (
 	"github.com/aiven/terraform-provider-aiven/internal/sweep"

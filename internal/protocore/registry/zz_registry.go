@@ -81,6 +81,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplan"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplanlist"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/staticip"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/thanos"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/transitgatewayvpcattachment"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/upgradestep"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/valkeyuser"
@@ -214,6 +215,8 @@ func Resources() []*protocore.Resource {
 		serviceplan.DataSource,
 		serviceplanlist.DataSource,
 		staticip.Resource,
+		thanos.Resource,
+		thanos.DataSource,
 		transitgatewayvpcattachment.Resource,
 		transitgatewayvpcattachment.DataSource,
 		upgradestep.Resource,
