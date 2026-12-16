@@ -52,6 +52,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysql"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqldatabase"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/mysqluser"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearch"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchsecuritypluginconfig"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/opensearchuser"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organization"
@@ -167,6 +168,8 @@ func Resources() []*protocore.Resource {
 		mysqldatabase.DataSource,
 		mysqluser.Resource,
 		mysqluser.DataSource,
+		opensearch.Resource,
+		opensearch.DataSource,
 		opensearchsecuritypluginconfig.Resource,
 		opensearchsecuritypluginconfig.DataSource,
 		opensearchuser.Resource,
