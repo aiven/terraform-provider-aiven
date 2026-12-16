@@ -150,6 +150,8 @@ jobs:
           AIVEN_PAYMENT_METHOD_ID: ${{ secrets.AIVEN_PAYMENT_METHOD_ID }}
           AIVEN_BILLING_GROUP_ID: ${{ secrets.AIVEN_BILLING_GROUP_ID }}
           PKG_PATH: ${{ matrix.pkg.path }}
+          # The matrix has a job per test package: don't run the nested ones again.
+          PKG_RECURSIVE: false
           GO_BUILD_TAGS: ${{ inputs.tags }}
 
   test-slow:
@@ -205,6 +207,8 @@ jobs:
           AIVEN_PAYMENT_METHOD_ID: ${{ secrets.AIVEN_PAYMENT_METHOD_ID }}
           AIVEN_BILLING_GROUP_ID: ${{ secrets.AIVEN_BILLING_GROUP_ID }}
           PKG_PATH: ${{ matrix.pkg.path }}
+          # The matrix has a job per test package: don't run the nested ones again.
+          PKG_RECURSIVE: false
           GO_BUILD_TAGS: ${{ inputs.tags }}
 
   tests-summary:

@@ -351,6 +351,8 @@ func TestGenerateMatrixWithFilter(t *testing.T) {
 		"sdkprovider/service/vpc",
 		"plugin/service/organization",
 		"sdkprovider/service/organization",
+		"plugin/service/awsvpcpeeringconnection",
+		"plugin/service/awsvpcpeeringconnection/tf",
 	}
 
 	for _, dir := range testDirs {
@@ -369,7 +371,12 @@ func TestGenerateMatrixWithFilter(t *testing.T) {
 		{
 			name:          "no filter returns all tests",
 			filterCSV:     "",
-			expectedPaths: []string{"kafka", "kafkatopic", "kafkaschema", "pg", "clickhouse", "vpc", "organization", "organization"},
+			expectedPaths: []string{"kafka", "kafkatopic", "kafkaschema", "pg", "clickhouse", "vpc", "organization", "organization", "awsvpcpeeringconnection", "tf"},
+		},
+		{
+			name:          "filter picks the test packages under a picked one",
+			filterCSV:     "awsvpcpeeringconnection",
+			expectedPaths: []string{"awsvpcpeeringconnection", "tf"},
 		},
 		{
 			name:          "filter single service - kafka matches multiple",

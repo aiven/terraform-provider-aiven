@@ -67,6 +67,18 @@ func GenerateMatrix(root string, slowTestsCSV string, filterServicesCSV string) 
 		return nil, err
 	}
 
+	// A job tests its package alone, so a filter also picks the test packages under a picked one.
+	picked := func(dir string) bool {
+		for p := dir; ; p = filepath.Dir(p) {
+			if _, ok := testDirs[p]; ok && matchesAnyService(p, serviceFilters) {
+				return true
+			}
+			if filepath.Dir(p) == p {
+				return false
+			}
+		}
+	}
+
 	// partition tests into normal and slow
 	matrix := &Matrix{
 		Normal: []Test{},
@@ -77,7 +89,7 @@ func GenerateMatrix(root string, slowTestsCSV string, filterServicesCSV string) 
 		test.Label = pathToLabel(root, dir)
 
 		// apply filters if any
-		if len(serviceFilters) > 0 && !matchesAnyService(test.Path, serviceFilters) {
+		if len(serviceFilters) > 0 && !picked(dir) {
 			continue
 		}
 
