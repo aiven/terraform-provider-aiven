@@ -2,7 +2,9 @@ package serviceutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -130,6 +132,71 @@ func TestCheckRedactedCreds(t *testing.T) {
 		} else {
 			require.NoError(t, err)
 		}
+	}
+}
+
+// SDKv2 stored an empty string after a CMK reset, and the API returns null.
+// Applying the same reset again must not send a PUT that powers on a service.
+func TestRedundantCMKReset(t *testing.T) {
+	t.Parallel()
+
+	const real = "11111111-2222-3333-4444-555555555555"
+	sch := &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+		"id":                     {Type: protocore.SchemaTypeString},
+		"project":                {Type: protocore.SchemaTypeString},
+		"service_name":           {Type: protocore.SchemaTypeString},
+		"cmk_id":                 {Type: protocore.SchemaTypeString, Computed: true},
+		"tag":                    {Type: protocore.SchemaTypeSet},
+		"static_ips":             {Type: protocore.SchemaTypeSet},
+		"termination_protection": {Type: protocore.SchemaTypeBool},
+	}}
+	for _, tc := range []struct {
+		name             string
+		before           any
+		changeProtection bool
+		write            bool
+	}{
+		{name: "missing"},
+		{name: "SDKv2", before: ""},
+		{name: "actual reset", before: real, write: true},
+		{name: "another change", changeProtection: true, write: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := avngen.NewMockClient(t)
+			client.EXPECT().StaticIPList(mock.Anything, "p").Return(nil, nil).Maybe()
+			state := map[string]any{"id": "p/example", "project": "p", "service_name": "example"}
+			if tc.before != nil {
+				state["cmk_id"] = tc.before
+			}
+			plan := maps.Clone(state)
+			plan["cmk_id"] = zeroCMKID
+			if tc.changeProtection {
+				plan["termination_protection"] = true
+			}
+			d, err := protocore.NewData(sch, nil, protocore.WithState(state), protocore.WithPlan(plan))
+			require.NoError(t, err)
+			stop := errors.New("stop after expanding the update")
+			update := waitUpdate(func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+				req := make(map[string]any)
+				if err := d.Expand(&req); err != nil {
+					return err
+				}
+				if tc.changeProtection {
+					require.Equal(t, true, req["termination_protection"])
+					require.NotContains(t, req, "cmk_id")
+				} else {
+					require.Equal(t, zeroCMKID, req["cmk_id"])
+				}
+				return stop
+			})
+			err = update(t.Context(), client, d)
+			if tc.write {
+				require.ErrorIs(t, err, stop)
+			} else {
+				require.ErrorIs(t, err, protocore.ErrNoChanges)
+			}
+			require.Equal(t, zeroCMKID, d.Get("cmk_id"))
+		})
 	}
 }
 
@@ -295,7 +362,7 @@ func TestResetComputed(t *testing.T) {
 		{
 			name: "PG backup replication", kind: "pg",
 			option: map[string]any{"additional_backup_regions": []any{"google-europe-west2"}},
-			known: []string{"pg", "components", "service_uri"},
+			known:  []string{"pg", "components", "service_uri"},
 		},
 		{
 			name: "PG backup and logging", kind: "pg", option: map[string]any{"backup_hour": 3, "service_log": true},
@@ -311,7 +378,7 @@ func TestResetComputed(t *testing.T) {
 		},
 		{
 			name: "PG logging and replica DNS", kind: "pg",
-			option: map[string]any{"service_log": false, "enable_ha_replica_dns": true},
+			option:  map[string]any{"service_log": false, "enable_ha_replica_dns": true},
 			unknown: []string{"pg", "components"}, known: []string{"service_uri"},
 		},
 		{
@@ -320,7 +387,7 @@ func TestResetComputed(t *testing.T) {
 		},
 		{
 			name: "PG logging and access", kind: "pg",
-			option: map[string]any{"service_log": true, "public_access": []any{map[string]any{"pg": true}}},
+			option:  map[string]any{"service_log": true, "public_access": []any{map[string]any{"pg": true}}},
 			unknown: []string{"pg", "components", "service_uri"},
 		},
 		{
