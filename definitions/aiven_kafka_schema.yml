@@ -43,8 +43,10 @@ remove:
 schema:
   project:
     ref: aiven_kafka.project
+    pattern: '^[a-zA-Z0-9_-]+$'
   service_name:
     ref: aiven_kafka.service_name
+    pattern: '^[a-zA-Z0-9_-]+$'
   references:
     items:
       properties:
@@ -53,6 +55,7 @@ schema:
         subject:
           minLength: 1
   subject_name:
+    minLength: 1
     example: my-topic-value
   schema:
     # The spec only says "Schema".

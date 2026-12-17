@@ -5,9 +5,12 @@ package tf
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaconfiguration"
@@ -27,10 +30,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]+$"), "must match pattern \"^[a-zA-Z0-9_-]+$\"")},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]+$"), "must match pattern \"^[a-zA-Z0-9_-]+$\"")},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},
