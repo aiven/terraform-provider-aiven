@@ -94,10 +94,10 @@ github.com/agnivade/levenshtein v1.2.2 h1:fI8RgiztYX1Nn5pBHHqQ9EMCCklhrmXqPRIedF
 github.com/agnivade/levenshtein v1.2.2/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
 github.com/aiven/aiven-go-client/v2 v2.44.0 h1:UiWQLsVEsAPpHomNqq8PYVb3EEBVvggNZ9Ymx3GTOBI=
 github.com/aiven/aiven-go-client/v2 v2.44.0/go.mod h1:BBpB3Lb2FFAElQZugsEKDYe8of5v3G3TlEkERDoQ01g=
-github.com/aiven/go-api-schemas v1.243.0 h1:0mWxHHQt5iXMg0dO/OCsq+eue2uBmhG6xbL5J+bl+mM=
-github.com/aiven/go-api-schemas v1.243.0/go.mod h1:yIL2DA6XAUUJPqIjNnqTQYTmFpf8E+o7RTkKbWz6bI0=
-github.com/aiven/go-client-codegen v0.247.0 h1:YStnZqNgBDOFGqDgnbRklaJCAMsUhDAmll3XowHp75s=
-github.com/aiven/go-client-codegen v0.247.0/go.mod h1:Fl19HyaeXf6cgxrkGh5LKnrtgv5aevNTyjLxHgPyvo0=
+github.com/aiven/go-api-schemas v1.244.0 h1:LhVGflK36eDkBGEqesbO/ZOnT17kTSoZpxJDpNCZY8o=
+github.com/aiven/go-api-schemas v1.244.0/go.mod h1:wfrODZGP0rfwH+u3hDyMxk8Q98QA4zaUic+V0bQkego=
+github.com/aiven/go-client-codegen v0.248.0 h1:4WR5os0vA37wCekWyjp5/tB5eQcXXQXCGPD+nnlOjS4=
+github.com/aiven/go-client-codegen v0.248.0/go.mod h1:Fl19HyaeXf6cgxrkGh5LKnrtgv5aevNTyjLxHgPyvo0=
 github.com/aiven/go-utils/selproj v0.1.0 h1:ruqLwK4Y4FcMJyt/g9j8QZVDr9vrVO5Y0afM2APzKdE=
 github.com/aiven/go-utils/selproj v0.1.0/go.mod h1:Tc71RJ7tPJ5V0IsVxSrXbAJQICGLpe5iMXS+rq8aLqg=
 github.com/alecthomas/assert/v2 v2.11.0 h1:2Q9r3ki8+JYXvGsDyBXwH3LcJ+WK5D0gc5E8vS6K3D0=
@@ -503,8 +503,8 @@ github.com/hashicorp/yamux v0.1.2/go.mod h1:C+zze2n6e/7wshOZep2A70/aQU6QBRWJO/G6
 github.com/hexops/gotextdiff v1.0.3 h1:gitA9+qJrrTCsiCl7+kh75nPqQt1cx4ZkudSTLoUqJM=
 github.com/hexops/gotextdiff v1.0.3/go.mod h1:pSWU5MAI3yDq+fZBTazCSJysOMbxWL1BSow5/V2vxeg=
 github.com/huandu/xstrings v1.3.3/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
-github.com/huandu/xstrings v1.6.7 h1:Hh3moo2dj7NobtyNTvFPhQnaemZ6qfHfqWqRHRi640s=
-github.com/huandu/xstrings v1.6.7/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
+github.com/huandu/xstrings v1.6.8 h1:ybnnxQGS4pqBzOYC3NkNZpOvnIfb7w/5/td35CD/qPU=
+github.com/huandu/xstrings v1.6.8/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
 github.com/ianlancetaylor/demangle v0.0.0-20181102032728-5e5cf60278f6/go.mod h1:aSSvb/t6k1mPoxDqO4vJh6VOCGPwU4O0C2/Eqndh1Sc=
 github.com/imdario/mergo v0.3.11/go.mod h1:jmQim1M+e3UYxmgPu/WyfjB3N3VflVyUjjjwH0dnCYA=
 github.com/imdario/mergo v0.3.15 h1:M8XP7IuFNsqUx6VPK2P9OSmsYsI/YFaGil0uD21V3dM=

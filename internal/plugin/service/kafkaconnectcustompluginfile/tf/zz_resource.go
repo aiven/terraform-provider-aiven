@@ -152,7 +152,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"verify_error_code": schema.Int64Attribute{
 				Computed:            true,
-				MarkdownDescription: "Machine-readable error code when `file_status` is FAILED.",
+				MarkdownDescription: "Machine-readable error code when `file_status` is FAILED.1: `INTERNAL_ERROR`, 2: `FILE_UPLOAD_TIMED_OUT`, 3: `FILE_TOO_LARGE`, 4: `INVALID_FILE`, 5: `NO_PLUGIN_CLASSES`. The possible values are `1`, `2`, `3`, `4` and `5`.",
 			},
 			"verify_error_message": schema.StringAttribute{
 				Computed:            true,

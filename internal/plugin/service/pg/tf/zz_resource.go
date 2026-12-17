@@ -70,6 +70,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Connection info for connecting to the service component. This is a combination of host and port.",
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 					},
+					"deployment_state": schema.StringAttribute{
+						Computed:            true,
+						MarkdownDescription: "Whether the platform serves this port as it is configured. This is a value specific to the `application` service component. `not_deployed`: the platform has no port with this number and protocol, so the host and redirect URIs are those of an earlier deployment. `stale`: the platform has the port, but a custom domain was added or removed since. Both last until the platform has applied the change: while the application is being updated, or, after a change made while it is powered off, until it is powered on. A powered-off application keeps the state the platform last reported, so a port unchanged since is `deployed`. The possible values are `deployed`, `not_deployed` and `stale`.",
+						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+					},
 					"host": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Host name for connecting to the service component.",
@@ -946,7 +951,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								},
 								"max_worker_processes": schema.Int64Attribute{
 									Computed:            true,
-									MarkdownDescription: "Sets the maximum number of background processes that the system can support. The default is `8`. Changing this parameter causes a service restart. Value must be between `8` and `288`.",
+									MarkdownDescription: "Sets the maximum number of background processes that the system can support. The default is `8` (`10 + number of CPU cores` on `pg_lake` services). Changing this parameter causes a service restart. Value must be between `8` and `288`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 									Validators:          []validator.Int64{int64validator.Between(8, 288)},

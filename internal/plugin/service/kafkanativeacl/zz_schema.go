@@ -17,7 +17,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"host": &protocore.Schema{
 				Computed:    true,
-				Description: "The host or `*` for all hosts. Maximum length: `256`. The default value is `*`. Can't be changed after creation.",
+				Description: "The host, a CIDR range such as `10.0.0.0/8`, or `*` for all hosts. Maximum length: `256`. The default value is `*`. Can't be changed after creation.",
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{

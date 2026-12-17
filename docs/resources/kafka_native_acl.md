@@ -21,7 +21,7 @@ resource "aiven_kafka_native_acl" "example" {
   pattern_type    = "LITERAL"                              // Force new
   permission_type = "ALLOW"                                // Force new
   principal       = "User:alice"                           // Force new
-  resource_name   = "consumer-group-1."                    // Force new
+  resource_name   = "events"                               // Force new
   resource_type   = "Topic"                                // Force new
 
   // OPTIONAL FIELDS
@@ -54,7 +54,7 @@ resource "aiven_kafka" "example_kafka" {
 
 ### Optional
 
-- `host` (String) The host or `*` for all hosts. Maximum length: `256`. The default value is `*`. Changing this property forces recreation of the resource.
+- `host` (String) The host, a CIDR range such as `10.0.0.0/8`, or `*` for all hosts. Maximum length: `256`. The default value is `*`. Changing this property forces recreation of the resource.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

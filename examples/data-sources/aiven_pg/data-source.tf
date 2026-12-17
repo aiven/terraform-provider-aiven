@@ -9,6 +9,7 @@ data "aiven_pg" "example" {
     privatelink_connection_id   = "foo"
     component                   = "foo"
     connection_uri              = "foo"
+    deployment_state            = "deployed"
     host                        = "foo"
     kafka_authentication_method = "certificate"
     kafka_ssl_ca                = "letsencrypt"

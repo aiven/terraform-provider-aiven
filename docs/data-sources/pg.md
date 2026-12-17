@@ -23,6 +23,7 @@ data "aiven_pg" "example" {
     privatelink_connection_id   = "foo"
     component                   = "foo"
     connection_uri              = "foo"
+    deployment_state            = "deployed"
     host                        = "foo"
     kafka_authentication_method = "certificate"
     kafka_ssl_ca                = "letsencrypt"
@@ -138,6 +139,7 @@ Read-Only:
 
 - `component` (String) Service component name.
 - `connection_uri` (String) Connection info for connecting to the service component. This is a combination of host and port.
+- `deployment_state` (String) Whether the platform serves this port as it is configured. This is a value specific to the `application` service component. `not_deployed`: the platform has no port with this number and protocol, so the host and redirect URIs are those of an earlier deployment. `stale`: the platform has the port, but a custom domain was added or removed since. Both last until the platform has applied the change: while the application is being updated, or, after a change made while it is powered off, until it is powered on. A powered-off application keeps the state the platform last reported, so a port unchanged since is `deployed`. The possible values are `deployed`, `not_deployed` and `stale`.
 - `host` (String) Host name for connecting to the service component.
 - `kafka_authentication_method` (String) Kafka authentication method. This is a value specific to the `kafka` service component. The possible values are `certificate` and `sasl`.
 - `kafka_ssl_ca` (String) Kafka certificate used. The possible values are `letsencrypt` and `project_ca`.
@@ -299,7 +301,7 @@ Read-Only:
 - `max_standby_streaming_delay` (Number) Max standby streaming delay in milliseconds. The default is `30000` (upstream default).
 - `max_sync_workers_per_subscription` (Number) Maximum number of synchronization workers per subscription. The default is `2`.
 - `max_wal_senders` (Number) PostgreSQL maximum WAL senders. The default is `20`. Changing this parameter causes a service restart.
-- `max_worker_processes` (Number) Sets the maximum number of background processes that the system can support. The default is `8`. Changing this parameter causes a service restart.
+- `max_worker_processes` (Number) Sets the maximum number of background processes that the system can support. The default is `8` (`10 + number of CPU cores` on `pg_lake` services). Changing this parameter causes a service restart.
 - `password_encryption` (String) Chooses the algorithm for encrypting passwords. The possible values are `md5` and `scram-sha-256`.
 - `pg_partman_bgw__dot__interval` (Number) Sets the time interval in seconds to run `pg_partman`'s scheduled tasks. The default is `3600`. Example: `3600`.
 - `pg_partman_bgw__dot__role` (String) Controls which role to use for `pg_partman`'s scheduled background tasks. Example: `myrolename`.
