@@ -4,19 +4,16 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"sync"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/accountteam"
 	"github.com/aiven/go-client-codegen/handler/organization"
+	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/util"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
 )
-
-// permissionLock locks Upsert operation to run conflict validation.
-var permissionLock sync.Mutex
 
 // envPermissionValidateConflict by default is true.
 const (
@@ -29,9 +26,14 @@ var Resource = &protocore.Resource{
 	IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
 	Schema:         patchedSchema(),
 	Read:           readPermission,
-	Create:         createPermission,
-	Update:         updatePermission,
-	Delete:         deletePermission,
+	// A failed refresh must not taint the entire permissions collection.
+	// Replacing it would revoke all direct grants before attempting the PUT.
+	AlreadyExists: protocore.AlreadyExistsUpsert,
+	CheckConflict: validateConflict,
+	ModifyPlan:    modifyPlan,
+	Create:        updatePermission,
+	Update:        updatePermission,
+	Delete:        deletePermission,
 }
 
 // patchedSchema adds "permissions" enum values that are not yet in OpenAPI spec.
@@ -45,18 +47,36 @@ func patchedSchema() *protocore.Schema {
 	return s
 }
 
-func createPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	permissionLock.Lock()
-	defer permissionLock.Unlock()
-	err := validateConflict(ctx, client, d)
-	if err != nil {
-		return err
-	}
+func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
+	return validatePrincipals(d)
+}
 
-	return updatePermission(ctx, client, d)
+// There is no ordering between permission blocks in a Terraform set.
+// Reject conflicting blocks before replacing any grants.
+func validatePrincipals(d protocore.ResourceData) error {
+	type principal struct{ kind, id string }
+	seen := make(map[principal]bool)
+	for _, item := range d.Get("permissions").([]any) {
+		block, _ := item.(map[string]any)
+		key := principal{}
+		key.kind, _ = block["principal_type"].(string)
+		key.id, _ = block["principal_id"].(string)
+		if key.id == "" || key.kind == "" {
+			continue // Computed at apply. Check again before the PUT.
+		}
+		if seen[key] {
+			return fmt.Errorf("use one permissions block for %s %q and specify all its permissions together", key.kind, key.id)
+		}
+		seen[key] = true
+	}
+	return nil
 }
 
 func updatePermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
+	if err := validatePrincipals(d); err != nil {
+		return err
+	}
+
 	var req organization.PermissionsSetIn
 	err := d.Expand(&req)
 	if err != nil {
@@ -71,12 +91,7 @@ func updatePermission(ctx context.Context, client avngen.Client, d protocore.Res
 		return err
 	}
 
-	// Sets ID fields to Read() the resource
-	err = d.SetID(orgID, resourceType, resourceID)
-	if err != nil {
-		return err
-	}
-	return readPermission(ctx, client, d)
+	return d.SetID(orgID, resourceType, resourceID)
 }
 
 func readPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
@@ -89,7 +104,28 @@ func readPermission(ctx context.Context, client avngen.Client, d protocore.Resou
 	if err != nil {
 		return err
 	}
+	// Confirm the entire set before Flatten overwrites the plan. An ordinary
+	// refresh must still report changes made outside Terraform.
+	if d.HasPlan() {
+		var want []organization.PermissionIn
+		if err := protocore.Remarshal(d.Get("permissions"), &want); err != nil {
+			return err
+		}
+		if !permissionsMatch(want, rsp) {
+			return fmt.Errorf("%w: waiting for the requested permissions", protocore.ErrRefreshStateDesired)
+		}
+	}
 	return d.Flatten(&map[string]any{"permissions": rsp})
+}
+
+// Both the permission blocks and the roles within each block are sets.
+func permissionsMatch(want []organization.PermissionIn, got []organization.PermissionOut) bool {
+	return len(want) == len(got) && lo.EveryBy(want, func(w organization.PermissionIn) bool {
+		return lo.ContainsBy(got, func(g organization.PermissionOut) bool {
+			return w.PrincipalId == g.PrincipalId && w.PrincipalType == g.PrincipalType &&
+				lo.ElementsMatch(w.Permissions, g.Permissions)
+		})
+	})
 }
 
 func deletePermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

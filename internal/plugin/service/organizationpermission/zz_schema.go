@@ -7,7 +7,7 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 
 func resourceSchemaInternal() *protocore.Schema {
 	return &protocore.Schema{
-		Description: "Grants [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to a principal for a resource. Permissions can be granted at the organization, organizational unit, and project level. Unit-level permissions aren't shown in the Aiven Console.\n\nTo assign permissions to multiple users and groups on the same combination of organization ID, resource ID and resource type, don't use multiple `aiven_organization_permission` resources. Instead, use multiple permission blocks as in the example usage.\n\n**Do not use the `aiven_project_user` or `aiven_organization_group_project` resources with this resource**.",
+		Description: "Grants [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to a principal for a resource. Permissions can be granted at the organization, organizational unit, and project level. Unit-level permissions aren't shown in the Aiven Console.\n\nTo assign permissions to multiple users and groups on the same combination of organization ID, resource ID and resource type, don't use multiple `aiven_organization_permission` resources. Use one permissions block per user or group, with all their permissions in that block.\n\nThis resource replaces all direct grants on the target. Removing it revokes all direct grants. If a write or the following refresh fails, verify the permissions before retrying. Import any existing grants you intend to manage.\n\n**Do not use the `aiven_project_user` or `aiven_organization_group_project` resources with this resource**.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
 				Computed:    true,
@@ -31,7 +31,7 @@ func resourceSchemaInternal() *protocore.Schema {
 							Type:        protocore.SchemaTypeString,
 						},
 						"permissions": &protocore.Schema{
-							Description: "List of [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to grant\".",
+							Description: "List of [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to grant.",
 							Items: &protocore.Schema{
 								Required: true,
 								Type:     protocore.SchemaTypeString,
