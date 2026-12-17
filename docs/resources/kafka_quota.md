@@ -13,8 +13,8 @@ Creates and manages quotas for an Aiven for Apache Kafka® service user. If a re
 
 ```terraform
 resource "aiven_kafka_quota" "example" {
-  project      = aiven_kafka.example_kafka.project      // e.g. "my-project". Force new
-  service_name = aiven_kafka.example_kafka.service_name // e.g. "my-kafka". Force new
+  project      = aiven_kafka.example.project      // e.g. "my-project". Force new
+  service_name = aiven_kafka.example.service_name // e.g. "my-kafka". Force new
 
   // OPTIONAL FIELDS
   client_id          = "abc123" // Force new
@@ -24,10 +24,10 @@ resource "aiven_kafka_quota" "example" {
   request_percentage = 100
 }
 
-resource "aiven_kafka" "example_kafka" {
-  project      = "my-project"
+resource "aiven_kafka" "example" {
+  project      = "my-project" // Force new
+  service_name = "my-kafka"   // Force new
   plan         = "business-4"
-  service_name = "example-kafka"
 }
 ```
 
