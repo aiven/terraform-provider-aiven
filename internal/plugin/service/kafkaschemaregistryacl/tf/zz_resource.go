@@ -6,11 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -34,7 +32,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("schema_registry_read", "schema_registry_write")},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -45,7 +42,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Schema Registry ACL entry resource name pattern. Length must be between `1` and `249`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
@@ -56,7 +52,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Username. Length must be between `1` and `64`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

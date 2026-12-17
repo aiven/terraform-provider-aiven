@@ -10,9 +10,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "Gets information about an Aiven for OpenSearch® service user.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/username`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/username`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"password": &protocore.Schema{
 				Computed:    true,
@@ -44,6 +45,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"username": &protocore.Schema{
 				Description: "Service username.",
+				MaxLength:   64,
 				Type:        protocore.SchemaTypeString,
 			},
 		},
@@ -55,14 +57,18 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Creates and manages an Aiven for OpenSearch® service user.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/username`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/username`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"password": &protocore.Schema{
 				Computed:       true,
+				ConflictsWith:  []string{"password_wo"},
 				Description:    "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`. Length must be between `8` and `256`.",
+				MaxLength:      256,
+				MinLength:      8,
 				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
@@ -74,24 +80,34 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"password_wo": &protocore.Schema{
+				AlsoRequires:   []string{"password_wo_version"},
+				ConflictsWith:  []string{"password"},
 				Description:    "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
+				MaxLength:      256,
+				MinLength:      8,
 				Sensitive:      true,
+				TerraformOnly:  true,
 				Type:           protocore.SchemaTypeString,
 				WriteOnly:      true,
 				ZeroNotAllowed: true,
 			},
 			"password_wo_version": &protocore.Schema{
+				AlsoRequires:   []string{"password_wo"},
 				Description:    "Version number for `password_wo`. Increment this to rotate the password. Must be >= 1. The field is required with `password_wo`. Minimum value: `1`.",
+				Minimum:        "1",
+				TerraformOnly:  true,
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -113,6 +129,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"username": &protocore.Schema{
 				Description: "Service username. Maximum length: `64`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   64,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

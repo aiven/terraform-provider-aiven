@@ -7,13 +7,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/governanceaccess"
@@ -36,7 +32,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "An enumeration. The possible value is `KAFKA`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("KAFKA")},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -52,7 +47,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The ID of the group that will own the access. Maximum length: `36`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 		},
 		Blocks: map[string]schema.Block{
@@ -85,7 +79,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "The IP address from which a principal is allowed or denied access to the resource. Use `*` for all hosts. Maximum length: `256`. Changing this property forces recreation of the resource.",
 								Optional:            true,
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-								Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 							},
 							"id": schema.StringAttribute{
 								Computed:            true,
@@ -95,7 +88,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "An enumeration. The possible values are `Read` and `Write`. Changing this property forces recreation of the resource.",
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("Read", "Write")},
 							},
 							"pattern_type": schema.StringAttribute{
 								Computed:            true,
@@ -105,7 +97,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "An enumeration. The possible value is `ALLOW`. Changing this property forces recreation of the resource.",
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("ALLOW")},
 							},
 							"principal": schema.StringAttribute{
 								Computed:            true,
@@ -115,19 +106,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "Acl resource name. Maximum length: `256`. Changing this property forces recreation of the resource.",
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 							},
 							"resource_type": schema.StringAttribute{
 								MarkdownDescription: "An enumeration. The possible value is `Topic`. Changing this property forces recreation of the resource.",
 								PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.OneOf("Topic")},
 							},
 						}},
-						Validators: []validator.Set{setvalidator.IsRequired()},
 					}},
 				},
-				Validators: []validator.List{listvalidator.IsRequired(), listvalidator.SizeAtMost(1)},
 			},
 			"timeouts": timeouts.BlockAll(ctx),
 		},

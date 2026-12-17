@@ -7,13 +7,10 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcporgvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -22,7 +19,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"gcp_project_id": schema.StringAttribute{
 				MarkdownDescription: "Google Cloud project ID.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -35,12 +31,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_vpc_id": schema.StringAttribute{
 				MarkdownDescription: "Organization VPC ID.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"peer_vpc": schema.StringAttribute{
 				MarkdownDescription: "Google Cloud VPC network name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"self_link": schema.StringAttribute{
 				Computed:            true,

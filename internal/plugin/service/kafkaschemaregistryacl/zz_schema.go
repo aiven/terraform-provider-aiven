@@ -12,16 +12,19 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"acl_id": &protocore.Schema{
 				Computed:    true,
 				Description: "Kafka Schema Registry ACL ID. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				MaxLength:   40,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/acl_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/acl_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"permission": &protocore.Schema{
 				Computed:    true,
 				Description: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				Enum:        []any{"schema_registry_read", "schema_registry_write"},
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
@@ -31,6 +34,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"resource": &protocore.Schema{
 				Computed:    true,
 				Description: "Schema Registry ACL entry resource name pattern. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				MaxLength:   249,
+				MinLength:   1,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
@@ -44,6 +49,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"username": &protocore.Schema{
 				Computed:    true,
 				Description: "Username. Provide either `acl_id`, or all of `permission`, `resource` and `username` together.",
+				MaxLength:   64,
+				MinLength:   1,
 				Type:        protocore.SchemaTypeString,
 			},
 		},
@@ -61,29 +68,37 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/acl_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/acl_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"permission": &protocore.Schema{
 				Description: "ACL entry for Schema Registry. The possible values are `schema_registry_read` and `schema_registry_write`. Can't be changed after creation.",
+				Enum:        []any{"schema_registry_read", "schema_registry_write"},
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"resource": &protocore.Schema{
 				Description:    "Schema Registry ACL entry resource name pattern. Length must be between `1` and `249`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      249,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -99,6 +114,9 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"username": &protocore.Schema{
 				Description:    "Username. Length must be between `1` and `64`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      64,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,

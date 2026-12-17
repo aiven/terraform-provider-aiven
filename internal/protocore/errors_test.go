@@ -56,6 +56,8 @@ func TestLifecycleFail(t *testing.T) {
 		{name: "conflict", err: fmt.Errorf("x: %w", ErrConflict), kind: KindConflict},
 		{name: "powered off", err: fmt.Errorf("%w: p/s", ErrServicePoweredOff), kind: KindServicePoweredOff},
 		{name: "refresh", err: &Error{Kind: KindRefreshFailed, Err: notFound}, kind: KindRefreshFailed},
+		{name: "invalid", err: ErrInvalid, kind: KindInvalid},
+		{name: "wrapped invalid", err: fmt.Errorf("name: %w", ErrInvalid), kind: KindInvalid},
 		{name: "other", err: errors.New("boom"), kind: KindOther},
 	}
 	for _, tt := range tests {

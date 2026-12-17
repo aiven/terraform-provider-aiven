@@ -11,12 +11,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"gcp_project_id": &protocore.Schema{
 				Description: "Google Cloud project ID.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization.",
@@ -24,10 +26,12 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID.",
+				Format:      protocore.FormatUUID,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_vpc": &protocore.Schema{
 				Description: "Google Cloud VPC network name.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"self_link": &protocore.Schema{
@@ -54,27 +58,35 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"gcp_project_id": &protocore.Schema{
 				Description: "Google Cloud project ID. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/organization_vpc_id/gcp_project_id/peer_vpc`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				ForceNew:    true,
+				Format:      protocore.FormatUUID,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"peer_vpc": &protocore.Schema{
 				Description: "Google Cloud VPC network name. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

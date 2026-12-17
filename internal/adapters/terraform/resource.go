@@ -48,10 +48,6 @@ type ResourceOptions struct {
 
 	// ImportState overrides string-ID import for resources with legacy or nonstandard identifiers.
 	ImportState func(context.Context, avngen.Client, resource.ImportStateRequest, *resource.ImportStateResponse)
-
-	// ConfigValidators implements resource.ResourceWithConfigValidators.
-	// https://developer.hashicorp.com/terraform/plugin/framework/resources/validate-configuration#configvalidators-method
-	ConfigValidators func(ctx context.Context, client avngen.Client) []resource.ConfigValidator
 }
 
 // NewResource panics on invalid options: they are static, so `task generate` catches it when it loads the schema.
@@ -74,13 +70,12 @@ func NewLazyResource(options ResourceOptions) func() resource.Resource {
 }
 
 var (
-	_ resource.Resource                     = (*resourceAdapter)(nil)
-	_ resource.ResourceWithConfigure        = (*resourceAdapter)(nil)
-	_ resource.ResourceWithImportState      = (*resourceAdapter)(nil)
-	_ resource.ResourceWithIdentity         = (*resourceAdapter)(nil)
-	_ resource.ResourceWithValidateConfig   = (*resourceAdapter)(nil)
-	_ resource.ResourceWithConfigValidators = (*resourceAdapter)(nil)
-	_ resource.ResourceWithModifyPlan       = (*resourceAdapter)(nil)
+	_ resource.Resource                   = (*resourceAdapter)(nil)
+	_ resource.ResourceWithConfigure      = (*resourceAdapter)(nil)
+	_ resource.ResourceWithImportState    = (*resourceAdapter)(nil)
+	_ resource.ResourceWithIdentity       = (*resourceAdapter)(nil)
+	_ resource.ResourceWithValidateConfig = (*resourceAdapter)(nil)
+	_ resource.ResourceWithModifyPlan     = (*resourceAdapter)(nil)
 )
 
 type resourceAdapter struct {
@@ -210,13 +205,6 @@ func (a *resourceAdapter) setIdentity(ctx context.Context, state tfsdk.State, id
 	}
 }
 
-func (a *resourceAdapter) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
-	if a.resource.ConfigValidators == nil {
-		return nil
-	}
-	return a.resource.ConfigValidators(ctx, a.client)
-}
-
 func (a *resourceAdapter) ValidateConfig(
 	ctx context.Context,
 	req resource.ValidateConfigRequest,
@@ -230,18 +218,7 @@ func (a *resourceAdapter) ValidateConfig(
 		return
 	}
 
-	if a.resource.ValidateConfig == nil {
-		return
-	}
-
-	if a.client == nil {
-		// By some reason ValidateConfig is called several times.
-		// The first call goes before resourceAdapter.Configure, hence the client is nil.
-		return
-	}
-
 	diags := &rsp.Diagnostics
-	// Some resources might run API calls to validate the configuration.
 	ctx, d, err := a.begin(
 		ctx,
 		diags,
@@ -252,11 +229,7 @@ func (a *resourceAdapter) ValidateConfig(
 		return
 	}
 
-	err = a.hub.Validate(ctx, a.resource.Resource, d)
-	if err != nil {
-		diags.AddError("failed to validate config", err.Error())
-		return
-	}
+	addValidateErrors(diags, a.resource.Resource.Schema, a.hub.Validate(ctx, a.resource.Resource, d))
 }
 
 func (a *resourceAdapter) ModifyPlan(

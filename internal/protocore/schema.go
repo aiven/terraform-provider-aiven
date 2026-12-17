@@ -1,6 +1,9 @@
 package protocore
 
-import "fmt"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 type SchemaType string
 
@@ -86,6 +89,32 @@ type Schema struct {
 
 	// WriteOnly fields are always null in the plan and the state, so Get reads them from the config.
 	WriteOnly bool
+
+	// TerraformOnly fields aren't exposed to other tools, not even as input: the composed id,
+	// a write-only field and the fields required with it, and a deprecated field the API doesn't have.
+	// No other field may require one, see PROTOCORE.md.
+	TerraformOnly bool
+
+	// The rules below check the configuration, see Check. An empty or zero limit is no limit.
+	Minimum   json.Number // of a number, as the spec writes it
+	Maximum   json.Number
+	MinLength int // in characters
+	MaxLength int
+	MinItems  int
+	MaxItems  int
+	Pattern   string
+	Format    Format
+	Enum      []any
+
+	// The groups name sibling fields: ConflictsWith can't be set with this field, AlsoRequires must be;
+	// exactly one (ExactlyOneOf) or at least one (AtLeastOneOf) of this field and the named ones must be set.
+	ConflictsWith []string
+	ExactlyOneOf  []string
+	AtLeastOneOf  []string
+	AlsoRequires  []string
+
+	// ForceNew fields can't change after creation: Terraform plans a replacement, Update fails.
+	ForceNew bool
 }
 
 // IsDefault tells if v, a string, bool or number, is the field's Default.

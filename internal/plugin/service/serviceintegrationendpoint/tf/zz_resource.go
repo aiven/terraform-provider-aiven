@@ -5,11 +5,7 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64planmodifier"
@@ -18,13 +14,11 @@ import (
 	mapplanmodifier "github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegrationendpoint"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -45,13 +39,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Integration endpoint name. Length must be between `1` and `40`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 40)},
 			},
 			"endpoint_type": schema.StringAttribute{
 				MarkdownDescription: "Service integration endpoint type. The possible values are `autoscaler`, `datadog`, `external_aws_cloudwatch_logs`, `external_aws_cloudwatch_metrics`, `external_aws_s3`, `external_azure_blob_storage`, `external_clickhouse`, `external_elasticsearch_logs`, `external_google_cloud_bigquery`, `external_google_cloud_logging`, `external_kafka`, `external_mysql`, `external_object_storage_config`, `external_opensearch_logs`, `external_postgresql`, `external_prometheus`, `external_redis`, `external_schema_registry`, `external_sumologic_logs`, `jolokia`, `opentelemetry`, `prometheus` and `rsyslog`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("autoscaler", "datadog", "external_aws_cloudwatch_logs", "external_aws_cloudwatch_metrics", "external_aws_s3", "external_azure_blob_storage", "external_clickhouse", "external_elasticsearch_logs", "external_google_cloud_bigquery", "external_google_cloud_logging", "external_kafka", "external_mysql", "external_object_storage_config", "external_opensearch_logs", "external_postgresql", "external_prometheus", "external_redis", "external_schema_registry", "external_sumologic_logs", "jolokia", "opentelemetry", "prometheus", "rsyslog")},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -73,20 +65,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						"cap_gb": schema.Int64Attribute{
 							MarkdownDescription: "The maximum total disk size (in gb) to allow autoscaler to scale up to. Value must be between `50` and `9007199254740991`. Example: `300`.",
 							Required:            true,
-							Validators:          []validator.Int64{int64validator.Between(50, 9007199254740991)},
 						},
 						"type": schema.StringAttribute{
 							MarkdownDescription: "Type of autoscale event. The possible values are `autoscale_cpu_fraction` and `autoscale_disk`.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.OneOf("autoscale_cpu_fraction", "autoscale_disk")},
 						},
 					}},
 					PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 						return serviceintegrationendpoint.Resource.Schema
 					})},
-					Validators: []validator.List{listvalidator.SizeBetween(1, 64), listvalidator.IsRequired()},
 				}}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"datadog_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Datadog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -96,7 +84,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Datadog API key. Length must be between `1` and `256`. Must match pattern: `^[A-Za-z0-9]{1,256}$`. Example: `848f30907c15c55d601fe45487cce9b6`.",
 							Required:            true,
 							Sensitive:           true,
-							Validators:          []validator.String{stringvalidator.LengthBetween(1, 256), validators.SensitiveRegexMatches(regexp.MustCompile("^[A-Za-z0-9]{1,256}$"), "must match pattern \"^[A-Za-z0-9]{1,256}$\"")},
 						},
 						"disable_consumer_stats": schema.BoolAttribute{
 							Computed:            true,
@@ -109,35 +96,30 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Extra tags prefix. Defaults to aiven. Maximum length: `64`. Must match pattern: `^[A-Za-z0-9-]{0,64}$`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[A-Za-z0-9-]{0,64}$"), "must match pattern \"^[A-Za-z0-9-]{0,64}$\"")},
 						},
 						"kafka_consumer_check_instances": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Number of separate instances to fetch kafka consumer statistics with. Value must be between `1` and `100`. Example: `8`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(1, 100)},
 						},
 						"kafka_consumer_stats_timeout": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Number of seconds that datadog will wait to get consumer statistics from brokers. Value must be between `2` and `298`. Example: `60`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(2, 298)},
 						},
 						"max_partition_contexts": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Maximum number of partition contexts to send. Value must be between `200` and `200000`. Example: `32000`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(200, 200000)},
 						},
 						"site": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Datadog intake site. Defaults to `datadoghq.com`. The possible values are `ap1.datadoghq.com`, `ap2.datadoghq.com`, `datadoghq.com`, `datadoghq.eu`, `ddog-gov.com`, `us2.ddog-gov.com`, `us3.datadoghq.com` and `us5.datadoghq.com`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.OneOf("ap1.datadoghq.com", "ap2.datadoghq.com", "datadoghq.com", "datadoghq.eu", "ddog-gov.com", "us2.ddog-gov.com", "us3.datadoghq.com", "us5.datadoghq.com")},
 						},
 					},
 					Blocks: map[string]schema.Block{"datadog_tags": schema.ListNestedBlock{
@@ -147,21 +129,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Computed:            true,
 								MarkdownDescription: "Optional tag explanation. Maximum length: `1024`. Example: `Used to tag primary replica metrics`.",
 								Optional:            true,
-								Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 							},
 							"tag": schema.StringAttribute{
 								MarkdownDescription: "Tag format and usage are described here: https://docs.datadoghq.com/getting_started/tagging. Tags with prefix `aiven-` are reserved for Aiven. Length must be between `1` and `200`. Example: `replica:primary`.",
 								Required:            true,
-								Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 							},
 						}},
 						PlanModifiers: []planmodifier.List{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 							return serviceintegrationendpoint.Resource.Schema
 						})},
-						Validators: []validator.List{listvalidator.SizeAtMost(32)},
 					}},
 				},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_aws_cloudwatch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAwsCloudwatchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -169,28 +147,23 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"access_key": schema.StringAttribute{
 						MarkdownDescription: "AWS access key. Required permissions are logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents and logs:DescribeLogStreams. Maximum length: `4096`. Example: `AAAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 					"log_group_name": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "AWS CloudWatch log group name. Length must be between `1` and `512`. Must match pattern: `^[\\.-_/#A-Za-z0-9]+$`. Example: `my-log-group`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 512), stringvalidator.RegexMatches(regexp.MustCompile("^[\\.-_/#A-Za-z0-9]+$"), "must match pattern \"^[\\\\.-_/#A-Za-z0-9]+$\"")},
 					},
 					"region": schema.StringAttribute{
 						MarkdownDescription: "AWS region. Maximum length: `32`. Example: `us-east-1`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(32)},
 					},
 					"secret_key": schema.StringAttribute{
 						MarkdownDescription: "AWS secret key. Maximum length: `4096`. Example: `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_aws_cloudwatch_metrics_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAwsCloudwatchMetrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -198,26 +171,21 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"access_key": schema.StringAttribute{
 						MarkdownDescription: "AWS access key. Required permissions are cloudwatch:PutMetricData. Maximum length: `4096`. Example: `AAAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 					"namespace": schema.StringAttribute{
 						MarkdownDescription: "AWS CloudWatch Metrics Namespace. Length must be between `1` and `255`. Example: `my-metrics-namespace`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 255)},
 					},
 					"region": schema.StringAttribute{
 						MarkdownDescription: "AWS region. Maximum length: `32`. Example: `us-east-1`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(32)},
 					},
 					"secret_key": schema.StringAttribute{
 						MarkdownDescription: "AWS secret key. Maximum length: `4096`. Example: `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_aws_s3_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAwsS3 user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -225,21 +193,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"access_key_id": schema.StringAttribute{
 						MarkdownDescription: "Access Key Id. Maximum length: `128`. Must match pattern: `^[A-Z0-9]+$`. Example: `AAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[A-Z0-9]+$"), "must match pattern \"^[A-Z0-9]+$\"")},
 					},
 					"secret_access_key": schema.StringAttribute{
 						MarkdownDescription: "Secret Access Key. Maximum length: `128`. Must match pattern: `^[A-Za-z0-9/+=]+$`. Example: `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(128), validators.SensitiveRegexMatches(regexp.MustCompile("^[A-Za-z0-9/+=]+$"), "must match pattern \"^[A-Za-z0-9/+=]+$\"")},
 					},
 					"url": schema.StringAttribute{
 						MarkdownDescription: "S3-compatible bucket URL. Maximum length: `2048`. Example: `https://mybucket.s3-myregion.amazonaws.com/mydataset/`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_azure_blob_storage_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalAzureBlobStorage user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -249,21 +213,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Blob path. Maximum length: `1024`. Example: `path/to/blob/file.csv`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 					},
 					"connection_string": schema.StringAttribute{
 						MarkdownDescription: "Azure Blob Storage connection string. Maximum length: `4096`. Must match pattern: `^([a-zA-Z0-9]+)=([^;]+)(?:;([a-zA-Z0-9]+)=([^;]+))*(;)?$`. Example: `AccountName=IDENT;AccountKey=SECRET`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096), validators.SensitiveRegexMatches(regexp.MustCompile("^([a-zA-Z0-9]+)=([^;]+)(?:;([a-zA-Z0-9]+)=([^;]+))*(;)?$"), "must match pattern \"^([a-zA-Z0-9]+)=([^;]+)(?:;([a-zA-Z0-9]+)=([^;]+))*(;)?$\"")},
 					},
 					"container": schema.StringAttribute{
 						MarkdownDescription: "Container. Maximum length: `256`. Example: `container-dev`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_clickhouse_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalClickhouse user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -271,26 +231,21 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"host": schema.StringAttribute{
 						MarkdownDescription: "Hostname or IP address of the server. Maximum length: `255`. Example: `my.server.com`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(255)},
 					},
 					"password": schema.StringAttribute{
 						MarkdownDescription: "Password. Maximum length: `256`. Example: `jjKk45Nnd`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"port": schema.Int64Attribute{
 						MarkdownDescription: "Secure TCP server port. Value must be between `1` and `65535`. Example: `9440`.",
 						Required:            true,
-						Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 					},
 					"username": schema.StringAttribute{
 						MarkdownDescription: "User name. Maximum length: `64`. Example: `default`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_elasticsearch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalElasticsearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -300,19 +255,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "PEM encoded CA certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"index_days_max": schema.Int64Attribute{
 						Computed:            true,
 						MarkdownDescription: "Maximum number of days of logs to keep. Value must be between `1` and `10000`. The default value is `3`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-						Validators:          []validator.Int64{int64validator.Between(1, 10000)},
 					},
 					"index_prefix": schema.StringAttribute{
 						MarkdownDescription: "Elasticsearch index prefix. Length must be between `1` and `1000`. Must match pattern: `^[a-z0-9][a-z0-9-_.]+$`. The default value is `logs`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1000), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9][a-z0-9-_.]+$"), "must match pattern \"^[a-z0-9][a-z0-9-_.]+$\"")},
 					},
 					"timeout": schema.Float64Attribute{
 						Computed:            true,
@@ -324,10 +276,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Elasticsearch connection URL. Length must be between `12` and `2048`. Example: `https://user:passwd@logs.example.com/`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(12, 2048)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_google_cloud_bigquery": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalGoogleCloudBigquery user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -335,16 +285,13 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"project_id": schema.StringAttribute{
 						MarkdownDescription: "GCP project id. Length must be between `6` and `30`. Example: `snappy-photon-12345`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(6, 30)},
 					},
 					"service_account_credentials": schema.StringAttribute{
 						MarkdownDescription: "This is a JSON object with the fields documented in https://cloud.google.com/iam/docs/creating-managing-service-account-keys. Maximum length: `4096`. Example: `{\"type\": \"service_account\", ...`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_google_cloud_logging_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalGoogleCloudLogging user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -352,21 +299,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"log_id": schema.StringAttribute{
 						MarkdownDescription: "Google Cloud Logging log id. Maximum length: `512`. Example: `syslog`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(512)},
 					},
 					"project_id": schema.StringAttribute{
 						MarkdownDescription: "GCP project id. Length must be between `6` and `30`. Example: `snappy-photon-12345`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(6, 30)},
 					},
 					"service_account_credentials": schema.StringAttribute{
 						MarkdownDescription: "This is a JSON object with the fields documented in https://cloud.google.com/iam/docs/creating-managing-service-account-keys. Maximum length: `4096`. Example: `{\"type\": \"service_account\", ...`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_kafka_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalKafka user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -374,14 +317,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"bootstrap_servers": schema.StringAttribute{
 						MarkdownDescription: "Bootstrap servers. Length must be between `3` and `256`. Example: `10.0.0.1:9092,10.0.0.2:9092`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(3, 256)},
 					},
 					"sasl_mechanism": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "SASL mechanism used for connections to the Kafka server. The possible values are `PLAIN`, `SCRAM-SHA-256` and `SCRAM-SHA-512`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("PLAIN", "SCRAM-SHA-256", "SCRAM-SHA-512")},
 					},
 					"sasl_plain_password": schema.StringAttribute{
 						Computed:            true,
@@ -389,33 +330,28 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
 					},
 					"sasl_plain_username": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Username for SASL PLAIN mechanism in the Kafka server. Length must be between `1` and `256`. Example: `admin`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
 					},
 					"security_protocol": schema.StringAttribute{
 						MarkdownDescription: "Security protocol. The possible values are `PLAINTEXT`, `SASL_PLAINTEXT`, `SASL_SSL` and `SSL`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("PLAINTEXT", "SASL_PLAINTEXT", "SASL_SSL", "SSL")},
 					},
 					"ssl_ca_cert": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "PEM-encoded CA certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"ssl_client_cert": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "PEM-encoded client certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"ssl_client_key": schema.StringAttribute{
 						Computed:            true,
@@ -423,17 +359,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"ssl_endpoint_identification_algorithm": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "The endpoint identification algorithm to validate server hostname using server certificate. The possible value is `https`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("https")},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_mysql_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalMysql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -441,40 +374,33 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"host": schema.StringAttribute{
 						MarkdownDescription: "Hostname or IP address of the server. Maximum length: `255`. Example: `my.server.com`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(255)},
 					},
 					"password": schema.StringAttribute{
 						MarkdownDescription: "Password. Maximum length: `256`. Example: `jjKk45Nnd`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"port": schema.Int64Attribute{
 						MarkdownDescription: "Port number of the server. Value must be between `1` and `65535`. Example: `5432`.",
 						Required:            true,
-						Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 					},
 					"ssl_mode": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "SSL Mode. The possible value is `verify-full`. The default value is `verify-full`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("verify-full")},
 					},
 					"ssl_root_cert": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "SSL Root Cert. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"username": schema.StringAttribute{
 						MarkdownDescription: "User name. Maximum length: `256`. Example: `myname`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_object_storage_config_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalObjectStorageConfig user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -485,21 +411,18 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"account_name": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Azure account name (Azure only). Maximum length: `256`. Example: `myazureaccount`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"aws_access_key_id": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "AWS access key ID (S3 only). Maximum length: `128`. Example: `AKIAIOSFODNN7EXAMPLE`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 					},
 					"aws_secret_access_key": schema.StringAttribute{
 						Computed:            true,
@@ -507,14 +430,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 					},
 					"bucket_name": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Bucket name. Maximum length: `256`. Example: `my-thanos-bucket`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"credentials": schema.StringAttribute{
 						Computed:            true,
@@ -522,50 +443,42 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 					},
 					"host": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "S3-compatible endpoint host (S3 only). Maximum length: `2048`. Example: `s3.eu-west-1.amazonaws.com`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 					},
 					"port": schema.Int64Attribute{
 						Computed:            true,
 						MarkdownDescription: "S3-compatible endpoint port (S3 only). Value must be between `1` and `65535`. Example: `443`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-						Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 					},
 					"prefix": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Object storage prefix / path. Maximum length: `256`. Example: `thanos-data/`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"project_id": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "GCP project ID (Google Cloud Storage only). Maximum length: `256`. Example: `my-gcp-project`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"region": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "AWS S3 region (S3 only). Maximum length: `256`. Example: `eu-west-1`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"storage_type": schema.StringAttribute{
 						MarkdownDescription: "Object storage type. The possible values are `azure`, `google` and `s3`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("azure", "google", "s3")},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_opensearch_logs_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalOpensearchLogs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -575,19 +488,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "PEM encoded CA certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"index_days_max": schema.Int64Attribute{
 						Computed:            true,
 						MarkdownDescription: "Maximum number of days of logs to keep. Value must be between `1` and `10000`. The default value is `3`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-						Validators:          []validator.Int64{int64validator.Between(1, 10000)},
 					},
 					"index_prefix": schema.StringAttribute{
 						MarkdownDescription: "OpenSearch index prefix. Length must be between `1` and `1000`. Must match pattern: `^[a-z0-9][a-z0-9-_.]+$`. The default value is `logs`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1000), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9][a-z0-9-_.]+$"), "must match pattern \"^[a-z0-9][a-z0-9-_.]+$\"")},
 					},
 					"timeout": schema.Float64Attribute{
 						Computed:            true,
@@ -599,10 +509,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "OpenSearch connection URL. Length must be between `12` and `2048`. Example: `https://user:passwd@logs.example.com/`.",
 						Required:            true,
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(12, 2048)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_postgresql": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalPostgresql user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -612,12 +520,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Default database. Maximum length: `63`. Must match pattern: `^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$`. Example: `testdb`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$"), "must match pattern \"^[_A-Za-z0-9][-_A-Za-z0-9]{0,62}$\"")},
 					},
 					"host": schema.StringAttribute{
 						MarkdownDescription: "Hostname or IP address of the server. Maximum length: `255`. Example: `my.server.com`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(255)},
 					},
 					"password": schema.StringAttribute{
 						Computed:            true,
@@ -625,19 +531,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"port": schema.Int64Attribute{
 						MarkdownDescription: "Port number of the server. Value must be between `1` and `65535`. Example: `5432`.",
 						Required:            true,
-						Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 					},
 					"ssl_client_certificate": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Client certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"ssl_client_key": schema.StringAttribute{
 						Computed:            true,
@@ -645,29 +548,24 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"ssl_mode": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "SSL mode to use for the connection. Please note that Aiven requires TLS for all connections to external PostgreSQL services. The possible values are `require`, `verify-ca` and `verify-full`. The default value is `verify-full`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("require", "verify-ca", "verify-full")},
 					},
 					"ssl_root_cert": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "SSL Root Cert. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"username": schema.StringAttribute{
 						MarkdownDescription: "User name. Maximum length: `256`. Example: `myname`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_prometheus_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalPrometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -678,24 +576,20 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(8, 256)},
 					},
 					"basic_auth_username": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Prometheus basic authentication username. Length must be between `5` and `32`. Must match pattern: `^[a-z0-9-@_]{5,32}$`. Example: `prom4851`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(5, 32), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9-@_]{5,32}$"), "must match pattern \"^[a-z0-9-@_]{5,32}$\"")},
 					},
 					"service_uri": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Prometheus enabled write endpoint. Maximum length: `2048`. Example: `https://write.example.com/`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"external_schema_registry_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "ExternalSchemaRegistry user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -703,7 +597,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"authentication": schema.StringAttribute{
 						MarkdownDescription: "Authentication method. The possible values are `basic` and `none`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("basic", "none")},
 					},
 					"basic_auth_password": schema.StringAttribute{
 						Computed:            true,
@@ -711,22 +604,18 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"basic_auth_username": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Basic authentication user name. Maximum length: `256`. Example: `avnadmin`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 					"url": schema.StringAttribute{
 						MarkdownDescription: "Schema Registry URL. Maximum length: `2048`. Example: `https://schema-registry.kafka.company.com:28419`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"jolokia_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Jolokia user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -737,17 +626,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(8, 64)},
 					},
 					"basic_auth_username": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Jolokia basic authentication username. Length must be between `5` and `32`. Must match pattern: `^[a-z0-9-@_]{5,32}$`. Example: `jol48k51`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(5, 32), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9-@_]{5,32}$"), "must match pattern \"^[a-z0-9-@_]{5,32}$\"")},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"opentelemetry_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Opentelemetry user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -762,14 +648,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"compression": schema.StringAttribute{
 						MarkdownDescription: "Payload compression. The possible values are `gzip` and `none`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("gzip", "none")},
 					},
 					"encoding_type": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Encoding used for exported metrics. Leave unset to use telegraf's default. The possible values are `json` and `protobuf`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("json", "protobuf")},
 					},
 					"filter_measurements": schema.ListAttribute{
 						Computed:            true,
@@ -777,7 +661,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "If set, only these measurements are sent to this endpoint; everything else is dropped for this destination only, leaving every other destination (other integrations, Prometheus, etc.) unaffected. Matched after bucketing and any `override_measurements` rename, i.e. against the final measurement name as it will appear at the destination (e.g. `kafka`, or `do.databases.kafka` if renamed). Leave unset to export every measurement, same as today. Telegraf's underlying namepass filter treats an empty list the same as unset (both export everything), so an empty list isn't accepted here -- it wouldn't do what it looks like it does.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.List{listvalidator.SizeBetween(1, 1024)},
 					},
 					"headers": schema.MapAttribute{
 						Computed:            true,
@@ -796,15 +679,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"service_address": schema.StringAttribute{
 						MarkdownDescription: "Either a bare `host:port` (OTLP/gRPC, no URL scheme) or an `http://`/`https://` URL (OTLP/HTTP). Maximum length: `2048`. Example: `otel-collector.example.avns.net:4317`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 					},
 					"timeout": schema.Int64Attribute{
 						MarkdownDescription: "Connection timeout in seconds. Value must be between `1` and `30`. Example: `10`.",
 						Required:            true,
-						Validators:          []validator.Int64{int64validator.Between(1, 30)},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"prometheus_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -815,17 +695,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(8, 256)},
 					},
 					"basic_auth_username": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Prometheus basic authentication username. Length must be between `5` and `32`. Must match pattern: `^[a-z0-9-@_]{5,32}$`. Example: `prom4851`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(5, 32), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z0-9-@_]{5,32}$"), "must match pattern \"^[a-z0-9-@_]{5,32}$\"")},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"rsyslog_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Rsyslog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
@@ -835,14 +712,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "PEM encoded CA certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"cert": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "PEM encoded client certificate. Maximum length: `16384`. Example: `-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"escape_newlines": schema.BoolAttribute{
 						Computed:            true,
@@ -853,7 +728,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"format": schema.StringAttribute{
 						MarkdownDescription: "Message format. The possible values are `custom`, `rfc3164` and `rfc5424`. The default value is `rfc5424`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("custom", "rfc3164", "rfc5424")},
 					},
 					"key": schema.StringAttribute{
 						Computed:            true,
@@ -861,21 +735,18 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 						Sensitive:           true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(16384)},
 					},
 					"logline": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Custom syslog message format. Length must be between `1` and `512`. Must match pattern: `^[ -~\\t]+$`. Example: `<%pri%>%timestamp:::date-rfc3339% %HOSTNAME% %app-name% %msg%`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 512), stringvalidator.RegexMatches(regexp.MustCompile("^[ -~\\t]+$"), "must match pattern \"^[ -~\\\\t]+$\"")},
 					},
 					"max_message_size": schema.Int64Attribute{
 						Computed:            true,
 						MarkdownDescription: "Rsyslog max message size. Value must be between `2048` and `2147483647`. The default value is `8192`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-						Validators:          []validator.Int64{int64validator.Between(2048, 2147483647)},
 					},
 					"octet_counted_framing": schema.BoolAttribute{
 						Computed:            true,
@@ -886,26 +757,22 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"port": schema.Int64Attribute{
 						MarkdownDescription: "Rsyslog server port. Value must be between `1` and `65535`. The default value is `514`.",
 						Required:            true,
-						Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 					},
 					"sd": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Structured data block for log message. Maximum length: `1024`. Example: `TOKEN tag=\"LiteralValue\"`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 					},
 					"server": schema.StringAttribute{
 						MarkdownDescription: "Rsyslog server IP address or hostname. Length must be between `4` and `255`. Example: `logs.example.com`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(4, 255)},
 					},
 					"tls": schema.BoolAttribute{
 						MarkdownDescription: "Require TLS. The default value is `true`.",
 						Required:            true,
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},

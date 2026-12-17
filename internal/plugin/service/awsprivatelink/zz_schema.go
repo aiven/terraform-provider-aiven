@@ -20,9 +20,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"principals": &protocore.Schema{
 				Computed:    true,
@@ -80,10 +81,11 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"principals": &protocore.Schema{
 				Description: "ARNs of principals allowed connecting to the service.",
@@ -91,17 +93,21 @@ func resourceSchemaInternal() *protocore.Schema {
 					Required: true,
 					Type:     protocore.SchemaTypeString,
 				},
+				MaxItems:       16,
+				MinItems:       1,
 				Required:       true,
 				Type:           protocore.SchemaTypeSet,
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -114,6 +120,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			"supported_regions": &protocore.Schema{
 				Description: "Allow new connections to the endpoint from these regions, in addition to the region the endpoint is in.",
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				MaxItems:    64,
 				Type:        protocore.SchemaTypeSet,
 			},
 			"timeouts": &protocore.Schema{

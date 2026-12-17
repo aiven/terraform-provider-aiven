@@ -51,7 +51,7 @@ resource "aiven_organization_vpc" "test_validation" {
   cloud_name      = "aws-eu-west-1"
   network_cidr    = "256.256.256.256/24"
 }`,
-				ExpectError: regexp.MustCompile(`must be a valid CIDR Value`),
+				ExpectError: regexp.MustCompile(`must be a valid CIDR`),
 			},
 			{
 				// basic VPC creation

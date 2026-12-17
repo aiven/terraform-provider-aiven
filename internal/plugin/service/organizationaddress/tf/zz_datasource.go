@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -22,7 +20,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"address_id": schema.StringAttribute{
 				MarkdownDescription: "Address ID.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"address_lines": schema.ListAttribute{
 				Computed:            true,
@@ -52,7 +49,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,

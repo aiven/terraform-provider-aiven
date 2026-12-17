@@ -29,6 +29,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"description": &protocore.Schema{
 				Description: "Description. Maximum length: `1000`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1000,
 				Type:        protocore.SchemaTypeString,
 			},
 			"expiry_time": &protocore.Schema{
@@ -40,6 +42,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			"extend_when_used": &protocore.Schema{
 				Computed:    true,
 				Description: "Extend token expiration time when token is used. Only applicable if `max_age_seconds` is specified. The default value is `false`. Can't be changed after creation.",
+				ForceNew:    true,
 				Type:        protocore.SchemaTypeBool,
 			},
 			"full_token": &protocore.Schema{
@@ -50,14 +53,17 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/user_id/token_prefix`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/user_id/token_prefix`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"ip_allowlist": &protocore.Schema{
 				Description: "List of allowed IP ranges. Can't be changed after creation.",
+				ForceNew:    true,
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				MaxItems:    100,
 				Type:        protocore.SchemaTypeSet,
 			},
 			"last_ip": &protocore.Schema{
@@ -86,17 +92,23 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"max_age_seconds": &protocore.Schema{
 				Description:    "Time the token remains valid since creation (or since last use if `extend_when_used` is true). Value must be between `600` and `315360000`. Can't be changed after creation.",
+				ForceNew:       true,
+				Maximum:        "315360000",
+				Minimum:        "600",
 				Type:           protocore.SchemaTypeInt,
 				ZeroNotAllowed: true,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"scopes": &protocore.Schema{
 				Description: "Scopes this token is restricted to if specified. Can't be changed after creation.",
+				ForceNew:    true,
 				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				MaxItems:    100,
 				Type:        protocore.SchemaTypeSet,
 			},
 			"timeouts": &protocore.Schema{
@@ -116,6 +128,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"user_id": &protocore.Schema{
 				Description: "User ID. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

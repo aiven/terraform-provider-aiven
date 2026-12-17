@@ -5,16 +5,10 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -35,7 +29,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`. Length must be between `8` and `256`.",
 				Optional:            true,
 				Sensitive:           true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(8, 256), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("password_wo"))},
 			},
 			"password_encryption_type": schema.StringAttribute{
 				Computed:            true,
@@ -45,13 +38,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
 				Optional:            true,
 				Sensitive:           true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(8, 256), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("password_wo_version")), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("password"))},
 				WriteOnly:           true,
 			},
 			"password_wo_version": schema.Int64Attribute{
 				MarkdownDescription: "Version number for `password_wo`. Increment this to rotate the password. The field is required with `password_wo`. Minimum value: `1`.",
 				Optional:            true,
-				Validators:          []validator.Int64{int64validator.AtLeast(1), int64validator.AlsoRequires(path.MatchRelative().AtParent().AtName("password_wo"))},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -71,37 +62,31 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Service username. Maximum length: `64`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$"), "must match pattern \"^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$\"")},
 			},
 			"valkey_acl_categories": schema.ListAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature. The field is required with `valkey_acl_commands` and `valkey_acl_keys`.",
 				Optional:            true,
-				Validators:          []validator.List{listvalidator.SizeAtMost(256), listvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("valkey_acl_commands"), path.MatchRelative().AtParent().AtName("valkey_acl_keys"))},
 			},
 			"valkey_acl_channels": schema.ListAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Allows and disallows access to pub/sub channels. Entries are defined as standard glob patterns.",
 				Optional:            true,
-				Validators:          []validator.List{listvalidator.SizeAtMost(256)},
 			},
 			"valkey_acl_commands": schema.ListAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`. The field is required with `valkey_acl_categories` and `valkey_acl_keys`.",
 				Optional:            true,
-				Validators:          []validator.List{listvalidator.SizeAtMost(256), listvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("valkey_acl_categories"), path.MatchRelative().AtParent().AtName("valkey_acl_keys"))},
 			},
 			"valkey_acl_databases": schema.ListAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 				Optional:            true,
-				Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 			},
 			"valkey_acl_keys": schema.ListAttribute{
 				ElementType:         types.StringType,
 				MarkdownDescription: "Key access rules. Entries are defined as standard glob patterns. The field is required with `valkey_acl_categories` and `valkey_acl_commands`.",
 				Optional:            true,
-				Validators:          []validator.List{listvalidator.SizeAtMost(256), listvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("valkey_acl_categories"), path.MatchRelative().AtParent().AtName("valkey_acl_commands"))},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

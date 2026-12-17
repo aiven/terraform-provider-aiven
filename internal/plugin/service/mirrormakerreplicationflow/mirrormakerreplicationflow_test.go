@@ -267,7 +267,7 @@ func TestAccAivenMirrorMakerReplicationFlow_invalid_offset_syncs_topic_location(
 		Steps: []resource.TestStep{
 			{
 				PlanOnly:    true,
-				ExpectError: regexp.MustCompile(`Attribute offset_syncs_topic_location value must be one of`),
+				ExpectError: regexp.MustCompile(`(?s)offset_syncs_topic_location.*must be one of "source", "target"`),
 				Config: `
 resource "aiven_mirrormaker_replication_flow" "foo" {
   project                             = "foo"

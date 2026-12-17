@@ -40,6 +40,8 @@ type ResourceData interface {
 	GetOk(key string) (any, bool)
 	// GetConfigOk reads only the config, e.g. to compare a read value with the input.
 	GetConfigOk(key string) (any, bool)
+	// RawConfig returns the config with its Null and Unknown values, see Schema.Check. Don't modify it.
+	RawConfig() map[string]any
 	// GetState reads only the stored values, e.g. the ID fields an Update changes. It panics without state.
 	GetState(key string) any
 	GetStateOk(key string) (any, bool)

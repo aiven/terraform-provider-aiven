@@ -6,15 +6,12 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -33,7 +30,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Service database name. Maximum length: `63`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -46,13 +42,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "PGBouncer pool mode. The possible values are `session`, `statement` and `transaction`. The default value is `transaction`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("session", "statement", "transaction")},
 			},
 			"pool_name": schema.StringAttribute{
 				MarkdownDescription: "PgBouncer connection pool name. Maximum length: `63`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
 			},
 			"pool_size": schema.Int64Attribute{
 				Computed:            true,
@@ -60,7 +54,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Size of PGBouncer's PostgreSQL side connection pool. Value must be between `1` and `10000`. The default value is `10`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-				Validators:          []validator.Int64{int64validator.Between(1, 10000)},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -75,7 +68,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"username": schema.StringAttribute{
 				MarkdownDescription: "Service username. Length must be between `1` and `64`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

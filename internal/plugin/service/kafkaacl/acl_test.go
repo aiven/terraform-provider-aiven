@@ -81,7 +81,7 @@ func TestAccAivenKafkaACL(t *testing.T) {
 				{
 					Config:      testAccKafkaACLWithUser(projectName, serviceName, "user-1", "wrong-permission"),
 					PlanOnly:    true,
-					ExpectError: regexp.MustCompile(`Attribute permission value must be one of`),
+					ExpectError: regexp.MustCompile(`(?s)permission.*must be one of`),
 				},
 			},
 		})
@@ -96,7 +96,7 @@ func TestAccAivenKafkaACL(t *testing.T) {
 					{
 						Config:      testAccKafkaACLWithUser(projectName, serviceName, username, "admin"),
 						PlanOnly:    true,
-						ExpectError: regexp.MustCompile(`Attribute username must match pattern`),
+						ExpectError: regexp.MustCompile(`(?s)username.*must match the pattern`),
 					},
 				},
 			})

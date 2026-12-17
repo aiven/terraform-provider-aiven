@@ -5,16 +5,13 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaacl"
@@ -27,7 +24,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Kafka ACL ID. Provide either `acl_id`, or all of `permission`, `topic` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(40)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -37,7 +33,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Permission of an Aiven Kafka ACL entry, as opposed to a Kafka-native one. The possible values are `admin`, `read`, `readwrite` and `write`. Provide either `acl_id`, or all of `permission`, `topic` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("admin", "read", "readwrite", "write")},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
@@ -51,13 +46,11 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Topic name pattern. Provide either `acl_id`, or all of `permission`, `topic` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 			},
 			"username": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Username. Provide either `acl_id`, or all of `permission`, `topic` and `username` together.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64), stringvalidator.RegexMatches(regexp.MustCompile("^[-._*?A-Za-z0-9]+$"), "must match pattern \"^[-._*?A-Za-z0-9]+$\"")},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

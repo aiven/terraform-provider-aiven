@@ -5,14 +5,8 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
@@ -21,13 +15,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/grafana"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -39,21 +31,18 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Add [disk storage](https://aiven.io/docs/platform/howto/add-storage-space) to the default disk space defined by the `plan`. The increment size depends on the service type, cloud provider and plan; see the `disk_space_step` attribute for the value that applies to your service. The maximum value also depends on the service type and cloud provider. Removing additional storage causes the service nodes to go through a rolling restart, and there might be a short downtime for services without an autoscaler integration or high availability capabilities. The field can be safely removed when autoscaler is enabled without causing any changes. The field conflicts with `disk_space`. Must match pattern: `^[1-9][0-9]*(GiB|G)$`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[1-9][0-9]*(GiB|G)$"), "must match pattern \"^[1-9][0-9]*(GiB|G)$\""), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("disk_space"))},
 			},
 			"cloud_name": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "The cloud provider and region the service is hosted in. The format is `provider-region`, for example: `google-europe-west1`. The [available cloud regions](https://aiven.io/docs/platform/reference/list_of_clouds) can differ per project and service. Changing this value [migrates the service to another cloud provider or region](https://aiven.io/docs/platform/howto/migrate-services-cloud-region). The migration runs in the background and includes a DNS update to redirect traffic to the new region. Most services experience no downtime, but some databases may have a brief interruption during DNS propagation. Length must be between `1` and `256`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
 			},
 			"cmk_id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "UUID of the Customer Managed Key (CMK) used to apply [bring your own key (BYOK) encryption](https://aiven.io/docs/platform/howto/bring-your-own-key) to this service's data at rest. You can register a CMK for an Aiven project using the `aiven_cmk` resource. Removing this attribute doesn't remove the CMK association. To remove it from this service, set this attribute to the all-zero UUID `00000000-0000-0000-0000-000000000000`. Length must be exactly `36`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.LengthBetween(36, 36)},
 			},
 			"components": schema.ListNestedAttribute{
 				Computed:            true,
@@ -117,7 +106,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Service disk space to set. Possible values depend on the service type, the cloud provider and the project. Reducing will result in the service rebalancing. The field conflicts with `additional_disk_space`. Must match pattern: `^[1-9][0-9]*(GiB|G)$`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{terraform.EmptyIsNullPlanModifier()},
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[1-9][0-9]*(GiB|G)$"), "must match pattern \"^[1-9][0-9]*(GiB|G)$\""), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("additional_disk_space"))},
 			},
 			"disk_space_cap": schema.StringAttribute{
 				Computed:            true,
@@ -162,7 +150,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Day of week when maintenance operations should be performed. One monday, tuesday, wednesday, etc. The possible values are `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday` and `sunday`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("friday", "monday", "saturday", "sunday", "thursday", "tuesday", "wednesday")},
 			},
 			"maintenance_window_enabled": schema.BoolAttribute{
 				Computed:            true,
@@ -174,18 +161,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Time of day when maintenance operations should be performed. UTC time in HH:mm:ss format. Must match pattern: `^(2[0-3]|[01][0-9]):[0-5][0-9]:[0-5][0-9]$`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^(2[0-3]|[01][0-9]):[0-5][0-9]:[0-5][0-9]$"), "must match pattern \"^(2[0-3]|[01][0-9]):[0-5][0-9]:[0-5][0-9]$\"")},
 			},
 			"plan": schema.StringAttribute{
 				MarkdownDescription: "Plans define the computing resources allocated for the service. The plan names lowercase alphanumeric values in the format `TIER-MEMORY`, for example: `business-8` or `startup-32`. The available options can be seen on the [Aiven pricing page](https://aiven.io/pricing). Kafka Classic plan names are shown in the [Aiven Console](https://console.aiven.io). When changing to a smaller plan, the new plan must have enough disk space to store all current data. Switching to a plan with fewer nodes is not supported for all services. Length must be between `1` and `128`. Must match pattern: `^[a-z][a-z0-9_-]*[a-z0-9]$`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 128), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][a-z0-9_-]*[a-z0-9]$"), "must match pattern \"^[a-z][a-z0-9_-]*[a-z0-9]$\"")},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "The name of the project this resource belongs to. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,
@@ -202,7 +186,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Specifies the actual name of the service. The name cannot be changed later without destroying and re-creating the service so name should be picked based on intended service usage rather than current attributes. Length must be between `1` and `64`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 			"service_password": schema.StringAttribute{
 				Computed:            true,
@@ -241,7 +224,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				ElementType:         types.StringType,
 				MarkdownDescription: "Static IPs that are going to be associated with this service. Once a static ip resource is in the `assigned` state it cannot be unbound from the node again. Please assign a value using the `toset` function. The default value is `[]`.",
 				Optional:            true,
-				Validators:          []validator.Set{setvalidator.SizeAtMost(128)},
 			},
 			"termination_protection": schema.BoolAttribute{
 				Computed:            true,
@@ -262,7 +244,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Additional Cloud Regions for Backup Replication.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"alerting_enabled": schema.BoolAttribute{
 							Computed:            true,
@@ -276,21 +257,18 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Default error or timeout setting for new alerting rules. The possible values are `alerting` and `keep_state`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.OneOf("alerting", "keep_state")},
 						},
 						"alerting_max_annotations_to_keep": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Max number of alert annotations that Grafana stores. 0 (default) keeps all alert annotations. Maximum value: `1000000`. Example: `0`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.AtMost(1000000)},
 						},
 						"alerting_nodata_or_nullvalues": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Default value for 'no data or null values' for new alerting rules. The possible values are `alerting`, `keep_state`, `no_data` and `ok`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.OneOf("alerting", "keep_state", "no_data", "ok")},
 						},
 						"allow_embedding": schema.BoolAttribute{
 							Computed:            true,
@@ -309,14 +287,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Cookie SameSite attribute: `strict` prevents sending cookie for cross-site requests, effectively disabling direct linking from other sites to Grafana. `lax` is the default value. The possible values are `lax`, `none` and `strict`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.OneOf("lax", "none", "strict")},
 						},
 						"custom_domain": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Serve the web frontend using a custom CNAME pointing to the Aiven DNS name. When you set a custom domain for a service deployed in a VPC, the service certificate is only created for the `public-*` hostname and the custom domain. Maximum length: `255`. Example: `grafana.example.org`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(255)},
 						},
 						"dashboard_previews_enabled": schema.BoolAttribute{
 							Computed:            true,
@@ -337,14 +313,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Signed sequence of decimal numbers, followed by a unit suffix (ms, s, m, h, d), e.g. 30s, 1h. Maximum length: `16`. Must match pattern: `^[0-9]+(ms|s|m|h|d)$`. Example: `5s`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(16), stringvalidator.RegexMatches(regexp.MustCompile("^[0-9]+(ms|s|m|h|d)$"), "must match pattern \"^[0-9]+(ms|s|m|h|d)$\"")},
 						},
 						"dashboards_versions_to_keep": schema.Int64Attribute{
 							Computed:            true,
 							MarkdownDescription: "Dashboard versions to keep per dashboard. Value must be between `1` and `100`. Example: `20`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(1, 100)},
 						},
 						"dataproxy_send_user_header": schema.BoolAttribute{
 							Computed:            true,
@@ -357,7 +331,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Timeout for data proxy requests in seconds. Value must be between `15` and `90`. Example: `30`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-							Validators:          []validator.Int64{int64validator.Between(15, 90)},
 						},
 						"disable_gravatar": schema.BoolAttribute{
 							Computed:            true,
@@ -376,7 +349,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Google Analytics ID. Maximum length: `64`. Must match pattern: `^(G|UA|YT|MO)-[a-zA-Z0-9-]+$`. Example: `UA-123456-4`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^(G|UA|YT|MO)-[a-zA-Z0-9-]+$"), "must match pattern \"^(G|UA|YT|MO)-[a-zA-Z0-9-]+$\"")},
 						},
 						"grafana_version": schema.StringAttribute{
 							Computed:            true,
@@ -391,7 +363,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter_object` and `ip_filter_string`. The default value is `[0.0.0.0/0 ::/0]`. **Deprecated**: Deprecated. Use `ip_filter_string` instead.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Set{terraform.IPFilterPlanModifier()},
-							Validators:          []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter_object"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"ip_filter_string": schema.SetAttribute{
 							Computed:            true,
@@ -399,7 +370,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter` and `ip_filter_object`. The default value is `[0.0.0.0/0 ::/0]`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.Set{terraform.IPFilterPlanModifier()},
-							Validators:          []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_object"))},
 						},
 						"metrics_disable_total_stats": schema.BoolAttribute{
 							Computed:            true,
@@ -424,14 +394,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Name of another project to fork a service from. This has effect only when a new service is being created. Maximum length: `63`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherprojectname`. Changing this property forces recreation of the resource.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"recovery_basebackup_name": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Name of the basebackup to restore in forked service. Maximum length: `128`. Must match pattern: `^[a-zA-Z0-9-_:.]+$`. Example: `backup-20191112t091354293891z`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9-_:.]+$"), "must match pattern \"^[a-zA-Z0-9-_:.]+$\"")},
 						},
 						"service_log": schema.BoolAttribute{
 							Computed:            true,
@@ -444,7 +412,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Name of another service to fork from. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"static_ips": schema.BoolAttribute{
 							Computed:            true,
@@ -469,7 +436,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							MarkdownDescription: "Set role for new signups. Defaults to Viewer. The possible values are `Admin`, `Editor` and `Viewer`.",
 							Optional:            true,
 							PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-							Validators:          []validator.String{stringvalidator.OneOf("Admin", "Editor", "Viewer")},
 						},
 						"viewers_can_edit": schema.BoolAttribute{
 							Computed:            true,
@@ -500,7 +466,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Allowed domains.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"allowed_groups": schema.ListAttribute{
 									Computed:            true,
@@ -508,23 +473,19 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Require users to belong to one of given groups.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"auth_url": schema.StringAttribute{
 									MarkdownDescription: "Authorization URL. Maximum length: `2048`. Example: `https://login.microsoftonline.com/<AZURE_TENANT_ID>/oauth2/v2.0/authorize`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"client_id": schema.StringAttribute{
 									MarkdownDescription: "Client ID from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `b1ba0bf54a4c2c0a1c29`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), stringvalidator.RegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"client_secret": schema.StringAttribute{
 									MarkdownDescription: "Client secret from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `bfa6gea4f129076761dcba8ce5e1e406bd83af7b`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), validators.SensitiveRegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"org_mapping": schema.ListAttribute{
 									Computed:            true,
@@ -532,7 +493,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Map Azure AD groups to Grafana organizations and roles. Each entry is `<group object ID>:<organization ID>:<role>`. Use `*` as the group to match all users, or as the organization to match all organizations. The role defaults to Viewer. Users matching at least one entry are removed from organizations they are not mapped to.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"skip_org_role_sync": schema.BoolAttribute{
 									Computed:            true,
@@ -543,10 +503,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								"token_url": schema.StringAttribute{
 									MarkdownDescription: "Token URL. Maximum length: `2048`. Example: `https://login.microsoftonline.com/<AZURE_TENANT_ID>/oauth2/v2.0/token`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"auth_generic_oauth": schema.ListNestedBlock{
 							MarkdownDescription: "Generic OAuth integration.",
@@ -563,7 +521,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Allowed domains.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"allowed_organizations": schema.ListAttribute{
 									Computed:            true,
@@ -571,17 +528,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Require user to be member of one of the listed organizations.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"api_url": schema.StringAttribute{
 									MarkdownDescription: "API URL. Maximum length: `2048`. Example: `https://yourprovider.com/api`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"auth_url": schema.StringAttribute{
 									MarkdownDescription: "Authorization URL. Maximum length: `2048`. Example: `https://yourprovider.com/oauth/authorize`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"auto_login": schema.BoolAttribute{
 									Computed:            true,
@@ -592,20 +546,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								"client_id": schema.StringAttribute{
 									MarkdownDescription: "Client ID from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `b1ba0bf54a4c2c0a1c29`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), stringvalidator.RegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"client_secret": schema.StringAttribute{
 									MarkdownDescription: "Client secret from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `bfa6gea4f129076761dcba8ce5e1e406bd83af7b`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), validators.SensitiveRegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"name": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Name of the OAuth integration. Maximum length: `128`. Example: `My authentication`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 								},
 								"scopes": schema.ListAttribute{
 									Computed:            true,
@@ -613,12 +564,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "OAuth scopes.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"token_url": schema.StringAttribute{
 									MarkdownDescription: "Token URL. Maximum length: `2048`. Example: `https://yourprovider.com/oauth/token`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"use_refresh_token": schema.BoolAttribute{
 									Computed:            true,
@@ -627,7 +576,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"auth_github": schema.ListNestedBlock{
 							MarkdownDescription: "Github Auth integration.",
@@ -644,7 +592,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Require users to belong to one of given organizations.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"auto_login": schema.BoolAttribute{
 									Computed:            true,
@@ -655,13 +602,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								"client_id": schema.StringAttribute{
 									MarkdownDescription: "Client ID from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `b1ba0bf54a4c2c0a1c29`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), stringvalidator.RegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"client_secret": schema.StringAttribute{
 									MarkdownDescription: "Client secret from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `bfa6gea4f129076761dcba8ce5e1e406bd83af7b`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), validators.SensitiveRegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"skip_org_role_sync": schema.BoolAttribute{
 									Computed:            true,
@@ -675,10 +620,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Require users to belong to one of given team IDs.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"auth_gitlab": schema.ListNestedBlock{
 							MarkdownDescription: "GitLab Auth integration.",
@@ -693,42 +636,35 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									ElementType:         types.StringType,
 									MarkdownDescription: "Require users to belong to one of given groups.",
 									Required:            true,
-									Validators:          []validator.List{listvalidator.SizeAtMost(50)},
 								},
 								"api_url": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "This only needs to be set when using self hosted GitLab. Maximum length: `2048`. Example: `https://gitlab.com/api/v4`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"auth_url": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "This only needs to be set when using self hosted GitLab. Maximum length: `2048`. Example: `https://gitlab.com/oauth/authorize`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"client_id": schema.StringAttribute{
 									MarkdownDescription: "Client ID from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `b1ba0bf54a4c2c0a1c29`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), stringvalidator.RegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"client_secret": schema.StringAttribute{
 									MarkdownDescription: "Client secret from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `bfa6gea4f129076761dcba8ce5e1e406bd83af7b`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), validators.SensitiveRegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"token_url": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "This only needs to be set when using self hosted GitLab. Maximum length: `2048`. Example: `https://gitlab.com/oauth/token`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"auth_google": schema.ListNestedBlock{
 							MarkdownDescription: "Google Auth integration.",
@@ -743,21 +679,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									ElementType:         types.StringType,
 									MarkdownDescription: "Domains allowed to sign-in to this Grafana.",
 									Required:            true,
-									Validators:          []validator.List{listvalidator.SizeAtMost(64)},
 								},
 								"client_id": schema.StringAttribute{
 									MarkdownDescription: "Client ID from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `b1ba0bf54a4c2c0a1c29`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), stringvalidator.RegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 								"client_secret": schema.StringAttribute{
 									MarkdownDescription: "Client secret from provider. Maximum length: `1024`. Must match pattern: `^[\\040-\\176]+$`. Example: `bfa6gea4f129076761dcba8ce5e1e406bd83af7b`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024), validators.SensitiveRegexMatches(regexp.MustCompile("^[\\040-\\176]+$"), "must match pattern \"^[\\\\040-\\\\176]+$\"")},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"date_formats": schema.ListNestedBlock{
 							MarkdownDescription: "Grafana date format specifications.",
@@ -767,59 +699,50 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Default time zone for user preferences. Value `browser` uses browser local time zone. Maximum length: `64`. Must match pattern: `(?i)^([a-zA-Z_]+/){1,2}[a-zA-Z_-]+$|^(Etc/)?(UTC|GMT)([+-](\\d){1,2})?$|^(Factory)$|^(browser)$`. Example: `Europe/Helsinki`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("(?i)^([a-zA-Z_]+/){1,2}[a-zA-Z_-]+$|^(Etc/)?(UTC|GMT)([+-](\\d){1,2})?$|^(Factory)$|^(browser)$"), "must match pattern \"(?i)^([a-zA-Z_]+/){1,2}[a-zA-Z_-]+$|^(Etc/)?(UTC|GMT)([+-](\\\\d){1,2})?$|^(Factory)$|^(browser)$\"")},
 								},
 								"full_date": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string for cases where full date is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `YYYY MM DD`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_day": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring day accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `MM/DD`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_hour": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring hour accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `MM/DD HH:mm`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_minute": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring minute accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `HH:mm`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_month": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring month accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `YYYY-MM`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_second": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring second accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `HH:mm:ss`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 								"interval_year": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Moment.js style format string used when a time requiring year accuracy is shown. Maximum length: `128`. Must match pattern: `^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$`. Example: `YYYY`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$"), "must match pattern \"^(([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|LTS|LT|LL?L?L?|l{1,4}|[-+/T,;.: ]?)*)$\"")},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"external_image_storage": schema.ListNestedBlock{
 							MarkdownDescription: "External image store settings.",
@@ -827,26 +750,21 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								"access_key": schema.StringAttribute{
 									MarkdownDescription: "S3 access key. Requires permissions to the S3 bucket for the s3:PutObject and s3:PutObjectAcl actions. Maximum length: `4096`. Must match pattern: `^[A-Z0-9]+$`. Example: `AAAAAAAAAAAAAAAAAAA`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(4096), stringvalidator.RegexMatches(regexp.MustCompile("^[A-Z0-9]+$"), "must match pattern \"^[A-Z0-9]+$\"")},
 								},
 								"bucket_url": schema.StringAttribute{
 									MarkdownDescription: "Bucket URL for S3. Maximum length: `2048`. Example: `https://grafana.s3-ap-southeast-2.amazonaws.com/`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(2048)},
 								},
 								"provider": schema.StringAttribute{
 									MarkdownDescription: "External image store provider. The possible value is `s3`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.OneOf("s3")},
 								},
 								"secret_key": schema.StringAttribute{
 									MarkdownDescription: "S3 secret key. Maximum length: `4096`. Must match pattern: `^[A-Za-z0-9/+=]+$`. Example: `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`.",
 									Required:            true,
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(4096), validators.SensitiveRegexMatches(regexp.MustCompile("^[A-Za-z0-9/+=]+$"), "must match pattern \"^[A-Za-z0-9/+=]+$\"")},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"ip_filter_object": schema.SetNestedBlock{
 							MarkdownDescription: "Allow incoming connections from CIDR address block, e.g. `10.20.0.0/16`. The field conflicts with `ip_filter` and `ip_filter_string`. The default value is `[0.0.0.0/0 ::/0]`.",
@@ -855,18 +773,15 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Computed:            true,
 									MarkdownDescription: "Description for IP filter list entry. Maximum length: `1024`. Example: `Production service IP range`.",
 									Optional:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 								},
 								"network": schema.StringAttribute{
 									MarkdownDescription: "CIDR address block. Maximum length: `43`. Example: `10.20.0.0/16`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(43)},
 								},
 							}},
 							PlanModifiers: []planmodifier.Set{terraform.UserConfigItemsPlanModifier(func() *protocore.Schema {
 								return grafana.Resource.Schema
 							})},
-							Validators: []validator.Set{setvalidator.SizeAtMost(8000), setvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("ip_filter"), path.MatchRelative().AtParent().AtName("ip_filter_string"))},
 						},
 						"private_access": schema.ListNestedBlock{
 							MarkdownDescription: "Allow access to selected service ports from private networks.",
@@ -876,7 +791,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 							}}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"privatelink_access": schema.ListNestedBlock{
 							MarkdownDescription: "Allow access to selected service components through Privatelink.",
@@ -886,7 +800,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 							}}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"public_access": schema.ListNestedBlock{
 							MarkdownDescription: "Allow access to selected service ports from the public Internet.",
@@ -896,7 +809,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								Optional:            true,
 								PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 							}}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 						"smtp_server": schema.ListNestedBlock{
 							MarkdownDescription: "SMTP server settings.",
@@ -904,19 +816,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 								"from_address": schema.StringAttribute{
 									MarkdownDescription: "Address used for sending emails. Maximum length: `254`. Example: `yourgrafanauser@yourdomain.example.com`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(254)},
 								},
 								"from_name": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Name used in outgoing emails, defaults to Grafana. Maximum length: `128`. Must match pattern: `^[^\\x00-\\x1F]+$`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(128), stringvalidator.RegexMatches(regexp.MustCompile("^[^\\x00-\\x1F]+$"), "must match pattern \"^[^\\\\x00-\\\\x1F]+$\"")},
 								},
 								"host": schema.StringAttribute{
 									MarkdownDescription: "Server hostname or IP. Maximum length: `255`. Example: `smtp.example.com`.",
 									Required:            true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(255)},
 								},
 								"password": schema.StringAttribute{
 									Computed:            true,
@@ -924,12 +833,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 									Sensitive:           true,
-									Validators:          []validator.String{stringvalidator.LengthAtMost(255), validators.SensitiveRegexMatches(regexp.MustCompile("^[^\\x00-\\x1F]+$"), "must match pattern \"^[^\\\\x00-\\\\x1F]+$\"")},
 								},
 								"port": schema.Int64Attribute{
 									MarkdownDescription: "SMTP server port. Value must be between `1` and `65535`. Example: `25`.",
 									Required:            true,
-									Validators:          []validator.Int64{int64validator.Between(1, 65535)},
 								},
 								"skip_verify": schema.BoolAttribute{
 									Computed:            true,
@@ -942,21 +849,17 @@ func resourceSchema(ctx context.Context) schema.Schema {
 									MarkdownDescription: "Either OpportunisticStartTLS, MandatoryStartTLS or NoStartTLS. Default is OpportunisticStartTLS. The possible values are `MandatoryStartTLS`, `NoStartTLS` and `OpportunisticStartTLS`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.OneOf("MandatoryStartTLS", "NoStartTLS", "OpportunisticStartTLS")},
 								},
 								"username": schema.StringAttribute{
 									Computed:            true,
 									MarkdownDescription: "Username for SMTP authentication. Maximum length: `255`. Must match pattern: `^[^\\x00-\\x1F]+$`. Example: `smtpuser`.",
 									Optional:            true,
 									PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-									Validators:          []validator.String{stringvalidator.LengthAtMost(255), stringvalidator.RegexMatches(regexp.MustCompile("^[^\\x00-\\x1F]+$"), "must match pattern \"^[^\\\\x00-\\\\x1F]+$\"")},
 								},
 							}},
-							Validators: []validator.List{listvalidator.SizeAtMost(1)},
 						},
 					},
 				},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"service_integrations": schema.SetNestedBlock{
 				MarkdownDescription: "Service integrations to specify when creating a service. Not applied after initial service creation.",
@@ -989,9 +892,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{"email": schema.StringAttribute{
 					MarkdownDescription: "An email address to contact for technical issues. Maximum length: `254`.",
 					Required:            true,
-					Validators:          []validator.String{stringvalidator.LengthAtMost(254)},
 				}}},
-				Validators: []validator.Set{setvalidator.SizeAtMost(10)},
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},

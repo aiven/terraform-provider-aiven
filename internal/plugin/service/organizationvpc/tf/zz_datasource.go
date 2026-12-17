@@ -7,13 +7,10 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationvpc"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -42,12 +39,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"organization_vpc_id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the Aiven Organization VPC.",
 				Required:            true,
-				Validators:          []validator.String{validators.UUID()},
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,

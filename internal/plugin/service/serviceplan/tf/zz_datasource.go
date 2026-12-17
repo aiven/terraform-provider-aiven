@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceplan"
@@ -25,7 +23,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"cloud_name": schema.StringAttribute{
 				MarkdownDescription: "Cloud region name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 			},
 			"disk_space_cap_mb": schema.Int64Attribute{
 				Computed:            true,
@@ -66,12 +63,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"service_plan": schema.StringAttribute{
 				MarkdownDescription: "Service plan name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"service_type": schema.StringAttribute{
 				MarkdownDescription: "Service type code.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 			"shard_count": schema.Int64Attribute{
 				Computed:            true,

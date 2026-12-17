@@ -5,16 +5,10 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -28,12 +22,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `255`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(255), stringvalidator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("client_id"), path.MatchRelative().AtParent().AtName("user"))},
 			},
 			"consumer_byte_rate": schema.Int64Attribute{
 				MarkdownDescription: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
 				Optional:            true,
-				Validators:          []validator.Int64{int64validator.AtMost(1073741824), int64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -42,7 +34,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"producer_byte_rate": schema.Int64Attribute{
 				MarkdownDescription: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",
 				Optional:            true,
-				Validators:          []validator.Int64{int64validator.AtMost(1073741824), int64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -52,7 +43,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"request_percentage": schema.Float64Attribute{
 				MarkdownDescription: "Sets the maximum percentage of CPU time that a client group can use on request handler I/O and network threads per broker within a quota window. Exceeding this limit triggers throttling. The quota, expressed as a percentage, also indicates the total allowable CPU usage for the client groups sharing the quota. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `100`.",
 				Optional:            true,
-				Validators:          []validator.Float64{float64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
@@ -63,7 +53,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `64`. Must match pattern: `^(\\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^(\\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$"), "must match pattern \"^(\\\\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$\""), stringvalidator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("client_id"), path.MatchRelative().AtParent().AtName("user"))},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

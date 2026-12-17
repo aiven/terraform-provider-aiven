@@ -6,11 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -28,7 +26,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Current os-sec-admin password. Length must be between `8` and `256`.",
 				Required:            true,
 				Sensitive:           true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(8, 256)},
 			},
 			"available": schema.BoolAttribute{
 				Computed:            true,

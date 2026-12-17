@@ -210,6 +210,15 @@ func (a *OAAdditionalProperties) UnmarshalJSON(b []byte) error {
 
 // numberToInt converts a JSON number, rounding a fraction up or down.
 // Clamps to the int range: out-of-range float to int conversion is platform-dependent.
+// numberValue returns n as an int, or as a float64 when it has a fraction.
+func numberValue(n json.Number) any {
+	if i, err := n.Int64(); err == nil {
+		return int(i)
+	}
+	f, _ := n.Float64()
+	return f
+}
+
 func numberToInt(n json.Number, roundUp bool) int {
 	if i, err := n.Int64(); err == nil {
 		return int(i)
