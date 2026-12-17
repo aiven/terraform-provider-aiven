@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
@@ -82,7 +83,7 @@ func (rep *repository) exists(ctx context.Context, project, service, topic strin
 	// Create functions run in parallel need to lock the name before create
 	// Otherwise they may run into conflict
 	if acquire {
-		rep.created[newKey(project, service, topic)] = rep.now()
+		rep.created[newKey(project, service, topic)] = time.Time{} // Create is still in progress
 	}
 	return errNotFound
 }
@@ -108,7 +109,7 @@ func (rep *repository) dropMissing(ctx context.Context, project, service string,
 	listedAt := rep.listed[newKey(project, service)].started
 	for _, r := range reqs {
 		key := newKey(r.project, r.service, r.topic)
-		if created, ok := rep.created[key]; ok && listedAt.Sub(created) > rep.listLag {
+		if created := rep.created[key]; !created.IsZero() && listedAt.Sub(created) > rep.listLag {
 			delete(rep.created, key)
 		}
 	}
