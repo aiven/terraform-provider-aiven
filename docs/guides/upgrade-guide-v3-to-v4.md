@@ -186,6 +186,17 @@ Upstream references:
 -   [Migrating computed blocks](https://developer.hashicorp.com/terraform/plugin/framework/migrating/attributes-blocks/blocks-computed):
     HashiCorp recommends nested attributes in place of computed blocks.
 
+### Read older state before the first refresh
+
+If `terraform show -json` reports an unsupported attribute after an upgrade, check which resource or data
+source it names. For example, older versions saved unused fields such as `references` on the
+`aiven_kafka_schema_configuration` data source. You can refresh that state without changing the policy in Aiven.
+
+1.  Back up your state securely and run `terraform plan -refresh-only`.
+2.  Check the proposed changes, especially any resources Terraform would remove from state.
+3.  If the changes are expected, run `terraform apply -refresh-only`, review the plan again and confirm it.
+4.  Retry `terraform show -json`.
+
 ### Apply the changes
 
 Removing a block from the state doesn't change the settings in Aiven. User config options can't be reset to their
