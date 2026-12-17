@@ -375,10 +375,19 @@ resource "aiven_valkey_user" "foo" {
 					),
 				},
 				{
-					// dropping the attribute grants all databases again
+					// Removing the option preserves the current database restriction.
 					Config: testAccValkeyUserACL(projectName, serviceName, userName, ""),
 					Check: resource.ComposeTestCheckFunc(
-						resource.TestCheckNoResourceAttr(resourceName, "valkey_acl_databases.#"),
+						resource.TestCheckResourceAttr(resourceName, "valkey_acl_databases.0", "resetdbs"),
+						databasesInAiven("resetdbs"),
+					),
+				},
+				{
+					// Only an explicit empty list clears the restriction.
+					Config: testAccValkeyUserACL(projectName, serviceName, userName, `
+  valkey_acl_databases = []`),
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr(resourceName, "valkey_acl_databases.#", "0"),
 						databasesInAiven(),
 					),
 				},

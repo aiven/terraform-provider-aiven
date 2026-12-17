@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -92,9 +93,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.List{listvalidator.SizeAtMost(256), listvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("valkey_acl_categories"), path.MatchRelative().AtParent().AtName("valkey_acl_keys"))},
 			},
 			"valkey_acl_databases": schema.ListAttribute{
+				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
+				MarkdownDescription: "Database IDs the user can access. Requires Valkey `9.1` or later. Omitting this setting preserves an existing user's database access. A new user has access to all databases by default. Set an empty list or a single `alldbs` entry to grant all databases, or a single `resetdbs` entry to grant none.",
 				Optional:            true,
+				PlanModifiers:       []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 				Validators:          []validator.List{listvalidator.SizeAtMost(1024)},
 			},
 			"valkey_acl_keys": schema.ListAttribute{

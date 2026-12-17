@@ -22,10 +22,19 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	return serviceuser.Update(ctx, client, d, expandModifier(ctx, client))
 }
 
-// expandModifier sends [] for the unset ACLs rather than omitting them.
-// Expand nests them under access_control afterwards.
+// Only send the ACLs that changed. Keep an explicit empty list when clearing one.
 func expandModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
-	return forceACLSlices
+	return modifiers.ComposeMapModifiers(forceACLSlices, func(d protocore.ResourceData, dto map[string]any) error {
+		if d.IsNewResource() {
+			return nil
+		}
+		for key, sch := range d.Schema().Properties {
+			if sch.HoistedFrom == serviceuser.AccessControlField && !d.HasChange(key) {
+				delete(dto, key)
+			}
+		}
+		return nil
+	})
 }
 
 // flattenModifier sets the ACLs the API omits to [].
@@ -36,7 +45,7 @@ func flattenModifier(_ context.Context, _ avngen.Client) protocore.MapModifier {
 }
 
 // forceACLSlices applies forceSlice to the list ACLs hoisted from access_control.
-// On expand, the API applies the default policy to an omitted ACL, and none to [].
+// On create the defaults for omitted lists can differ from explicit empty lists.
 func forceACLSlices(d protocore.ResourceData, dto map[string]any) error {
 	for key, sch := range d.Schema().Properties {
 		isList := sch.Type == protocore.SchemaTypeList || sch.Type == protocore.SchemaTypeSet
