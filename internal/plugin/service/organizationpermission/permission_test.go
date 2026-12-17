@@ -126,7 +126,8 @@ func TestAccAivenOrganizationPermission_conflict(t *testing.T) {
 		CheckDestroy:             acc.TestAccCheckBillingGroupsDestroyed,
 		Steps: []resource.TestStep{
 			{
-				ExpectError: regexp.MustCompile("already has permissions configured"),
+				// The second create can find the remote grants or the first create's local claim.
+				ExpectError: regexp.MustCompile(`(?s)already\s+has permissions configured|aiven_organization_permission organization_id=.+resource_id=.+already exists`),
 				Config: fmt.Sprintf(`
 data "aiven_organization" "org" {
   name = %[1]q
