@@ -11,7 +11,8 @@ func (r *Resource) checksExisting() bool {
 }
 
 func (r *Resource) conflictKey(d ResourceData) string {
-	values := []string{r.TypeName}
+	values := make([]string, 0, 1+len(r.IdentityFields))
+	values = append(values, r.TypeName)
 	for _, name := range r.IdentityFields {
 		values = append(values, fmt.Sprint(d.Get(name)))
 	}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -267,9 +268,11 @@ func TestAccAivenAWSTransitGatewayVPCAttachment_basic(t *testing.T) {
 		"aiven": acc.ExternalAivenProvider(t, "4.65.1"),
 		"aws":   awsExternalProvider(),
 	}
-	steps := []resource.TestStep{testCase.Steps[0], testCase.Steps[1]}
-	steps = append(steps, acc.ProviderRollbackSteps(t, published, current, &identityImport)...)
-	testCase.Steps = append(steps, testCase.Steps[2:]...)
+	testCase.Steps = slices.Concat(
+		testCase.Steps[:2],
+		acc.ProviderRollbackSteps(t, published, current, &identityImport),
+		testCase.Steps[2:],
+	)
 	resource.Test(t, testCase)
 }
 
@@ -607,7 +610,8 @@ func testAccAivenAWSTransitGatewayVPCAttachmentLegacyVPCPeeringChecks(c *awsConf
 }
 
 func testAccAivenAWSTransitGatewayVPCAttachmentChecks(c *awsConfig, cidrs []string, idParts int) resource.TestCheckFunc {
-	checks := []resource.TestCheckFunc{
+	checks := make([]resource.TestCheckFunc, 0, 17+2*len(cidrs))
+	checks = append(checks,
 		resource.TestCheckResourceAttrPair(transitGatewayAttachmentResourceName, "vpc_id", "aiven_project_vpc.aiven_vpc", "id"),
 		resource.TestCheckResourceAttrPair(transitGatewayAttachmentResourceName, "peer_cloud_account", "aws_ec2_transit_gateway.transit_gateway", "owner_id"),
 		resource.TestCheckResourceAttrPair(transitGatewayAttachmentResourceName, "peer_vpc", "aws_ec2_transit_gateway.transit_gateway", "id"),
@@ -631,7 +635,7 @@ func testAccAivenAWSTransitGatewayVPCAttachmentChecks(c *awsConfig, cidrs []stri
 		),
 		resource.TestCheckNoResourceAttr(transitGatewayAttachmentDataSourceName, "peering_connection_id"),
 		resource.TestCheckResourceAttr(transitGatewayAttachmentDataSourceName, "user_peer_network_cidrs.#", strconv.Itoa(len(cidrs))),
-	}
+	)
 	for _, cidr := range cidrs {
 		checks = append(checks,
 			resource.TestCheckTypeSetElemAttr(transitGatewayAttachmentResourceName, "user_peer_network_cidrs.*", cidr),

@@ -658,7 +658,7 @@ func (item *Item) JSONPath() string {
 }
 
 func (item *Item) Path() string {
-	chunks := make([]string, 0)
+	chunks := make([]string, 0, len(item.ancestors()))
 	for _, v := range item.ancestors() {
 		chunks = append(chunks, v.Name)
 	}

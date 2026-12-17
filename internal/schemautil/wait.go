@@ -349,11 +349,12 @@ func staticIpsForServiceFromSchema(d ResourceData) []string {
 // WaitUntilNotFound retries the given retryableFunc until it returns 404
 // To stop the retrying, the function should return retryGo.Unrecoverable
 func WaitUntilNotFound(ctx context.Context, retryableFunc retryGo.RetryableFunc, opts ...retryGo.Option) error {
-	options := []retryGo.Option{
+	options := make([]retryGo.Option, 0, 3+len(opts))
+	options = append(options,
 		retryGo.Context(ctx),
 		retryGo.Attempts(5),
 		retryGo.Delay(common.DefaultStateChangeDelay),
-	}
+	)
 	return retryGo.Do(
 		func() error {
 			return common.OmitNotFound(retryableFunc())

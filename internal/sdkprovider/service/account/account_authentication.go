@@ -243,14 +243,13 @@ func flattenSAMLFieldMapping(s *accountauthentication.SamlFieldMappingOut) []map
 		return make([]map[string]any, 0)
 	}
 
-	v := make([]map[string]any, 0)
-	return append(v, map[string]any{
+	return []map[string]any{{
 		"email":      s.Email,
 		"first_name": s.FirstName,
 		"identity":   s.Identity,
 		"last_name":  s.LastName,
 		"real_name":  s.RealName,
-	})
+	}}
 }
 
 func resourceAccountAuthenticationUpdate(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {

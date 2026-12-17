@@ -140,12 +140,13 @@ func TestKafkaSchemaReplacementPlan(t *testing.T) {
 		Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}, nil).Maybe()
 
 	original := lifecycleConfig(source, subject, "")
-	steps := []resource.TestStep{
-		{Config: original},
+	steps := make([]resource.TestStep, 0, 6)
+	steps = append(steps,
+		resource.TestStep{Config: original},
 		// The destination service or registry may be created or enabled in the same apply.
-		{Config: lifecycleConfig("missing-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
-		{Config: lifecycleConfig("disabled-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
-	}
+		resource.TestStep{Config: lifecycleConfig("missing-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
+		resource.TestStep{Config: lifecycleConfig("disabled-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
+	)
 	for _, tc := range []struct{ service, subject, extra, diagnostic string }{
 		// Terraform lifts ignore_changes when it plans the Create half of the replacement.
 		{destination, occupied, "lifecycle { ignore_changes = [subject_name] }", `subject "payments".*not compatible`},

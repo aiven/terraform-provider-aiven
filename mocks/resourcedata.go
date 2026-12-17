@@ -17,10 +17,19 @@ func NewMockResourceData(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockResourceData {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockResourceData{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -63,20 +72,26 @@ type MockResourceData_Get_Call struct {
 }
 
 // Get is a helper method to define mock.On call
-//   - s
-func (_e *MockResourceData_Expecter) Get(s interface{}) *MockResourceData_Get_Call {
+//   - s string
+func (_e *MockResourceData_Expecter) Get(s any) *MockResourceData_Get_Call {
 	return &MockResourceData_Get_Call{Call: _e.mock.On("Get", s)}
 }
 
 func (_c *MockResourceData_Get_Call) Run(run func(s string)) *MockResourceData_Get_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
 
-func (_c *MockResourceData_Get_Call) Return(v any) *MockResourceData_Get_Call {
-	_c.Call.Return(v)
+func (_c *MockResourceData_Get_Call) Return(anyMoqParam any) *MockResourceData_Get_Call {
+	_c.Call.Return(anyMoqParam)
 	return _c
 }
 
@@ -119,20 +134,26 @@ type MockResourceData_GetOk_Call struct {
 }
 
 // GetOk is a helper method to define mock.On call
-//   - s
-func (_e *MockResourceData_Expecter) GetOk(s interface{}) *MockResourceData_GetOk_Call {
+//   - s string
+func (_e *MockResourceData_Expecter) GetOk(s any) *MockResourceData_GetOk_Call {
 	return &MockResourceData_GetOk_Call{Call: _e.mock.On("GetOk", s)}
 }
 
 func (_c *MockResourceData_GetOk_Call) Run(run func(s string)) *MockResourceData_GetOk_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
 
-func (_c *MockResourceData_GetOk_Call) Return(v any, b bool) *MockResourceData_GetOk_Call {
-	_c.Call.Return(v, b)
+func (_c *MockResourceData_GetOk_Call) Return(anyMoqParam any, b bool) *MockResourceData_GetOk_Call {
+	_c.Call.Return(anyMoqParam, b)
 	return _c
 }
 
@@ -208,14 +229,20 @@ type MockResourceData_HasChange_Call struct {
 }
 
 // HasChange is a helper method to define mock.On call
-//   - s
-func (_e *MockResourceData_Expecter) HasChange(s interface{}) *MockResourceData_HasChange_Call {
+//   - s string
+func (_e *MockResourceData_Expecter) HasChange(s any) *MockResourceData_HasChange_Call {
 	return &MockResourceData_HasChange_Call{Call: _e.mock.On("HasChange", s)}
 }
 
 func (_c *MockResourceData_HasChange_Call) Run(run func(s string)) *MockResourceData_HasChange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -319,8 +346,8 @@ func (_c *MockResourceData_IsNewResource_Call) RunAndReturn(run func() bool) *Mo
 }
 
 // Set provides a mock function for the type MockResourceData
-func (_mock *MockResourceData) Set(s string, v any) error {
-	ret := _mock.Called(s, v)
+func (_mock *MockResourceData) Set(s string, anyMoqParam any) error {
+	ret := _mock.Called(s, anyMoqParam)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Set")
@@ -328,7 +355,7 @@ func (_mock *MockResourceData) Set(s string, v any) error {
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(string, any) error); ok {
-		r0 = returnFunc(s, v)
+		r0 = returnFunc(s, anyMoqParam)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -341,15 +368,26 @@ type MockResourceData_Set_Call struct {
 }
 
 // Set is a helper method to define mock.On call
-//   - s
-//   - v
-func (_e *MockResourceData_Expecter) Set(s interface{}, v interface{}) *MockResourceData_Set_Call {
-	return &MockResourceData_Set_Call{Call: _e.mock.On("Set", s, v)}
+//   - s string
+//   - anyMoqParam any
+func (_e *MockResourceData_Expecter) Set(s any, anyMoqParam any) *MockResourceData_Set_Call {
+	return &MockResourceData_Set_Call{Call: _e.mock.On("Set", s, anyMoqParam)}
 }
 
-func (_c *MockResourceData_Set_Call) Run(run func(s string, v any)) *MockResourceData_Set_Call {
+func (_c *MockResourceData_Set_Call) Run(run func(s string, anyMoqParam any)) *MockResourceData_Set_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string), args[1].(any))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 any
+		if args[1] != nil {
+			arg1 = args[1].(any)
+		}
+		run(
+			arg0,
+			arg1,
+		)
 	})
 	return _c
 }
@@ -359,7 +397,7 @@ func (_c *MockResourceData_Set_Call) Return(err error) *MockResourceData_Set_Cal
 	return _c
 }
 
-func (_c *MockResourceData_Set_Call) RunAndReturn(run func(s string, v any) error) *MockResourceData_Set_Call {
+func (_c *MockResourceData_Set_Call) RunAndReturn(run func(s string, anyMoqParam any) error) *MockResourceData_Set_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -376,14 +414,20 @@ type MockResourceData_SetId_Call struct {
 }
 
 // SetId is a helper method to define mock.On call
-//   - s
-func (_e *MockResourceData_Expecter) SetId(s interface{}) *MockResourceData_SetId_Call {
+//   - s string
+func (_e *MockResourceData_Expecter) SetId(s any) *MockResourceData_SetId_Call {
 	return &MockResourceData_SetId_Call{Call: _e.mock.On("SetId", s)}
 }
 
 func (_c *MockResourceData_SetId_Call) Run(run func(s string)) *MockResourceData_SetId_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -421,14 +465,20 @@ type MockResourceData_Timeout_Call struct {
 }
 
 // Timeout is a helper method to define mock.On call
-//   - s
-func (_e *MockResourceData_Expecter) Timeout(s interface{}) *MockResourceData_Timeout_Call {
+//   - s string
+func (_e *MockResourceData_Expecter) Timeout(s any) *MockResourceData_Timeout_Call {
 	return &MockResourceData_Timeout_Call{Call: _e.mock.On("Timeout", s)}
 }
 
 func (_c *MockResourceData_Timeout_Call) Run(run func(s string)) *MockResourceData_Timeout_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string))
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }

@@ -266,9 +266,10 @@ func resourceClickhouseGrantDelete(ctx context.Context, d *schema.ResourceData, 
 }
 
 func readPrivilegeGrantsFromSchema(d *schema.ResourceData) (grants []PrivilegeGrant) {
-	grants = make([]PrivilegeGrant, 0)
+	privilegeGrants := d.Get("privilege_grant").(*schema.Set).List()
+	grants = make([]PrivilegeGrant, 0, len(privilegeGrants))
 
-	for _, grant := range d.Get("privilege_grant").(*schema.Set).List() {
+	for _, grant := range privilegeGrants {
 		grantVal := grant.(map[string]any)
 
 		grants = append(grants, PrivilegeGrant{
@@ -287,7 +288,7 @@ func readPrivilegeGrantsFromSchema(d *schema.ResourceData) (grants []PrivilegeGr
 }
 
 func setPrivilegeGrantsInSchema(d *schema.ResourceData, grants []PrivilegeGrant) error {
-	res := make([]map[string]any, 0)
+	res := make([]map[string]any, 0, len(grants))
 	for _, grant := range grants {
 		res = append(res, privilegeGrantToSchema(grant))
 	}
@@ -305,9 +306,10 @@ func privilegeGrantToSchema(grant PrivilegeGrant) map[string]any {
 }
 
 func readRoleGrantsFromSchema(d *schema.ResourceData) (grants []RoleGrant) {
-	grants = make([]RoleGrant, 0)
+	roleGrants := d.Get("role_grant").(*schema.Set).List()
+	grants = make([]RoleGrant, 0, len(roleGrants))
 
-	for _, grant := range d.Get("role_grant").(*schema.Set).List() {
+	for _, grant := range roleGrants {
 		grantVal := grant.(map[string]any)
 
 		grants = append(grants, RoleGrant{
@@ -322,7 +324,7 @@ func readRoleGrantsFromSchema(d *schema.ResourceData) (grants []RoleGrant) {
 }
 
 func setRoleGrantsInSchema(d *schema.ResourceData, grants []RoleGrant) error {
-	res := make([]map[string]any, 0)
+	res := make([]map[string]any, 0, len(grants))
 	for _, grant := range grants {
 		res = append(res, roleGrantToSchema(grant))
 	}

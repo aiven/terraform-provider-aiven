@@ -50,24 +50,24 @@ func (tf *templateFunctions) registerDefaults() {
 		case bool:
 			result = fmt.Sprintf("%v", val)
 		case []any:
-			var elements []string
+			elements := make([]string, 0, len(val))
 			for _, elem := range val {
 				elements = append(elements, fmt.Sprintf("%v", elem))
 			}
 			result = fmt.Sprintf("[%s]", strings.Join(elements, ", "))
 		case []string:
-			var elements []string
+			elements := make([]string, 0, len(val))
 			for _, elem := range val {
 				elements = append(elements, fmt.Sprintf("%q", elem))
 			}
 			result = fmt.Sprintf("[%s]", strings.Join(elements, ", "))
 		case map[string]any:
-			var pairs []string
 			keys := make([]string, 0, len(val))
 			for k := range val {
 				keys = append(keys, k)
 			}
 			sort.Strings(keys)
+			pairs := make([]string, 0, len(keys))
 			for _, k := range keys {
 				pairs = append(pairs, fmt.Sprintf("%q = %v", k, val[k]))
 			}

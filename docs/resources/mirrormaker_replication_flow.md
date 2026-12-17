@@ -97,6 +97,8 @@ Optional:
 
 Import is supported using the following syntax:
 
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
 ```shell
 terraform import aiven_mirrormaker_replication_flow.example PROJECT/SERVICE_NAME/SOURCE_CLUSTER/TARGET_CLUSTER
 ```

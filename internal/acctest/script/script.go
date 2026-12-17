@@ -737,7 +737,7 @@ func testStep(
 
 // errorPattern matches the words of "error: ..." lines, however Terraform wraps them.
 func errorPattern(lines []string) *regexp.Regexp {
-	var words []string
+	words := make([]string, 0, len(lines))
 	for _, l := range lines {
 		words = append(words, strings.Fields(strings.TrimPrefix(l, "error:"))...)
 	}

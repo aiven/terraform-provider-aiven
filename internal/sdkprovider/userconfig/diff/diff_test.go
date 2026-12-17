@@ -16,7 +16,7 @@ func TestIsDefaultIPFilterList(t *testing.T) {
 		expected bool
 	}
 
-	cases := []testCase{
+	base := []testCase{
 		// Positive cases
 		{
 			name:     `old efault value`,
@@ -51,12 +51,13 @@ func TestIsDefaultIPFilterList(t *testing.T) {
 	}
 
 	// Copies cases for ip_filter_object
-	j := len(cases)
-	for i := range j {
+	cases := make([]testCase, 0, 2*len(base))
+	cases = append(cases, base...)
+	for _, c := range base {
 		cases = append(cases, testCase{
-			name:     "ip_filter_object " + cases[i].name,
-			expected: cases[i].expected,
-			networks: lo.Map(cases[i].networks, func(item any, _ int) any {
+			name:     "ip_filter_object " + c.name,
+			expected: c.expected,
+			networks: lo.Map(c.networks, func(item any, _ int) any {
 				return map[string]any{"network": item}
 			}),
 		})
