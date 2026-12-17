@@ -288,6 +288,23 @@ func TestGenSchemaKeepsObjectWithOptionalFieldAsBlock(t *testing.T) {
 	require.Contains(t, got, `"config": schema.ListNestedBlock{`)
 }
 
+func TestGenSchemaAivenNameKeepsLengthLimits(t *testing.T) {
+	t.Parallel()
+
+	got := genResourceSchemaCode(t, rootWithObject(&Item{
+		Name:      "project",
+		Type:      SchemaTypeString,
+		Required:  true,
+		Format:    StringFormatAivenName,
+		MinLength: 2,
+		MaxLength: 30,
+	}))
+	require.Contains(t, got, "validators.AivenName()")
+	require.Contains(t, got, "stringvalidator.LengthBetween(2, 30)")
+	require.Contains(t, got, "Length must be between `2` and `30`.")
+	require.Contains(t, got, "ASCII letters, digits, hyphens and underscores")
+}
+
 func TestGenSchemaAddsCIDRValidatorForCIDRFormat(t *testing.T) {
 	root := &Item{
 		Name: "root",
@@ -383,6 +400,8 @@ func TestItemFormat(t *testing.T) {
 		{item: &Item{Name: "network_cidr", Type: SchemaTypeString, Format: StringFormatUUID}, want: StringFormatUUID},
 		{item: &Item{Name: "address", Type: SchemaTypeString, Format: StringFormatIPv4}, want: StringFormatIPv4},
 		{item: &Item{Name: "user_ip_address", Type: SchemaTypeString, MaxLength: 15}, want: ""},
+		{item: &Item{Name: "project", Type: SchemaTypeString}, want: ""},
+		{item: &Item{Name: "service_name", Type: SchemaTypeString}, want: ""},
 		{item: &Item{Name: "network", Type: SchemaTypeString}, want: ""},
 		{item: &Item{Name: "uuid", Type: SchemaTypeString}, want: StringFormatUUID},
 		{item: &Item{Name: "peering_connection_id", Type: SchemaTypeString, MinLength: 36, MaxLength: 36}, want: ""},

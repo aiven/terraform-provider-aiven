@@ -147,10 +147,11 @@ const (
 type StringFormat string
 
 const (
-	StringFormatCIDR     StringFormat = "cidr"
-	StringFormatIPv4     StringFormat = "ipv4"
-	StringFormatIPv4CIDR StringFormat = "ipv4-cidr"
-	StringFormatUUID     StringFormat = "uuid"
+	StringFormatAivenName StringFormat = "aiven-name"
+	StringFormatCIDR      StringFormat = "cidr"
+	StringFormatIPv4      StringFormat = "ipv4"
+	StringFormatIPv4CIDR  StringFormat = "ipv4-cidr"
+	StringFormatUUID      StringFormat = "uuid"
 )
 
 // OASchema represents a parsed OpenAPIDoc schema.

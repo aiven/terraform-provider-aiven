@@ -26,8 +26,10 @@ operations:
 schema:
   project:
     ref: aiven_kafka.project
+    format: aiven-name
   service_name:
     ref: aiven_kafka.service_name
+    format: aiven-name
   user:
     # Update reuses the create API call, so the generator treats user and client_id as updatable.
     forceNew: true
