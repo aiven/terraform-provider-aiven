@@ -468,6 +468,38 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 							Validators:          []validator.Int64{int64validator.Between(1, 100)},
 						},
+						"pg_qualstats": schema.ListNestedAttribute{
+							Computed:            true,
+							DeprecationMessage:  "The service no longer supports this option. This field is only used to read older state.",
+							MarkdownDescription: "Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state.",
+							NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+								"enabled": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether `pg_qualstats` was enabled.",
+									PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+								},
+								"min_err_estimate_num": schema.Int64Attribute{
+									Computed:            true,
+									MarkdownDescription: "Previous error estimate threshold.",
+									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+								},
+								"min_err_estimate_ratio": schema.Int64Attribute{
+									Computed:            true,
+									MarkdownDescription: "Previous error estimate ratio.",
+									PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+								},
+								"track_constants": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether constants were tracked.",
+									PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+								},
+								"track_pg_catalog": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether system catalogs were tracked.",
+									PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+								},
+							}},
+						},
 						"pg_read_replica": schema.BoolAttribute{
 							Computed:            true,
 							DeprecationMessage:  "Use `read_replica` service integration instead.",
