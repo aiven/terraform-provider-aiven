@@ -1,6 +1,7 @@
 package pg
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"testing"
@@ -12,6 +13,61 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
+
+// Updating either setting can reset the other one. SDKv2 can leave its old
+// value in state even when the configuration omits it.
+func TestPlanSynchronousCommit(t *testing.T) {
+	t.Parallel()
+
+	const commitKey = "synchronous_commit"
+	const replicationKey = "synchronous_replication"
+	for _, tc := range []struct {
+		name            string
+		replication     string
+		commit          string
+		wantReplication any
+		wantCommit      any
+	}{
+		{name: "change replication", replication: "quorum", wantReplication: "quorum", wantCommit: protocore.Unknown},
+		{name: "change commit", commit: "remote_write", wantReplication: protocore.Unknown, wantCommit: "remote_write"},
+		{name: "unchanged replication", replication: "off", wantReplication: "off", wantCommit: "off"},
+		{name: "unchanged commit", commit: "off", wantReplication: "off", wantCommit: "off"},
+		{name: "unrelated change", wantReplication: "off", wantCommit: "off"},
+		{name: "both configured", replication: "off", commit: "local", wantReplication: "off", wantCommit: "local"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			config := func(replication, value string, connections int64) map[string]any {
+				pg := map[string]any{"max_connections": connections}
+				if value != "" {
+					pg[commitKey] = value
+				}
+				root := map[string]any{"pg": []any{pg}}
+				if replication != "" {
+					root[replicationKey] = replication
+				}
+				return map[string]any{
+					"project": "p", "service_name": "db",
+					"pg_user_config": []any{root},
+				}
+			}
+			state := config("off", "off", 150)
+			state["id"] = "p/db"
+			cfg := config(tc.replication, tc.commit, 151)
+			plan := config(cmp.Or(tc.replication, "off"), cmp.Or(tc.commit, "off"), 151)
+			d, err := Resource.NewData(protocore.WithConfig(cfg, cfg), protocore.WithState(state),
+				protocore.WithPlan(plan), protocore.WithPreservePlanValues())
+			require.NoError(t, err)
+			client := avngen.NewMockClient(t)
+			client.EXPECT().StaticIPList(t.Context(), "p").Return(nil, nil)
+			require.NoError(t, Resource.ModifyPlan(t.Context(), client, d))
+			root := protocore.FirstObject(d.Result()["pg_user_config"])
+			pg := protocore.FirstObject(root["pg"])
+			require.Equal(t, tc.wantReplication, root[replicationKey])
+			require.Equal(t, tc.wantCommit, pg[commitKey])
+			require.EqualValues(t, 151, pg["max_connections"])
+		})
+	}
+}
 
 // SDKv2 stored the bootstrap integration even if it wasn't configured. Removing
 // it from state must not send an update that powers on a stopped replica.
