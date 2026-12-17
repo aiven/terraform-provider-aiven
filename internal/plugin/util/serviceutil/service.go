@@ -9,6 +9,7 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/aiven/go-client-codegen/handler/staticip"
+	"github.com/samber/lo"
 
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
@@ -94,8 +95,11 @@ var endpoints = []string{"service_host", "service_port", "service_uri", "service
 // accessOptions are the user config options that can change the endpoints, e.g., a public access route.
 var accessOptions = []string{"public_access", "private_access", "privatelink_access", "kafka_authentication_methods"}
 
-// pgStableOptions leave PG's connection block as is. Others can change its connection limit and node URIs.
-var pgStableOptions = []string{"backup_hour", "backup_minute"}
+// The backup schedule alone leaves PG's connection block unchanged.
+var pgBackupSchedule = []string{"backup_hour", "backup_minute"}
+
+// pgStableOptions leave a running PG's components, node URIs and connection limit unchanged.
+var pgStableOptions = slices.Concat(pgBackupSchedule, []string{"additional_backup_regions", "service_log"})
 
 // resetComputed marks the computed-only values unknown on a change that can reset them.
 func (s Service) resetComputed(modifyPlan planOperation, computed []string) planOperation {
@@ -129,9 +133,11 @@ func (s Service) resetComputed(modifyPlan planOperation, computed []string) plan
 				return slices.Contains(endpoints, k) || k == s.Type && s.urisOnly()
 			})
 		case userConfig:
-			keepConnection := s.urisOnly() || s.Type == "pg" && !slices.ContainsFunc(changes, func(k string) bool {
-				return !slices.Contains(pgStableOptions, k)
-			})
+			// A service update can also power on a stopped service.
+			if s.Type == "pg" && d.GetState("state") == string(service.ServiceStateTypeRunning) && lo.Every(pgStableOptions, changes) {
+				return nil
+			}
+			keepConnection := s.urisOnly() || s.Type == "pg" && lo.Every(pgBackupSchedule, changes)
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
 				return k != "components" && (k != s.Type || keepConnection)
 			})
