@@ -112,6 +112,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 		alreadyExists    protocore.AlreadyExists
 		wantError        bool
 		wantID           string
+		wantRecovery     bool
 	}{
 		{
 			name:      "keeps an ID set by Create",
@@ -155,13 +156,15 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			plan:             map[string]any{"project": "project", "server_id": "server-id"},
 			readError:        refreshError,
 			wantError:        true,
+			wantRecovery:     true,
 		},
 		{
-			name:      "does not save state without a complete ID",
-			idFields:  []string{"project", "server_id"},
-			plan:      map[string]any{"project": "project"},
-			readError: refreshError,
-			wantError: true,
+			name:         "does not save state without a complete ID",
+			idFields:     []string{"project", "server_id"},
+			plan:         map[string]any{"project": "project"},
+			readError:    refreshError,
+			wantError:    true,
+			wantRecovery: true,
 		},
 		{
 			name:      "keeps an ID learned by Read before refresh fails",
@@ -194,6 +197,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			createError:   errors.New("wait failed"),
 			alreadyExists: protocore.AlreadyExistsAdopt,
 			wantError:     true,
+			wantRecovery:  true,
 		},
 		{
 			name:        "does not save state when Create fails without an ID",
@@ -210,6 +214,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			readError:     refreshError,
 			alreadyExists: protocore.AlreadyExistsAdopt,
 			wantError:     true,
+			wantRecovery:  true,
 		},
 		{
 			name:          "saves state when adoption succeeds",
@@ -238,6 +243,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			readError:     refreshError,
 			alreadyExists: protocore.AlreadyExistsAdopt,
 			wantError:     true,
+			wantRecovery:  true,
 		},
 		{
 			name:          "does not save state when an upserting Create fails after setting the ID",
@@ -247,6 +253,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			createError:   errors.New("wait failed"),
 			alreadyExists: protocore.AlreadyExistsUpsert,
 			wantError:     true,
+			wantRecovery:  true,
 		},
 		{
 			name:          "fails an upserting Create on 409",
@@ -264,6 +271,7 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			readError:     refreshError,
 			alreadyExists: protocore.AlreadyExistsUpsert,
 			wantError:     true,
+			wantRecovery:  true,
 		},
 		{
 			name:          "saves state when a conflict Create adopts on 409 and fails to refresh",
@@ -358,6 +366,13 @@ func TestResourceAdapterCreatePreservesStateAfterRefreshError(t *testing.T) {
 			a.Create(t.Context(), req, &rsp)
 
 			require.Equal(t, tt.wantError, rsp.Diagnostics.HasError())
+			if tt.wantError {
+				detail := rsp.Diagnostics.Errors()[0].Detail()
+				require.Equal(t, tt.wantRecovery, strings.Contains(detail, "Terraform did not save this resource in state"), detail)
+				if tt.wantRecovery {
+					require.Contains(t, detail, "import")
+				}
+			}
 			if tt.wantID == "" {
 				require.True(t, rsp.State.Raw.IsNull())
 				return

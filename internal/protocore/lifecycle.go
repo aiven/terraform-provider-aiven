@@ -122,10 +122,14 @@ func (g *lifecycle) checkCreate(ctx context.Context, d ResourceData) error {
 	return g.cache.claimConflict(g.r, d)
 }
 
-// checkMissing fails with ErrConflict if Read finds the resource by its identity fields, unless it's
-// deleted, see AlreadyExistsConflict. It reads a copy of them, so d keeps the plan, and skips the 404 retry:
-// a new resource is missing.
+// checkMissing runs the resource's conflict check when provided. Otherwise, it
+// looks up a copy of the identity fields and leaves the plan intact. A new
+// resource is expected to be missing, so this lookup skips the 404 retry.
 func (g *lifecycle) checkMissing(ctx context.Context, d ResourceData) error {
+	if g.r.CheckConflict != nil {
+		return g.r.CheckConflict(ctx, g.client, d)
+	}
+
 	state := make(map[string]any, len(g.r.IdentityFields))
 	for _, name := range g.r.IdentityFields {
 		if v, ok := d.GetOk(name); ok {
