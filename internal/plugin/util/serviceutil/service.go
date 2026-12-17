@@ -2,6 +2,7 @@
 package serviceutil
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -39,13 +40,13 @@ func (s Service) Wrap(r, ds *protocore.Resource) {
 	r.Create = waitCreate(r.Create)
 	r.Update = waitUpdate(r.Update)
 	r.Delete = waitDelete(r.Delete)
-	r.Read = s.checkRedactedCreds(s.readImportedFork(r.Read))
+	r.Read = s.checkRedactedCreds(s.readImportedConfig(r.Read))
 	ds.Read = s.checkRedactedCreds(ds.Read)
 }
 
-// readImportedFork restores the create-only fork options on the first resource read after import.
+// readImportedConfig restores the service options on the first resource read after import.
 // The read flattens no user config on import, and it sets the ID, so the import is checked before it.
-func (s Service) readImportedFork(read operation) operation {
+func (s Service) readImportedConfig(read operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		imported := d.IsNewResource()
 		if err := read(ctx, client, d); err != nil || !imported {
@@ -55,27 +56,48 @@ func (s Service) readImportedFork(read operation) operation {
 		if err != nil {
 			return err
 		}
-		return s.restoreImportedFork(d, rsp.UserConfig)
+		return s.restoreImportedConfig(d, rsp.UserConfig)
 	}
 }
 
-func (s Service) restoreImportedFork(d protocore.ResourceData, options map[string]any) error {
-	fork := modifiers.ServiceForkOptions(options)
-	fields := d.Schema().Properties[s.userConfig()].Items.Properties
-	for key := range fork {
-		if fields[key] == nil {
-			delete(fork, key)
+func (s Service) restoreImportedConfig(d protocore.ResourceData, options map[string]any) error {
+	// Terraform applies ignore_changes to the imported state before planning. With
+	// no block it can apply even an ignored major version on the very first update.
+	sch := d.Schema().Properties[s.userConfig()].Items
+	config := importedOptions(sch, options)
+	for key, value := range modifiers.ServiceForkOptions(options) {
+		if sch.Properties[key] != nil {
+			config[key] = value
 		}
 	}
-	if len(fork) == 0 {
+	if len(config) == 0 {
 		return nil
 	}
-	// A matching version, e.g., pg_version, must not trigger an update immediately after adopting a fork.
-	key := s.Type + "_version"
-	if version, _ := options[key].(string); version != "" && fields[key] != nil {
-		fork[key] = version
+	return d.Set(s.userConfig(), []any{config})
+}
+
+// Import readable settings and single nested blocks. Leave out secrets and
+// lists of objects that require the configured item identities. Guessing the
+// IP filter alias would turn its omission into a request to clear the filter.
+func importedOptions(sch *protocore.Schema, options map[string]any) map[string]any {
+	result := make(map[string]any)
+	for key, field := range sch.Properties {
+		name := cmp.Or(field.JSONName, key)
+		value := options[name]
+		if value == nil || name == "ip_filter" || field.CreateOnly || field.Sensitive || field.WriteOnly || field.ReadOnly {
+			continue
+		}
+		switch {
+		case field.IsObject:
+			nested, _ := protocore.AsAnyMap(value)
+			if config := importedOptions(field.Items, nested); len(config) > 0 {
+				result[key] = config
+			}
+		case field.Type.IsPrimitive(), field.Items != nil && field.Items.Type.IsPrimitive() && !field.Items.Sensitive:
+			result[key] = value
+		}
 	}
-	return d.Set(s.userConfig(), []any{fork})
+	return result
 }
 
 // computedOnly returns the computed-only attributes, e.g., service_host and disk_space_used. The ID and service_type never change.
