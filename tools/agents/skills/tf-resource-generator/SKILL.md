@@ -1018,7 +1018,7 @@ An adopting Create always reads the resource, even with `disableRefreshState: tr
 by default. Set `Resource.CheckConflict` to check a precondition and reserve the identity before
 writing. The hook leaves the handling of a create conflict to `alreadyExists`.
 
-**Reference**: `definitions/.service_database.yml` (the default `conflict`), `definitions/aiven_byoc_aws_provision.yml` (`adopt`), `definitions/aiven_kafka_schema.yml` (`upsert`).
+**Reference**: `definitions/.service_database.yml` (the default `conflict`), `definitions/aiven_byoc_aws_provision.yml` (`upsert` with `CheckConflict`), `definitions/aiven_kafka_schema.yml` (`upsert`).
 
 ## Write-Only Fields
 

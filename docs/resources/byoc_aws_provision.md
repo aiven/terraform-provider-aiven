@@ -2,7 +2,7 @@
 page_title: "aiven_byoc_aws_provision Resource - terraform-provider-aiven"
 subcategory: ""
 description: |-
-  Provisions a BYOC custom cloud environment by handing Aiven the IAM role ARN created in the customer AWS account. Transitions the environment from draft to active so services can be deployed into it. Create this resource after the customer-side AWS infrastructure (IAM role, VPC, subnets, security groups, buckets) has been defined. Beta resource. This resource is in the beta stage and may change without notice. Set the PROVIDER_AIVEN_ENABLE_BETA environment variable to use the resource.
+  Provisions a BYOC custom cloud environment by handing Aiven the IAM role ARN created in the customer AWS account. Transitions the environment from draft to active so services can be deployed into it. Create this resource after the customer-side AWS infrastructure (IAM role, VPC, subnets, security groups, buckets) has been defined. Destroying this resource deletes the environment. A replacement requires a different environment ID. Create the target environment in a separate apply first. Provisioning can start from draft or creation_failed. If provisioning times out, keep the original IAM role available and check the environment status before retrying or destroying anything. If the environment becomes active, verify the original role and import this resource using ORGANIZATION_ID/CUSTOM_CLOUD_ENVIRONMENT_ID. Beta resource. This resource is in the beta stage and may change without notice. Set the PROVIDER_AIVEN_ENABLE_BETA environment variable to use the resource.
 ---
 
 # aiven_byoc_aws_provision (Resource)
@@ -10,6 +10,10 @@ description: |-
 Provisions a BYOC custom cloud environment by handing Aiven the IAM role ARN created in the customer AWS account. Transitions the environment from `draft` to `active` so services can be deployed into it.
 
 Create this resource after the customer-side AWS infrastructure (IAM role, VPC, subnets, security groups, buckets) has been defined.
+
+Destroying this resource deletes the environment. A replacement requires a different environment ID. Create the target environment in a separate apply first. Provisioning can start from `draft` or `creation_failed`.
+
+If provisioning times out, keep the original IAM role available and check the environment status before retrying or destroying anything. If the environment becomes `active`, verify the original role and import this resource using `ORGANIZATION_ID/CUSTOM_CLOUD_ENVIRONMENT_ID`.
 
 ~> **Beta resource**
 This resource is in the beta stage and may change without notice. Set the `PROVIDER_AIVEN_ENABLE_BETA` environment variable to use the resource.

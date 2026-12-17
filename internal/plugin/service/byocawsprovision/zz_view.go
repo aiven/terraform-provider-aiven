@@ -15,7 +15,7 @@ import (
 const typeName = "aiven_byoc_aws_provision"
 
 var Resource = &protocore.Resource{
-	AlreadyExists: protocore.AlreadyExistsAdopt,
+	AlreadyExists: protocore.AlreadyExistsUpsert,
 	Beta:          true,
 	Create:        createView,
 	Delete:        deleteView,
@@ -24,10 +24,12 @@ var Resource = &protocore.Resource{
 		Desired:   []string{"deleted"},
 	},
 	IdentityFields: []string{"organization_id", "custom_cloud_environment_id"},
+	ModifyPlan:     modifyPlan,
 	Read:           readView,
 	RefreshState: &protocore.RefreshStateOptions{
 		Attribute: "state",
 		Desired:   []string{"active"},
+		Failed:    []string{"creation_failed", "deletion_failed", "disconnected", "deleting"},
 	},
 	Schema:   resourceSchemaInternal(),
 	TypeName: typeName,
