@@ -58,8 +58,16 @@ func (g *lifecycle) fail(d ResourceData, err error) error {
 	if errors.As(err, &inner) {
 		e.Kind = inner.Kind
 	}
+	// Legacy IDs can have fewer parts than today's identity. In that case GetOk
+	// would panic trying to derive a missing field while reporting the original error.
+	lookup := d.GetOk
+	if e.ID != "" {
+		if _, splitErr := SplitID(e.ID, g.r.IdentityFields, g.r.IdentityFieldsOptional); splitErr != nil {
+			lookup = d.GetStateOk
+		}
+	}
 	for _, name := range g.r.IdentityFields {
-		if v, ok := d.GetOk(name); ok {
+		if v, ok := lookup(name); ok {
 			e.Fields[name] = fmt.Sprint(v)
 		}
 	}
