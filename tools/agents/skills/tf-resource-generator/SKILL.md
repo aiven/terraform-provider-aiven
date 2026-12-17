@@ -1013,9 +1013,10 @@ _any_ of them, and skips the calls after it. Have the view continue past such a 
 `serviceuser.CreateUser` does so the password reset still runs. Leaving it to the next plan's diff works only if the Read
 returns what the skipped calls set.
 
-An adopting Create always reads the resource, even with `disableRefreshState: true`. `adopt` and
-`upsert` claim nothing, and a failed Create or refresh leaves no state, so a replacement can't
-delete what the resource didn't make.
+An adopting Create always reads the resource, even with `disableRefreshState: true`. With
+`adopt` or `upsert`, a failed Create or refresh leaves no state. Neither mode claims an identity
+by default. Set `Resource.CheckConflict` to check a precondition and reserve the identity before
+writing. The hook leaves the handling of a create conflict to `alreadyExists`.
 
 **Reference**: `definitions/.service_database.yml` (the default `conflict`), `definitions/aiven_byoc_aws_provision.yml` (`adopt`), `definitions/aiven_kafka_schema.yml` (`upsert`).
 

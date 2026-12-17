@@ -75,6 +75,11 @@ type Resource struct {
 	// AlreadyExists is what Create does when the resource exists.
 	AlreadyExists AlreadyExists
 
+	// CheckConflict checks for an existing object when a normal Read can't distinguish
+	// it from an empty collection. On success Create claims the identity in the cache
+	// as with AlreadyExistsConflict. AlreadyExists still decides how to handle a 409.
+	CheckConflict View
+
 	// RequireServiceReady lists the accepted service types, e.g. ["kafka"]: Create, Read and Update
 	// then check the service with CheckServiceReady, and Read retries a few 404s, see WithoutNotFoundRetry.
 	// Requires `project` and `service_name` string attributes.
@@ -160,6 +165,8 @@ func (r *Resource) Check() error {
 		problem = "Create is required"
 	case r.DataSource && (r.Create != nil || r.Update != nil || r.Delete != nil):
 		problem = "a DataSource has no Create, Update or Delete"
+	case r.DataSource && r.CheckConflict != nil:
+		problem = "a DataSource can't check for create conflicts"
 	case r.DataSource && r.RemoveMissing:
 		problem = "a DataSource can't be RemoveMissing: there is no state to remove it from"
 	case del != nil && r.Delete == nil:
@@ -170,6 +177,8 @@ func (r *Resource) Check() error {
 		problem = "refresh state condition has no attribute"
 	case del != nil && len(del.Desired) > 0 && del.Attribute == "":
 		problem = "delete state condition has no attribute"
+	case r.CheckConflict != nil && len(r.IdentityFields) == 0:
+		problem = "CheckConflict requires IdentityFields"
 	case r.checksExisting() && len(r.IdentityFields) == 0:
 		problem = "AlreadyExists requires IdentityFields"
 	default:
