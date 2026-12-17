@@ -199,6 +199,7 @@ func TestResetComputed(t *testing.T) {
 	str := func() *protocore.Schema { return &protocore.Schema{Type: protocore.SchemaTypeString, Computed: true} }
 	sch := object(map[string]*protocore.Schema{
 		"id":                    str(),
+		"state":                 str(),
 		"cloud_name":            str(),
 		"project_vpc_id":        str(),
 		"plan":                  str(),
@@ -210,9 +211,17 @@ func TestResetComputed(t *testing.T) {
 			Type:     protocore.SchemaTypeList,
 			IsObject: true,
 			Items: object(map[string]*protocore.Schema{
-				"backup_hour":            {Type: protocore.SchemaTypeInt},
-				"enable_ha_replica_dns":  {Type: protocore.SchemaTypeBool},
-				"pg_stat_monitor_enable": {Type: protocore.SchemaTypeBool},
+				"additional_backup_regions": list(str()),
+				"backup_hour":               {Type: protocore.SchemaTypeInt},
+				"backup_minute":             {Type: protocore.SchemaTypeInt},
+				"service_log":               {Type: protocore.SchemaTypeBool},
+				"enable_ha_replica_dns":     {Type: protocore.SchemaTypeBool},
+				"pg_stat_monitor_enable":    {Type: protocore.SchemaTypeBool},
+				"public_access": {
+					Type:     protocore.SchemaTypeList,
+					IsObject: true,
+					Items:    object(map[string]*protocore.Schema{"pg": {Type: protocore.SchemaTypeBool}}),
+				},
 				"pg": {Type: protocore.SchemaTypeList, IsObject: true, Items: object(map[string]*protocore.Schema{
 					"max_connections": {Type: protocore.SchemaTypeInt},
 				})},
@@ -239,6 +248,7 @@ func TestResetComputed(t *testing.T) {
 		kind    string
 		option  map[string]any
 		disk    string
+		stopped bool
 		unknown []string
 		known   []string
 	}{
@@ -272,7 +282,46 @@ func TestResetComputed(t *testing.T) {
 		},
 		{
 			name: "PG backup hour", kind: "pg", option: map[string]any{"backup_hour": 3},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup minute", kind: "pg", option: map[string]any{"backup_minute": 15},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG logging", kind: "pg", option: map[string]any{"service_log": false},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup replication", kind: "pg",
+			option: map[string]any{"additional_backup_regions": []any{"google-europe-west2"}},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup and logging", kind: "pg", option: map[string]any{"backup_hour": 3, "service_log": true},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG logging on a stopped service", kind: "pg", option: map[string]any{"service_log": false}, stopped: true,
+			unknown: []string{"pg", "components"},
+		},
+		{
+			name: "PG backup hour on a stopped service", kind: "pg", option: map[string]any{"backup_hour": 3}, stopped: true,
 			known: []string{"pg", "service_uri"}, unknown: []string{"components"},
+		},
+		{
+			name: "PG logging and replica DNS", kind: "pg",
+			option: map[string]any{"service_log": false, "enable_ha_replica_dns": true},
+			unknown: []string{"pg", "components"}, known: []string{"service_uri"},
+		},
+		{
+			name: "PG logging and disk", kind: "pg", option: map[string]any{"service_log": true}, disk: "30GiB",
+			unknown: []string{"pg", "components"}, known: []string{"service_uri"},
+		},
+		{
+			name: "PG logging and access", kind: "pg",
+			option: map[string]any{"service_log": true, "public_access": []any{map[string]any{"pg": true}}},
+			unknown: []string{"pg", "components", "service_uri"},
 		},
 		{
 			name: "PG connection limit", kind: "pg", option: map[string]any{"pg": []any{map[string]any{"max_connections": 200}}},
@@ -298,9 +347,14 @@ func TestResetComputed(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := Service{Type: c.kind}
+			state := "RUNNING"
+			if c.stopped {
+				state = "POWEROFF"
+			}
 			values := func(option map[string]any) map[string]any {
 				return map[string]any{
 					"id":           "project/name",
+					"state":        state,
 					"cloud_name":   "google-europe-west1",
 					"plan":         "startup-1",
 					"service_uri":  "https://example.com",
