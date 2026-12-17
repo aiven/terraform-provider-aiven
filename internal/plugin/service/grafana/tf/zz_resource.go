@@ -428,7 +428,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							MarkdownDescription: "Name of another project to fork a service from. This has effect only when a new service is being created. Maximum length: `63`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherprojectname`. Changing this property forces recreation of the resource.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("project_to_fork_from"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"recovery_basebackup_name": schema.StringAttribute{
@@ -448,7 +448,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							MarkdownDescription: "Name of another service to fork from. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("service_to_fork_from"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"static_ips": schema.BoolAttribute{

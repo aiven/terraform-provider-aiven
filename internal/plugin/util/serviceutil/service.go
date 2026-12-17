@@ -10,6 +10,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/aiven/go-client-codegen/handler/staticip"
 
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -58,11 +59,11 @@ func (s Service) readImportedFork(read operation) operation {
 }
 
 func (s Service) restoreImportedFork(d protocore.ResourceData, options map[string]any) error {
-	fork := make(map[string]any)
+	fork := modifiers.ServiceForkOptions(options)
 	fields := d.Schema().Properties[s.userConfig()].Items.Properties
-	for _, key := range []string{"service_to_fork_from", "project_to_fork_from", "pg_service_to_fork_from", "recovery_target_time"} {
-		if value, _ := options[key].(string); value != "" && fields[key] != nil {
-			fork[key] = value
+	for key := range fork {
+		if fields[key] == nil {
+			delete(fork, key)
 		}
 	}
 	if len(fork) == 0 {

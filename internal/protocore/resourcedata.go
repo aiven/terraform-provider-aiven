@@ -264,7 +264,12 @@ func (d *Data) UserConfigChanges(name string) []string {
 	const inItem = false
 	var changed []string
 	for k, v := range config {
-		if configured(sch.Items.Properties[k], v, state[k], inItem) {
+		prop := sch.Items.Properties[k]
+		// ExpandUserConfig omits create-only options from every update.
+		if prop != nil && prop.CreateOnly {
+			continue
+		}
+		if configured(prop, v, state[k], inItem) {
 			changed = append(changed, k)
 		}
 	}
