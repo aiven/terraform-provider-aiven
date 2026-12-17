@@ -20,8 +20,12 @@ schema:
     ref: aiven_organization_application_user.organization_id
   user_id:
     ref: aiven_organization_application_user.user_id
+  # In-place changes affect only timeouts. The token is immutable and only Create returns its full value.
+  token_prefix:
+    useStateForUnknown: true
   full_token:
     sensitive: true
+    useStateForUnknown: true
   description:
     optional: true
   extend_when_used:
