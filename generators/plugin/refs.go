@@ -119,9 +119,11 @@ func (w *exampleWriter) refTokens(item *Item) (hclwrite.Tokens, error) {
 		w.deps = append(w.deps, target)
 	}
 
-	traversal := hcl.Traversal{hcl.TraverseRoot{Name: r.typeName}}
+	traversal := make(hcl.Traversal, 0, 3)
 	if r.data {
-		traversal = hcl.Traversal{hcl.TraverseRoot{Name: "data"}, hcl.TraverseAttr{Name: r.typeName}}
+		traversal = append(traversal, hcl.TraverseRoot{Name: "data"}, hcl.TraverseAttr{Name: r.typeName})
+	} else {
+		traversal = append(traversal, hcl.TraverseRoot{Name: r.typeName})
 	}
 	traversal = append(traversal, hcl.TraverseAttr{Name: target.label}, hcl.TraverseAttr{Name: r.attr})
 	return hclwrite.TokensForTraversal(traversal), nil

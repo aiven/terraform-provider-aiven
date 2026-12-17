@@ -15,8 +15,9 @@ func TestDocImport(t *testing.T) {
 		}
 		got, ok := docImport(def, resourceType, &Item{Name: "example"})
 		require.True(t, ok)
-		require.Contains(t, got, "## Import\n\nImport is supported using the following syntax:\n\n```shell\n"+
-			"terraform import aiven_example.example PROJECT/EXAMPLE_ID\n```")
+		require.Contains(t, got, "## Import\n\nImport is supported using the following syntax:\n\n"+
+			"The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:\n\n"+
+			"```shell\nterraform import aiven_example.example PROJECT/EXAMPLE_ID\n```")
 	})
 
 	t.Run("optional identity suffix", func(t *testing.T) {
@@ -29,7 +30,7 @@ func TestDocImport(t *testing.T) {
 		require.Equal(t, "terraform import aiven_example.example PROJECT/EXAMPLE_ID/REGION/ZONE\n", importCommand(def, root))
 		got, ok := docImport(def, resourceType, root)
 		require.True(t, ok)
-		require.Contains(t, got, "## Import\n\nImport is supported using the following syntax:\n\n```shell\n"+
+		require.Contains(t, got, "can be used, for example:\n\n```shell\n"+
 			"terraform import aiven_example.example PROJECT/EXAMPLE_ID/REGION/ZONE\n```")
 	})
 

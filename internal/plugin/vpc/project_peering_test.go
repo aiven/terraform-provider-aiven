@@ -37,10 +37,11 @@ func TestProjectPeeringFind(t *testing.T) {
 		{id: "project/vpc/account/network/missing", regions: []*string{new("region")}, wantErr: protocore.ErrNotFound},
 	} {
 		client := avngen.NewMockClient(t)
-		connections := []vpc.PeeringConnectionOut{
-			{PeerCloudAccount: "other-account", PeerVpc: "network"},
-			{PeerCloudAccount: "account", PeerVpc: "other-network"},
-		}
+		connections := make([]vpc.PeeringConnectionOut, 0, 2+len(tc.regions))
+		connections = append(connections,
+			vpc.PeeringConnectionOut{PeerCloudAccount: "other-account", PeerVpc: "network"},
+			vpc.PeeringConnectionOut{PeerCloudAccount: "account", PeerVpc: "other-network"},
+		)
 		for _, region := range tc.regions {
 			connections = append(connections, vpc.PeeringConnectionOut{PeerCloudAccount: "account", PeerVpc: "network", PeerRegion: region})
 		}

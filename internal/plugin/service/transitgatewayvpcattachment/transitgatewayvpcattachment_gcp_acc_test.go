@@ -3,6 +3,7 @@ package transitgatewayvpcattachment_test
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -108,9 +109,11 @@ func TestAccAivenGCPTransitGatewayVPCAttachment_basic(t *testing.T) {
 		"aiven":  acc.ExternalAivenProvider(t, "4.65.1"),
 		"google": gcpExternalProvider(),
 	}
-	steps := []resource.TestStep{testCase.Steps[0], testCase.Steps[1]}
-	steps = append(steps, acc.ProviderRollbackSteps(t, published, current, &identityImport)...)
-	testCase.Steps = append(steps, testCase.Steps[2:]...)
+	testCase.Steps = slices.Concat(
+		testCase.Steps[:2],
+		acc.ProviderRollbackSteps(t, published, current, &identityImport),
+		testCase.Steps[2:],
+	)
 	resource.Test(t, testCase)
 }
 

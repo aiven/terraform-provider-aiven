@@ -103,7 +103,7 @@ func walkPluginSchema(s any, parent *Item) []*Item {
 
 // walkMembers walks the given attributes and blocks and returns a list of discovered items
 func walkMembers(members map[string]any, parent *Item) []*Item {
-	var items []*Item
+	items := make([]*Item, 0, len(members))
 	for name, member := range members {
 		items = append(items, walkMember(name, member, parent)...)
 	}

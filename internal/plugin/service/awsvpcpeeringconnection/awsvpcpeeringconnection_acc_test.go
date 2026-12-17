@@ -452,10 +452,11 @@ func TestAccAivenAWSVPCPeeringConnection_backwardCompatWithoutRefresh(t *testing
 			return resource.TestCheckResourceAttr(peeringResource, "id", peeringID)(state)
 		},
 		func(state *terraform.State) error {
-			checks := []resource.TestCheckFunc{
+			checks := make([]resource.TestCheckFunc, 0, 2+len(activeStateInfo))
+			checks = append(checks,
 				resource.TestCheckResourceAttr(peeringResource, "aws_vpc_peering_connection_id", awsPeeringID),
 				resource.TestCheckResourceAttr(peeringResource, "state_info.%", strconv.Itoa(len(activeStateInfo))),
-			}
+			)
 			for key, value := range activeStateInfo {
 				checks = append(checks, resource.TestCheckResourceAttr(peeringResource, "state_info."+key, value))
 			}

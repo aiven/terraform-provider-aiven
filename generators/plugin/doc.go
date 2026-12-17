@@ -222,7 +222,9 @@ func docImport(def *Definition, entity entityType, root *Item) (string, bool) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "## Import\n\nImport is supported using the following syntax:\n\n```shell\n%s```", importCommand(def, root))
+	b.WriteString("## Import\n\nImport is supported using the following syntax:\n\n" +
+		"The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:\n\n")
+	fmt.Fprintf(&b, "```shell\n%s```", importCommand(def, root))
 	if def.Resource != nil {
 		b.WriteString("\n\nWith Terraform 1.12 or later, you can also import using resource identity:\n\n```terraform\n")
 		var example strings.Builder

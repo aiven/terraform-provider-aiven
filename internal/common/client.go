@@ -36,7 +36,8 @@ func NewAivenGenClient(opts ...ClientOpt) (avngen.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	genOpts := []avngen.Option{avngen.TokenOpt(o.token), avngen.UserAgentOpt(o.userAgent)}
+	genOpts := make([]avngen.Option, 0, 2+len(o.genOpts))
+	genOpts = append(genOpts, avngen.TokenOpt(o.token), avngen.UserAgentOpt(o.userAgent))
 	return avngen.NewClient(append(genOpts, o.genOpts...)...)
 }
 
