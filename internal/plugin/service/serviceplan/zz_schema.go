@@ -122,6 +122,11 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Description: "Number of shards in this service plan.",
 				Type:        protocore.SchemaTypeInt,
 			},
+			"state": &protocore.Schema{
+				Computed:    true,
+				Description: "State of the plan. Services on a deprecated plan can be updated and changed to other plans, but new services can't be created on it and services can't be changed to it, unless the project is exempted. The possible values are `active` and `deprecated`.",
+				Type:        protocore.SchemaTypeString,
+			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
 				Type:       protocore.SchemaTypeObject,

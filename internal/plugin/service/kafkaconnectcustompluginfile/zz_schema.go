@@ -196,7 +196,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"verify_error_code": &protocore.Schema{
 				Computed:    true,
-				Description: "Machine-readable error code when `file_status` is FAILED.",
+				Description: "Machine-readable error code when `file_status` is FAILED.1: `INTERNAL_ERROR`, 2: `FILE_UPLOAD_TIMED_OUT`, 3: `FILE_TOO_LARGE`, 4: `INVALID_FILE`, 5: `NO_PLUGIN_CLASSES`. The possible values are `1`, `2`, `3`, `4` and `5`.",
 				ReadOnly:    true,
 				Type:        protocore.SchemaTypeInt,
 			},

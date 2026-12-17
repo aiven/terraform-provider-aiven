@@ -77,6 +77,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Number of shards in this service plan.",
 			},
+			"state": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "State of the plan. Services on a deprecated plan can be updated and changed to other plans, but new services can't be created on it and services can't be changed to it, unless the project is exempted. The possible values are `active` and `deprecated`.",
+			},
 		},
 		Blocks: map[string]schema.Block{
 			"backup_config": schema.ListNestedBlock{
