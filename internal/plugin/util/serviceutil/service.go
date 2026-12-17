@@ -184,6 +184,23 @@ func waitCreate(create operation) operation {
 	}
 }
 
+// updateService skips a CMK reset that the API already reports as null. SDKv2 stored it as "".
+// Expand must see the option omitted so a state-only update doesn't power on the service.
+func updateService(ctx context.Context, client avngen.Client, d protocore.ResourceData, update operation) error {
+	if d.Schema().Properties["cmk_id"] == nil || d.Get("cmk_id") != zeroCMKID || d.GetState("cmk_id") != "" {
+		return update(ctx, client, d)
+	}
+	if err := d.Set("cmk_id", nil); err != nil {
+		return err
+	}
+	err := update(ctx, client, d)
+	// Keep the configured zero UUID in state, including on ErrNoChanges.
+	if restoreErr := d.Set("cmk_id", zeroCMKID); restoreErr != nil {
+		return restoreErr
+	}
+	return err
+}
+
 // waitUpdate associates the new static IPs, waits for the service, dissociates the removed ones and sets the tags,
 // if changed.
 func waitUpdate(update operation) operation {
@@ -207,7 +224,7 @@ func waitUpdate(update operation) operation {
 			}
 		}
 
-		if err := update(ctx, client, d); err != nil {
+		if err := updateService(ctx, client, d, update); err != nil {
 			return err
 		}
 
