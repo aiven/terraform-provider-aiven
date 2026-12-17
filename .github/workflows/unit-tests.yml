@@ -34,6 +34,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -47,9 +48,103 @@ jobs:
       - id: get_tf_path
         name: Get Terraform Path
         run: echo "terraform_path=$(which terraform)" >> $GITHUB_OUTPUT
+      - name: Enable local traces for script reviews
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          shopt -s globstar nullglob
+          scripts=(internal/plugin/**/testdata/*.md)
+          if ! git diff --quiet "$BASE_SHA...HEAD" -- tools/projections internal/acctest/script \
+            .github/workflows/terraform-script-review.yml \
+            .github/projections/terraform-tests .github/projections/terraform-flow \
+            'internal/plugin/**/testdata/*.md' "${scripts[@]%/testdata/*}"; then
+            echo "SCRIPT_TRACE_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
+          fi
+      - name: Install Projections
+        if: env.SCRIPT_TRACE_DIR != ''
+        id: projections
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: githubnext/projections
+          VERSION: v0.6.0
+        run: |
+          asset=gh-projections-linux-amd64
+          gh release download "$VERSION" --pattern "$asset"
+          gh release verify-asset "$VERSION" "$asset"
+          install -m 755 "$asset" projections
       - run: task test-unit
         env:
           TF_ACC_TERRAFORM_PATH: ${{ steps.get_tf_path.outputs.terraform_path }}
+      - name: Trace matching local scripts at the merge base
+        if: steps.projections.outcome == 'success'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TF_ACC_TERRAFORM_PATH: ${{ steps.get_tf_path.outputs.terraform_path }}
+        run: |
+          shopt -s globstar nullglob
+          traces=("$SCRIPT_TRACE_DIR"/internal/plugin/**/testdata/*.md.json)
+          (( ${#traces[@]} )) || exit 0
+
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          tree=$(mktemp -d)
+          git worktree add --detach "$tree" "$base"
+          trap 'git worktree remove --force "$tree"' EXIT
+          before=$(mktemp -d)
+          declare -A seen
+          for trace in "${traces[@]}"; do
+            file=${trace#"$SCRIPT_TRACE_DIR"/}
+            pkg=${file%/testdata/*}
+            [[ "$pkg" =~ ^internal/plugin/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]] || continue
+            [[ -f "$tree/${file%.json}" && ! -v "seen[$pkg]" ]] || continue
+            seen[$pkg]=1
+            if git diff --quiet "$base" HEAD -- "$pkg" internal/acctest/script tools/projections .github/projections; then
+              continue
+            fi
+            SCRIPT_TRACE_DIR="$before" PKG_PATH="$pkg" task --dir "$tree" test-script
+          done
+          echo "SCRIPT_BASE_TRACE_DIR=$before" >> "$GITHUB_ENV"
+      - name: Review Terraform scripts
+        if: steps.projections.outcome == 'success'
+        id: review
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PROJECTIONS_BIN: ${{ runner.temp }}/projections
+          SCRIPT_HTML_DIR: ${{ runner.temp }}/script-reports
+          SCRIPT_REVIEW_DATA: ${{ runner.temp }}/terraform-review.json
+        run: |
+          SCRIPT_SUMMARY="$GITHUB_STEP_SUMMARY" task review-scripts BASE="$BASE_SHA...HEAD" > "$RUNNER_TEMP/terraform-scripts.md"
+      # Each viewer is a standalone page. An unarchived artifact can contain only one file.
+      - name: Upload plan expectations
+        if: steps.review.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/script-reports/terraform-plans.html
+          archive: false
+          retention-days: 7
+      - name: Upload API requests
+        if: steps.review.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/script-reports/terraform-requests.html
+          if-no-files-found: ignore
+          archive: false
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: steps.review.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: terraform-scripts
+          path: |
+            ${{ runner.temp }}/terraform-scripts.md
+            ${{ runner.temp }}/terraform-review.json
+          retention-days: 7
 
   opa_validate:
     needs: gatekeeper

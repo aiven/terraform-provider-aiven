@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkaschemaregistry"
@@ -23,6 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/aiven/terraform-provider-aiven/internal/acctest/script/format"
 )
 
 func TestParse(t *testing.T) {
@@ -32,21 +36,200 @@ func TestParse(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, steps, 7)
 	assert.Equal(t, "# Syntax", preamble[0])
-	assert.Equal(t, "Create", steps[0].title)
+	assert.Equal(t, "Create", steps[0].Title)
 	assert.Contains(t, steps[0].config, "policy = <<EOF")
-	assert.Equal(t, []string{"plan: + create aiven_x.x"}, steps[0].want)
+	assert.Equal(t, []string{"plan: + create aiven_x.x"}, steps[0].Output)
 	assert.Contains(t, steps[1].config, `{"a": -1}`)
-	assert.Equal(t, []string{"error: a policy must be positive"}, steps[1].want)
+	assert.Equal(t, []string{"error: a policy must be positive"}, steps[1].Output)
 	assert.Contains(t, steps[2].config, `{"a": 2}`)
-	assert.Equal(t, []string{"DELETE", "/v1/x", ""}, steps[3].args)
+	assert.Equal(t, []string{"DELETE", "/v1/x", ""}, steps[3].Args)
 	assert.Equal(t, steps[2].config, steps[4].config, "a plan without a config runs the last config")
-	assert.Equal(t, []string{"aiven_x.x", "${project}/x"}, steps[5].args)
-	assert.Equal(t, verbDestroy, steps[6].verb)
+	assert.Equal(t, []string{"aiven_x.x", "${project}/x"}, steps[5].Args)
+	assert.Equal(t, format.Destroy, steps[6].Verb)
 	assert.NoError(t, checkLayout(lines, preamble, steps))
 }
 
-// TestParseScripts checks every testdata/*.md under internal, as the scripts run only against
-// the real API.
+func TestCheckUnitSteps(t *testing.T) {
+	apply := &step{Step: format.Step{Verb: format.Apply}}
+	destroy := &step{Step: format.Step{Verb: format.Destroy}}
+	api := &step{Step: format.Step{Verb: format.API}}
+	external := &step{Step: format.Step{Verb: format.Plan, Provider: "4.68.0"}}
+	require.NoError(t, checkUnitSteps([]*step{apply, destroy}))
+	require.ErrorContains(t, checkUnitSteps([]*step{apply, api}), "RunUnit")
+	require.ErrorContains(t, checkUnitSteps([]*step{apply, external}), "RunUnit")
+}
+
+func TestTracePath(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	require.NoError(t, err)
+	const script = "testdata/syntax.md"
+	const trace = "internal/acctest/script/testdata/syntax.md.json"
+	require.Equal(t, filepath.Join(root, "traces", trace), tracePath("traces", script))
+	dir := t.TempDir()
+	require.Equal(t, filepath.Join(dir, trace), tracePath(dir, script))
+}
+
+func TestTracePathOutsideModule(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), nil, 0o600))
+	t.Chdir(dir)
+	require.Empty(t, tracePath("traces", "../outside.md"))
+}
+
+func TestLocalTransportCanceledBeforeDispatch(t *testing.T) {
+	transport := &localTransport{t: t, handler: NoAPICalls(t)}
+	transport.start(&format.Step{Title: "Read", Verb: format.Plan})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	resp, err := transport.RoundTrip(httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil))
+	require.ErrorIs(t, err, context.Canceled)
+	require.Nil(t, resp)
+	require.Empty(t, transport.steps[0].Calls)
+}
+
+func TestLocalTransportDeadlineDuringRequest(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport := &localTransport{t: t, handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			<-req.Context().Done()
+			w.WriteHeader(http.StatusOK)
+		})}
+		transport.start(&format.Step{Title: "Update", Verb: format.Apply})
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		rec := new(recorder)
+
+		resp, err := rec.wrap(transport).RoundTrip(httptest.NewRequestWithContext(ctx, http.MethodPut, "/", nil))
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		require.Nil(t, resp)
+		require.Len(t, transport.steps[0].Calls, 1)
+		require.Empty(t, rec.take())
+	})
+}
+
+func TestLocalTransportTrace(t *testing.T) {
+	transport := &localTransport{t: t, handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "response")
+	})}
+	request := func(method, operation string) {
+		t.Helper()
+		ctx := context.WithValue(t.Context(), avngen.OperationIDKey{}, operation)
+		req, err := http.NewRequestWithContext(ctx, method, "https://aiven.invalid/private", strings.NewReader("body"))
+		require.NoError(t, err)
+		req.Header.Set("Authorization", "token")
+		resp, err := transport.RoundTrip(req)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+	}
+	transport.start(&format.Step{Title: "Apply", Line: 5, Verb: format.Apply})
+	request(http.MethodPost, "Refresh")
+	request(http.MethodGet, "List")
+	request(http.MethodGet, "List")
+	transport.start(&format.Step{Title: "Plan", Line: 12, Verb: format.Plan})
+	out := filepath.Join(t.TempDir(), "script.json")
+	transport.writeTrace(out)
+	data, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.JSONEq(t, `[
+		{"line":5,"title":"Apply","command":"apply","calls":[
+			{"method":"POST","operation":"Refresh"},
+			{"method":"GET","operation":"List"},
+			{"method":"GET","operation":"List"}
+		]},
+		{"line":12,"title":"Plan","command":"plan","calls":[]}
+	]`, string(data))
+}
+
+func TestLocalTransportRetry(t *testing.T) {
+	// The generated client only retries a 408 when the response includes its request.
+	status := http.StatusRequestTimeout
+	transport := &localTransport{t: t, handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		status = http.StatusOK
+		_, _ = io.WriteString(w, `{"connections":[]}`)
+	})}
+	client, err := avngen.NewClient(
+		avngen.HostOpt("https://aiven.invalid"),
+		avngen.TokenOpt("local-test"),
+		avngen.DebugOpt(false),
+		avngen.RetryMaxOpt(1),
+		avngen.RetryWaitMinOpt(0),
+		avngen.RetryWaitMaxOpt(0),
+		avngen.TransportOpt(func(http.RoundTripper) http.RoundTripper { return transport }),
+	)
+	require.NoError(t, err)
+	transport.start(&format.Step{Title: "Read", Verb: format.Plan})
+	_, err = client.ServicePrivatelinkAzureConnectionList(t.Context(), "p", "s")
+	require.NoError(t, err)
+	list := format.Call{Method: "GET", Operation: "ServicePrivatelinkAzureConnectionList"}
+	require.Equal(t, []format.Call{list, list}, transport.steps[0].Calls)
+}
+
+func TestFrameworkFactoriesServiceCache(t *testing.T) {
+	state := "RUNNING"
+	api := http.NewServeMux()
+	api.HandleFunc("GET /v1/project/p/service/s", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, `{"service":{"service_type":"kafka","state":%q}}`, state)
+	})
+	api.HandleFunc("GET /v1/project/p/service/s/kafka/schema-registry/acl", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"acl":[{"id":"one","permission":"schema_registry_read","resource":"*","username":"user"}]}`)
+	})
+	transport := &localTransport{t: t, handler: api}
+	transport.start(&format.Step{Title: "Read ACL", Verb: format.Plan})
+	readACL := func(factory func() (tfprotov6.ProviderServer, error)) []*tfprotov6.Diagnostic {
+		t.Helper()
+		server, err := factory()
+		require.NoError(t, err)
+		configured, err := server.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{
+			Config: &tfprotov6.DynamicValue{JSON: []byte("{}")},
+		})
+		require.NoError(t, err)
+		require.Empty(t, configured.Diagnostics)
+		read, err := server.ReadDataSource(t.Context(), &tfprotov6.ReadDataSourceRequest{
+			TypeName: "aiven_kafka_schema_registry_acl",
+			Config:   &tfprotov6.DynamicValue{JSON: []byte(`{"project":"p","service_name":"s","acl_id":"one"}`)},
+		})
+		require.NoError(t, err)
+		return read.Diagnostics
+	}
+
+	first := FrameworkFactories(t, transport)["aiven"]
+	require.Empty(t, readACL(first))
+	state = "POWEROFF"
+	// A new server for the next step reuses this fixture's readiness check.
+	require.Empty(t, readACL(first))
+
+	// A different fixture must check the same service for itself.
+	second := FrameworkFactories(t, transport)["aiven"]
+	diags := readACL(second)
+	require.Len(t, diags, 1)
+	require.Equal(t, tfprotov6.DiagnosticSeverityError, diags[0].Severity)
+	require.Contains(t, diags[0].Detail, "power on p/s first")
+}
+
+func TestSDKClientRetry(t *testing.T) {
+	// A retry is two observed attempts but only one accepted write in the script.
+	status := http.StatusRequestTimeout
+	transport := &localTransport{t: t, handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		status = http.StatusOK
+		_, _ = io.WriteString(w, `{"message":"refreshed"}`)
+	})}
+	rec := new(recorder)
+	const op = "ServicePrivatelinkAzureRefresh"
+	client := SDKClient(t, rec.wrap(transport), map[string]string{
+		"POST /v1/project/p/service/s/privatelink/azure/refresh": op,
+	})
+	transport.start(&format.Step{Title: "Discover", Verb: format.Apply})
+	require.NoError(t, client.AzurePrivatelink.Refresh(t.Context(), "p", "s"))
+	refresh := format.Call{Method: "POST", Operation: op}
+	require.Equal(t, []format.Call{refresh, refresh}, transport.steps[0].Calls)
+	writes := rec.take()
+	require.Len(t, writes, 1)
+	require.Equal(t, op, writes[0].operation)
+}
+
+// TestParseScripts checks the layout even for scripts that need live credentials.
 func TestParseScripts(t *testing.T) {
 	var paths []string
 	err := filepath.WalkDir("../..", func(path string, d fs.DirEntry, err error) error {
@@ -132,10 +315,10 @@ func TestParseHeadingInFence(t *testing.T) {
 func TestParseFlags(t *testing.T) {
 	_, steps, err := parse(md("```console\n$ terraform apply -provider=4.56.0 -summary -expect-changes -state=full\n```\n\n```hcl\na\n```", destroy))
 	require.NoError(t, err)
-	assert.Equal(t, "4.56.0", steps[0].provider)
-	assert.True(t, steps[0].summary)
-	assert.True(t, steps[0].changes)
-	assert.True(t, steps[0].fullState)
+	assert.Equal(t, "4.56.0", steps[0].Provider)
+	assert.True(t, steps[0].Summary)
+	assert.True(t, steps[0].ExpectChanges)
+	assert.True(t, steps[0].FullState)
 	_, _, err = parse(md("```console\n$ terraform plan -expect-changes\n```\n\n```hcl\na\n```"))
 	require.Error(t, err, "only an apply takes -expect-changes")
 	_, _, err = parse(md("```console\n$ terraform plan -state=full\n```\n\n```hcl\na\n```"))
@@ -147,8 +330,8 @@ func TestParseFlags(t *testing.T) {
 		destroy,
 	))
 	require.NoError(t, err)
-	assert.Equal(t, []string{"AIVEN_ALLOW_IP_FILTER_PURGE=1"}, steps[0].env)
-	assert.Empty(t, steps[1].env)
+	assert.Equal(t, []string{"AIVEN_ALLOW_IP_FILTER_PURGE=1"}, steps[0].Env)
+	assert.Empty(t, steps[1].Env)
 	_, _, err = parse(md(applyA, "```console\n$ AIVEN_ALLOW_IP_FILTER_PURGE=1 terraform destroy\n```"))
 	require.Error(t, err, "destroy rejects environment variables")
 	_, _, err = parse(md(planA, "```console\n$ allow_ip=1 terraform apply\n```\n\n```hcl\na\n```", planA, destroy))
@@ -160,7 +343,7 @@ func TestParseFlags(t *testing.T) {
 func TestParseAPIBody(t *testing.T) {
 	_, steps, err := parse(md(planA, "```console\n$ api PUT /x {\"a\": \"b c\"}\n```", planA))
 	require.NoError(t, err)
-	assert.Equal(t, []string{"PUT", "/x", `{"a": "b c"}`}, steps[1].args)
+	assert.Equal(t, []string{"PUT", "/x", `{"a": "b c"}`}, steps[1].Args)
 }
 
 func TestRead(t *testing.T) {
@@ -171,7 +354,7 @@ func TestRead(t *testing.T) {
 	require.NoError(t, err)
 	_, steps, err := parse(lines)
 	require.NoError(t, err)
-	assert.Equal(t, verbPlan, steps[0].verb)
+	assert.Equal(t, format.Plan, steps[0].Verb)
 	assert.Equal(t, "a", steps[0].config)
 }
 
@@ -186,7 +369,7 @@ func TestRender(t *testing.T) {
 	require.NoError(t, err)
 	require.Error(t, checkLayout(lines, preamble, steps), "no contents")
 
-	steps[0].title = "Create `x`"
+	steps[0].Title = "Create `x`"
 	got := render(preamble, steps, [][]string{{"plan: + create aiven_x.x"}, nil})
 	want := []string{
 		"# Title", "", "Prose.", "",
@@ -251,8 +434,8 @@ func TestRenderBodies(t *testing.T) {
 
 	preamble, steps, err := parse(got)
 	require.NoError(t, err)
-	assert.Equal(t, wantOutput, steps[0].want, "the bodies go back under their writes")
-	assert.Equal(t, slices.Index(got, `  "a": 1`)+1, steps[0].wantAt[2], "a body line is at its line in the script")
+	assert.Equal(t, wantOutput, steps[0].Output, "the bodies go back under their writes")
+	assert.Equal(t, slices.Index(got, `  "a": 1`)+1, steps[0].OutputAt[2], "a body line is at its line in the script")
 	require.NoError(t, checkLayout(got, preamble, steps))
 
 	cases := map[string]struct {
@@ -770,8 +953,8 @@ func TestPrinterAPISortsByPlaceholder(t *testing.T) {
 }
 
 func TestReporterLocate(t *testing.T) {
-	apply := &step{line: 4, num: 1, title: "Create", want: []string{"error: topic conflict"}}
-	destroy := &step{line: 9, num: 2, title: "Destroy"}
+	apply := &step{Step: format.Step{Line: 4, Number: 1, Title: "Create", Output: []string{"error: topic conflict"}}}
+	destroy := &step{Step: format.Step{Line: 9, Number: 2, Title: "Destroy"}}
 	r := &reporter{path: "testdata/basic.md", steps: []*step{apply, destroy}, destroy: destroy}
 	locate := func(msg string) string {
 		_, located := r.locate(msg)
@@ -828,11 +1011,11 @@ func TestOutputDiff(t *testing.T) {
 	require.NoError(t, err)
 
 	create := steps[0]
-	line, text := outputDiff("testdata/syntax.md", create, append([]string{"plan: <= read data.aiven_x.x"}, create.want...))
-	assert.Equal(t, create.want[0], lines[line-1], "points at the output's first line")
+	line, text := outputDiff("testdata/syntax.md", create, append([]string{"plan: <= read data.aiven_x.x"}, create.Output...))
+	assert.Equal(t, create.Output[0], lines[line-1], "points at the output's first line")
 	assert.Equal(t, fmt.Sprintf("\n  @@ testdata/syntax.md:%d @@\n+ plan: <= read data.aiven_x.x\n  plan: + create aiven_x.x", line), text)
 
-	spaced := slices.Clone(create.want)
+	spaced := slices.Clone(create.Output)
 	spaced[0] += " "
 	_, text = outputDiff("testdata/syntax.md", create, spaced)
 	assert.Contains(t, text, "\n+ "+spaced[0], "keeps a trailing space")

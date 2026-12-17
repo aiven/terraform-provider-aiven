@@ -13,13 +13,156 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: script-review-${{ github.event.workflow_run.head_branch || github.ref_name }}
+
 jobs:
-  comment:
+  prepare:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.path == '.github/workflows/unit-tests.yml' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      target: ${{ steps.select.outputs.target }}
+      findings: ${{ steps.render.outputs.findings }}
     steps:
-      - run: echo "Terraform script review is registered. Select the PR branch to test report publishing."
+      - name: Match the run to the current PR and its artifacts
+        id: select
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const repo = context.repo;
+            const event = context.payload.workflow_run;
+            const id = event?.id ?? context.payload.inputs.run_id;
+            if (!/^[1-9]\d*$/.test(id)) return core.setFailed('Enter a numeric Unit Tests run ID.');
+            const { data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: id });
+            if (event && event.run_attempt !== run.run_attempt) return;
+            if (run.status !== 'completed' || run.event !== 'pull_request' ||
+                run.path !== '.github/workflows/unit-tests.yml' ||
+                run.head_repository?.id !== context.payload.repository.id ||
+                (!event && (context.ref !== `refs/heads/${run.head_branch}` || context.sha !== run.head_sha))) {
+              return core.setFailed('Choose a completed Unit Tests run for the selected PR branch and commit.');
+            }
+
+            // The REST base filter would miss stacked PRs targeting an intermediate branch.
+            const { data: pulls } = await github.rest.pulls.list({
+              ...repo, state: 'open', head: `${run.head_repository.owner.login}:${run.head_branch}`
+            });
+            const pr = pulls.find(p =>
+              (p.stack?.base?.ref ?? p.base.ref) === 'main' &&
+              p.head.repo?.id === run.head_repository.id && p.head.sha === run.head_sha
+            );
+            if (!pr || pr.labels.some(label => label.name === 'skip workflows')) return;
+
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...repo, run_id: run.id, per_page: 100
+            });
+            const find = name => artifacts.find(a =>
+              a.name === name && !a.expired && a.created_at >= run.run_started_at
+            );
+            const archive = find('terraform-scripts');
+            core.setOutput('target', {
+              number: pr.number, head: pr.head.sha, base: pr.base.sha, run: run.id, attempt: run.run_attempt,
+              plans: find('terraform-plans.html')?.id, requests: find('terraform-requests.html')?.id
+            });
+            if (run.conclusion !== 'success' || !archive || archive.size_in_bytes > 2 * 1024 * 1024) return;
+
+            const { data } = await github.rest.repos.compareCommitsWithBasehead({
+              ...repo, basehead: `${pr.base.sha}...${pr.head.sha}`, per_page: 1
+            });
+            core.setOutput('base', data.merge_base_commit.sha);
+            core.setOutput('head', pr.head.sha);
+            core.setOutput('archive', archive.id);
+
+      # Use the workflow's renderer (default branch for workflow_run). Never
+      # check out a revision selected by the artifact or run the PR's tests.
+      - uses: actions/checkout@v7
+        if: steps.select.outputs.archive
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools/projections
+            internal/acctest/script/format
+      - uses: actions/setup-go@v7
+        if: steps.select.outputs.archive
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: arduino/setup-task@v3
+        if: steps.select.outputs.archive
+        with:
+          version: '3.x'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Render validated findings without extracting the archive
+        id: render
+        if: steps.select.outputs.archive
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.select.outputs.archive }}
+          BASE_SHA: ${{ steps.select.outputs.base }}
+          HEAD_SHA: ${{ steps.select.outputs.head }}
+        run: |
+          findings=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE/zip" |
+            task review-script-comment | jq -Rs .)
+          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.target != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # No checkout, artifact download or script interpolation in the writer.
+      - uses: actions/github-script@v9
+        env:
+          TARGET: ${{ needs.prepare.outputs.target }}
+          FINDINGS: ${{ needs.prepare.outputs.findings }}
+        with:
+          script: |
+            const repo = context.repo;
+            const target = JSON.parse(process.env.TARGET);
+            const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: target.number });
+            const { data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: target.run });
+            if (pr.state !== 'open' || pr.head.sha !== target.head || pr.base.sha !== target.base ||
+                pr.labels.some(label => label.name === 'skip workflows') ||
+                run.status !== 'completed' || run.run_attempt !== target.attempt) return;
+
+            const marker = '<!-- terraform-script-review -->';
+            const issue = { ...repo, issue_number: pr.number };
+            const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            const url = `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${run.id}`;
+            const links = [];
+            if (target.plans) links.push(`[Plan expectations](${url}/artifacts/${target.plans})`);
+            if (target.requests) links.push(`[Local API requests](${url}/artifacts/${target.requests})`);
+            const findings = JSON.parse(process.env.FINDINGS || 'null');
+            if (!previous && !links.length && !findings) return;
+
+            const lines = [
+              marker, '## Terraform script review', '',
+              `[Unit Tests](${url}) · ${run.conclusion} · \`${run.head_sha.slice(0, 8)}\``, ''
+            ];
+            if (findings) lines.push(findings, '');
+            else if (findings === null) lines.push('The script comparison is unavailable for this run.', '');
+            if (links.length) {
+              lines.push(links.join(' · '), '', 'Sign in to GitHub to open the interactive reports. Links expire after 7 days.');
+            } else {
+              lines.push('No interactive reports are available for this revision.');
+            }
+            const body = lines.join('\n');
+            if (!previous) {
+              await github.rest.issues.createComment({ ...issue, body });
+            } else if (previous.body !== body) {
+              await github.rest.issues.updateComment({ ...issue, comment_id: previous.id, body });
+            }

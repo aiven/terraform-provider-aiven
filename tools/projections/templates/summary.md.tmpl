@@ -1,0 +1,87 @@
+## Terraform script review
+
+{{template "findings" .}}
+{{- define "findings" -}}
+{{range $h := .Highlights -}}
+### {{cell .Title}}
+
+{{if or .Result .Plan -}}
+{{with .Result}}**{{cell .}}**{{end}}{{if and .Plan .Result}} {{end}}{{with .Plan}}{{cell .}}{{end}}
+
+{{end -}}
+{{range .Requests -}}
+{{if $h.CurrentOnly -}}
+**Current run** · {{cell .Label}} ×{{.After}} with no matching recorded write.
+
+{{else -}}
+**{{if eq .Before 0}}New request{{else if eq .After 0}}Request no longer observed{{else}}More attempts{{end}}** · {{cell .Label}} · {{.Before}} → {{.After}}.{{if .Added}} New steps account for {{.Added}} more attempt{{if ne .Added 1}}s{{end}}.{{end}}
+
+{{end -}}
+{{end -}}
+{{if .CurrentOnly -}}
+Earlier attempts are unknown. The trace omits the response status.
+
+{{else if and .Requests .Unchanged -}}
+The recorded result is unchanged. Check why the provider made different requests.
+
+{{end -}}
+{{if .NoRequests -}}
+Neither run made an API request during this step.
+
+{{end -}}
+{{with .AddedWrites -}}
+**Added to recorded writes** · {{template "names" .}}
+
+{{end -}}
+{{with .RemovedWrites -}}
+**Removed from recorded writes** · {{template "names" .}}
+
+{{end -}}
+{{with .Fields -}}
+**New in the state diff** · {{template "names" .}}
+
+{{end -}}
+{{with .RemovedFields -}}
+**No longer in the state diff** · {{template "names" .}}
+
+{{end -}}
+{{cell .File}}{{with .Before}} · [Before]({{.}}){{end}}{{with .After}} · [{{if $h.Before}}After{{else}}Source{{end}}]({{.}}){{end}}{{with .Evidence}} · {{.}}{{end}}
+
+{{end -}}
+{{with .Omitted -}}
+**More changes** · {{.}} other step{{if ne . 1}}s{{end}}. See the full report in Unit Tests.
+
+{{end -}}
+{{if .Removed -}}
+**Coverage removed** · {{.Removed}} removed step{{if ne .Removed 1}}s{{end}}. Check whether these cases moved.
+
+{{end -}}
+{{if .Added -}}
+**New coverage** · {{.Added}} new step{{if ne .Added 1}}s{{end}}.{{if and .TracedNew .Matched}} Requests from new steps are counted separately.{{end}}
+
+{{end -}}
+{{if .DifferentInputs -}}
+**Different inputs or step order** · {{.DifferentInputs}} shared step{{if ne .DifferentInputs 1}}s{{end}}. Only the recorded expectations are comparable for these steps.
+
+{{end -}}
+{{range .Missing -}}
+**Incomplete run** · {{cell .}}. Request changes are unknown.
+
+{{end -}}
+{{if .Requests -}}
+<details>
+<summary>API attempts{{if .Matched}} · {{.Matched}} matched step{{if ne .Matched 1}}s{{end}}{{end}}{{if .TracedNew}} · {{.TracedNew}} new step{{if ne .TracedNew 1}}s{{end}}{{end}}</summary>
+
+| Request |{{if .Focus}} This step |{{end}}{{if .Matched}} All matched steps |{{end}}{{if .TracedNew}} New steps only |{{end}}
+| --- |{{if .Focus}} ---: |{{end}}{{if .Matched}} ---: |{{end}}{{if .TracedNew}} ---: |{{end}}
+{{range .Requests -}}
+| {{cell .Label}} |{{if $.Focus}} {{.StepBefore}} → {{.StepAfter}} |{{end}}{{if $.Matched}} {{.Before}} → {{.After}} |{{end}}{{if $.TracedNew}} {{.Added}} |{{end}}
+{{end}}
+{{if .Focus}}The matched totals include this step. {{end}}Each revision uses its own local API. Traces count attempts and omit target IDs and response codes.
+
+</details>
+
+{{end -}}
+{{end -}}
+
+{{define "names"}}{{range $i, $v := .}}{{if $i}}, {{end}}{{cell $v}}{{end}}{{end}}

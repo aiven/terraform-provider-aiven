@@ -65,6 +65,29 @@ tasks:
         -cover
         -timeout=120s
 
+  test-script:
+    desc: Run local Terraform scripts without cloud credentials
+    env:
+      TF_ACC: 0
+    vars:
+      EFFECTIVE_PKG_PATH: '{{env "PKG_PATH" | default .PKG_PATH}}'
+    cmds:
+      - env -u AIVEN_TOKEN {{.GO_CMD}} test ./{{.EFFECTIVE_PKG_PATH}}/... -count=1 -v -run TerraformScript {{.CLI_ARGS}}
+
+  review-scripts:
+    desc: Review Terraform scripts against BASE (default HEAD) in Markdown and optional interactive HTML
+    silent: true
+    env:
+      SCRIPT_BASE: '{{.BASE | default "HEAD"}}'
+    cmds:
+      - "{{.GO_CMD}} run ./tools/projections review"
+
+  review-script-comment:
+    desc: Render PR findings from a terraform-scripts ZIP on stdin for BASE_SHA and HEAD_SHA
+    silent: true
+    cmds:
+      - "{{.GO_CMD}} run ./tools/projections comment"
+
   test-acc:
     desc: "Run acceptance tests (e.g., task test-acc -- -run TestAccResourceMyThing)"
     env:
