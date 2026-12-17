@@ -1165,6 +1165,81 @@ func TestResourceDataSingletonObjectBlocks(t *testing.T) {
 	})
 }
 
+// On apply Terraform passes the original config, including edits that ignore_changes
+// kept out of the plan. Removing an SDKv2 block can still cause an in-place update.
+func TestExpandIgnoredUserConfig(t *testing.T) {
+	t.Parallel()
+
+	const block = "pg_user_config"
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"id": {Type: SchemaTypeString, Computed: true},
+		block: {
+			Type: SchemaTypeList, IsObject: true, IsUserConfig: true,
+			Items: &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+				"pg_version":  {Type: SchemaTypeString, Computed: true},
+				"backup_hour": {Type: SchemaTypeInt, Computed: true},
+				"ip_filter":   {Type: SchemaTypeSet, Items: &Schema{Type: SchemaTypeString}},
+				"public_access": {Type: SchemaTypeList, IsObject: true, Items: &Schema{
+					Type: SchemaTypeObject, Properties: map[string]*Schema{"pg": {Type: SchemaTypeBool}},
+				}},
+			}},
+		},
+	}}
+	data := func(options map[string]any) map[string]any {
+		return map[string]any{"id": "p/db", block: []any{options}}
+	}
+	for _, tc := range []struct {
+		name                string
+		config, plan, state map[string]any
+		write               bool
+	}{
+		{
+			name:   "ignored version with a removed block",
+			config: map[string]any{"pg_version": "17"},
+			plan:   map[string]any{"pg_version": "16"},
+			state:  map[string]any{"pg_version": "16", "public_access": []any{map[string]any{"pg": false}}},
+		},
+		{
+			name:   "ignored nested option",
+			config: map[string]any{"public_access": []any{map[string]any{"pg": true}}},
+			plan:   map[string]any{"public_access": []any{map[string]any{"pg": false}}},
+			state:  map[string]any{"public_access": []any{map[string]any{"pg": false}}},
+		},
+		{
+			name:   "ignored version with a scheduled change",
+			config: map[string]any{"pg_version": "17", "backup_hour": 3},
+			plan:   map[string]any{"pg_version": "16", "backup_hour": 3},
+			state:  map[string]any{"pg_version": "16", "backup_hour": 4},
+			write:  true,
+		},
+		{
+			name:   "explicit version upgrade",
+			config: map[string]any{"pg_version": "17"},
+			plan:   map[string]any{"pg_version": "17"},
+			state:  map[string]any{"pg_version": "16"},
+			write:  true,
+		},
+		{
+			name:   "clear a custom IP filter",
+			config: map[string]any{},
+			plan:   map[string]any{"ip_filter": []any{}},
+			state:  map[string]any{"ip_filter": []any{"10.0.0.0/8"}},
+			write:  true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d, err := NewData(sch, []string{"id"}, WithConfig(data(tc.config), data(tc.config)), WithPlan(data(tc.plan)), WithState(data(tc.state)))
+			require.NoError(t, err)
+			err = d.Expand(new(map[string]any))
+			if tc.write {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, ErrNoChanges)
+			}
+		})
+	}
+}
+
 func TestResourceDataExpandWithoutChanges(t *testing.T) {
 	t.Parallel()
 

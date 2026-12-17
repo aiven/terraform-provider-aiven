@@ -2,7 +2,9 @@ package serviceutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -133,6 +135,126 @@ func TestCheckRedactedCreds(t *testing.T) {
 	}
 }
 
+// SDKv2 stored an empty string after a CMK reset, and the API returns null.
+// Applying the same reset again must not send a PUT that powers on a service.
+func TestRedundantCMKReset(t *testing.T) {
+	t.Parallel()
+
+	const real = "11111111-2222-3333-4444-555555555555"
+	sch := &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+		"id":                     {Type: protocore.SchemaTypeString},
+		"project":                {Type: protocore.SchemaTypeString},
+		"service_name":           {Type: protocore.SchemaTypeString},
+		"cmk_id":                 {Type: protocore.SchemaTypeString, Computed: true},
+		"tag":                    {Type: protocore.SchemaTypeSet},
+		"static_ips":             {Type: protocore.SchemaTypeSet},
+		"termination_protection": {Type: protocore.SchemaTypeBool},
+	}}
+	for _, tc := range []struct {
+		name             string
+		before           any
+		changeProtection bool
+		write            bool
+	}{
+		{name: "missing"},
+		{name: "SDKv2", before: ""},
+		{name: "actual reset", before: real, write: true},
+		{name: "another change", changeProtection: true, write: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := avngen.NewMockClient(t)
+			client.EXPECT().StaticIPList(mock.Anything, "p").Return(nil, nil).Maybe()
+			state := map[string]any{"id": "p/example", "project": "p", "service_name": "example"}
+			if tc.before != nil {
+				state["cmk_id"] = tc.before
+			}
+			plan := maps.Clone(state)
+			plan["cmk_id"] = zeroCMKID
+			if tc.changeProtection {
+				plan["termination_protection"] = true
+			}
+			d, err := protocore.NewData(sch, nil, protocore.WithState(state), protocore.WithPlan(plan))
+			require.NoError(t, err)
+			stop := errors.New("stop after expanding the update")
+			update := waitUpdate(func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+				req := make(map[string]any)
+				if err := d.Expand(&req); err != nil {
+					return err
+				}
+				if tc.changeProtection {
+					require.Equal(t, true, req["termination_protection"])
+					require.NotContains(t, req, "cmk_id")
+				} else {
+					require.Equal(t, zeroCMKID, req["cmk_id"])
+				}
+				return stop
+			})
+			err = update(t.Context(), client, d)
+			if tc.write {
+				require.ErrorIs(t, err, stop)
+			} else {
+				require.ErrorIs(t, err, protocore.ErrNoChanges)
+			}
+			require.Equal(t, zeroCMKID, d.Get("cmk_id"))
+		})
+	}
+}
+
+// The first Terraform plan applies ignore_changes against the imported values.
+// Losing the whole config block lets an ignored major version change through.
+func TestImportedServiceOptions(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"pg", "grafana"} {
+		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
+			svc := Service{Type: kind}
+			block := svc.userConfig()
+			schema := forkSchema(svc)
+			fields := schema.Properties[block].Items.Properties
+			fields["admin_username"] = &protocore.Schema{Type: protocore.SchemaTypeString, CreateOnly: true}
+			fields["admin_password"] = &protocore.Schema{Type: protocore.SchemaTypeString, Sensitive: true}
+			fields["ip_filter_string"] = &protocore.Schema{
+				Type: protocore.SchemaTypeSet, JSONName: "ip_filter",
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+			}
+			fields["service_log"] = &protocore.Schema{Type: protocore.SchemaTypeBool}
+			fields["backup_hour"] = &protocore.Schema{Type: protocore.SchemaTypeInt}
+			fields["hidden"] = &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+				Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+					"password": {Type: protocore.SchemaTypeString, Sensitive: true},
+				},
+			}}
+			fields["public_access"] = &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+				Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+					kind: {Type: protocore.SchemaTypeBool},
+				},
+			}}
+			options := map[string]any{
+				"admin_username": "user", "admin_password": "value", "unknown_option": true,
+				"hidden": map[string]any{"password": "value"}, "custom_domain": nil,
+				"ip_filter": []any{"192.0.2.0/24"}, "service_log": false,
+				"backup_hour": float64(0), "public_access": map[string]any{kind: false},
+			}
+			want := map[string]any{
+				"service_log": false, "backup_hour": 0, "public_access": []any{map[string]any{kind: false}},
+			}
+			if kind == "pg" {
+				fields["service_architecture"] = &protocore.Schema{Type: protocore.SchemaTypeString}
+				options["pg_version"], want["pg_version"] = "16", "16"
+				options["service_architecture"], want["service_architecture"] = "legacy", "legacy"
+			} else {
+				fields["allow_embedding"] = &protocore.Schema{Type: protocore.SchemaTypeBool}
+				options["allow_embedding"], want["allow_embedding"] = false, false
+			}
+
+			d, err := protocore.NewData(schema, nil, protocore.WithState(map[string]any{}))
+			require.NoError(t, err)
+			require.NoError(t, svc.restoreImportedConfig(d, options))
+			require.Equal(t, []any{want}, d.Get(block))
+		})
+	}
+}
+
 func TestRestoreImportedGrafanaFork(t *testing.T) {
 	svc := Service{Type: "grafana"}
 	block := svc.userConfig()
@@ -140,14 +262,13 @@ func TestRestoreImportedGrafanaFork(t *testing.T) {
 	state := map[string]any{}
 	d, err := protocore.NewData(forkSchema(svc), nil, protocore.WithState(state))
 	require.NoError(t, err)
-	require.NoError(t, svc.restoreImportedFork(d, options))
-	assert.Empty(t, state)
+	require.NoError(t, svc.restoreImportedConfig(d, options))
+	assert.Equal(t, []any{maps.Clone(options)}, d.Get(block))
 
 	options["service_to_fork_from"] = "source"
 	options["project_to_fork_from"] = "other-project"
-	require.NoError(t, svc.restoreImportedFork(d, options))
-	want := map[string]any{"service_to_fork_from": "source", "project_to_fork_from": "other-project", "grafana_version": "11"}
-	assert.Equal(t, []any{want}, d.Get(block))
+	require.NoError(t, svc.restoreImportedConfig(d, options))
+	assert.Equal(t, []any{options}, d.Get(block))
 }
 
 // The import keeps the service's own read, e.g., kafka's default_acl, and restores the fork options after it.
@@ -178,7 +299,7 @@ func TestReadImportedFork(t *testing.T) {
 				read = true
 				return d.SetID("my-project", "my-grafana")
 			}
-			require.NoError(t, svc.readImportedFork(readView)(t.Context(), client, d))
+			require.NoError(t, svc.readImportedConfig(readView)(t.Context(), client, d))
 			assert.True(t, read)
 			if imported {
 				assert.Equal(t, []any{map[string]any{"service_to_fork_from": "source"}}, d.Get(svc.userConfig()))
@@ -199,6 +320,7 @@ func TestResetComputed(t *testing.T) {
 	str := func() *protocore.Schema { return &protocore.Schema{Type: protocore.SchemaTypeString, Computed: true} }
 	sch := object(map[string]*protocore.Schema{
 		"id":                    str(),
+		"state":                 str(),
 		"cloud_name":            str(),
 		"project_vpc_id":        str(),
 		"plan":                  str(),
@@ -210,9 +332,17 @@ func TestResetComputed(t *testing.T) {
 			Type:     protocore.SchemaTypeList,
 			IsObject: true,
 			Items: object(map[string]*protocore.Schema{
-				"backup_hour":            {Type: protocore.SchemaTypeInt},
-				"enable_ha_replica_dns":  {Type: protocore.SchemaTypeBool},
-				"pg_stat_monitor_enable": {Type: protocore.SchemaTypeBool},
+				"additional_backup_regions": list(str()),
+				"backup_hour":               {Type: protocore.SchemaTypeInt},
+				"backup_minute":             {Type: protocore.SchemaTypeInt},
+				"service_log":               {Type: protocore.SchemaTypeBool},
+				"enable_ha_replica_dns":     {Type: protocore.SchemaTypeBool},
+				"pg_stat_monitor_enable":    {Type: protocore.SchemaTypeBool},
+				"public_access": {
+					Type:     protocore.SchemaTypeList,
+					IsObject: true,
+					Items:    object(map[string]*protocore.Schema{"pg": {Type: protocore.SchemaTypeBool}}),
+				},
 				"pg": {Type: protocore.SchemaTypeList, IsObject: true, Items: object(map[string]*protocore.Schema{
 					"max_connections": {Type: protocore.SchemaTypeInt},
 				})},
@@ -239,6 +369,7 @@ func TestResetComputed(t *testing.T) {
 		kind    string
 		option  map[string]any
 		disk    string
+		stopped bool
 		unknown []string
 		known   []string
 	}{
@@ -272,7 +403,46 @@ func TestResetComputed(t *testing.T) {
 		},
 		{
 			name: "PG backup hour", kind: "pg", option: map[string]any{"backup_hour": 3},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup minute", kind: "pg", option: map[string]any{"backup_minute": 15},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG logging", kind: "pg", option: map[string]any{"service_log": false},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup replication", kind: "pg",
+			option: map[string]any{"additional_backup_regions": []any{"google-europe-west2"}},
+			known:  []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG backup and logging", kind: "pg", option: map[string]any{"backup_hour": 3, "service_log": true},
+			known: []string{"pg", "components", "service_uri"},
+		},
+		{
+			name: "PG logging on a stopped service", kind: "pg", option: map[string]any{"service_log": false}, stopped: true,
+			unknown: []string{"pg", "components"},
+		},
+		{
+			name: "PG backup hour on a stopped service", kind: "pg", option: map[string]any{"backup_hour": 3}, stopped: true,
 			known: []string{"pg", "service_uri"}, unknown: []string{"components"},
+		},
+		{
+			name: "PG logging and replica DNS", kind: "pg",
+			option:  map[string]any{"service_log": false, "enable_ha_replica_dns": true},
+			unknown: []string{"pg", "components"}, known: []string{"service_uri"},
+		},
+		{
+			name: "PG logging and disk", kind: "pg", option: map[string]any{"service_log": true}, disk: "30GiB",
+			unknown: []string{"pg", "components"}, known: []string{"service_uri"},
+		},
+		{
+			name: "PG logging and access", kind: "pg",
+			option:  map[string]any{"service_log": true, "public_access": []any{map[string]any{"pg": true}}},
+			unknown: []string{"pg", "components", "service_uri"},
 		},
 		{
 			name: "PG connection limit", kind: "pg", option: map[string]any{"pg": []any{map[string]any{"max_connections": 200}}},
@@ -298,9 +468,14 @@ func TestResetComputed(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := Service{Type: c.kind}
+			state := "RUNNING"
+			if c.stopped {
+				state = "POWEROFF"
+			}
 			values := func(option map[string]any) map[string]any {
 				return map[string]any{
 					"id":           "project/name",
+					"state":        state,
 					"cloud_name":   "google-europe-west1",
 					"plan":         "startup-1",
 					"service_uri":  "https://example.com",

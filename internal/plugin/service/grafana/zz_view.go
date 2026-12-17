@@ -55,7 +55,7 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 	if err != nil {
 		return err
 	}
-	return d.Flatten(rsp, modifiers.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
+	return d.Flatten(rsp, modifiers.RememberServiceFork(ctx), modifiers.FlattenUserConfig("service_type"), flattenModifier(ctx, client))
 }
 
 func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
