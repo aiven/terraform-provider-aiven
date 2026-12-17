@@ -427,20 +427,33 @@ func (d *Data) Set(key string, value any) error {
 
 // SetUnknown marks the computed attributes as unknown during ModifyPlan so Read can
 // determine their values during apply, e.g., the values a plan change resets.
+// A dotted key can address a field inside a planned object, e.g. "tables.0.name".
 // Unknown values cannot be written to state.
 func (d *Data) SetUnknown(keys ...string) error {
 	if d.plan == nil || !d.preservePlanValues {
 		return fmt.Errorf("SetUnknown is only supported during ModifyPlan")
 	}
 	for _, key := range keys {
-		prop, ok := d.schema.Properties[key]
+		parent, schema, field := d.plan, d.schema, key
+		if i := strings.LastIndexByte(key, '.'); i >= 0 {
+			obj, sch, found, err := getOk(d.schema, d.plan, key[:i])
+			if err != nil {
+				return err
+			}
+			parent, _ = obj.(map[string]any)
+			if !found || parent == nil || sch.Type != SchemaTypeObject {
+				return fmt.Errorf("expected a planned object at %q", key[:i])
+			}
+			schema, field = sch, key[i+1:]
+		}
+		prop, ok := schema.Properties[field]
 		if !ok {
 			return fmt.Errorf("key %q not found in schema", key)
 		}
 		if !prop.Computed {
 			return fmt.Errorf("attribute %q is not computed", key)
 		}
-		d.plan[key] = Unknown
+		parent[field] = Unknown
 	}
 	return nil
 }

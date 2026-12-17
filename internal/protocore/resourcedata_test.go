@@ -29,6 +29,29 @@ func TestResourceDataRequiresReplace(t *testing.T) {
 	require.Panics(t, func() { d.RequiresReplace("nope") })
 }
 
+func TestSetUnknownInBlock(t *testing.T) {
+	t.Parallel()
+
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"items": {Type: SchemaTypeList, Items: &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+			"name":  {Type: SchemaTypeString},
+			"value": {Type: SchemaTypeString, Computed: true},
+		}}},
+	}}
+	item := map[string]any{"name": "a", "value": "old"}
+	plan := map[string]any{"items": []any{item, Unknown}}
+	d, err := NewData(sch, nil, WithPlan(plan), WithPreservePlanValues())
+	require.NoError(t, err)
+	require.ErrorContains(t, d.SetUnknown("items.0.name"), "not computed")
+	require.ErrorContains(t, d.SetUnknown("items.0.missing"), "not found")
+	require.ErrorContains(t, d.SetUnknown("items.1.value"), "expected a planned object")
+	require.ErrorContains(t, d.SetUnknown("items.2.value"), "expected a planned object")
+	require.ErrorContains(t, d.SetUnknown("items.invalid.value"), "invalid index")
+	require.NoError(t, d.SetUnknown("items.0.value"))
+	require.Equal(t, "old", item["value"])
+	require.Equal(t, []any{map[string]any{"name": "a", "value": Unknown}, Unknown}, d.Result()["items"])
+}
+
 func TestDereference(t *testing.T) {
 	t.Parallel()
 
