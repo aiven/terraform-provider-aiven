@@ -14,6 +14,37 @@ type operation = func(context.Context, avngen.Client, protocore.ResourceData) er
 
 func init() {
 	Resource.Create = adoptReadReplica(Resource.Create)
+	base := Resource.ModifyPlan
+	Resource.ModifyPlan = func(ctx context.Context, client avngen.Client, d protocore.PlanData) error {
+		if err := base(ctx, client, d); err != nil {
+			return err
+		}
+		return planKafkaTables(d)
+	}
+}
+
+// SDKv2 stored zero for some omitted list fields. Keep an unchanged list
+// stable, but never send an unconfigured zero when replacing all tables:
+// it disables acknowledgements, whereas omission restores the integration default.
+func planKafkaTables(d protocore.PlanData) error {
+	const tables = "clickhouse_kafka_user_config.0.tables"
+	if d.IsNewResource() || d.Get("integration_type") != "clickhouse_kafka" || !d.HasChange(tables) {
+		return nil
+	}
+	rows, _ := protocore.AsAnySlice(d.Get(tables))
+	for i := range rows {
+		path := fmt.Sprintf("%s.%d.producer_request_required_acks", tables, i)
+		value, ok := d.GetOk(path)
+		if !ok || !protocore.Equal(value, 0) {
+			continue
+		}
+		if _, configured := d.GetConfigOk(path); !configured {
+			if err := d.SetUnknown(path); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 var endpointFields = map[string]string{

@@ -199,3 +199,44 @@ func TestAdoptReadReplica(t *testing.T) {
 	require.NoError(t, adoptReadReplica(create)(ctx, client, d))
 	assert.Equal(t, "replica-id", d.Get("integration_id"))
 }
+
+// SDKv2 can leave a zero in state for an omitted field. Do not write that
+// zero back when an edit replaces the entire table list.
+func TestPlanKafkaTableAcknowledgements(t *testing.T) {
+	t.Parallel()
+	const key = "producer_request_required_acks"
+	const block = "clickhouse_kafka_user_config"
+	for _, tc := range []struct {
+		name      string
+		consumers int
+		explicit  bool
+		want      any
+	}{
+		{"omitted on unchanged list", 3, false, 0},
+		{"omitted on changed list", 4, false, protocore.Unknown},
+		{"explicit zero on changed list", 4, true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := func(n int, withZero bool) map[string]any {
+				row := map[string]any{"name": "orders", "num_consumers": n}
+				if withZero {
+					row[key] = 0
+				}
+				return map[string]any{
+					"project": "p", "integration_type": "clickhouse_kafka",
+					block: []any{map[string]any{"tables": []any{row}}},
+				}
+			}
+			state := data(3, true)
+			state["id"] = "p/integration"
+			config := data(tc.consumers, tc.explicit)
+			plan := data(tc.consumers, true)
+			d, err := Resource.NewData(protocore.WithConfig(config, config), protocore.WithState(state),
+				protocore.WithPlan(plan), protocore.WithPreservePlanValues())
+			require.NoError(t, err)
+			require.NoError(t, Resource.ModifyPlan(t.Context(), avngen.NewMockClient(t), d))
+			table := protocore.FirstObject(protocore.FirstObject(d.Result()[block])["tables"])
+			require.Equal(t, tc.want, table[key])
+		})
+	}
+}
