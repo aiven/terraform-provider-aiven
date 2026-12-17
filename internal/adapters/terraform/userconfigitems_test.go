@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegration"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -360,6 +361,44 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			require.Equal(t, list, rsp.PlanValue)
 		}
 	})
+}
+
+// A table's producer_request_required_acks defaults to -1. Zero turns off acknowledgements.
+func TestUserConfigItemsPlanModifierKafkaTables(t *testing.T) {
+	const acks = "producer_request_required_acks"
+	itemType := types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name": types.StringType,
+		acks:   types.Int64Type,
+	}}
+	table := func(name types.String, value types.Int64) attr.Value {
+		return types.ObjectValueMust(itemType.AttrTypes, map[string]attr.Value{"name": name, acks: value})
+	}
+	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema { return serviceintegration.Resource.Schema })
+	plan := func(config attr.Value, state ...attr.Value) attr.Value {
+		t.Helper()
+		list := types.ListValueMust(itemType, []attr.Value{config})
+		req := planmodifier.ListRequest{
+			Path:        path.Root("clickhouse_kafka_user_config").AtListIndex(0).AtName("tables"),
+			ConfigValue: list,
+			PlanValue:   list,
+			StateValue:  types.ListValueMust(itemType, state),
+		}
+		rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
+		modifier.PlanModifyList(t.Context(), req, rsp)
+		require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
+		return rsp.PlanValue.Elements()[0].(types.Object).Attributes()[acks]
+	}
+
+	fast := table(types.StringValue("fast"), types.Int64Value(0))
+	durable := table(types.StringValue("durable"), types.Int64Null())
+	// Dropping the first table must not turn off acknowledgements on the second.
+	require.Equal(t, types.Int64Null(), plan(durable, fast, durable))
+	require.Equal(t, types.Int64Null(), plan(durable, fast))
+	require.True(t, plan(table(types.StringUnknown(), types.Int64Null()), fast).IsUnknown())
+	require.Equal(t, types.Int64Value(0), plan(fast, durable))
+	require.Equal(t, types.Int64Value(0), plan(fast, fast))
+	require.Equal(t, types.Int64Value(0), plan(table(types.StringValue("fast"), types.Int64Null()), fast))
+	require.Equal(t, types.Int64Value(-1), plan(durable, table(types.StringValue("durable"), types.Int64Value(-1))))
 }
 
 func TestIsUnset(t *testing.T) {
