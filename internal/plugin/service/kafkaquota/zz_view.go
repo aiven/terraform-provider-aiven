@@ -8,13 +8,14 @@ import "github.com/aiven/terraform-provider-aiven/internal/protocore"
 const typeName = "aiven_kafka_quota"
 
 var Resource = &protocore.Resource{
+	AlreadyExists:          protocore.AlreadyExistsUpsert,
 	Create:                 createView,
 	Delete:                 deleteView,
 	IdentityFields:         []string{"project", "service_name", "client_id", "user"},
 	IdentityFieldsOptional: []string{"client_id", "user"},
+	ModifyPlan:             modifyPlan,
 	Read:                   readView,
 	RemoveMissing:          true,
-	RequireServiceReady:    []string{"kafka"},
 	Schema:                 resourceSchemaInternal(),
 	TypeName:               typeName,
 	Update:                 updateView,

@@ -23,6 +23,52 @@ import (
 
 const kafkaQuotaResource = "aiven_kafka_quota"
 
+// Changing the selector replaces the quota. Reject known bad inputs before
+// Terraform deletes the previous limit.
+func TestQuotaPlanValidation(t *testing.T) {
+	t.Parallel()
+
+	const config = `
+resource "aiven_kafka_quota" "limit" {
+  project      = "project"
+  service_name = "kafka"
+  client_id    = %q
+  %s
+}
+`
+	for _, tc := range []struct {
+		name, client, rate, wantError string
+	}{
+		{"empty client", "", "consumer_byte_rate = 1", "client_id string length must be between 1 and 255"},
+		{"consumer", "new", "consumer_byte_rate = -1", "consumer_byte_rate must be non-negative"},
+		{"producer", "new", "producer_byte_rate = -1", "producer_byte_rate must be non-negative"},
+		{"negative percentage", "new", "request_percentage = -0.5", "request_percentage must be between 0 and 100"},
+		{"percentage overflow", "new", "request_percentage = 100.5", "request_percentage must be between 0 and 100"},
+		{"zero only", "new", "producer_byte_rate = 0", "at least one positive rate"},
+		{"all zero", "new", "producer_byte_rate = 0\n  request_percentage = 0\n  consumer_byte_rate = 0", "at least one positive rate"},
+		{"zero and positive", "new", "producer_byte_rate = 0\n  request_percentage = 10", ""},
+		{"fraction", "new", "request_percentage = 0.5", ""},
+		{"maximum", "new", "request_percentage = 100", ""},
+		{"unknown", "new", "consumer_byte_rate = terraform_data.rate.output", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			step := resource.TestStep{
+				PlanOnly: true, Config: fmt.Sprintf(config, tc.client, tc.rate), ExpectNonEmptyPlan: tc.wantError == "",
+			}
+			if tc.wantError != "" {
+				step.ExpectError = regexp.MustCompile(tc.wantError)
+			}
+			if tc.name == "unknown" {
+				step.Config += `resource "terraform_data" "rate" { input = 20 }`
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: acc.NoopProviderServer(),
+				Steps:                    []resource.TestStep{step},
+			})
+		})
+	}
+}
+
 func TestAccAivenKafkaQuota(t *testing.T) {
 	projectName := acc.ProjectName()
 	randName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)

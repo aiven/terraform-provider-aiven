@@ -3,6 +3,8 @@ package kafkaquota
 import (
 	"context"
 	"errors"
+	"fmt"
+	"math"
 	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -13,7 +15,32 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-var errRatesNotUpdated = errors.New("the API returns the previous quota rates")
+var (
+	errRatesNotUpdated = errors.New("the API returns the previous quota rates")
+	errMissingSelector = errors.New("either user or client_id must be set")
+)
+
+// The generator omits zero lower bounds and floating-point limits.
+// Check the planned rates before replacing an existing quota.
+func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
+	positive := false
+	for _, field := range []string{"consumer_byte_rate", "producer_byte_rate"} {
+		rate := d.Get(field).(int)
+		positive = positive || rate > 0 || d.IsUnknown(field)
+		if rate < 0 {
+			return fmt.Errorf("%s must be non-negative", field)
+		}
+	}
+	percentage := d.Get("request_percentage").(float64)
+	if percentage < 0 || percentage > 100 {
+		return errors.New("request_percentage must be between 0 and 100")
+	}
+	// A zero rate is valid only alongside a positive rate.
+	if !positive && percentage == 0 && !d.IsUnknown("request_percentage") {
+		return errors.New("a Kafka quota requires at least one positive rate")
+	}
+	return nil
+}
 
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return upsert(ctx, client, d)
@@ -40,11 +67,11 @@ func setID(d protocore.ResourceData) error {
 // upsert creates or replaces the quota, then waits until Describe returns the new rates.
 func upsert(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	req := new(kafka.ServiceKafkaQuotaCreateIn)
-	if v, ok := d.GetOk("user"); ok {
-		req.User = lo.ToPtr(v.(string))
+	if v := d.Get("user").(string); v != "" {
+		req.User = &v
 	}
-	if v, ok := d.GetOk("client_id"); ok {
-		req.ClientId = lo.ToPtr(v.(string))
+	if v := d.Get("client_id").(string); v != "" {
+		req.ClientId = &v
 	}
 	if v, ok := d.GetOk("consumer_byte_rate"); ok {
 		req.ConsumerByteRate = lo.ToPtr(float64(v.(int)))
@@ -56,13 +83,16 @@ func upsert(ctx context.Context, client avngen.Client, d protocore.ResourceData)
 		req.RequestPercentage = lo.ToPtr(v.(float64))
 	}
 
+	if req.User == nil && req.ClientId == nil {
+		return errMissingSelector
+	}
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
 	if err := client.ServiceKafkaQuotaCreate(ctx, project, serviceName, req); err != nil {
 		return err
 	}
 
-	// The API has accepted the quota: a failed wait must keep it in the state.
+	// Keep the ID for diagnostics. A failed upsert is retried in place.
 	if err := setID(d); err != nil {
 		return err
 	}
@@ -96,10 +126,11 @@ func upsert(ctx context.Context, client avngen.Client, d protocore.ResourceData)
 // sameRate compares the rate sent with the rate the API returns.
 // A rate that wasn't sent must be unset, e.g., a zero rate removed from the configuration.
 func sameRate(want, got *float64) bool {
-	if want == nil {
-		return got == nil
+	if want == nil || got == nil {
+		return want == got
 	}
-	return *want == lo.FromPtr(got)
+	// Allow floating-point roundoff without equating zero to a small positive rate.
+	return math.Abs(*want-*got) <= math.Abs(*want)*1e-14
 }
 
 // quotaParams selects the quota by user and client ID, either of which can be empty.
@@ -115,11 +146,16 @@ func quotaParams(d protocore.ResourceData, user, clientID func(string) [2]string
 }
 
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
+	// A quota ID must select a specific user or client.
+	params := quotaParams(d, kafka.ServiceKafkaQuotaDescribeUser, kafka.ServiceKafkaQuotaDescribeClientId)
+	if len(params) == 0 {
+		return errMissingSelector
+	}
 	rsp, err := client.ServiceKafkaQuotaDescribe(
 		ctx,
 		d.Get("project").(string),
 		d.Get("service_name").(string),
-		quotaParams(d, kafka.ServiceKafkaQuotaDescribeUser, kafka.ServiceKafkaQuotaDescribeClientId)...,
+		params...,
 	)
 	if err != nil {
 		return err
@@ -137,6 +173,10 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 			value = *v
 			if k != "request_percentage" {
 				value = int(*v)
+			} else if previous, ok := d.GetOk(k); ok {
+				if percentage, ok := previous.(float64); ok && sameRate(&percentage, v) {
+					value = percentage
+				}
 			}
 		}
 		if err := d.Set(k, value); err != nil {
@@ -147,10 +187,14 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 }
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
+	params := quotaParams(d, kafka.ServiceKafkaQuotaDeleteUser, kafka.ServiceKafkaQuotaDeleteClientId)
+	if len(params) == 0 {
+		return errMissingSelector
+	}
 	return client.ServiceKafkaQuotaDelete(
 		ctx,
 		d.Get("project").(string),
 		d.Get("service_name").(string),
-		quotaParams(d, kafka.ServiceKafkaQuotaDeleteUser, kafka.ServiceKafkaQuotaDeleteClientId)...,
+		params...,
 	)
 }
