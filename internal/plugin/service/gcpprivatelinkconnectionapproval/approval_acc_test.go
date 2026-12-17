@@ -427,6 +427,60 @@ resource "aiven_gcp_privatelink_connection_approval" "test" {
 func TestApprovalTerraformUpdatePendingImport(t *testing.T) {
 	config := approvalConfigWithSelector("10.0.0.2", firstPSC)
 
+	t.Run("select a pending connection by its PSC ID in the import", func(t *testing.T) {
+		remote := &approvalRemote{connections: []privatelink.ServicePrivatelinkGoogleConnectionListOut{
+			{PrivatelinkConnectionId: "plc1", PscConnectionId: firstPSC, State: privatelink.ConnectionStateTypePendingUserApproval},
+			{PrivatelinkConnectionId: "plc2", PscConnectionId: secondPSC, State: privatelink.ConnectionStateTypePendingUserApproval},
+		}}
+		resource.UnitTest(t, resource.TestCase{
+			ProtoV6ProviderFactories: frameworkFactories(remote.client(t)),
+			TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_5_0)},
+			Steps: []resource.TestStep{{
+				Config: approvalConfigWithoutSelector("10.0.0.2") + `
+import {
+  to = aiven_gcp_privatelink_connection_approval.test
+  id = "test-project/test-service/50079288774361603"
+}
+`,
+				Check: resource.TestCheckResourceAttr(approvalAddress, "psc_connection_id", secondPSC),
+			}},
+		})
+		remote.mu.Lock()
+		defer remote.mu.Unlock()
+		require.Equal(t, []string{"plc2"}, remote.approved)
+	})
+
+	t.Run("a second connection appears after import without a selector", func(t *testing.T) {
+		pending := []privatelink.ServicePrivatelinkGoogleConnectionListOut{
+			{PrivatelinkConnectionId: "plc1", PscConnectionId: firstPSC, State: privatelink.ConnectionStateTypePendingUserApproval},
+			{PrivatelinkConnectionId: "plc2", PscConnectionId: secondPSC, State: privatelink.ConnectionStateTypePendingUserApproval},
+		}
+		client := avngen.NewMockClient(t)
+		// Import sees one connection. Both are visible when applying the IP.
+		discovery := client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, "test-project", "test-service").Return(pending[:1], nil)
+		client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, "test-project", "test-service").
+			Run(func(context.Context, string, string) {
+				discovery.Unset()
+				client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, "test-project", "test-service").Return(pending, nil)
+			}).Return(nil).Once()
+		client.EXPECT().ServicePrivatelinkGoogleConnectionCreate(mock.Anything, "test-project", "test-service", mock.Anything, mock.Anything).
+			Return(nil, avngen.Error{Status: http.StatusForbidden}).Maybe()
+		resource.UnitTest(t, resource.TestCase{
+			ProtoV6ProviderFactories: frameworkFactories(client),
+			TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_5_0)},
+			Steps: []resource.TestStep{{
+				Config: approvalConfigWithoutSelector("10.0.0.2") + `
+import {
+  to = aiven_gcp_privatelink_connection_approval.test
+  id = "test-project/test-service"
+}
+`,
+				ExpectError: regexp.MustCompile(`set\s+psc_connection_id`),
+			}},
+		})
+		client.AssertNumberOfCalls(t, "ServicePrivatelinkGoogleConnectionCreate", 0)
+	})
+
 	t.Run("basic", func(t *testing.T) {
 		remote := &approvalRemote{connections: []privatelink.ServicePrivatelinkGoogleConnectionListOut{{
 			PrivatelinkConnectionId: "plc1", PscConnectionId: firstPSC, State: privatelink.ConnectionStateTypePendingUserApproval,
