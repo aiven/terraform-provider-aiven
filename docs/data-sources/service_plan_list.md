@@ -86,6 +86,7 @@ Read-Only:
 - `service_plan` (String) Subscription plan.
 - `service_type` (String) Service type code.
 - `shard_count` (Number) Number of shards in this service plan.
+- `state` (String) State of the plan. Services on a deprecated plan can be updated and changed to other plans, but new services can't be created on it and services can't be changed to it, unless the project is exempted. The possible values are `active` and `deprecated`.
 
 <a id="nestedatt--service_plans--regions"></a>
 ### Nested Schema for `service_plans.regions`

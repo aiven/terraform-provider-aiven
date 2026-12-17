@@ -106,6 +106,13 @@ func applicationUserConfig() *schema.Schema {
 												Required:    true,
 												Type:        schema.TypeString,
 											},
+											"shown_redirect_uris": {
+												Description: "The redirect URIs that were displayed to the user for registering with the provider when this configuration was last saved. Console sends it back to tell whether Meta Core's current redirect URIs have changed since. When omitted, the stored list is kept.",
+												Elem:        &schema.Schema{Type: schema.TypeString},
+												MaxItems:    100,
+												Optional:    true,
+												Type:        schema.TypeList,
+											},
 										}},
 										MaxItems: 1,
 										Optional: true,

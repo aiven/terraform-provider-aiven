@@ -5,7 +5,7 @@ resource "aiven_kafka_native_acl" "example" {
   pattern_type    = "LITERAL" // Force new
   permission_type = "ALLOW" // Force new
   principal       = "User:alice" // Force new
-  resource_name   = "consumer-group-1." // Force new
+  resource_name   = "events" // Force new
   resource_type   = "Topic" // Force new
 
   // OPTIONAL FIELDS

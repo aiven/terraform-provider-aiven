@@ -48,7 +48,7 @@ resource "aiven_kafka_connect_custom_plugin_file" "example" {
   }]
   updated_at           = "2021-01-01T00:00:00Z"
   updated_by           = "foo"
-  verify_error_code    = 42
+  verify_error_code    = 1
   verify_error_message = "foo"
   */
 }
@@ -87,7 +87,7 @@ data "aiven_organization" "example" {
 - `plugin_id` (String) Unique identifier for the plugin identity record (shared across all versions).
 - `updated_at` (String) Last update timestamp in ISO 8601 format, always in UTC.
 - `updated_by` (String) Email address of the user who last updated this entity.
-- `verify_error_code` (Number) Machine-readable error code when `file_status` is FAILED.
+- `verify_error_code` (Number) Machine-readable error code when `file_status` is FAILED.1: `INTERNAL_ERROR`, 2: `FILE_UPLOAD_TIMED_OUT`, 3: `FILE_TOO_LARGE`, 4: `INVALID_FILE`, 5: `NO_PLUGIN_CLASSES`. The possible values are `1`, `2`, `3`, `4` and `5`.
 - `verify_error_message` (String) Human-readable error message when `file_status` is FAILED.
 
 <a id="nestedblock--timeouts"></a>

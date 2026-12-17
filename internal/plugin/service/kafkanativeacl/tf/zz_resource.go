@@ -29,7 +29,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"host": schema.StringAttribute{
 				Computed:            true,
 				Default:             stringdefault.StaticString("*"),
-				MarkdownDescription: "The host or `*` for all hosts. Maximum length: `256`. The default value is `*`. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "The host, a CIDR range such as `10.0.0.0/8`, or `*` for all hosts. Maximum length: `256`. The default value is `*`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
 				Validators:          []validator.String{stringvalidator.LengthAtMost(256)},

@@ -31,7 +31,7 @@ resource "aiven_kafka_connect_custom_plugin_file" "example" {
   }]
   updated_at           = "2021-01-01T00:00:00Z"
   updated_by           = "foo"
-  verify_error_code    = 42
+  verify_error_code    = 1
   verify_error_message = "foo"
   */
 }

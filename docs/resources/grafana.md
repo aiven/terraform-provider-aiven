@@ -35,6 +35,7 @@ resource "aiven_grafana" "example" {
   components = [{
     component                   = "foo"
     connection_uri              = "foo"
+    deployment_state            = "deployed"
     host                        = "foo"
     kafka_authentication_method = "certificate"
     kafka_ssl_ca                = "letsencrypt"
@@ -373,6 +374,7 @@ Read-Only:
 
 - `component` (String) Service component name.
 - `connection_uri` (String) Connection info for connecting to the service component. This is a combination of host and port.
+- `deployment_state` (String) Whether the platform serves this port as it is configured. This is a value specific to the `application` service component. `not_deployed`: the platform has no port with this number and protocol, so the host and redirect URIs are those of an earlier deployment. `stale`: the platform has the port, but a custom domain was added or removed since. Both last until the platform has applied the change: while the application is being updated, or, after a change made while it is powered off, until it is powered on. A powered-off application keeps the state the platform last reported, so a port unchanged since is `deployed`. The possible values are `deployed`, `not_deployed` and `stale`.
 - `host` (String) Host name for connecting to the service component.
 - `kafka_authentication_method` (String) Kafka authentication method. This is a value specific to the `kafka` service component. The possible values are `certificate` and `sasl`.
 - `kafka_ssl_ca` (String) Kafka certificate used. The possible values are `letsencrypt` and `project_ca`.
