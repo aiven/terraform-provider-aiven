@@ -18,6 +18,7 @@ import (
 	byocawsentitytf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsentity/tf"
 	byocawsprovisiontf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocawsprovision/tf"
 	byocpermissionstf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/byocpermissions/tf"
+	clickhousetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouse/tf"
 	clickhousedatabasetf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhousedatabase/tf"
 	clickhouseusertf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/clickhouseuser/tf"
 	cmktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmk/tf"
@@ -94,6 +95,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_byoc_aws_entity":                     terraform.NewLazyResource(byocawsentitytf.ResourceOptions),
 		"aiven_byoc_aws_provision":                  terraform.NewLazyResource(byocawsprovisiontf.ResourceOptions),
 		"aiven_byoc_permissions":                    terraform.NewLazyResource(byocpermissionstf.ResourceOptions),
+		"aiven_clickhouse":                          terraform.NewLazyResource(clickhousetf.ResourceOptions),
 		"aiven_clickhouse_database":                 terraform.NewLazyResource(clickhousedatabasetf.ResourceOptions),
 		"aiven_clickhouse_user":                     terraform.NewLazyResource(clickhouseusertf.ResourceOptions),
 		"aiven_cmk":                                 terraform.NewLazyResource(cmktf.ResourceOptions),
@@ -155,6 +157,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_azure_privatelink":                   terraform.NewLazyDataSource(azureprivatelinktf.DataSourceOptions),
 		"aiven_azure_vpc_peering_connection":        terraform.NewLazyDataSource(azurevpcpeeringconnectiontf.DataSourceOptions),
 		"aiven_billing_group":                       terraform.NewLazyDataSource(billinggrouptf.DataSourceOptions),
+		"aiven_clickhouse":                          terraform.NewLazyDataSource(clickhousetf.DataSourceOptions),
 		"aiven_clickhouse_database":                 terraform.NewLazyDataSource(clickhousedatabasetf.DataSourceOptions),
 		"aiven_clickhouse_user":                     terraform.NewLazyDataSource(clickhouseusertf.DataSourceOptions),
 		"aiven_cmk_accessor_aws":                    terraform.NewLazyDataSource(cmkaccessorawstf.DataSourceOptions),
