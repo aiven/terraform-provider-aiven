@@ -3,7 +3,7 @@
 // A Kafka service can have thousands of topics, and Terraform reads every one of them on each refresh.
 // Reading them one by one costs a call per topic, so the repository caches topic names and batches reads.
 //
-// It uses two endpoints:
+// It uses two endpoints to refresh topics:
 //   - v1List (ServiceKafkaTopicList): every topic name of a service in one cheap call. It lags:
 //     a new topic shows up late, and a deleted one stays listed for a while.
 //   - V2List (ServiceKafkaTopicListV2): the configuration of up to 100 named topics in one heavy call.
@@ -15,7 +15,8 @@
 // A list younger than listMaxAge isn't relisted.
 //
 // Create reserves the name, because v1List doesn't return a new topic yet.
-// Delete records the topic, because v1List may still return it.
+// Delete records the topic, because v1List may still return it. Before reusing a
+// recently deleted name, Create waits for a single-topic GET to confirm deletion.
 //
 // When changing it:
 //   - Count the calls for a service that lost every topic: Kafka loses them on a power cycle without backup.
@@ -88,6 +89,7 @@ type Repository interface {
 
 // topicsClient interface for unit tests
 type topicsClient interface {
+	ServiceKafkaTopicGet(ctx context.Context, project, serviceName, topicName string) (*kafkatopic.ServiceKafkaTopicGetOut, error)
 	ServiceKafkaTopicList(ctx context.Context, project, serviceName string) ([]kafkatopic.TopicOut, error)
 	ServiceKafkaTopicListV2(ctx context.Context, project, serviceName string, in *kafkatopic.ServiceKafkaTopicListV2In) ([]kafkatopic.ServiceKafkaTopicGetOut, error)
 	ServiceKafkaTopicCreate(ctx context.Context, project, serviceName string, in *kafkatopic.ServiceKafkaTopicCreateIn) error
@@ -128,7 +130,8 @@ type repository struct {
 	// listed stores what v1List returned by service key. A missing service hasn't been listed yet.
 	listed map[string]listing
 
-	// created stores when Create() reserved a topic, then when it created it: v1List doesn't return fresh topics right away.
+	// created holds a zero time while Create is pending, then the time it succeeded.
+	// v1List doesn't return fresh topics right away.
 	// Ends when v1List returns it, or on a V2 404 when a list taken listLag after it doesn't.
 	created map[string]time.Time
 
