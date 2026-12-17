@@ -559,8 +559,13 @@ func (d *Data) isUnchanged() bool {
 			delete(plan, k)
 			delete(state, k)
 		case ok && sch.IsUserConfig:
-			if len(d.UserConfigChanges(k)) > 0 {
-				return false
+			// On apply the raw config includes edits suppressed by ignore_changes.
+			// Only the options that also changed in the plan warrant an API update.
+			planned, prior := FirstObject(plan[k]), FirstObject(state[k])
+			for _, name := range d.UserConfigChanges(k) {
+				if !reflect.DeepEqual(planned[name], prior[name]) {
+					return false
+				}
 			}
 			delete(plan, k)
 			delete(state, k)
