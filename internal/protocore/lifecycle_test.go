@@ -388,6 +388,49 @@ func TestLifecycleCreateAlreadyExistsUpsert(t *testing.T) {
 	})
 }
 
+func TestCreateWithConflictCheck(t *testing.T) {
+	t.Parallel()
+
+	refused := errors.New("precondition failed")
+	var writes int
+	r := &Resource{
+		TypeName:             lifecycleTestTypeName(t),
+		IdentityFields:       []string{"name"},
+		AlreadyExists:        AlreadyExistsUpsert,
+		RefreshStateDisabled: true,
+		CheckConflict: func(context.Context, avngen.Client, ResourceData) error {
+			return refused
+		},
+		Read: func(context.Context, avngen.Client, ResourceData) error {
+			return errors.New("unexpected read")
+		},
+		Create: func(context.Context, avngen.Client, ResourceData) error {
+			writes++
+			return nil
+		},
+	}
+	h := newTestHub(t, r)
+	d := newFakeData(map[string]any{"name": "orders"})
+	ctx := t.Context()
+	require.ErrorIs(t, h.Create(ctx, r, d, nil), refused)
+	require.Zero(t, writes)
+
+	// A refused check leaves the identity free. Only one successful check
+	// can claim it until Delete releases it.
+	r.CheckConflict = func(context.Context, avngen.Client, ResourceData) error { return nil }
+	require.NoError(t, h.Create(ctx, r, d, nil))
+	require.ErrorIs(t, h.Create(ctx, r, d, nil), ErrConflict)
+	require.Equal(t, 1, writes)
+	require.NoError(t, h.Delete(ctx, r, d))
+	require.NoError(t, h.Create(ctx, r, d, nil))
+	require.Equal(t, 2, writes)
+
+	r.IdentityFields = nil
+	require.ErrorContains(t, r.Check(), "CheckConflict requires IdentityFields")
+	r.DataSource, r.Create = true, nil
+	require.ErrorContains(t, r.Check(), "DataSource can't check for create conflicts")
+}
+
 func TestLifecycleCreateConflict(t *testing.T) {
 	t.Parallel()
 
