@@ -712,6 +712,32 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 								MarkdownDescription: "Maximum number of `pg_cron` jobs that can run concurrently. Only applied to services with the granite service architecture; legacy services accept the value but do not apply it. When omitted, PostgreSQL applies the `pg_cron` default for the active scheduler mode. Must not exceed `max_worker_processes` minus one. Changing this parameter causes a service restart. Example: `10`.",
 							}}},
 						},
+						"pg_qualstats": schema.ListNestedBlock{
+							DeprecationMessage:  "The service no longer supports this option. This field is only used to read older state.",
+							MarkdownDescription: "Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state.",
+							NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
+								"enabled": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether `pg_qualstats` was enabled.",
+								},
+								"min_err_estimate_num": schema.Int64Attribute{
+									Computed:            true,
+									MarkdownDescription: "Previous error estimate threshold.",
+								},
+								"min_err_estimate_ratio": schema.Int64Attribute{
+									Computed:            true,
+									MarkdownDescription: "Previous error estimate ratio.",
+								},
+								"track_constants": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether constants were tracked.",
+								},
+								"track_pg_catalog": schema.BoolAttribute{
+									Computed:            true,
+									MarkdownDescription: "Whether system catalogs were tracked.",
+								},
+							}},
+						},
 						"pgaudit": schema.ListNestedBlock{
 							MarkdownDescription: "System-wide settings for the pgaudit extension.",
 							NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
