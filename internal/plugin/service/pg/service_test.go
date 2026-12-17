@@ -13,6 +13,43 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
+// SDKv2 stored the bootstrap integration even if it wasn't configured. Removing
+// it from state must not send an update that powers on a stopped replica.
+func TestOmitBootstrapIntegration(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []string{"read_replica", "disaster_recovery"} {
+		t.Run(kind, func(t *testing.T) {
+			original := map[string]any{
+				"id": "project/replica", "project": "project", "service_name": "replica",
+				"service_integrations": []any{map[string]any{
+					"integration_type": kind, "source_service_name": "parent",
+				}},
+			}
+			plan := maps.Clone(original)
+			plan["service_integrations"] = []any{}
+			d, err := Resource.NewData(protocore.WithPlan(plan), protocore.WithState(original))
+			require.NoError(t, err)
+			require.ErrorIs(t, d.Expand(new(service.ServiceUpdateIn)), protocore.ErrNoChanges)
+
+			plan["termination_protection"] = true
+			d, err = Resource.NewData(protocore.WithPlan(plan), protocore.WithState(original))
+			require.NoError(t, err)
+			req := new(map[string]any)
+			require.NoError(t, d.Expand(req))
+			require.Equal(t, true, (*req)["termination_protection"])
+			require.NotContains(t, *req, "service_integrations")
+
+			create := maps.Clone(original)
+			delete(create, "id")
+			d, err = Resource.NewData(protocore.WithPlan(create))
+			require.NoError(t, err)
+			require.NoError(t, d.Expand(req))
+			require.Contains(t, *req, "service_integrations")
+		})
+	}
+}
+
 func TestWithUpgradeCheck(t *testing.T) {
 	const project, name = "project", "pg-test"
 	for _, tc := range []struct {
