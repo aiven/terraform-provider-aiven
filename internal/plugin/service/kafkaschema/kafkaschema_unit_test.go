@@ -525,6 +525,79 @@ func TestUpdateView(t *testing.T) {
 	})
 }
 
+// A saved plan can outlive the subject override under which it was checked.
+// A new schema version cannot be rolled back by restoring the old level.
+func TestUpdateViewPolicyDrift(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, level string
+		readErr     error
+		want        string
+	}{
+		{name: "changed level", level: "FULL", want: "compatibility level changed"},
+		{name: "new override", want: "compatibility level changed"},
+		{name: "read failed", level: "FULL", readErr: avngen.Error{Status: http.StatusServiceUnavailable}, want: "unable to read subject compatibility"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			state := map[string]any{
+				"id": "p/s/orders", "project": "p", "service_name": "s", "subject_name": "orders",
+				"schema_type": "AVRO", "version": 1,
+				"schema": `{"name":"Order","type":"record","fields":[{"name":"id","type":"string"}]}`,
+			}
+			if tc.level != "" {
+				state["compatibility_level"] = tc.level
+			}
+			plan := maps.Clone(state)
+			plan["schema"] = `{"name":"Order","type":"record","fields":[{"name":"id","type":"string"},{"name":"amount","type":"long","default":0}]}`
+			delete(plan, "version")
+			d, err := Resource.NewData(protocore.WithState(state), protocore.WithPlan(plan))
+			require.NoError(t, err)
+			client := avngen.NewMockClient(t)
+			client.EXPECT().ServiceSchemaRegistrySubjectConfigGet(ctx, "p", "s", "orders",
+				[][2]string{kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false)}).
+				Return(kafkaschemaregistry.CompatibilityType("NONE"), tc.readErr).Once()
+			client.EXPECT().ServiceSchemaRegistrySubjectVersionPost(ctx, "p", "s", "orders", mock.Anything).
+				Return(0, avngen.Error{Status: http.StatusForbidden}).Maybe()
+			err = updateView(ctx, client, d)
+			client.AssertNumberOfCalls(t, "ServiceSchemaRegistrySubjectVersionPost", 0)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
+func TestReadViewPlannedCompatibility(t *testing.T) {
+	t.Parallel()
+
+	const payload = `{"type":"string"}`
+	client := avngen.NewMockClient(t)
+	api := client.EXPECT()
+	api.ServiceGet(mock.Anything, "p", "kafka").
+		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": true}}, nil).Maybe()
+	api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, "p", "kafka", "orders", 2).
+		Return(&kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: payload, Version: 2}, nil).Twice()
+	api.ServiceSchemaRegistrySubjectConfigGet(mock.Anything, "p", "kafka", "orders", mock.Anything).
+		Return(kafkaschemaregistry.CompatibilityType("FULL"), nil).Twice()
+
+	config := map[string]any{"compatibility_level": "NONE", "schema": payload}
+	for _, planned := range []string{"FULL", "NONE"} {
+		d, err := Resource.NewData(protocore.WithConfig(config, config), protocore.WithPlan(map[string]any{
+			"project": "p", "service_name": "kafka", "subject_name": "orders",
+			"schema": payload, "version": 2, "compatibility_level": planned,
+		}))
+		require.NoError(t, err)
+		ctx := protocore.WithPrivateState(t.Context(), protocore.PrivateValues{})
+		err = readView(ctx, client, d)
+		if planned == "FULL" {
+			// ignore_changes kept FULL even though the raw config contains NONE.
+			require.NoError(t, err)
+		} else {
+			require.ErrorIs(t, err, protocore.ErrRefreshStateDesired)
+			require.Equal(t, "NONE", d.Get("compatibility_level"))
+		}
+	}
+}
+
 func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {
 	t.Parallel()
 

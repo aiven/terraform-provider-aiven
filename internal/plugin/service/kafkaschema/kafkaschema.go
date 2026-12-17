@@ -128,6 +128,18 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 		return err
 	}
 	if changed {
+		// Registration uses the current policy. A saved plan can still carry
+		// an older override, which the subsequent read would wait for forever.
+		if !d.HasChange("compatibility_level") {
+			subject := d.Get("subject_name").(string)
+			level, err := subjectCompatibility(ctx, client, d.Get("project").(string), d.Get("service_name").(string), subject)
+			if err != nil {
+				return fmt.Errorf("unable to read subject compatibility before registering a version: %w", err)
+			}
+			if string(level) != d.Get("compatibility_level") {
+				return fmt.Errorf("compatibility level changed for subject %q since planning. Create a new plan before registering a version", subject)
+			}
+		}
 		if err := postSchema(ctx, client, d); err != nil {
 			return err
 		}
@@ -280,6 +292,19 @@ func schemaRegistryEnabled(ctx context.Context, client avngen.Client, project, s
 	return svc.UserConfig["schema_registry"] == true, nil
 }
 
+// subjectCompatibility reads only the subject override. An inherited level
+// and an explicit override equal to the global level are distinct in state.
+func subjectCompatibility(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) (kafkaschemaregistry.CompatibilityType, error) {
+	level, err := client.ServiceSchemaRegistrySubjectConfigGet(
+		ctx, project, serviceName, subjectName,
+		kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false),
+	)
+	if avngen.IsNotFound(err) {
+		return "", nil
+	}
+	return level, err
+}
+
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
@@ -311,19 +336,16 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 		return err
 	}
 
-	compatibility, err := client.ServiceSchemaRegistrySubjectConfigGet(
-		ctx,
-		project,
-		serviceName,
-		subjectName,
-		kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false),
-	)
-	if err != nil && !avngen.IsNotFound(err) {
+	compatibility, err := subjectCompatibility(ctx, client, project, serviceName, subjectName)
+	if err != nil {
 		return err
 	}
 	// The registry may return the previous level right after setting a new one.
-	if level, ok := d.GetConfigOk("compatibility_level"); ok && level != string(compatibility) {
-		return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", protocore.ErrRefreshStateDesired, subjectName, compatibility, level)
+	// With ignore_changes only the plan reflects the level we actually sent.
+	if _, configured := d.GetConfigOk("compatibility_level"); d.HasPlan() && configured {
+		if level, ok := d.GetOk("compatibility_level"); ok && level != string(compatibility) {
+			return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", protocore.ErrRefreshStateDesired, subjectName, compatibility, level)
+		}
 	}
 
 	refs := lo.Map(s.References, func(r kafkaschemaregistry.ReferenceOut, _ int) map[string]any {
