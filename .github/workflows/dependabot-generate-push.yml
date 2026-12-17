@@ -1,0 +1,79 @@
+# Commits the diff from dependabot-generate.yml to the Dependabot branch, then
+# runs the PR checks on the new commit: a GITHUB_TOKEN push doesn't start them.
+
+name: Dependabot Generate Push
+
+on:
+  workflow_run:
+    workflows:
+      - Dependabot Generate
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  push:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: generate-patch
+          path: ${{ runner.temp }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - id: commit
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PATCH: ${{ runner.temp }}/generate.patch
+        run: |
+          if [ ! -s "$PATCH" ]; then
+            echo "The generated files are up to date."
+            exit 0
+          fi
+
+          # The patch is built by PR code, so only generated files may change.
+          allowed='^(docs/|mocks/|PLUGIN_MIGRATION\.md$|internal/sdkprovider/userconfig/|.*/zz_[^/]*\.go$)'
+          if git apply --numstat "$PATCH" | cut -f3 | grep -vE "$allowed"; then
+            echo "::error::task generate changed files outside the generated paths, update the PR manually."
+            exit 1
+          fi
+
+          git apply --index "$PATCH"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -F - <<'EOF'
+          chore: run `task generate`
+
+          [skip no-changelog]
+          EOF
+
+          # Not a force push: it fails if Dependabot updated the branch meanwhile.
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  run_checks:
+    needs: push
+    if: needs.push.outputs.sha != ''
+    permissions:
+      contents: read
+      statuses: write
+    uses: ./.github/workflows/reusable-pr-checks.yml
+    with:
+      ref: ${{ needs.push.outputs.sha }}
+      changelog_description: Dependabot updates need no changelog entry.

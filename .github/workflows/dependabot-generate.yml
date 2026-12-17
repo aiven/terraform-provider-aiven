@@ -1,0 +1,42 @@
+# Runs `task generate` on Dependabot PRs and uploads the diff as an artifact.
+# The token here is read-only: dependabot-generate-push.yml commits the diff.
+
+name: Dependabot Generate
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: arduino/setup-task@v3
+        with:
+          version: '3.x'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task generate
+      - run: git add -A && git diff --cached --binary > "$RUNNER_TEMP/generate.patch"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: generate-patch
+          path: ${{ runner.temp }}/generate.patch
+          retention-days: 1

@@ -1,0 +1,100 @@
+# Runs the PR checks against a commit and reports them as commit statuses.
+# Commits pushed with GITHUB_TOKEN don't start the PR workflows on their own.
+
+name: Reusable PR Checks
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit SHA to check and report statuses for'
+        required: true
+        type: string
+      changelog_description:
+        description: 'Why the changelog-enforcer status passes'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run_lint_checks:
+    uses: ./.github/workflows/lint.yml
+    with:
+      ref: ${{ inputs.ref }}
+
+  run_unit_tests:
+    uses: ./.github/workflows/unit-tests.yml
+    with:
+      ref: ${{ inputs.ref }}
+
+  run_dependency_review:
+    uses: ./.github/workflows/dependency-review.yml
+    with:
+      head_ref: ${{ inputs.ref }}
+      base_ref: main
+
+  report_all_statuses:
+    needs:
+      - run_lint_checks
+      - run_unit_tests
+      - run_dependency_review
+    runs-on: ubuntu-latest
+    if: always()
+    permissions:
+      statuses: write
+    steps:
+      - name: Report status of all required checks
+        uses: actions/github-script@v9
+        env:
+          HEAD_SHA: ${{ inputs.ref }}
+          CHANGELOG_DESCRIPTION: ${{ inputs.changelog_description }}
+          LINT_RESULT: ${{ needs.run_lint_checks.result }}
+          UNIT_TESTS_RESULT: ${{ needs.run_unit_tests.result }}
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.run_dependency_review.result }}
+        with:
+          script: |
+            const head_sha = process.env.HEAD_SHA;
+            const target_url = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            async function postStatus(checkName, result, default_description) {
+              let state = 'failure';
+              let description = default_description;
+
+              if (result === 'success') {
+                state = 'success';
+                description = `${checkName} passed`;
+              } else if (result === 'skipped') {
+                state = 'success';
+                description = `${checkName} was skipped`;
+              }
+
+              console.log(`Reporting status for context: ${checkName}, state: ${state}`);
+              await github.rest.repos.createCommitStatus({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                sha: head_sha,
+                state: state,
+                context: checkName,
+                description: description,
+                target_url: target_url,
+              });
+            }
+
+            for (const check of ['commitlint', 'semgrep', 'make_lint', 'check_docs_were_generated']) {
+              await postStatus(check, process.env.LINT_RESULT, 'Linting checks failed');
+            }
+
+            await postStatus('go_test', process.env.UNIT_TESTS_RESULT, 'Unit tests failed');
+            await postStatus('dependency-review', process.env.DEPENDENCY_REVIEW_RESULT, 'Dependency review failed');
+
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: head_sha,
+              state: 'success',
+              context: 'changelog-enforcer',
+              description: process.env.CHANGELOG_DESCRIPTION,
+              target_url: target_url,
+            });
