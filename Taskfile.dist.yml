@@ -71,10 +71,13 @@ tasks:
       TF_ACC: 1
     vars:
       EFFECTIVE_PKG_PATH: '{{env "PKG_PATH" | default .PKG_PATH}}'
+      # "false" tests the package alone, without the packages under it.
+      PKG_RECURSIVE: '{{env "PKG_RECURSIVE" | default "true"}}'
+      PKG_PATTERN: './{{.EFFECTIVE_PKG_PATH}}{{if ne .PKG_RECURSIVE "false"}}/...{{end}}'
       TAGS: '{{.TAGS | default (env "GO_BUILD_TAGS")}}'
       TAGS_FLAG: '{{if .TAGS}}-tags={{.TAGS}}{{end}}'
     cmds:
-      - cmd: "{{.GO_CMD}} test ./{{.EFFECTIVE_PKG_PATH}}/... {{.TAGS_FLAG}} -v -count {{.TEST_COUNT}} -parallel {{.ACC_TEST_PARALLELISM}} {{.CLI_ARGS}} -timeout {{.ACC_TEST_TIMEOUT}}"
+      - cmd: "{{.GO_CMD}} test {{.PKG_PATTERN}} {{.TAGS_FLAG}} -v -count {{.TEST_COUNT}} -parallel {{.ACC_TEST_PARALLELISM}} {{.CLI_ARGS}} -timeout {{.ACC_TEST_TIMEOUT}}"
 
   test-examples:
     desc: "Run examples tests (e.g., task test-examples -- -run TestAccExampleMyThing)"
