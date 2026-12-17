@@ -18,8 +18,33 @@ var svc = serviceutil.Service{Type: "pg"}
 var (
 	expandModifier  = svc.ExpandModifier
 	flattenModifier = svc.FlattenModifier
-	modifyPlan      = svc.ModifyPlan
 )
+
+func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData) error {
+	if err := svc.ModifyPlan(ctx, client, d); err != nil || d.IsNewResource() {
+		return err
+	}
+
+	// Either option can reset the other on update. An old computed value
+	// can survive in SDKv2 state even when only one option is configured.
+	const (
+		commit      = "pg_user_config.0.pg.0.synchronous_commit"
+		replication = "pg_user_config.0.synchronous_replication"
+	)
+	_, hasCommit := d.GetConfigOk(commit)
+	_, hasReplication := d.GetConfigOk(replication)
+	if hasCommit == hasReplication {
+		return nil
+	}
+	configured, computed := replication, commit
+	if hasCommit {
+		configured, computed = commit, replication
+	}
+	if _, known := d.GetOk(computed); known && d.HasChange(configured) {
+		return d.SetUnknown(computed)
+	}
+	return nil
+}
 
 func init() {
 	svc.Wrap(Resource, DataSource)
