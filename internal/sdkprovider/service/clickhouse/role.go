@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 
 	"github.com/aiven/aiven-go-client/v2"
+	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/clickhouse"
 )
 
 func isUnknownRole(err error) bool {
@@ -25,19 +28,14 @@ func CreateRole(ctx context.Context, client *aiven.Client, projectName, serviceN
 	return err
 }
 
-func RoleExists(ctx context.Context, client *aiven.Client, projectName, serviceName, roleName string) (bool, error) {
-	query := showCreateRoleStatement(roleName)
-
-	log.Println("[DEBUG] Clickhouse: role exists query: ", query)
-
-	r, err := client.ClickHouseQuery.Query(ctx, projectName, serviceName, defaultDatabase, query)
+func RoleExists(ctx context.Context, client avngen.Client, projectName, serviceName, roleName string) (bool, error) {
+	roles, err := client.ServiceClickHouseRoleList(ctx, projectName, serviceName)
 	if err != nil {
-		if isUnknownRole(err) {
-			return false, nil
-		}
 		return false, err
 	}
-	return len(r.Data) > 0, nil
+	return slices.ContainsFunc(roles, func(r clickhouse.ServiceClickHouseRoleListOut) bool {
+		return r.Name == roleName
+	}), nil
 }
 
 func DropRole(ctx context.Context, client *aiven.Client, projectName, serviceName, roleName string) error {
@@ -58,8 +56,4 @@ func createRoleStatement(roleName string) string {
 
 func dropRoleStatement(roleName string) string {
 	return fmt.Sprintf("DROP ROLE IF EXISTS %s", escape(roleName))
-}
-
-func showCreateRoleStatement(roleName string) string {
-	return fmt.Sprintf("SHOW CREATE ROLE %s", escape(roleName))
 }

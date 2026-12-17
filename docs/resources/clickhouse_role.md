@@ -4,11 +4,14 @@ page_title: "aiven_clickhouse_role Resource - terraform-provider-aiven"
 subcategory: ""
 description: |-
   Creates and manages ClickHouse roles.
+  A token with the read_only permission can run terraform plan. Creating and deleting run SQL queries, which require service:data:write with service:secrets:read or service:users:write, or a project role such as developer.
 ---
 
 # aiven_clickhouse_role (Resource)
 
 Creates and manages ClickHouse roles.
+
+A token with the `read_only` permission can run `terraform plan`. Creating and deleting run SQL queries, which require `service:data:write` with `service:secrets:read` or `service:users:write`, or a project role such as `developer`.
 
 ## Example Usage
 

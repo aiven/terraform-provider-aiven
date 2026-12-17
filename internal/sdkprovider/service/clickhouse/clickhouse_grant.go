@@ -10,10 +10,12 @@ import (
 	"strings"
 
 	"github.com/aiven/aiven-go-client/v2"
+	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
+	"github.com/aiven/terraform-provider-aiven/internal/common"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil/userconfig"
@@ -138,6 +140,7 @@ func ResourceClickhouseGrant() *schema.Resource {
 		Description: `Creates and manages ClickHouse grants to give users and roles privileges to a ClickHouse service.
 
 There are some limitations and considerations to be aware of when using this resource:
+* A token with the ` + "`read_only`" + ` permission can run ` + "`terraform plan`" + `. Creating, changing, and deleting run SQL queries, which require ` + "`service:data:write`" + ` with ` + "`service:secrets:read`" + ` or ` + "`service:users:write`" + `, or a project role such as ` + "`developer`" + `.
 * Users cannot have the same name as roles.
 * Global privileges cannot be granted on the database level. To grant global privileges, use ` + "`database=\"*\"`" + `.
 * To grant a privilege on all tables of a database, omit the table and only keep the database. Don't use ` + "`table=\"*\"`" + `.
@@ -149,7 +152,7 @@ There are some limitations and considerations to be aware of when using this res
   The [ClickHouse grant privileges documentation](https://clickhouse.com/docs/sql-reference/statements/grant) has a list of ClickHouse privileges.
 `,
 		CreateContext: resourceClickhouseGrantCreate,
-		ReadContext:   resourceClickhouseGrantRead,
+		ReadContext:   common.WithGenClient(resourceClickhouseGrantRead),
 		DeleteContext: resourceClickhouseGrantDelete,
 		Schema:        aivenClickhouseGrantSchema,
 		Timeouts:      schemautil.DefaultResourceTimeouts(),
@@ -181,7 +184,7 @@ func resourceClickhouseGrantCreate(ctx context.Context, d *schema.ResourceData, 
 
 	d.SetId(idForUserOrRole(projectName, serviceName, userName, roleName))
 
-	return resourceClickhouseGrantRead(ctx, d, m)
+	return common.WithGenClient(resourceClickhouseGrantRead)(ctx, d, m)
 }
 
 const (
@@ -206,42 +209,31 @@ func setUserOrRole(d *schema.ResourceData, granteeType, userOrRole string) error
 	return nil
 }
 
-func resourceClickhouseGrantRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*aiven.Client)
-
+func resourceClickhouseGrantRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
 	projectName, serviceName, granteeType, userOrRole, err := schemautil.SplitResourceID4(d.Id())
 	if err != nil {
-		return diag.FromErr(err)
+		return err
 	}
 
 	if err := d.Set("project", projectName); err != nil {
-		return diag.FromErr(err)
+		return err
 	}
 	if err := d.Set("service_name", serviceName); err != nil {
-		return diag.FromErr(err)
+		return err
 	}
 	if err := setUserOrRole(d, granteeType, userOrRole); err != nil {
-		return diag.FromErr(err)
+		return err
 	}
 
 	grantee := Grantee{User: d.Get("user").(string), Role: d.Get("role").(string)}
-
-	privilegeGrants, err := ReadPrivilegeGrants(ctx, client, projectName, serviceName, grantee)
+	privilegeGrants, roleGrants, err := ReadGrants(ctx, client, projectName, serviceName, grantee)
 	if err != nil {
-		return diag.FromErr(err)
+		return schemautil.ResourceReadHandleNotFound(err, d)
 	}
 	if err = setPrivilegeGrantsInSchema(d, privilegeGrants); err != nil {
-		return diag.FromErr(err)
+		return err
 	}
-
-	roleGrants, err := ReadRoleGrants(ctx, client, projectName, serviceName, grantee)
-	if err != nil {
-		return diag.FromErr(err)
-	}
-	if err = setRoleGrantsInSchema(d, roleGrants); err != nil {
-		return diag.FromErr(err)
-	}
-	return nil
+	return setRoleGrantsInSchema(d, roleGrants)
 }
 
 func resourceClickhouseGrantDelete(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
