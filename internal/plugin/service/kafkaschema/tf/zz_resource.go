@@ -5,6 +5,7 @@ package tf
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -34,9 +35,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"project": schema.StringAttribute{
-				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Project name. Must match pattern: `^[a-zA-Z0-9_-]+$`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]+$"), "must match pattern \"^[a-zA-Z0-9_-]+$\"")},
 			},
 			"schema": schema.StringAttribute{
 				MarkdownDescription: "Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type. Maximum length: `1048576`.",
@@ -51,14 +53,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{stringvalidator.OneOf("AVRO", "JSON", "PROTOBUF")},
 			},
 			"service_name": schema.StringAttribute{
-				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Service name. Must match pattern: `^[a-zA-Z0-9_-]+$`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]+$"), "must match pattern \"^[a-zA-Z0-9_-]+$\"")},
 			},
 			"subject_name": schema.StringAttribute{
-				MarkdownDescription: "Subject name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Subject name. Minimum length: `1`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"version": schema.Int64Attribute{
 				Computed:            true,

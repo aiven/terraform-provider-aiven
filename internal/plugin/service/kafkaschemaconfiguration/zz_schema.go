@@ -51,12 +51,12 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Description: "Project name. Can't be changed after creation.",
+				Description: "Project name. Must match pattern: `^[a-zA-Z0-9_-]+$`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Description: "Service name. Can't be changed after creation.",
+				Description: "Service name. Must match pattern: `^[a-zA-Z0-9_-]+$`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

@@ -34,8 +34,10 @@ rename:
 schema:
   project:
     ref: aiven_kafka.project
+    pattern: '^[a-zA-Z0-9_-]+$'
   service_name:
     ref: aiven_kafka.service_name
+    pattern: '^[a-zA-Z0-9_-]+$'
   compatibility_level:
     # The PUT body requires it, but the SDK had it optional: create skips the PUT when it's not configured.
     optional: true
