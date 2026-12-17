@@ -23,6 +23,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorgcp"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoroci"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flink"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplication"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplicationdeployment"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplication"
@@ -115,6 +116,8 @@ func Resources() []*protocore.Resource {
 		cmkaccessoroci.DataSource,
 		connectionpool.Resource,
 		connectionpool.DataSource,
+		flink.Resource,
+		flink.DataSource,
 		flinkapplication.Resource,
 		flinkapplication.DataSource,
 		flinkapplicationdeployment.Resource,

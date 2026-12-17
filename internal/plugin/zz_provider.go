@@ -27,6 +27,7 @@ import (
 	cmkaccessorgcptf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessorgcp/tf"
 	cmkaccessorocitf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/cmkaccessoroci/tf"
 	connectionpooltf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/connectionpool/tf"
+	flinktf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flink/tf"
 	flinkapplicationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplication/tf"
 	flinkapplicationdeploymenttf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkapplicationdeployment/tf"
 	flinkjarapplicationtf "github.com/aiven/terraform-provider-aiven/internal/plugin/service/flinkjarapplication/tf"
@@ -100,6 +101,7 @@ func Resources() map[string]func() resource.Resource {
 		"aiven_clickhouse_user":                     terraform.NewLazyResource(clickhouseusertf.ResourceOptions),
 		"aiven_cmk":                                 terraform.NewLazyResource(cmktf.ResourceOptions),
 		"aiven_connection_pool":                     terraform.NewLazyResource(connectionpooltf.ResourceOptions),
+		"aiven_flink":                               terraform.NewLazyResource(flinktf.ResourceOptions),
 		"aiven_flink_application":                   terraform.NewLazyResource(flinkapplicationtf.ResourceOptions),
 		"aiven_flink_application_deployment":        terraform.NewLazyResource(flinkapplicationdeploymenttf.ResourceOptions),
 		"aiven_flink_jar_application":               terraform.NewLazyResource(flinkjarapplicationtf.ResourceOptions),
@@ -165,6 +167,7 @@ func DataSources() map[string]func() datasource.DataSource {
 		"aiven_cmk_accessor_gcp":                    terraform.NewLazyDataSource(cmkaccessorgcptf.DataSourceOptions),
 		"aiven_cmk_accessor_oci":                    terraform.NewLazyDataSource(cmkaccessorocitf.DataSourceOptions),
 		"aiven_connection_pool":                     terraform.NewLazyDataSource(connectionpooltf.DataSourceOptions),
+		"aiven_flink":                               terraform.NewLazyDataSource(flinktf.DataSourceOptions),
 		"aiven_flink_application":                   terraform.NewLazyDataSource(flinkapplicationtf.DataSourceOptions),
 		"aiven_gcp_org_vpc_peering_connection":      terraform.NewLazyDataSource(gcporgvpcpeeringconnectiontf.DataSourceOptions),
 		"aiven_gcp_privatelink":                     terraform.NewLazyDataSource(gcpprivatelinktf.DataSourceOptions),
