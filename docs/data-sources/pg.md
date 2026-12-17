@@ -205,6 +205,7 @@ Read-Only:
 - `node_count` (Number) Number of nodes for the service. Example: `3`.
 - `pg` (Block List) `postgresql.conf` configuration values (see [below for nested schema](#nestedblock--pg_user_config--pg))
 - `pg_cron` (Block List) System-wide settings for the `pg_cron` extension (see [below for nested schema](#nestedblock--pg_user_config--pg_cron))
+- `pg_qualstats` (Block List, Deprecated) Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state (see [below for nested schema](#nestedblock--pg_user_config--pg_qualstats))
 - `pg_read_replica` (Boolean, Deprecated) Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.
 - `pg_service_to_fork_from` (String, Deprecated) Name of the PG Service from which to fork. This has effect only when a new service is being created. Example: `anotherservicename`. **Deprecated**: Use `service_to_fork_from`.
 - `pg_stat_monitor_enable` (Boolean) Enable the `pg_stat_monitor` extension. Changing this parameter causes a service restart. When this extension is enabled, `pg_stat_statements` results for utility commands are unreliable. The default value is `false`.
@@ -326,6 +327,18 @@ Read-Only:
 Read-Only:
 
 - `max_running_jobs` (Number) Maximum number of `pg_cron` jobs that can run concurrently. Only applied to services with the granite service architecture; legacy services accept the value but do not apply it. When omitted, PostgreSQL applies the `pg_cron` default for the active scheduler mode. Must not exceed `max_worker_processes` minus one. Changing this parameter causes a service restart. Example: `10`.
+
+
+<a id="nestedblock--pg_user_config--pg_qualstats"></a>
+### Nested Schema for `pg_user_config.pg_qualstats`
+
+Read-Only:
+
+- `enabled` (Boolean) Whether `pg_qualstats` was enabled.
+- `min_err_estimate_num` (Number) Previous error estimate threshold.
+- `min_err_estimate_ratio` (Number) Previous error estimate ratio.
+- `track_constants` (Boolean) Whether constants were tracked.
+- `track_pg_catalog` (Boolean) Whether system catalogs were tracked.
 
 
 <a id="nestedblock--pg_user_config--pgaudit"></a>

@@ -25,6 +25,30 @@ schema:
     example: my-pg
   pg_user_config:
     minimalExample: true
+    properties:
+      # terraform show -json decodes SDKv2 state before refresh. Even services
+      # without this option have an empty list in the old state.
+      pg_qualstats:
+        type: object
+        computed: true
+        description: Legacy pg_qualstats settings stored by earlier provider versions.
+        deprecationMessage: The service no longer supports this option. This field is only used to read older state.
+        properties:
+          enabled:
+            type: boolean
+            description: Whether pg_qualstats was enabled.
+          min_err_estimate_num:
+            type: integer
+            description: Previous error estimate threshold.
+          min_err_estimate_ratio:
+            type: integer
+            description: Previous error estimate ratio.
+          track_constants:
+            type: boolean
+            description: Whether constants were tracked.
+          track_pg_catalog:
+            type: boolean
+            description: Whether system catalogs were tracked.
   service_integrations:
     items:
       properties:

@@ -778,6 +778,43 @@ func datasourceSchemaInternal() *protocore.Schema {
 							},
 							Type: protocore.SchemaTypeList,
 						},
+						"pg_qualstats": &protocore.Schema{
+							Computed:    true,
+							Description: "Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state.",
+							IsObject:    true,
+							Items: &protocore.Schema{
+								Computed: true,
+								Properties: map[string]*protocore.Schema{
+									"enabled": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether `pg_qualstats` was enabled.",
+										Type:        protocore.SchemaTypeBool,
+									},
+									"min_err_estimate_num": &protocore.Schema{
+										Computed:    true,
+										Description: "Previous error estimate threshold.",
+										Type:        protocore.SchemaTypeInt,
+									},
+									"min_err_estimate_ratio": &protocore.Schema{
+										Computed:    true,
+										Description: "Previous error estimate ratio.",
+										Type:        protocore.SchemaTypeInt,
+									},
+									"track_constants": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether constants were tracked.",
+										Type:        protocore.SchemaTypeBool,
+									},
+									"track_pg_catalog": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether system catalogs were tracked.",
+										Type:        protocore.SchemaTypeBool,
+									},
+								},
+								Type: protocore.SchemaTypeObject,
+							},
+							Type: protocore.SchemaTypeList,
+						},
 						"pg_read_replica": &protocore.Schema{
 							Computed:    true,
 							Description: "Should the service which is being forked be a read replica. **Deprecated**: Use `read_replica` service integration instead.",
@@ -2148,6 +2185,52 @@ func resourceSchemaInternal() *protocore.Schema {
 								Type: protocore.SchemaTypeObject,
 							},
 							Type: protocore.SchemaTypeList,
+						},
+						"pg_qualstats": &protocore.Schema{
+							Computed:    true,
+							Description: "Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state.",
+							IsAttribute: true,
+							IsObject:    true,
+							Items: &protocore.Schema{
+								Computed:    true,
+								IsAttribute: true,
+								Properties: map[string]*protocore.Schema{
+									"enabled": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether `pg_qualstats` was enabled.",
+										ReadOnly:    true,
+										Type:        protocore.SchemaTypeBool,
+									},
+									"min_err_estimate_num": &protocore.Schema{
+										Computed:    true,
+										Description: "Previous error estimate threshold.",
+										ReadOnly:    true,
+										Type:        protocore.SchemaTypeInt,
+									},
+									"min_err_estimate_ratio": &protocore.Schema{
+										Computed:    true,
+										Description: "Previous error estimate ratio.",
+										ReadOnly:    true,
+										Type:        protocore.SchemaTypeInt,
+									},
+									"track_constants": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether constants were tracked.",
+										ReadOnly:    true,
+										Type:        protocore.SchemaTypeBool,
+									},
+									"track_pg_catalog": &protocore.Schema{
+										Computed:    true,
+										Description: "Whether system catalogs were tracked.",
+										ReadOnly:    true,
+										Type:        protocore.SchemaTypeBool,
+									},
+								},
+								ReadOnly: true,
+								Type:     protocore.SchemaTypeObject,
+							},
+							ReadOnly: true,
+							Type:     protocore.SchemaTypeList,
 						},
 						"pg_read_replica": &protocore.Schema{
 							Computed:    true,

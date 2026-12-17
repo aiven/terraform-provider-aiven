@@ -171,6 +171,10 @@ Optional:
 - `variant` (String) Variant of the PostgreSQL service, may affect the features that are exposed by default. The possible values are `aiven`, `pg_lake` and `timescale`.
 - `work_mem` (Number) Sets the maximum amount of memory to be used by a query operation (such as a sort or hash table) before writing to temporary disk files, in MB. The default is 1MB + 0.075% of total RAM (up to 32MB). Value must be between `1` and `1024`. Example: `4`.
 
+Read-Only:
+
+- `pg_qualstats` (Attributes List, Max: 1, Deprecated) Legacy `pg_qualstats` settings stored by earlier provider versions. **Deprecated**: The service no longer supports this option. This field is only used to read older state (see [below for nested schema](#nestedatt--pg_user_config--pg_qualstats))
+
 <a id="nestedblock--pg_user_config--ip_filter_object"></a>
 ### Nested Schema for `pg_user_config.ip_filter_object`
 
@@ -370,6 +374,18 @@ Required:
 Optional:
 
 - `max_background_workers` (Number) The number of background workers for timescaledb operations. You should configure this setting to the sum of your number of databases and the total number of concurrent background workers you want running at any given point in time. Changing this parameter causes a service restart. Value must be between `1` and `4096`. The default value is `16`.
+
+
+<a id="nestedatt--pg_user_config--pg_qualstats"></a>
+### Nested Schema for `pg_user_config.pg_qualstats`
+
+Read-Only:
+
+- `enabled` (Boolean) Whether `pg_qualstats` was enabled.
+- `min_err_estimate_num` (Number) Previous error estimate threshold.
+- `min_err_estimate_ratio` (Number) Previous error estimate ratio.
+- `track_constants` (Boolean) Whether constants were tracked.
+- `track_pg_catalog` (Boolean) Whether system catalogs were tracked.
 
 
 
