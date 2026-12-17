@@ -51,7 +51,7 @@ data "aiven_valkey_user" "example" {
 - `valkey_acl_categories` (List of String) Allow or disallow command categories. To allow a category use the prefix `+@` and to disallow use `-@`. See the [Valkey documentation](https://valkey.io/topics/acl/) for details on the ACL feature.
 - `valkey_acl_channels` (List of String) Allows and disallows access to pub/sub channels. Entries are defined as standard glob patterns.
 - `valkey_acl_commands` (List of String) Defines rules for individual commands. To allow a command use the prefix `+` and to disallow use `-`.
-- `valkey_acl_databases` (List of String) Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.
+- `valkey_acl_databases` (List of String) Database IDs the user can access. Requires Valkey `9.1` or later. Omitting this setting preserves an existing user's database access. A new user has access to all databases by default. Set an empty list or a single `alldbs` entry to grant all databases, or a single `resetdbs` entry to grant none.
 - `valkey_acl_keys` (List of String) Key access rules. Entries are defined as standard glob patterns.
 
 <a id="nestedblock--timeouts"></a>

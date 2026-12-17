@@ -2,6 +2,7 @@ package valkeyuser
 
 import (
 	"context"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -136,6 +137,44 @@ func TestUpdateView(t *testing.T) {
 		d := newResourceData(t, values([]any{"-@all"}), values([]any{"+@all"}))
 		require.NoError(t, Resource.Update(ctx, client, d))
 	})
+
+	for _, tc := range []struct {
+		name      string
+		keys      []any
+		databases []any
+		want      *service.AccessControlIn
+	}{
+		{
+			name:      "change keys without resending database restrictions",
+			keys:      []any{"reports:*"},
+			databases: []any{"0", "3"},
+			want:      &service.AccessControlIn{ValkeyAclKeys: &[]string{"reports:*"}},
+		},
+		{
+			name:      "clear database restrictions explicitly",
+			keys:      []any{"orders:*"},
+			databases: []any{},
+			want:      &service.AccessControlIn{ValkeyAclDatabases: &[]string{}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := values([]any{"+@read"})
+			state["valkey_acl_commands"] = []any{"+get"}
+			state["valkey_acl_keys"] = []any{"orders:*"}
+			state["valkey_acl_databases"] = []any{"0", "3"}
+			plan := maps.Clone(state)
+			plan["valkey_acl_keys"] = tc.keys
+			plan["valkey_acl_databases"] = tc.databases
+
+			client := avngen.NewMockClient(t)
+			client.EXPECT().ServiceUserCredentialsModify(mock.Anything, "my-project", "my-valkey", "myuser",
+				&service.ServiceUserCredentialsModifyIn{
+					Operation:     service.ServiceUserCredentialsModifyOperationTypeSetAccessControl,
+					AccessControl: tc.want,
+				}).Return(&service.ServiceUserCredentialsModifyOut{}, nil).Once()
+			require.NoError(t, Resource.Update(t.Context(), client, newResourceData(t, plan, state)))
+		})
+	}
 
 	t.Run("databases change", func(t *testing.T) {
 		ctx := context.Background()
