@@ -66,6 +66,8 @@ type PlanData interface {
 	HasState() bool
 	// IsUnknown tells if a top-level planned value is known only after apply.
 	IsUnknown(key string) bool
+	// IsConfigUnknown distinguishes a configured expression from an omitted computed value.
+	IsConfigUnknown(key string) bool
 	// UserConfigChanges lists the options of a user config block that the update sends.
 	UserConfigChanges(name string) []string
 	// SetUnknown marks computed attributes as known only after apply, e.g. the ones a change resets.
