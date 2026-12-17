@@ -200,6 +200,61 @@ func TestRedundantCMKReset(t *testing.T) {
 	}
 }
 
+// The first Terraform plan applies ignore_changes against the imported values.
+// Losing the whole config block lets an ignored major version change through.
+func TestImportedServiceOptions(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"pg", "grafana"} {
+		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
+			svc := Service{Type: kind}
+			block := svc.userConfig()
+			schema := forkSchema(svc)
+			fields := schema.Properties[block].Items.Properties
+			fields["admin_username"] = &protocore.Schema{Type: protocore.SchemaTypeString, CreateOnly: true}
+			fields["admin_password"] = &protocore.Schema{Type: protocore.SchemaTypeString, Sensitive: true}
+			fields["ip_filter_string"] = &protocore.Schema{
+				Type: protocore.SchemaTypeSet, JSONName: "ip_filter",
+				Items: &protocore.Schema{Type: protocore.SchemaTypeString},
+			}
+			fields["service_log"] = &protocore.Schema{Type: protocore.SchemaTypeBool}
+			fields["backup_hour"] = &protocore.Schema{Type: protocore.SchemaTypeInt}
+			fields["hidden"] = &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+				Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+					"password": {Type: protocore.SchemaTypeString, Sensitive: true},
+				},
+			}}
+			fields["public_access"] = &protocore.Schema{Type: protocore.SchemaTypeList, IsObject: true, Items: &protocore.Schema{
+				Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+					kind: {Type: protocore.SchemaTypeBool},
+				},
+			}}
+			options := map[string]any{
+				"admin_username": "user", "admin_password": "value", "unknown_option": true,
+				"hidden": map[string]any{"password": "value"}, "custom_domain": nil,
+				"ip_filter": []any{"192.0.2.0/24"}, "service_log": false,
+				"backup_hour": float64(0), "public_access": map[string]any{kind: false},
+			}
+			want := map[string]any{
+				"service_log": false, "backup_hour": 0, "public_access": []any{map[string]any{kind: false}},
+			}
+			if kind == "pg" {
+				fields["service_architecture"] = &protocore.Schema{Type: protocore.SchemaTypeString}
+				options["pg_version"], want["pg_version"] = "16", "16"
+				options["service_architecture"], want["service_architecture"] = "legacy", "legacy"
+			} else {
+				fields["allow_embedding"] = &protocore.Schema{Type: protocore.SchemaTypeBool}
+				options["allow_embedding"], want["allow_embedding"] = false, false
+			}
+
+			d, err := protocore.NewData(schema, nil, protocore.WithState(map[string]any{}))
+			require.NoError(t, err)
+			require.NoError(t, svc.restoreImportedConfig(d, options))
+			require.Equal(t, []any{want}, d.Get(block))
+		})
+	}
+}
+
 func TestRestoreImportedGrafanaFork(t *testing.T) {
 	svc := Service{Type: "grafana"}
 	block := svc.userConfig()
@@ -207,14 +262,13 @@ func TestRestoreImportedGrafanaFork(t *testing.T) {
 	state := map[string]any{}
 	d, err := protocore.NewData(forkSchema(svc), nil, protocore.WithState(state))
 	require.NoError(t, err)
-	require.NoError(t, svc.restoreImportedFork(d, options))
-	assert.Empty(t, state)
+	require.NoError(t, svc.restoreImportedConfig(d, options))
+	assert.Equal(t, []any{maps.Clone(options)}, d.Get(block))
 
 	options["service_to_fork_from"] = "source"
 	options["project_to_fork_from"] = "other-project"
-	require.NoError(t, svc.restoreImportedFork(d, options))
-	want := map[string]any{"service_to_fork_from": "source", "project_to_fork_from": "other-project", "grafana_version": "11"}
-	assert.Equal(t, []any{want}, d.Get(block))
+	require.NoError(t, svc.restoreImportedConfig(d, options))
+	assert.Equal(t, []any{options}, d.Get(block))
 }
 
 // The import keeps the service's own read, e.g., kafka's default_acl, and restores the fork options after it.
@@ -245,7 +299,7 @@ func TestReadImportedFork(t *testing.T) {
 				read = true
 				return d.SetID("my-project", "my-grafana")
 			}
-			require.NoError(t, svc.readImportedFork(readView)(t.Context(), client, d))
+			require.NoError(t, svc.readImportedConfig(readView)(t.Context(), client, d))
 			assert.True(t, read)
 			if imported {
 				assert.Equal(t, []any{map[string]any{"service_to_fork_from": "source"}}, d.Get(svc.userConfig()))
