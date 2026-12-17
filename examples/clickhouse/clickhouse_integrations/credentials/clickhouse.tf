@@ -16,7 +16,7 @@ resource "aiven_clickhouse" "external_clickhouse" {
 
 resource "aiven_service_integration_endpoint" "external_clickhouse" {
   project       = var.aiven_project_name
-  endpoint_name = "external-clickhouse"
+  endpoint_name = var.external_clickhouse_endpoint_name
   endpoint_type = "external_clickhouse"
 
   external_clickhouse_user_config {

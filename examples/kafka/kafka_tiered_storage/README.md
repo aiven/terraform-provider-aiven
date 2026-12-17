@@ -10,6 +10,7 @@ In this example you:
 - Create a Kafka topic
 - Enable tiered storage on the topic using the `remote_storage_enable` attribute
 - Set the local retention limit by time using `local_retention_ms`
+- Set the overall retention, including data in tiered storage, using `retention_ms` (required when `local_retention_ms` is set)
 - Set the size of the index using `segment_bytes`
 
 For this example, the index size is very small to speed up closing the segments and moving them to tiered storage. This means you can quickly see tiered storage in action. It's not recommended to use such a small value for `segment_bytes`

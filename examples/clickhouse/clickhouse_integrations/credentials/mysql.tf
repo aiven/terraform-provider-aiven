@@ -8,7 +8,7 @@ resource "aiven_mysql" "external_mysql" {
 
 resource "aiven_service_integration_endpoint" "external_mysql" {
   project       = var.aiven_project_name
-  endpoint_name = "external-mysql"
+  endpoint_name = var.external_mysql_endpoint_name
   endpoint_type = "external_mysql"
 
   external_mysql_user_config {

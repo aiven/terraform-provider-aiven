@@ -5,6 +5,8 @@ resource "aiven_kafka" "example_kafka" {
   service_name = var.kafka_service_name
 
   kafka_user_config {
+    letsencrypt_sasl = true
+
     kafka_authentication_methods {
       certificate = true
       sasl        = true # Enable SASL authentication
