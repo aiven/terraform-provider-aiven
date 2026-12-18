@@ -10,6 +10,12 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
+// importedKey marks an import for its first read, see protocore.WithImported.
+// ImportState sets it, and Terraform always reads an imported resource before saving it, even with -refresh=false.
+// That read removes the key, so it never reaches the state; a failed read fails the import, which saves nothing.
+// The framework marks imports the same way, but its key is internal.
+const importedKey = "imported"
+
 // Framework's private state type is internal, so depend only on its public methods.
 type frameworkPrivateState interface {
 	GetKey(context.Context, string) ([]byte, diag.Diagnostics)

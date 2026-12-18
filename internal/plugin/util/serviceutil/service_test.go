@@ -3,11 +3,13 @@ package serviceutil
 import (
 	"context"
 	"fmt"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/project"
 	"github.com/aiven/go-client-codegen/handler/service"
+	"github.com/aiven/go-client-codegen/handler/staticip"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -410,4 +412,122 @@ func TestFlattenDiskSpace(t *testing.T) {
 			assert.Equal(t, c.want, dto["disk_space"])
 		})
 	}
+}
+
+// Some roles can't list static IPs, e.g., role:project:admin: a read without them doesn't list them
+func TestFlattenStaticIPs(t *testing.T) {
+	str := &protocore.Schema{Type: protocore.SchemaTypeString}
+	object := &protocore.Schema{Type: protocore.SchemaTypeObject}
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
+			"id":                    str,
+			"project":               str,
+			"service_name":          str,
+			"plan":                  str,
+			"project_vpc_id":        str,
+			"cmk_id":                str,
+			"disk_space":            str,
+			"additional_disk_space": str,
+			"service_integrations":  {Type: protocore.SchemaTypeList, Items: object},
+			"grafana_user_config":   {Type: protocore.SchemaTypeList, IsObject: true, Items: object},
+			"static_ips":            {Type: protocore.SchemaTypeSet, Computed: true, Items: str},
+		},
+	}
+
+	listed := []staticip.StaticIPOut{
+		{StaticIPAddressId: "ip-b", ServiceName: "other"},
+		{StaticIPAddressId: "ip-c", ServiceName: "my-grafana"},
+	}
+	cases := []struct {
+		name     string
+		imported bool
+		ips      []any
+		list     []staticip.StaticIPOut
+		want     []any
+	}{
+		{name: "with static IPs", ips: []any{"ip-a"}, list: listed, want: []any{"ip-c"}},
+		{name: "without static IPs", ips: []any{}, want: []any{}},
+		// A null, e.g., from an SDKv2 state, is written as the empty set
+		{name: "null static IPs", want: []any{}},
+		{name: "imported", imported: true, list: listed, want: []any{"ip-c"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			state := map[string]any{
+				"id":           "my-project/my-grafana",
+				"project":      "my-project",
+				"service_name": "my-grafana",
+				"plan":         "startup-1",
+			}
+			if c.ips != nil {
+				state["static_ips"] = c.ips
+			}
+			opts := []protocore.DataOpt{protocore.WithState(state)}
+			if c.imported {
+				opts = append(opts, protocore.WithImported())
+			}
+			d, err := protocore.NewData(sch, []string{"project", "service_name"}, opts...)
+			require.NoError(t, err)
+
+			// The mock fails on a request it doesn't expect
+			client := avngen.NewMockClient(t)
+			client.EXPECT().
+				ProjectServicePlanSpecsGet(mock.Anything, "my-project", "grafana", "startup-1").
+				Return(&project.ProjectServicePlanSpecsGetOut{DiskSpaceMb: 81920}, nil)
+			if c.list != nil {
+				client.EXPECT().StaticIPList(mock.Anything, "my-project").Return(c.list, nil)
+			}
+
+			rsp := map[string]any{"service_name": "my-grafana", "service_type": "grafana", "plan": "startup-1"}
+			require.NoError(t, d.Flatten(rsp, Service{Type: "grafana"}.FlattenModifier(t.Context(), client)))
+			assert.Equal(t, c.want, d.Get("static_ips"))
+			assert.Contains(t, d.Result(), "static_ips")
+		})
+	}
+}
+
+// Some roles can't list static IPs, e.g., role:project:admin: an update that keeps them doesn't list them
+func TestWaitUpdateKeepsStaticIPs(t *testing.T) {
+	interval := pollInterval
+	pollInterval = 0
+	t.Cleanup(func() { pollInterval = interval })
+
+	str := &protocore.Schema{Type: protocore.SchemaTypeString}
+	sch := &protocore.Schema{
+		Type: protocore.SchemaTypeObject,
+		Properties: map[string]*protocore.Schema{
+			"id":           str,
+			"project":      str,
+			"service_name": str,
+			"tag":          {Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject}},
+			"static_ips":   {Type: protocore.SchemaTypeSet, Items: str},
+		},
+	}
+	state := map[string]any{
+		"id":           "my-project/my-pg",
+		"project":      "my-project",
+		"service_name": "my-pg",
+		"tag":          []any{},
+		"static_ips":   []any{"ip-a", "ip-b"},
+	}
+	plan := maps.Clone(state)
+	plan["static_ips"] = []any{"ip-b", "ip-a"}
+	d, err := protocore.NewData(
+		sch,
+		nil,
+		protocore.WithPreservePlanValues(),
+		protocore.WithPlan(plan),
+		protocore.WithState(state),
+	)
+	require.NoError(t, err)
+
+	// The mock fails on a request it doesn't expect
+	client := avngen.NewMockClient(t)
+	client.EXPECT().
+		ServiceGet(mock.Anything, "my-project", "my-pg").
+		Return(&service.ServiceGetOut{ServiceType: "kafka", State: service.ServiceStateTypeRunning}, nil)
+
+	update := func(context.Context, avngen.Client, protocore.ResourceData) error { return nil }
+	require.NoError(t, waitUpdate(update)(t.Context(), client, d))
 }

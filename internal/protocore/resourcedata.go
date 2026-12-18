@@ -24,6 +24,7 @@ type Data struct {
 	idFields                       []string
 	idFieldsOptional               []string
 	isDataSource                   bool
+	imported                       bool
 	preservePlanValues             bool
 	declaredOnly                   bool
 	requiresReplace                []string
@@ -48,6 +49,11 @@ func (d *Data) ID() string {
 // IsNewResource returns true if the resource is being created.
 func (d *Data) IsNewResource() bool {
 	return d.ID() == ""
+}
+
+// IsImported is true only on the read right after an import, whose state has just the identity fields.
+func (d *Data) IsImported() bool {
+	return d.imported
 }
 
 // IsDataSource returns true if the ResourceData was created for a data source.
@@ -234,7 +240,7 @@ func (d *Data) HasChange(key string) bool {
 		return true
 	}
 
-	planVal, _, pOK, err := getOk(d.schema, d.plan, key)
+	planVal, sch, pOK, err := getOk(d.schema, d.plan, key)
 	if err != nil {
 		panic(fmt.Errorf("failed to get plan value for %q: %w", key, err))
 	}
@@ -246,7 +252,21 @@ func (d *Data) HasChange(key string) bool {
 	if pOK != sOK {
 		return true
 	}
-	return !cmp.Equal(withoutNulls(planVal), stateVal)
+
+	planVal = withoutNulls(planVal)
+	plan, planOK := planVal.([]any)
+	state, stateOK := stateVal.([]any)
+	if sch != nil && sch.Type == SchemaTypeSet && planOK && stateOK {
+		return !equalSets(plan, state)
+	}
+	return !cmp.Equal(planVal, stateVal)
+}
+
+// equalSets compares the items in any order. A set has no duplicates.
+func equalSets(a, b []any) bool {
+	return len(a) == len(b) && !slices.ContainsFunc(a, func(v any) bool {
+		return !slices.ContainsFunc(b, func(s any) bool { return cmp.Equal(v, s) })
+	})
 }
 
 // UserConfigChanges returns the options of a user config block that an update sends with a value the state doesn't have,
@@ -300,18 +320,10 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 	case []any:
 		if !isObjectList(c) {
 			st, ok := state.([]any)
-			if sch.Type != SchemaTypeSet || !ok || len(st) != len(c) {
+			if sch.Type != SchemaTypeSet || !ok {
 				return !cmp.Equal(withoutNulls(c), state)
 			}
-			for _, v := range c {
-				equal := func(s any) bool {
-					return cmp.Equal(v, s)
-				}
-				if !slices.ContainsFunc(st, equal) {
-					return true
-				}
-			}
-			return false
+			return !equalSets(c, st)
 		}
 
 		// An object merges, e.g., public_access, unless it's in a list item
@@ -903,6 +915,14 @@ func (d *Data) DeclaredOnly() bool {
 func WithIsDataSource() DataOpt {
 	return func(d *Data) error {
 		d.isDataSource = true
+		return nil
+	}
+}
+
+// WithImported is set by the Terraform adapter, from a private state key its ImportState stores.
+func WithImported() DataOpt {
+	return func(d *Data) error {
+		d.imported = true
 		return nil
 	}
 }

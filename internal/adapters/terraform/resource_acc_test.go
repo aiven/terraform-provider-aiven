@@ -56,6 +56,8 @@ func TestResourceIdentity(t *testing.T) {
 	read := func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
 		mu.Lock()
 		defer mu.Unlock()
+		// Only the first read after an import has no ID
+		assert.Equal(t, d.ID() == "", d.IsImported())
 		if deleted {
 			return protocore.ErrNotFound
 		}
