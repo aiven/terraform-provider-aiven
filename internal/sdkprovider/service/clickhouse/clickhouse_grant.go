@@ -182,9 +182,10 @@ func resourceClickhouseGrantCreate(ctx context.Context, d *schema.ResourceData, 
 	userName := d.Get("user").(string)
 	roleName := d.Get("role").(string)
 
+	// No readback: the client shares a GET with an identical one in flight,
+	// so a list started before these grants could answer it
 	d.SetId(idForUserOrRole(projectName, serviceName, userName, roleName))
-
-	return common.WithGenClient(resourceClickhouseGrantRead)(ctx, d, m)
+	return nil
 }
 
 const (

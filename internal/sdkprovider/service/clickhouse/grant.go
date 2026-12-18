@@ -99,7 +99,9 @@ func ReadGrants(
 		// read_only is the recommended permission for reads, but not a requirement
 		listErr := err
 		privileges, roles, err = queryUserGrants(ctx, client, projectName, serviceName, grantee.User)
-		if err != nil {
+		// IsNotFound sees only the first API error: a 404 stays alone,
+		// so the read removes the grant of a deleted service
+		if err != nil && !avngen.IsNotFound(err) {
 			err = errors.Join(listErr, err)
 		}
 	}

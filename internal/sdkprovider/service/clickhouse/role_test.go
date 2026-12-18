@@ -18,7 +18,6 @@ func TestResourceClickhouseRoleRead(t *testing.T) {
 	tests := []struct {
 		name    string
 		id      string
-		isNew   bool
 		roles   []clickhouse.ServiceClickHouseRoleListOut
 		err     error
 		wantErr string
@@ -36,22 +35,9 @@ func TestResourceClickhouseRoleRead(t *testing.T) {
 			roles: []clickhouse.ServiceClickHouseRoleListOut{{Name: "other"}},
 		},
 		{
-			name:    "missing after create",
-			id:      "project/service/writer",
-			isNew:   true,
-			wantErr: `role "writer" not found`,
-		},
-		{
 			name: "service not found",
 			id:   "project/service/writer",
 			err:  notFound,
-		},
-		{
-			name:    "service not found after create",
-			id:      "project/service/writer",
-			isNew:   true,
-			err:     notFound,
-			wantErr: "404",
 		},
 		{
 			name:    "API error",
@@ -77,9 +63,6 @@ func TestResourceClickhouseRoleRead(t *testing.T) {
 
 			d := schema.TestResourceDataRaw(t, ResourceClickhouseRole().Schema, nil)
 			d.SetId(tt.id)
-			if tt.isNew {
-				d.MarkNewResource()
-			}
 
 			err := resourceClickhouseRoleRead(context.Background(), d, client)
 			if tt.wantErr != "" {

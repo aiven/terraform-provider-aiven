@@ -2,7 +2,6 @@ package clickhouse
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/aiven/aiven-go-client/v2"
 	avngen "github.com/aiven/go-client-codegen"
@@ -55,9 +54,10 @@ func resourceClickhouseRoleCreate(ctx context.Context, d *schema.ResourceData, m
 		return diag.FromErr(err)
 	}
 
+	// No readback: the client shares a GET with an identical one in flight,
+	// so a role list started before CREATE ROLE could answer it
 	d.SetId(protocore.BuildResourceID(projectName, serviceName, roleName))
-
-	return common.WithGenClient(resourceClickhouseRoleRead)(ctx, d, m)
+	return nil
 }
 
 func resourceClickhouseRoleRead(ctx context.Context, d *schema.ResourceData, client avngen.Client) error {
@@ -71,9 +71,6 @@ func resourceClickhouseRoleRead(ctx context.Context, d *schema.ResourceData, cli
 		return schemautil.ResourceReadHandleNotFound(err, d)
 	}
 	if !exists {
-		if d.IsNewResource() {
-			return fmt.Errorf("role %q not found", roleName)
-		}
 		d.SetId("")
 		return nil
 	}

@@ -248,6 +248,12 @@ func TestResourceClickhouseGrantRead(t *testing.T) {
 		{"alice", "SELECT", "db", nil, nil, false, false},
 	})
 	expectUserQuery(client, "project", "fallback", userRolesQuery, [][]any{{"alice", "reader"}})
+	client.EXPECT().
+		ServiceClickHouseUserList(mock.Anything, "project", "deleted").
+		Return(nil, avngen.Error{Status: http.StatusForbidden})
+	client.EXPECT().
+		ServiceClickHouseQuery(mock.Anything, "project", "deleted", mock.Anything).
+		Return(nil, avngen.Error{Status: http.StatusNotFound})
 
 	tests := []struct {
 		id       string
@@ -281,13 +287,16 @@ func TestResourceClickhouseGrantRead(t *testing.T) {
 		})
 	}
 
-	t.Run("service not found", func(t *testing.T) {
-		d := schema.TestResourceDataRaw(t, ResourceClickhouseGrant().Schema, nil)
-		d.SetId("project/gone/role/analyst")
-		err := resourceClickhouseGrantRead(context.Background(), d, client)
-		require.NoError(t, err)
-		assert.Empty(t, d.Id())
-	})
+	// The second one fails the list with 403, then the SQL fallback with 404
+	for _, id := range []string{"project/gone/role/analyst", "project/deleted/user/alice"} {
+		t.Run("service not found "+id, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, ResourceClickhouseGrant().Schema, nil)
+			d.SetId(id)
+			err := resourceClickhouseGrantRead(context.Background(), d, client)
+			require.NoError(t, err)
+			assert.Empty(t, d.Id())
+		})
+	}
 
 	t.Run("invalid ID", func(t *testing.T) {
 		d := schema.TestResourceDataRaw(t, ResourceClickhouseGrant().Schema, nil)
