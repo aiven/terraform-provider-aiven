@@ -117,7 +117,8 @@ func IsAlreadyExists(err error) bool {
 		strings.Contains(strings.ToLower(e.Message), "already exists")
 }
 
-func isForbidden(err error) bool {
+// IsForbidden reports an avngen 403.
+func IsForbidden(err error) bool {
 	return isAivenError(err, http.StatusForbidden)
 }
 

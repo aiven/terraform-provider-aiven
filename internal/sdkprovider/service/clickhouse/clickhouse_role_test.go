@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aiven/aiven-go-client/v2"
+	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
@@ -49,12 +51,44 @@ resource "aiven_clickhouse_role" "foo" {
 					resource.TestCheckResourceAttr(resourceName, "role", "writer"),
 				),
 			},
+			{
+				ResourceName:      resourceName,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Role deleted outside Terraform is removed from the state and created again
+				PreConfig: func() {
+					require.NoError(
+						t,
+						clickhouse.DropRole(
+							context.Background(),
+							acc.GetTestAivenClient(),
+							projectName,
+							serviceName,
+							"writer",
+						),
+					)
+				},
+				Config: manifest,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "role", "writer"),
+				),
+			},
 		},
 	})
 }
 
 func testAccCheckAivenClickhouseRoleResourceDestroy(s *terraform.State) error {
-	c := acc.GetTestAivenClient()
+	c, err := acc.GetTestGenAivenClient()
+	if err != nil {
+		return err
+	}
 
 	ctx := context.Background()
 
@@ -70,7 +104,7 @@ func testAccCheckAivenClickhouseRoleResourceDestroy(s *terraform.State) error {
 		}
 
 		if exists, err := clickhouse.RoleExists(ctx, c, projectName, serviceName, roleName); err != nil {
-			if aiven.IsNotFound(err) {
+			if avngen.IsNotFound(err) {
 				continue
 			}
 			return fmt.Errorf("unable to check if role '%s' still exists: %w", roleName, err)
