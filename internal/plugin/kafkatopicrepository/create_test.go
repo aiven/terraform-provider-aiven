@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -79,49 +80,32 @@ func TestCreateRecreateMissing(t *testing.T) {
 	assert.True(t, ok)
 }
 
-func TestRecreateWaitsForDeletion(t *testing.T) {
+// TestRecreateRetriesAlreadyExists tests that after Delete, "already exists" is the old topic, not a success.
+func TestRecreateRetriesAlreadyExists(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		client := &fakeTopicClient{getErrs: []error{
-			nil, // The previous topic still exists.
-			avngen.Error{Status: 409, Message: "Topic is not yet available"},
-			avngen.Error{Status: 503, Message: "Service unavailable"},
-			errNotFound,
-		}}
-		client.onCreate = func() {
-			require.EqualValues(t, 4, client.getCalled, "the old topic must be gone before creating its replacement")
-		}
+		exists := avngen.Error{Status: 409, Message: "already exists"}
+		client := &fakeTopicClient{createErr: []error{exists, exists}}
+		rep := newRepository(client)
+		ctx := t.Context()
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+		assert.EqualValues(t, 3, client.createCalled)
+	})
+}
+
+func TestRecreateTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		exists := avngen.Error{Status: 409, Message: "already exists"}
+		client := &fakeTopicClient{createErr: slices.Repeat([]error{exists}, 100)}
 		rep := newRepository(client)
 		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 		defer cancel()
 		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
-		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
-		require.EqualValues(t, 1, client.createCalled)
+		err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		require.ErrorContains(t, err, exists.Message)
+		assert.Empty(t, rep.created)
 	})
-}
-
-func TestRecreateUnconfirmedDeletion(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		readErr error
-		wantErr error
-	}{
-		{"timeout", nil, context.DeadlineExceeded},
-		{"forbidden", avngen.Error{Status: 403}, avngen.Error{Status: 403}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			synctest.Test(t, func(t *testing.T) {
-				client := &fakeTopicClient{getErrs: []error{tc.readErr}}
-				rep := newRepository(client)
-				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
-				defer cancel()
-				require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
-				err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
-				require.ErrorIs(t, err, tc.wantErr)
-				require.Zero(t, client.createCalled)
-				require.Empty(t, rep.created)
-			})
-		})
-	}
 }
 
 func TestCreateRetries(t *testing.T) {
@@ -166,7 +150,6 @@ func TestCreateRetries(t *testing.T) {
 				require.EqualError(t, err, opt.expectErr.Error())
 			}
 			assert.Equal(t, opt.expectCalled, client.createCalled)
-			assert.Zero(t, client.getCalled)
 
 			// A failed create doesn't keep the name
 			ok, err := rep.Exists(ctx, "foo", "bar", "my-topic")

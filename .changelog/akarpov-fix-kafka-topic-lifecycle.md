@@ -1,4 +1,4 @@
 ### Fixed
 
-- `aiven_kafka_topic` waits for deletion before reusing a topic name and keeps the name reserved during a slow create.
-- `aiven_kafka_topic` retries updates during synchronization and partition reassignment, reports permanent conflicts promptly and retains the last error on timeout.
+- `aiven_kafka_topic`: a topic recreated with the same name no longer disappears when the old topic finishes deleting.
+- `aiven_kafka_topic`: an update that times out on a conflict reports the conflict.
