@@ -2,12 +2,18 @@
 page_title: "aiven_gcp_privatelink_connection_approval Resource - terraform-provider-aiven"
 subcategory: ""
 description: |-
-  Approve a new Google Private Service Connect connection. Destroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent aiven_gcp_privatelink resource removes service-level PrivateLink and can disrupt other PSC connections for the service. Destroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
+  Approve a new Google Private Service Connect connection. We recommend setting psc_connection_id from the consumer forwarding rule. A new endpoint can take time to appear. The only visible connection might belong to another consumer. The IP address cannot identify the endpoint. Without an explicit ID, the provider warns you and checks the list for at least 10 seconds before approval. It approves only if the same connection remains the sole entry. This delay cannot guarantee that all endpoints are visible. You can also select a pending connection by importing it with PROJECT/SERVICE_NAME/PSC_CONNECTION_ID. If you imported it before upgrading and the service has multiple connections, set psc_connection_id in your configuration before approval. Destroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent aiven_gcp_privatelink resource removes service-level PrivateLink and can disrupt other PSC connections for the service. Destroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.
 ---
 
 # aiven_gcp_privatelink_connection_approval (Resource)
 
 Approve a new Google Private Service Connect connection.
+
+We recommend setting `psc_connection_id` from the consumer forwarding rule. A new endpoint can take time to appear. The only visible connection might belong to another consumer. The IP address cannot identify the endpoint.
+
+Without an explicit ID, the provider warns you and checks the list for at least 10 seconds before approval. It approves only if the same connection remains the sole entry. This delay cannot guarantee that all endpoints are visible.
+
+You can also select a pending connection by importing it with `PROJECT/SERVICE_NAME/PSC_CONNECTION_ID`. If you imported it before upgrading and the service has multiple connections, set `psc_connection_id` in your configuration before approval.
 
 Destroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.
 
@@ -85,7 +91,7 @@ resource "aiven_gcp_privatelink_connection_approval" "example" {
 
 ### Optional
 
-- `psc_connection_id` (String) Google Private Service Connect connection ID for this connection. An empty string keeps the currently managed connection. Can't be changed to another nonempty ID after creation. A change forces recreation of the resource.
+- `psc_connection_id` (String) Google Private Service Connect connection ID from the consumer forwarding rule. An empty string has the same effect on selection as omitting the ID. Changing to a different nonempty ID forces recreation of the resource.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

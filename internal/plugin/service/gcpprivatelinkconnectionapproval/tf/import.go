@@ -2,6 +2,7 @@ package tf
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpprivatelinkconnectionapproval"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -49,5 +51,13 @@ func importState(ctx context.Context, _ avngen.Client, req resource.ImportStateR
 	}
 	if pscID != "" {
 		rsp.Diagnostics.Append(rsp.State.SetAttribute(ctx, path.Root("psc_connection_id"), pscID)...)
+		if rsp.Private != nil {
+			selector, err := json.Marshal(pscID)
+			if err != nil {
+				rsp.Diagnostics.AddError("Cannot record the imported PSC connection ID", err.Error())
+				return
+			}
+			rsp.Diagnostics.Append(rsp.Private.SetKey(ctx, gcpprivatelinkconnectionapproval.ImportedPSCKey, selector)...)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package gcpprivatelinkconnectionapproval
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,15 +18,52 @@ import (
 )
 
 const (
+	ImportedPSCKey         = "imported_psc_connection_id"
 	ConnectionPollInterval = 5 * time.Second
+	implicitApprovalDelay  = 10 * time.Second
 	// Refresh queues an expensive background reconciliation. A new refresh can invalidate
 	// an in-flight reconciliation, so discovery polls the saved list more often than it refreshes.
 	ConnectionRefreshInterval = time.Minute
 )
 
-var errApprovalPending = errors.New("waiting for GCP Private Service Connect approval")
+var (
+	errApprovalPending    = errors.New("waiting for GCP Private Service Connect approval")
+	errUnstableConnection = errors.New("could not confirm a single GCP Private Service Connect connection. Please set psc_connection_id from the intended forwarding rule")
+)
 
-func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error {
+// Both import formats populate psc_connection_id on Read. Only a three-part
+// import records a PSC ID chosen by the user. Use it for the pending approval only.
+func approvalSelector(ctx context.Context, d protocore.ResourceData) (string, error) {
+	if id, ok := d.GetConfigOk("psc_connection_id"); ok && id != "" {
+		return id.(string), nil
+	}
+	if state, _ := d.GetStateOk("state"); state != string(privatelink.ConnectionStateTypePendingUserApproval) {
+		return "", nil
+	}
+	raw, err := protocore.GetPrivate(ctx, ImportedPSCKey)
+	if err != nil || len(raw) == 0 {
+		return "", err
+	}
+	var imported string
+	if err := json.Unmarshal(raw, &imported); err != nil {
+		return "", fmt.Errorf("reading imported PSC connection ID: %w", err)
+	}
+	return imported, nil
+}
+
+func modifyPlan(ctx context.Context, _ avngen.Client, d protocore.PlanData) error {
+	selector, err := approvalSelector(ctx, d)
+	if err != nil {
+		return err
+	}
+	state, _ := d.GetStateOk("state")
+	if (d.IsNewResource() || state == string(privatelink.ConnectionStateTypePendingUserApproval)) &&
+		selector == "" && !d.IsConfigUnknown("psc_connection_id") {
+		protocore.AddWarning(ctx, "No GCP Private Service Connect connection ID configured",
+			"Set psc_connection_id from the intended Google forwarding rule. Otherwise Terraform may approve another "+
+				"consumer's connection before yours becomes visible. The IP address cannot identify the connection.")
+	}
+
 	if d.IsNewResource() || !d.HasChange("psc_connection_id") {
 		return nil
 	}
@@ -45,6 +83,10 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	userIPAddress := d.Get("user_ip_address").(string)
 	connectionID := d.Get("privatelink_connection_id").(string)
 	pscID := d.Get("psc_connection_id").(string)
+	selector, err := approvalSelector(ctx, d)
+	if err != nil {
+		return err
+	}
 
 	// Computed fields may be unknown in an Update plan. Keep the existing connection
 	// selected even when another consumer endpoint has appeared since the last Read.
@@ -60,6 +102,7 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	}
 
 	nextRefresh := time.Now().Add(ConnectionRefreshInterval)
+	var approveAfter time.Time
 	return retry.Do(func() error {
 		connections, err := client.ServicePrivatelinkGoogleConnectionList(ctx, project, serviceName)
 		if err != nil {
@@ -67,6 +110,9 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 		}
 		connection, err := findConnection(connections, connectionID, pscID)
 		if errors.Is(err, protocore.ErrNotFound) {
+			if !approveAfter.IsZero() {
+				return errUnstableConnection
+			}
 			if !time.Now().Before(nextRefresh) {
 				if err := client.ServicePrivatelinkGoogleRefresh(ctx, project, serviceName); err != nil {
 					return err
@@ -79,9 +125,6 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 			return err
 		}
 
-		// Pin the first selection for retries. Never switch to an unrelated sole connection
-		// if the original disappears between list and approve.
-		connectionID, pscID = connection.PrivatelinkConnectionId, connection.PscConnectionId
 		if connection.State != privatelink.ConnectionStateTypePendingUserApproval {
 			if err := checkApproval(connection, userIPAddress); err != nil {
 				return err
@@ -89,6 +132,25 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 			return flattenConnection(d, &connection)
 		}
 
+		if selector == "" {
+			// Keep the legacy delay and check the whole list again. A saved ID can
+			// still match one entry after a second connection becomes visible.
+			if len(connections) != 1 || (connectionID != "" && connectionID != connection.PrivatelinkConnectionId) ||
+				(pscID != "" && pscID != connection.PscConnectionId) {
+				return errUnstableConnection
+			}
+			if approveAfter.IsZero() {
+				approveAfter = time.Now().Add(implicitApprovalDelay)
+			}
+		} else if selector != connection.PscConnectionId {
+			return errors.New("the pending connection does not match the specified psc_connection_id")
+		}
+
+		// Pin the first selection across confirmation and retries.
+		connectionID, pscID = connection.PrivatelinkConnectionId, connection.PscConnectionId
+		if time.Now().Before(approveAfter) {
+			return errApprovalPending
+		}
 		approved, err := client.ServicePrivatelinkGoogleConnectionCreate(ctx, project, serviceName, connectionID,
 			&privatelink.ServicePrivatelinkGoogleConnectionCreateIn{UserIPAddress: userIPAddress})
 		if err != nil {
