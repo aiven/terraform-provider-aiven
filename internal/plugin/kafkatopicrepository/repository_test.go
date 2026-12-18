@@ -589,6 +589,27 @@ func TestRepositoryCreateSlowKeepsReservation(t *testing.T) {
 	assert.Equal(t, &kafkatopic.ServiceKafkaTopicGetOut{TopicName: "new"}, res["new"].topic)
 }
 
+// A V2 read can get a 404 while the client's create request is still retrying.
+// The list's visibility window starts when that request succeeds.
+func TestRepositoryReadDuringSlowCreate(t *testing.T) {
+	client := &fakeTopicClient{storage: map[string]kafkatopic.TopicOut{}}
+	rep := newTestRepository(client)
+	clock := useFakeClock(rep)
+	ctx := t.Context()
+	client.onCreate = func() {
+		clock.advance(rep.listLag + time.Second)
+		reqs := []*request{{project: "a", service: "b", topic: "c", rsp: make(chan *response, 1)}}
+		kept, err := rep.dropMissing(ctx, "a", "b", reqs)
+		require.NoError(t, err)
+		assert.Len(t, kept, 1, "the read must retry while Create is in progress")
+	}
+
+	require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+	exists, err := rep.Exists(ctx, "a", "b", "c")
+	require.NoError(t, err)
+	assert.True(t, exists, "the successful create must remain visible until the list catches up")
+}
+
 // TestRepositoryDropMissingSlowList tests that a list requested before listLag passed doesn't end the reservation,
 // even if it returns after.
 func TestRepositoryDropMissingSlowList(t *testing.T) {

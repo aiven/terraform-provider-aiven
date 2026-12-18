@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
@@ -75,6 +78,34 @@ func TestCreateRecreateMissing(t *testing.T) {
 	ok, err = rep.Exists(ctx, "a", "b", "c")
 	require.NoError(t, err)
 	assert.True(t, ok)
+}
+
+// TestRecreateRetriesAlreadyExists tests that after Delete, "already exists" is the old topic, not a success.
+func TestRecreateRetriesAlreadyExists(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		exists := avngen.Error{Status: 409, Message: "already exists"}
+		client := &fakeTopicClient{createErr: []error{exists, exists}}
+		rep := newRepository(client)
+		ctx := t.Context()
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+		assert.EqualValues(t, 3, client.createCalled)
+	})
+}
+
+func TestRecreateTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		exists := avngen.Error{Status: 409, Message: "already exists"}
+		client := &fakeTopicClient{createErr: slices.Repeat([]error{exists}, 100)}
+		rep := newRepository(client)
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		require.ErrorContains(t, err, exists.Message)
+		assert.Empty(t, rep.created)
+	})
 }
 
 func TestCreateRetries(t *testing.T) {
