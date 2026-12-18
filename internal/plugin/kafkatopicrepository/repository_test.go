@@ -980,8 +980,6 @@ type fakeTopicClient struct {
 	storage map[string]kafkatopic.TopicOut
 	// errors to return
 	createErr []error
-	// Single GET during a replacement is independent of the lagging v1 list.
-	getErrs []error
 	// returned by Update one per call before nil
 	updateErrs []error
 	deleteErr  error
@@ -1005,22 +1003,10 @@ type fakeTopicClient struct {
 	v2ListNames [][]string
 	// counters per method
 	createCalled int32
-	getCalled    int32
 	updateCalled int32
 	deleteCalled int32
 	v1ListCalled int32
 	v2ListCalled int32
-}
-
-func (f *fakeTopicClient) ServiceKafkaTopicGet(context.Context, string, string, string) (*kafkatopic.ServiceKafkaTopicGetOut, error) {
-	attempt := int(atomic.AddInt32(&f.getCalled, 1)) - 1
-	if attempt >= len(f.getErrs) {
-		return nil, errNotFound
-	}
-	if err := f.getErrs[attempt]; err != nil {
-		return nil, err
-	}
-	return new(kafkatopic.ServiceKafkaTopicGetOut), nil
 }
 
 func (f *fakeTopicClient) putTopic(key string, topic kafkatopic.TopicOut) {

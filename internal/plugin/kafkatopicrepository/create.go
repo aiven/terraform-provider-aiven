@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
@@ -28,16 +27,21 @@ func (rep *repository) Create(ctx context.Context, project, service string, req 
 		return err
 	}
 
-	if deleted {
-		if err := rep.waitForDeletion(ctx, project, service, req.TopicName); err != nil {
-			rep.release(project, service, req.TopicName)
-			return fmt.Errorf("waiting for topic %q to be deleted: %w", req.TopicName, err)
-		}
-	}
-
-	// Keep the normal recovery path for an already applied POST.
-	err = rep.client.ServiceKafkaTopicCreate(ctx, project, service, req)
-	if err != nil && !avngen.IsAlreadyExists(err) {
+	// The client retries a 501, so "already exists" usually answers our own applied POST.
+	// After our Delete, it's the old topic that is still being deleted: retries until it's gone.
+	err = retry.Do(
+		func() error {
+			return rep.client.ServiceKafkaTopicCreate(ctx, project, service, req)
+		},
+		retry.Context(ctx),
+		retry.Attempts(0),
+		retry.Delay(rep.conflictRetryDelay),
+		retry.DelayType(retry.FixedDelay),
+		retry.RetryIf(func(err error) bool { return deleted && avngen.IsAlreadyExists(err) }),
+		retry.LastErrorOnly(true),
+		retry.WrapContextErrorWithLastError(true),
+	)
+	if err != nil && (deleted || !avngen.IsAlreadyExists(err)) {
 		rep.release(project, service, req.TopicName)
 		return fmt.Errorf("topic create error: %w", err)
 	}
@@ -49,26 +53,4 @@ func (rep *repository) Create(ctx context.Context, project, service string, req 
 		rep.created[key] = rep.now()
 	}
 	return nil
-}
-
-// Check the specific topic before reusing its name. The list can be stale.
-func (rep *repository) waitForDeletion(ctx context.Context, project, service, topic string) error {
-	return retry.Do(func() error {
-		_, err := rep.client.ServiceKafkaTopicGet(ctx, project, service, topic)
-		switch {
-		case avngen.IsNotFound(err):
-			return nil
-		case err == nil:
-			return errors.New("topic still exists")
-		}
-		var apiErr avngen.Error
-		if errors.As(err, &apiErr) {
-			switch apiErr.Status {
-			case http.StatusConflict, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
-				return err
-			}
-		}
-		return retry.Unrecoverable(err)
-	}, retry.Context(ctx), retry.Attempts(0), retry.Delay(rep.v2ListRetryDelay),
-		retry.DelayType(retry.FixedDelay), retry.LastErrorOnly(true), retry.WrapContextErrorWithLastError(true))
 }

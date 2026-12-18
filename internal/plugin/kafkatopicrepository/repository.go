@@ -3,10 +3,10 @@
 // A Kafka service can have thousands of topics, and Terraform reads every one of them on each refresh.
 // Reading them one by one costs a call per topic, so the repository caches topic names and batches reads.
 //
-// It uses two endpoints to refresh topics:
+// It uses two endpoints:
 //   - v1List (ServiceKafkaTopicList): every topic name of a service in one cheap call. It lags:
 //     a new topic shows up late, and a deleted one stays listed for a while.
-//   - V2List (ServiceKafkaTopicListV2): the configuration of up to 100 named topics in one heavy call.
+//   - V2List (ServiceKafkaTopicListV2): the configuration of up to 100 named topics in one slow call.
 //     One missing name fails the whole call with 404, and a stale cache may leave some topics out.
 //
 // Read checks the cached v1List names first: a topic the list lacks is not found, with no V2List call.
@@ -15,13 +15,15 @@
 // A list younger than listMaxAge isn't relisted.
 //
 // Create reserves the name, because v1List doesn't return a new topic yet.
-// Delete records the topic, because v1List may still return it. Before reusing a
-// recently deleted name, Create waits for a single-topic GET to confirm deletion.
+// Delete records the topic, because v1List may still return it.
+// Create of a recorded name retries "already exists" until Kafka finishes the deletion.
 //
 // When changing it:
 //   - Count the calls for a service that lost every topic: Kafka loses them on a power cycle without backup.
-//     That refresh costs one v1List call and no V2List calls. Don't add per-topic V2List or Get calls,
-//     e.g., to confirm a topic the list lacks.
+//     That refresh costs one v1List call and no V2List calls.
+//   - The repository accepts the v1List lag to save calls. Don't add per-topic Get (ServiceKafkaTopicGet)
+//     or V2List calls to work around it, e.g., to confirm that a deleted topic is gone:
+//     Get is slow, and Terraform would make one call per topic.
 //   - v1List decides whether a topic exists, V2List returns its configuration.
 //   - The repository is a process singleton (see New), shared by every topic in a Terraform run.
 package kafkatopicrepository
@@ -56,8 +58,8 @@ const (
 	// defaultV2ListRetryDelay V2List caches results, so we retry it by this delay
 	defaultV2ListRetryDelay = 5 * time.Second
 
-	// defaultUpdateRetryDelay the delay between updates of a topic that isn't available yet
-	defaultUpdateRetryDelay = 5 * time.Second
+	// defaultConflictRetryDelay the delay between creates or updates that get a 409
+	defaultConflictRetryDelay = 5 * time.Second
 
 	// defaultWorkerCallInterval how often worker should run
 	defaultWorkerCallInterval = time.Second
@@ -89,7 +91,6 @@ type Repository interface {
 
 // topicsClient interface for unit tests
 type topicsClient interface {
-	ServiceKafkaTopicGet(ctx context.Context, project, serviceName, topicName string) (*kafkatopic.ServiceKafkaTopicGetOut, error)
 	ServiceKafkaTopicList(ctx context.Context, project, serviceName string) ([]kafkatopic.TopicOut, error)
 	ServiceKafkaTopicListV2(ctx context.Context, project, serviceName string, in *kafkatopic.ServiceKafkaTopicListV2In) ([]kafkatopic.ServiceKafkaTopicGetOut, error)
 	ServiceKafkaTopicCreate(ctx context.Context, project, serviceName string, in *kafkatopic.ServiceKafkaTopicCreateIn) error
@@ -107,7 +108,7 @@ func newRepository(client topicsClient) *repository {
 		now:                time.Now,
 		v2ListBatchSize:    defaultV2ListBatchSize,
 		v2ListRetryDelay:   defaultV2ListRetryDelay,
-		updateRetryDelay:   defaultUpdateRetryDelay,
+		conflictRetryDelay: defaultConflictRetryDelay,
 		workerCallInterval: defaultWorkerCallInterval,
 		listMaxAge:         defaultListMaxAge,
 		listLag:            defaultListLag,
@@ -122,7 +123,7 @@ type repository struct {
 	queue              []*request
 	v2ListBatchSize    int
 	v2ListRetryDelay   time.Duration
-	updateRetryDelay   time.Duration
+	conflictRetryDelay time.Duration
 	workerCallInterval time.Duration
 	listMaxAge         time.Duration
 	listLag            time.Duration
