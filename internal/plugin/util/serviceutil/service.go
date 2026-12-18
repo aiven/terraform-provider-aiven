@@ -184,19 +184,28 @@ func waitUpdate(update operation) operation {
 		project, name := d.Get("project").(string), d.Get("service_name").(string)
 		tags, ips := d.Get("tag"), toStrings(d.Get("static_ips"))
 		tagsChanged := d.HasChange("tag")
-		have, err := serviceStaticIPs(ctx, client, project, name)
-		if err != nil {
-			return err
-		}
 
-		// Associates first, so static_ips can be enabled in the user config of an existing service
-		for _, ip := range ips {
-			if _, ok := have[ip]; ok {
-				continue
-			}
-			_, err := client.ProjectStaticIPAssociate(ctx, project, ip, &staticip.ProjectStaticIPAssociateIn{ServiceName: name})
+		// Some roles can't list static IPs, e.g., role:project:admin:
+		// an update that keeps them neither lists nor waits for them
+		var have map[string]staticip.StaticIPStateType
+		var waitIPs []string
+		if d.HasChange("static_ips") {
+			waitIPs = ips
+			var err error
+			have, err = serviceStaticIPs(ctx, client, project, name)
 			if err != nil {
-				return fmt.Errorf("error associating Static IP (%s) to a service: %w", ip, err)
+				return err
+			}
+
+			// Associates first, so static_ips can be enabled in the user config of an existing service
+			for _, ip := range ips {
+				if _, ok := have[ip]; ok {
+					continue
+				}
+				_, err := client.ProjectStaticIPAssociate(ctx, project, ip, &staticip.ProjectStaticIPAssociateIn{ServiceName: name})
+				if err != nil {
+					return fmt.Errorf("error associating Static IP (%s) to a service: %w", ip, err)
+				}
 			}
 		}
 
@@ -204,7 +213,7 @@ func waitUpdate(update operation) operation {
 			return err
 		}
 
-		rsp, err := waitForService(ctx, client, project, name, ips, false)
+		rsp, err := waitForService(ctx, client, project, name, waitIPs, false)
 		if err != nil {
 			return fmt.Errorf("error waiting for service (%s) update: %w", name, err)
 		}

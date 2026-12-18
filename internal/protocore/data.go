@@ -26,6 +26,8 @@ type ResourceData interface {
 	ID() string
 	SetID(parts ...string) error
 	IsNewResource() bool
+	// IsImported is true only on the Read right after an import: the state has just the identity fields.
+	IsImported() bool
 	IsDataSource() bool
 	IsResource() bool
 	// HasPlan is false on Read and Delete: Get returns the stored values.

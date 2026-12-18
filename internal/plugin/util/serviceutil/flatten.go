@@ -122,11 +122,18 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) prot
 		}
 		dto["tech_emails"] = emails
 
-		ips, err := serviceStaticIPs(ctx, client, project, rsp.ServiceName)
-		if err != nil {
-			return err
+		// Some roles can't list static IPs, e.g., role:project:admin: a resource without them doesn't list them.
+		// A data source or an import has no state to tell.
+		// The empty set is written too: a null, e.g., from an SDKv2 state, would plan an update.
+		ips := []string{}
+		if d.IsDataSource() || d.IsImported() || len(toStrings(d.Get("static_ips"))) > 0 {
+			have, err := serviceStaticIPs(ctx, client, project, rsp.ServiceName)
+			if err != nil {
+				return err
+			}
+			ips = slices.Sorted(maps.Keys(have))
 		}
-		dto["static_ips"] = slices.Sorted(maps.Keys(ips))
+		dto["static_ips"] = ips
 
 		// The integrations set on creation, i.e., this service is the destination.
 		// A resource reads them only when it has some, or it's just imported (has no plan).
