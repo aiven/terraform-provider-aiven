@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 func (a *resourceAdapter) Read(
@@ -21,11 +23,14 @@ func (a *resourceAdapter) Read(
 	}()
 
 	diags := &rsp.Diagnostics
-	ctx, d, err := a.begin(
-		withPrivate(ctx, rsp.Private),
-		diags,
-		WithState(req.State),
-	)
+	opts := []protocore.DataOpt{WithState(req.State)}
+	imported, getDiags := req.Private.GetKey(ctx, importedKey)
+	diags.Append(getDiags...)
+	if len(imported) > 0 {
+		opts = append(opts, protocore.WithImported())
+	}
+
+	ctx, d, err := a.begin(withPrivate(ctx, rsp.Private), diags, opts...)
 	if err != nil {
 		diags.AddError("failed to read resource", err.Error())
 		return
@@ -42,4 +47,7 @@ func (a *resourceAdapter) Read(
 		return
 	}
 	rsp.State.Raw = tfValue(d)
+	if len(imported) > 0 {
+		diags.Append(rsp.Private.SetKey(ctx, importedKey, nil)...)
+	}
 }

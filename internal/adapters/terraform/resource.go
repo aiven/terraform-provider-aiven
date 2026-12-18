@@ -195,6 +195,9 @@ func (a *resourceAdapter) ImportState(
 	if !rsp.Diagnostics.HasError() {
 		a.setIdentity(ctx, rsp.State, rsp.Identity, &rsp.Diagnostics)
 	}
+	if !rsp.Diagnostics.HasError() && rsp.Private != nil {
+		rsp.Diagnostics.Append(rsp.Private.SetKey(ctx, importedKey, []byte("true"))...)
+	}
 }
 
 func (a *resourceAdapter) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity, diags *diag.Diagnostics) {

@@ -45,36 +45,25 @@ func (s Service) ModifyPlan(ctx context.Context, client avngen.Client, d protoco
 			return fmt.Errorf("service_integrations field can only be set during creation of a service")
 		}
 
-		if d.HasChange("plan") && staticIPsChanged(d) {
-			return fmt.Errorf("unable to change 'plan' and 'static_ips' in the same diff, please use multiple steps")
-		}
+		if d.HasChange("static_ips") {
+			if d.HasChange("plan") {
+				return fmt.Errorf("unable to change 'plan' and 'static_ips' in the same diff, please use multiple steps")
+			}
 
-		// Can't take a static IP of another service
-		list, err := client.StaticIPList(ctx, project)
-		if err != nil {
-			return fmt.Errorf("unable to get static ips for project '%s': %w", project, err)
-		}
+			// Can't take a static IP of another service
+			list, err := client.StaticIPList(ctx, project)
+			if err != nil {
+				return fmt.Errorf("unable to get static ips for project '%s': %w", project, err)
+			}
 
-		ips := toStrings(d.Get("static_ips"))
-		for _, v := range list {
-			if v.ServiceName != "" && v.ServiceName != name && slices.Contains(ips, v.StaticIPAddressId) {
-				return fmt.Errorf("the static ip '%s' is currently associated with service '%s'", v.StaticIPAddressId, v.ServiceName)
+			ips := toStrings(d.Get("static_ips"))
+			for _, v := range list {
+				if v.ServiceName != "" && v.ServiceName != name && slices.Contains(ips, v.StaticIPAddressId) {
+					return fmt.Errorf("the static ip '%s' is currently associated with service '%s'", v.StaticIPAddressId, v.ServiceName)
+				}
 			}
 		}
 	}
 
 	return s.modifyDiskPlan(ctx, client, d)
-}
-
-// staticIPsChanged compares the static IPs as a set: the read returns them in any order.
-// An unknown IP reads as "", which the state doesn't have.
-func staticIPsChanged(d protocore.PlanData) bool {
-	if d.IsUnknown("static_ips") {
-		return true
-	}
-
-	ips, state := toStrings(d.Get("static_ips")), toStrings(d.GetState("static_ips"))
-	slices.Sort(ips)
-	slices.Sort(state)
-	return !slices.Equal(ips, state)
 }

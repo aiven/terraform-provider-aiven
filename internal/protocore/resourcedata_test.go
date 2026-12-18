@@ -332,6 +332,46 @@ func TestResourceDataHasChangeUnknown(t *testing.T) {
 	}
 }
 
+// A set is compared by its items, in any order: e.g., the read returns static IPs in any order.
+func TestResourceDataHasChangeSet(t *testing.T) {
+	t.Parallel()
+
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"set":  {Type: SchemaTypeSet, Items: &Schema{Type: SchemaTypeString}},
+		"list": {Type: SchemaTypeList, Items: &Schema{Type: SchemaTypeString}},
+	}}
+	cases := []struct {
+		name  string
+		key   string
+		plan  any
+		state []any
+		want  bool
+	}{
+		{name: "same order", key: "set", plan: []any{"a", "b"}, state: []any{"a", "b"}},
+		{name: "other order", key: "set", plan: []any{"b", "a"}, state: []any{"a", "b"}},
+		{name: "added", key: "set", plan: []any{"a", "b"}, state: []any{"a"}, want: true},
+		{name: "replaced", key: "set", plan: []any{"a", "c"}, state: []any{"a", "b"}, want: true},
+		{name: "removed", key: "set", plan: []any{}, state: []any{"a"}, want: true},
+		{name: "unknown item", key: "set", plan: []any{"a", Unknown}, state: []any{"a", "b"}, want: true},
+		{name: "unknown set", key: "set", plan: Unknown, state: []any{}, want: true},
+		{name: "list in other order", key: "list", plan: []any{"b", "a"}, state: []any{"a", "b"}, want: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			d, err := NewData(
+				sch,
+				nil,
+				WithPreservePlanValues(),
+				WithPlan(map[string]any{c.key: c.plan}),
+				WithState(map[string]any{c.key: c.state}),
+			)
+			require.NoError(t, err)
+			require.Equal(t, c.want, d.HasChange(c.key))
+		})
+	}
+}
+
 // TestResourceDataGetOkSplitsCompositeID verifies that GetOk derives id-field
 // component values by splitting the composite "id" string from state when the
 // components are not stored as their own top-level fields (e.g. legacy state

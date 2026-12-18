@@ -14,15 +14,14 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// dial is replaced by the tests
-var dial = net.DialTimeout
-
-const (
+// dial and pollInterval are replaced by the tests
+var (
+	dial         = net.DialTimeout
 	pollInterval = 5 * time.Second
-
-	// readyTimes a service can flap right after a change, e.g., RUNNING, REBUILDING, RUNNING
-	readyTimes = 5
 )
+
+// readyTimes a service can flap right after a change, e.g., RUNNING, REBUILDING, RUNNING
+const readyTimes = 5
 
 // WaitFor polls until done returns true the given times in a row, or an error, or the context is done.
 func WaitFor(ctx context.Context, times int, done func() (bool, error)) error {
