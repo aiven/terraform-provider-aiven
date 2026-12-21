@@ -21,6 +21,6 @@ func (rep *repository) Delete(ctx context.Context, project, service, topic strin
 	topicKey := newKey(project, service, topic)
 	delete(rep.listed[newKey(project, service)].topics, topic)
 	delete(rep.created, topicKey)
-	rep.deleted[topicKey] = rep.now()
+	rep.deleted[topicKey] = deletion{at: rep.now()}
 	return nil
 }

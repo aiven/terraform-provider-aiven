@@ -80,7 +80,42 @@ func TestCreateRecreateMissing(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestRecreateRetriesAlreadyExists tests that after Delete, "already exists" is the old topic, not a success.
+// The client can return "already exists" after retrying a POST that succeeded.
+// Only retry Create if the topic hasn't reappeared in the list.
+func TestRecreateAfterRetriedPOST(t *testing.T) {
+	setup := func(t *testing.T) (context.Context, *repository, *fakeTopicClient) {
+		t.Helper()
+		rep, client := newCachedTopicRepository(t, "c")
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		t.Cleanup(cancel)
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		client.deleteTopic("a/b/c")
+		client.createErr = []error{avngen.Error{Status: 409, Message: "already exists"}}
+		return ctx, rep, client
+	}
+
+	t.Run("topic reappears after conflict", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, rep, client := setup(t)
+			client.onCreate = func() {
+				client.putTopic("a/b/c", kafkatopic.TopicOut{TopicName: "c"})
+			}
+
+			require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+			assert.EqualValues(t, 1, client.createCalled)
+		})
+	})
+
+	t.Run("topic is still missing after conflict", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, rep, client := setup(t)
+			require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+			assert.EqualValues(t, 2, client.createCalled)
+		})
+	})
+}
+
+// TestRecreateRetriesAlreadyExists checks consecutive direct conflicts after Delete.
 func TestRecreateRetriesAlreadyExists(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		exists := avngen.Error{Status: 409, Message: "already exists"}
@@ -88,6 +123,10 @@ func TestRecreateRetriesAlreadyExists(t *testing.T) {
 		rep := newRepository(client)
 		ctx := t.Context()
 		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		// A plan-time lookup can already see the name missing before Create.
+		found, err := rep.Exists(ctx, "a", "b", "c")
+		require.NoError(t, err)
+		assert.False(t, found)
 		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
 		assert.EqualValues(t, 3, client.createCalled)
 	})
@@ -104,7 +143,50 @@ func TestRecreateTimeout(t *testing.T) {
 		err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		require.ErrorContains(t, err, exists.Message)
+		assert.False(t, avngen.IsAlreadyExists(err), "a timed-out create must not adopt a topic still being deleted")
 		assert.Empty(t, rep.created)
+	})
+}
+
+// A retry's "already exists" can't identify the topic while the old name is still listed.
+func TestRecreateWaitsForName(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rep, client := newCachedTopicRepository(t, "c")
+		ctx, cancel := context.WithTimeout(t.Context(), rep.listLag+rep.listMaxAge)
+		defer cancel()
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Zero(t, client.createCalled)
+		assert.Empty(t, rep.created)
+	})
+}
+
+func TestRecreateSharesList(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		topics := []string{"orders", "invoices", "products"}
+		rep, client := newCachedTopicRepository(t, topics...)
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		for _, name := range topics {
+			require.NoError(t, rep.Delete(ctx, "a", "b", name))
+		}
+		var wg sync.WaitGroup
+		for _, name := range topics {
+			wg.Go(func() {
+				assert.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: name}))
+			})
+		}
+		time.Sleep(rep.listMaxAge)
+		synctest.Wait()
+		assert.Zero(t, client.createCalled)
+		for _, name := range topics {
+			client.deleteTopic("a/b/" + name)
+		}
+		wg.Wait()
+		assert.EqualValues(t, len(topics), client.createCalled)
+		assert.EqualValues(t, 3, client.v1ListCalled, "initial list, still deleting, then gone")
+		assert.Zero(t, client.v2ListCalled)
 	})
 }
 

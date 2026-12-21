@@ -764,11 +764,16 @@ func TestRepositoryDeleteListLag(t *testing.T) {
 	ok, err := rep.Exists(ctx, "a", "b", "c")
 	require.NoError(t, err)
 	assert.False(t, ok)
-	require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
 	assert.EqualValues(t, 2, atomic.LoadInt32(&client.v1ListCalled))
+
+	// The next shared list confirms the deletion before Create reuses the name.
+	client.deleteTopic("a/b/c")
+	clock.advance(rep.listMaxAge)
+	require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+	assert.EqualValues(t, 3, atomic.LoadInt32(&client.v1ListCalled))
 	assert.EqualValues(t, 1, atomic.LoadInt32(&client.createCalled))
 
-	// After listLag, the list is trusted again
+	client.putTopic("a/b/c", kafkatopic.TopicOut{TopicName: "c"})
 	clock.advance(rep.listLag)
 	forceRelist(t, rep, "a", "b")
 	rep.Lock()
@@ -778,7 +783,7 @@ func TestRepositoryDeleteListLag(t *testing.T) {
 	rep.Unlock()
 }
 
-// TestRepositoryDeleteListCatchesUp ends the tombstone once a list misses the topic:
+// TestRepositoryDeleteListCatchesUp stops hiding the name once a list misses it:
 // a topic created outside Terraform afterwards is found
 func TestRepositoryDeleteListCatchesUp(t *testing.T) {
 	rep, client := newCachedTopicRepository(t, "c")
@@ -789,7 +794,7 @@ func TestRepositoryDeleteListCatchesUp(t *testing.T) {
 	clock.advance(time.Second)
 	forceRelist(t, rep, "a", "b")
 	rep.Lock()
-	assert.Empty(t, rep.deleted)
+	assert.True(t, rep.deleted["a/b/c"].unlisted)
 	rep.Unlock()
 
 	client.putTopic("a/b/c", kafkatopic.TopicOut{TopicName: "c"})

@@ -16,7 +16,8 @@
 //
 // Create reserves the name, because v1List doesn't return a new topic yet.
 // Delete records the topic, because v1List may still return it.
-// Create of a recorded name retries "already exists" until Kafka finishes the deletion.
+// To reuse the name, Create waits for v1List to drop it before posting.
+// After a conflict, the name reappearing confirms a successful create.
 //
 // When changing it:
 //   - Count the calls for a service that lost every topic: Kafka loses them on a power cycle without backup.
@@ -31,6 +32,7 @@ package kafkatopicrepository
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"strings"
 	"sync"
@@ -103,7 +105,7 @@ func newRepository(client topicsClient) *repository {
 		client:             client,
 		listed:             make(map[string]listing),
 		created:            make(map[string]time.Time),
-		deleted:            make(map[string]time.Time),
+		deleted:            make(map[string]deletion),
 		serviceLocks:       make(map[string]*sync.Mutex),
 		now:                time.Now,
 		v2ListBatchSize:    defaultV2ListBatchSize,
@@ -136,9 +138,8 @@ type repository struct {
 	// Ends when v1List returns it, or on a V2 404 when a list taken listLag after it doesn't.
 	created map[string]time.Time
 
-	// deleted stores when Delete() ran: v1List may still return a deleted topic, so a list skips it.
-	// Ends when a list started after it doesn't return the topic, or one started listLag after it does.
-	deleted map[string]time.Time
+	// Remember a recent Delete even if a plan-time list already missed the name.
+	deleted map[string]deletion
 
 	// serviceLocks by service key: v1List runs under it, not under the repository lock.
 	// Lock order: service lock, then repository lock.
@@ -191,13 +192,13 @@ func (rep *repository) forgetService(project, service string) {
 	serviceKey := newKey(project, service)
 	delete(rep.listed, serviceKey)
 	keyPrefix := serviceKey + "/"
-	for _, m := range []map[string]time.Time{rep.created, rep.deleted} {
-		for k := range m {
-			if strings.HasPrefix(k, keyPrefix) {
-				delete(m, k)
-			}
-		}
-	}
+	maps.DeleteFunc(rep.created, func(k string, _ time.Time) bool { return strings.HasPrefix(k, keyPrefix) })
+	maps.DeleteFunc(rep.deleted, func(k string, _ deletion) bool { return strings.HasPrefix(k, keyPrefix) })
+}
+
+type deletion struct {
+	at       time.Time
+	unlisted bool // a list started after Delete no longer included the name
 }
 
 // listing is the topic names v1List returned for a service.
