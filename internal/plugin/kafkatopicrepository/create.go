@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
 	"github.com/avast/retry-go/v4"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 // Create reserves a free name before posting to Kafka.
@@ -28,59 +29,41 @@ func (rep *repository) Create(ctx context.Context, project, service string, req 
 		return err
 	}
 
-	if deleted {
-		err = rep.recreate(ctx, project, service, req)
-	} else {
-		err = rep.client.ServiceKafkaTopicCreate(ctx, project, service, req)
-		// A retry can find the topic the first POST created.
-		if avngen.IsAlreadyExists(err) {
-			err = nil
-		}
-	}
-	if err != nil {
-		rep.release(project, service, req.TopicName)
-		return fmt.Errorf("topic create error: %w", err)
-	}
-
-	// listLag counts from when the topic exists: the create call may retry for a while
-	rep.Lock()
-	defer rep.Unlock()
-	if _, ok := rep.created[key]; ok {
-		rep.created[key] = rep.now()
-		delete(rep.deleted, key)
-	}
-	return nil
-}
-
-// A conflict can come from the old topic or from our own retried POST.
-// Wait for the shared list to drop the old name before posting. After a
-// conflict, only a list taken after the POST can confirm it reappeared.
-func (rep *repository) recreate(ctx context.Context, project, service string, req *kafkatopic.ServiceKafkaTopicCreateIn) error {
+	// A plain create treats "already exists" as success: the client retries a 501.
+	// A recreate can't, because the conflict may come from the old topic. It waits for the shared list
+	// to drop the name before posting, then retries "already exists". After it, only a list started
+	// after the POST confirms the topic. Any other error ends the loop.
 	waiting := fmt.Errorf("waiting to recreate topic %q", req.TopicName)
 	var firstPost time.Time
-	return retry.Do(
+	err = retry.Do(
 		func() error {
-			if err := rep.refreshList(ctx, project, service); err != nil {
-				return err
-			}
-			rep.Lock()
-			d, deleted := rep.deleted[newKey(project, service, req.TopicName)]
-			list := rep.listed[newKey(project, service)]
-			listed := list.topics[req.TopicName]
-			rep.Unlock()
-
-			if deleted && !d.unlisted {
-				return fmt.Errorf("%w: previous topic still listed", waiting)
-			}
-			if listed && !firstPost.IsZero() && !list.started.Before(firstPost) {
-				return nil
+			if deleted {
+				if err := rep.refreshList(ctx, project, service); err != nil {
+					return err
+				}
+				rep.Lock()
+				d, pending := rep.deleted[key]
+				list := rep.listed[newKey(project, service)]
+				listed := list.topics[req.TopicName]
+				rep.Unlock()
+				if pending && !d.unlisted {
+					return fmt.Errorf("%w: previous topic still listed", waiting)
+				}
+				if listed && !firstPost.IsZero() && !list.started.Before(firstPost) {
+					return nil
+				}
 			}
 			if firstPost.IsZero() {
 				firstPost = rep.now()
 			}
 			err := rep.client.ServiceKafkaTopicCreate(ctx, project, service, req)
-			if !avngen.IsAlreadyExists(err) {
+			// Only "already exists" means a topic holds the name.
+			// Other 409s are refusals that no retry fixes, e.g., a name reserved for internal use.
+			if !protocore.IsAlreadyExists(err) {
 				return err
+			}
+			if !deleted {
+				return nil
 			}
 			// Keep the message on timeout. Wrapping the 409 would let the
 			// lifecycle adopt the old topic after a failed create.
@@ -94,4 +77,16 @@ func (rep *repository) recreate(ctx context.Context, project, service string, re
 		retry.LastErrorOnly(true),
 		retry.WrapContextErrorWithLastError(true),
 	)
+	if err != nil {
+		rep.release(project, service, req.TopicName)
+		return fmt.Errorf("topic create error: %w", err)
+	}
+
+	// listLag counts from when the topic exists: the create call may retry for a while
+	rep.Lock()
+	defer rep.Unlock()
+	if _, ok := rep.created[key]; ok {
+		rep.created[key] = rep.now()
+	}
+	return nil
 }

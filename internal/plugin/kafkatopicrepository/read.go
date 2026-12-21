@@ -159,8 +159,10 @@ func (rep *repository) relist(ctx context.Context, project, service string) erro
 			continue
 		}
 		// Expiring a deletion while Create waits would look like a confirmed removal.
+		// An unlisted deletion hides nothing and lasts until the name is listed again:
+		// Kafka can still hold the old topic, so a later Create must retry "already exists".
 		_, recreating := rep.created[key]
-		expired := !recreating && started.Sub(d.at) >= rep.listLag
+		expired := !d.unlisted && !recreating && started.Sub(d.at) >= rep.listLag
 		switch {
 		case expired || (d.unlisted && got[topic]):
 			delete(rep.deleted, key)

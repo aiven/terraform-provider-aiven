@@ -60,7 +60,8 @@ const (
 	// defaultV2ListRetryDelay V2List caches results, so we retry it by this delay
 	defaultV2ListRetryDelay = 5 * time.Second
 
-	// defaultConflictRetryDelay the delay between creates or updates that get a 409
+	// defaultConflictRetryDelay the delay between attempts of an update that got a 409,
+	// or of a recreate that got "already exists" or waits for v1List to drop the old name
 	defaultConflictRetryDelay = 5 * time.Second
 
 	// defaultWorkerCallInterval how often worker should run
@@ -138,7 +139,10 @@ type repository struct {
 	// Ends when v1List returns it, or on a V2 404 when a list taken listLag after it doesn't.
 	created map[string]time.Time
 
-	// Remember a recent Delete even if a plan-time list already missed the name.
+	// deleted stores Delete() calls: v1List may still return a deleted topic, so a list skips it.
+	// Kept after a list misses the name, so Create still waits for the old topic.
+	// Ends when a list returns the name after missing it, or after listLag if no list misses it
+	// and Create doesn't hold the name.
 	deleted map[string]deletion
 
 	// serviceLocks by service key: v1List runs under it, not under the repository lock.

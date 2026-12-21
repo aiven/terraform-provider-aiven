@@ -753,7 +753,7 @@ func TestRepositoryDeleteDuringList(t *testing.T) {
 	assert.EqualValues(t, 2, atomic.LoadInt32(&client.v1ListCalled))
 }
 
-// TestRepositoryDeleteListLag deletes a topic v1List keeps returning, then recreates it
+// TestRepositoryDeleteListLag deletes a topic v1List keeps returning, then recreates it once the list drops it
 func TestRepositoryDeleteListLag(t *testing.T) {
 	rep, client := newCachedTopicRepository(t, "c")
 	clock := useFakeClock(rep)

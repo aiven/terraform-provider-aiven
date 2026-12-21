@@ -113,13 +113,41 @@ func TestRecreateAfterRetriedPOST(t *testing.T) {
 			assert.EqualValues(t, 2, client.createCalled)
 		})
 	})
+
+	// The name may be the old topic's: only a list started after the POST confirms it.
+	// Another resource's Exists can start a relist just before the POST and leave it cached.
+	t.Run("list started before the POST shows the name", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, rep, client := setup(t)
+			rep.conflictRetryDelay = time.Second // the next attempt reuses the cached list
+			client.onCreate = func() {
+				if atomic.LoadInt32(&client.createCalled) > 0 {
+					return
+				}
+				rep.Lock()
+				defer rep.Unlock()
+				serviceKey := newKey("a", "b")
+				rep.listed[serviceKey] = listing{
+					topics:   map[string]bool{"c": true},
+					started:  rep.now().Add(-time.Second),
+					returned: rep.now(),
+				}
+				delete(rep.deleted, newKey(serviceKey, "c"))
+			}
+
+			require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+			assert.EqualValues(t, 2, client.createCalled)
+		})
+	})
 }
 
-// TestRecreateRetriesAlreadyExists checks consecutive direct conflicts after Delete.
+// TestRecreateRetriesAlreadyExists retries "already exists" after Delete, in any letter case.
 func TestRecreateRetriesAlreadyExists(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		exists := avngen.Error{Status: 409, Message: "already exists"}
-		client := &fakeTopicClient{createErr: []error{exists, exists}}
+		client := &fakeTopicClient{createErr: []error{
+			avngen.Error{Status: 409, Message: "already exists"},
+			avngen.Error{Status: 409, Message: "Topic Already Exists"},
+		}}
 		rep := newRepository(client)
 		ctx := t.Context()
 		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
@@ -129,6 +157,28 @@ func TestRecreateRetriesAlreadyExists(t *testing.T) {
 		assert.False(t, found)
 		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
 		assert.EqualValues(t, 3, client.createCalled)
+	})
+}
+
+// The lifecycle reads the topic before Create, which can relist after listLag.
+// Kafka can still hold the old topic, so a late recreate must retry "already exists" too.
+func TestRecreateAfterListLag(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rep, client := newCachedTopicRepository(t, "c")
+		require.NoError(t, rep.Delete(t.Context(), "a", "b", "c"))
+		client.deleteTopic("a/b/c")
+		forceRelist(t, rep, "a", "b")
+		time.Sleep(rep.listLag)
+
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		found, err := rep.Exists(ctx, "a", "b", "c")
+		require.NoError(t, err)
+		assert.False(t, found)
+
+		client.createErr = []error{avngen.Error{Status: 409, Message: "already exists"}}
+		require.NoError(t, rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"}))
+		assert.EqualValues(t, 2, client.createCalled)
 	})
 }
 
@@ -144,6 +194,40 @@ func TestRecreateTimeout(t *testing.T) {
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		require.ErrorContains(t, err, exists.Message)
 		assert.False(t, avngen.IsAlreadyExists(err), "a timed-out create must not adopt a topic still being deleted")
+		assert.Empty(t, rep.created)
+	})
+}
+
+func TestRecreateStopsOnOtherErrors(t *testing.T) {
+	for _, createErr := range []avngen.Error{
+		{Status: 400, Message: "invalid value"},
+		{Status: 409, Message: "Topic 'c' is reserved for internal use"},
+	} {
+		t.Run(createErr.Message, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := &fakeTopicClient{createErr: []error{createErr}}
+				rep := newRepository(client)
+				ctx := t.Context()
+				require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+				err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
+				require.EqualError(t, err, "topic create error: "+createErr.Error())
+				assert.EqualValues(t, 1, client.createCalled)
+				assert.Empty(t, rep.created)
+			})
+		})
+	}
+}
+
+func TestRecreateStopsOnListError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rep, client := newCachedTopicRepository(t, "c")
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		require.NoError(t, rep.Delete(ctx, "a", "b", "c"))
+		client.v1ListErr = fmt.Errorf("list failed")
+		err := rep.Create(ctx, "a", "b", &kafkatopic.ServiceKafkaTopicCreateIn{TopicName: "c"})
+		require.EqualError(t, err, "topic create error: list failed")
+		assert.Zero(t, client.createCalled)
 		assert.Empty(t, rep.created)
 	})
 }
@@ -209,6 +293,17 @@ func TestCreateRetries(t *testing.T) {
 				avngen.Error{Status: 409, Message: "already exists"},
 			},
 			expectCalled: 1, // exists on the first call as it means the topic is created
+		},
+		{
+			name:         "already exists in another case",
+			createErr:    []error{avngen.Error{Status: 409, Message: "Topic Already Exists"}},
+			expectCalled: 1,
+		},
+		{
+			name:         "conflict other than already exists",
+			createErr:    []error{avngen.Error{Status: 409, Message: "reserved"}},
+			expectErr:    fmt.Errorf("topic create error: [409 ]: reserved"),
+			expectCalled: 1,
 		},
 	}
 
