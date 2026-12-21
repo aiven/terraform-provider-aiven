@@ -71,7 +71,7 @@ func (g *lifecycle) refreshState(ctx context.Context, d ResourceData) error {
 // a new resource yet (404, ErrNotFound) or grant access to it (403, e.g., "organization_project"),
 // or Read returned ErrRefreshStateDesired.
 func isRefreshStateRetryable(err error) bool {
-	return IsNotFound(err) || isForbidden(err) || errors.Is(err, ErrRefreshStateDesired)
+	return IsNotFound(err) || IsForbidden(err) || errors.Is(err, ErrRefreshStateDesired)
 }
 
 // errDeleteStateDesired indicates the delete poller's terminal state was not yet reached after a Read.

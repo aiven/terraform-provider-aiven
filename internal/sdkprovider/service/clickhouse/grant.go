@@ -2,22 +2,23 @@ package clickhouse
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
 
 	"github.com/aiven/aiven-go-client/v2"
+	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/clickhouse"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/samber/lo"
+
+	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
 type Grantee struct {
 	User string
 	Role string
-}
-
-func (g Grantee) equals(other Grantee) bool {
-	return g.User == other.User && g.Role == other.Role
 }
 
 type PrivilegeGrant struct {
@@ -69,36 +70,6 @@ func RevokeRoleGrant(
 	return err
 }
 
-func ReadRoleGrants(
-	ctx context.Context,
-	client *aiven.Client,
-	projectName string,
-	serviceName string,
-	grantee Grantee,
-) ([]RoleGrant, error) {
-	query := readRoleGrantsStatement()
-
-	log.Println("[DEBUG] Clickhouse: read role grant query: ", query)
-	r, err := client.ClickHouseQuery.Query(ctx, projectName, serviceName, defaultDatabase, query)
-	if err != nil {
-		return nil, err
-	}
-
-	roleGrants, err := roleGrantsFromAPIResponse(r)
-	if err != nil {
-		return nil, err
-	}
-
-	res := make([]RoleGrant, 0)
-	for _, grant := range roleGrants {
-		if !grant.Grantee.equals(grantee) {
-			continue
-		}
-		res = append(res, grant)
-	}
-	return res, err
-}
-
 func CreatePrivilegeGrant(
 	ctx context.Context,
 	client *aiven.Client,
@@ -113,53 +84,164 @@ func CreatePrivilegeGrant(
 	return err
 }
 
-func ReadPrivilegeGrants(
+// ReadGrants returns the privileges and the roles granted to the grantee.
+func ReadGrants(
 	ctx context.Context,
-	client *aiven.Client,
+	client avngen.Client,
 	projectName string,
 	serviceName string,
 	grantee Grantee,
-) ([]PrivilegeGrant, error) {
-	query := readPrivilegeGrantsStatement()
-
-	log.Println("[DEBUG] Clickhouse: read privilege grant query: ", query)
-	r, err := client.ClickHouseQuery.Query(ctx, projectName, serviceName, defaultDatabase, query)
+) ([]PrivilegeGrant, []RoleGrant, error) {
+	privileges, roles, err := listGrants(ctx, client, projectName, serviceName, grantee)
+	if grantee.User != "" && protocore.IsForbidden(err) {
+		// The user list rejects a token with only service:data:write and service:secrets:read,
+		// SQL accepts it. The fallback keeps such tokens working, without a warning:
+		// read_only is the recommended permission for reads, but not a requirement
+		listErr := err
+		privileges, roles, err = queryUserGrants(ctx, client, projectName, serviceName, grantee.User)
+		// IsNotFound sees only the first API error: a 404 stays alone,
+		// so the read removes the grant of a deleted service
+		if err != nil && !avngen.IsNotFound(err) {
+			err = errors.Join(listErr, err)
+		}
+	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	privilegeGrants, err := privilegeGrantsFromAPIResponse(r)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]PrivilegeGrant, 0)
-	for _, grant := range privilegeGrants {
-		if !grant.Grantee.equals(grantee) {
+	privilegeGrants := make([]PrivilegeGrant, 0, len(privileges))
+	for _, p := range privileges {
+		// skip partial revokes as we dont track them in the schema yet
+		if p.IsPartialRevoke {
 			continue
 		}
 
-		if isNamedCollectionPrivilege(grant) {
+		// Named collections have an empty database and aren't supported
+		// @see https://github.com/ClickHouse/ClickHouse/issues/80853
+		if p.Database != nil && *p.Database == "" {
 			tflog.Debug(ctx, "Skipping named collection privilege grant", map[string]any{
 				"grantee":   grantee,
-				"database":  grant.Database,
-				"privilege": grant.Privilege,
+				"privilege": p.AccessType,
 			})
-
 			continue
 		}
 
-		res = append(res, grant)
+		privilegeGrants = append(privilegeGrants, PrivilegeGrant{
+			Grantee:   grantee,
+			Database:  lo.FromPtrOr(p.Database, "*"),
+			Table:     lo.FromPtr(p.Table),
+			Column:    lo.FromPtr(p.Column),
+			Privilege: p.AccessType,
+			WithGrant: p.GrantOption,
+		})
 	}
-	return res, err
+
+	roleGrants := make([]RoleGrant, 0, len(roles))
+	for _, r := range roles {
+		roleGrants = append(roleGrants, RoleGrant{Grantee: grantee, Role: r.Name})
+	}
+	return privilegeGrants, roleGrants, nil
 }
 
-// isNamedCollectionPrivilege checks if the privilege grant is for a named collection.
-// Named collections in ClickHouse are not supported by the current implementation, so we skip them.
-// This is a workaround to avoid issues with named collections.
-// We can't support named collections because they are not part of the standard SQL privileges and are specific to ClickHouse.
-// @see https://github.com/ClickHouse/ClickHouse/issues/80853
-func isNamedCollectionPrivilege(grant PrivilegeGrant) bool {
-	return grant.Database == ""
+// listGrants reads the grants with the list endpoints, which the read_only role can call
+func listGrants(
+	ctx context.Context,
+	client avngen.Client,
+	projectName string,
+	serviceName string,
+	grantee Grantee,
+) ([]clickhouse.PrivilegeOut, []clickhouse.RoleOut, error) {
+	if grantee.User != "" {
+		users, err := client.ServiceClickHouseUserList(ctx, projectName, serviceName)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, u := range users {
+			if u.Name == grantee.User {
+				return u.Privileges, u.Roles, nil
+			}
+		}
+		return nil, nil, nil
+	}
+
+	roles, err := client.ServiceClickHouseRoleList(ctx, projectName, serviceName)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, r := range roles {
+		if r.Name == grantee.Role {
+			return r.Privileges, r.Roles, nil
+		}
+	}
+	return nil, nil, nil
+}
+
+// queryUserGrants reads these columns by position
+const (
+	userPrivilegesQuery = "SELECT user_name, access_type, database, table, column, " +
+		"toBool(is_partial_revoke), toBool(grant_option) FROM system.grants"
+	userRolesQuery = "SELECT user_name, granted_role_name FROM system.role_grants"
+)
+
+// queryUserGrants reads the user's grants from the system tables with SQL, for
+// tokens that can query but can't list users
+func queryUserGrants(
+	ctx context.Context,
+	client avngen.Client,
+	projectName string,
+	serviceName string,
+	userName string,
+) ([]clickhouse.PrivilegeOut, []clickhouse.RoleOut, error) {
+	var privileges []clickhouse.PrivilegeOut
+	var roles []clickhouse.RoleOut
+	for q, columns := range map[string]int{userPrivilegesQuery: 7, userRolesQuery: 2} {
+		in := &clickhouse.ServiceClickHouseQueryIn{Database: defaultDatabase, Query: q}
+		out, err := client.ServiceClickHouseQuery(ctx, projectName, serviceName, in)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, row := range out.Data {
+			// The string columns come first and are nullable, except the second one
+			valid := len(row) == columns
+			strs := make([]*string, min(len(row), 5))
+			for i := range strs {
+				switch v := row[i].(type) {
+				case nil:
+				case string:
+					strs[i] = &v
+				default:
+					valid = false
+				}
+			}
+			var isPartialRevoke, grantOption bool
+			if valid && q == userPrivilegesQuery {
+				var ok1, ok2 bool
+				isPartialRevoke, ok1 = row[5].(bool)
+				grantOption, ok2 = row[6].(bool)
+				valid = ok1 && ok2
+			}
+			if !valid || strs[1] == nil {
+				return nil, nil, fmt.Errorf("unexpected row %v for query %q", row, q)
+			}
+
+			if lo.FromPtr(strs[0]) != userName {
+				continue
+			}
+			if q == userRolesQuery {
+				roles = append(roles, clickhouse.RoleOut{Name: *strs[1]})
+				continue
+			}
+			privileges = append(privileges, clickhouse.PrivilegeOut{
+				AccessType:      *strs[1],
+				Database:        strs[2],
+				Table:           strs[3],
+				Column:          strs[4],
+				IsPartialRevoke: isPartialRevoke,
+				GrantOption:     grantOption,
+			})
+		}
+	}
+	return privileges, roles, nil
 }
 
 func RevokePrivilegeGrant(
@@ -182,10 +264,6 @@ func createRoleGrantStatement(grant RoleGrant) string {
 
 func revokeRoleGrantStatement(grant RoleGrant) string {
 	return fmt.Sprintf("REVOKE %s FROM %s", escape(grant.Role), escape(userOrRole(grant.Grantee)))
-}
-
-func readRoleGrantsStatement() string {
-	return "SELECT * FROM system.role_grants"
 }
 
 func createPrivilegeGrantStatement(grant PrivilegeGrant) string {
@@ -247,132 +325,4 @@ func revokePrivilegeGrantStatement(grant PrivilegeGrant) string {
 
 	b.WriteString(fmt.Sprintf(" FROM %s", escape(userOrRole(grant.Grantee))))
 	return b.String()
-}
-
-func readPrivilegeGrantsStatement() string {
-	return "SELECT * FROM system.grants"
-}
-
-func roleGrantsFromAPIResponse(r *aiven.ClickhouseQueryResponse) ([]RoleGrant, error) {
-	meta := r.Meta
-	data := r.Data
-
-	columnNameMap := make(map[string]int)
-	for i, md := range meta {
-		columnNameMap[md.Name] = i
-	}
-	for _, columnName := range []string{
-		"user_name",
-		"role_name",
-		"granted_role_name",
-	} {
-		if _, ok := columnNameMap[columnName]; !ok {
-			return nil, fmt.Errorf("'system.role_grants' metadata is missing the '%s' column", columnName)
-		}
-	}
-
-	var err error
-	grants := make([]RoleGrant, 0)
-	for i := range data {
-		column := data[i].([]any)
-
-		getMaybeString := func(columnName string) string {
-			f := column[columnNameMap[columnName]]
-			if f == nil {
-				return ""
-			}
-			s, ok := f.(string)
-			if !ok {
-				err = fmt.Errorf("column name '%s' was expected to be a string", columnName)
-				return ""
-			}
-			return s
-		}
-
-		grants = append(grants, RoleGrant{
-			Grantee: Grantee{
-				User: getMaybeString("user_name"),
-				Role: getMaybeString("role_name"),
-			},
-			Role: getMaybeString("granted_role_name"),
-		})
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	return grants, nil
-}
-
-func privilegeGrantsFromAPIResponse(r *aiven.ClickhouseQueryResponse) ([]PrivilegeGrant, error) {
-	meta := r.Meta
-	data := r.Data
-	columnNameMap := make(map[string]int)
-	for i, md := range meta {
-		columnNameMap[md.Name] = i
-	}
-	for _, columnName := range []string{
-		"is_partial_revoke",
-		"user_name",
-		"database",
-		"table",
-		"column",
-		"role_name",
-		"access_type",
-		"grant_option",
-	} {
-		if _, ok := columnNameMap[columnName]; !ok {
-			return nil, fmt.Errorf("'system.grants' metadata is missing the '%s' column", columnName)
-		}
-	}
-
-	var err error
-	grants := make([]PrivilegeGrant, 0)
-	for i := range data {
-		column := data[i].([]any)
-
-		getMaybeString := func(columnName string, defaultValue string) string {
-			f := column[columnNameMap[columnName]]
-			if f == nil {
-				return defaultValue
-			}
-			s, ok := f.(string)
-			if !ok {
-				err = fmt.Errorf("column name '%s' was expected to be a string", columnName)
-				return ""
-			}
-			return s
-		}
-
-		getBoolean := func(columnName string) bool {
-			s, ok := column[columnNameMap[columnName]].(json.Number)
-			if !ok {
-				err = fmt.Errorf("column name '%s' was expected to be a json number", columnName)
-				return false
-			}
-			return s.String() == "1"
-		}
-
-		// skip partial revokes as we dont track them in the schema yet
-		if getBoolean("is_partial_revoke") {
-			continue
-		}
-
-		grants = append(grants, PrivilegeGrant{
-			Grantee: Grantee{
-				User: getMaybeString("user_name", ""),
-				Role: getMaybeString("role_name", ""),
-			},
-			Database:  getMaybeString("database", "*"),
-			Table:     getMaybeString("table", ""),
-			Column:    getMaybeString("column", ""),
-			Privilege: getMaybeString("access_type", ""),
-			WithGrant: getBoolean("grant_option"),
-		})
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	return grants, nil
 }

@@ -4,11 +4,18 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"testing"
 
-	"github.com/aiven/aiven-go-client/v2"
+	avngen "github.com/aiven/go-client-codegen"
+	"github.com/aiven/go-client-codegen/handler/applicationuser"
+	"github.com/aiven/go-client-codegen/handler/organization"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/samber/lo"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
 	"github.com/aiven/terraform-provider-aiven/internal/schemautil"
@@ -50,6 +57,102 @@ resource "aiven_clickhouse_user" "foo-user" {
   project      = aiven_clickhouse.bar.project
   username     = "foo-user"
 }`, projectName, serviceName)
+
+	bothGrantsConfig := baseConfig + `
+resource "aiven_clickhouse_grant" "foo-role-grant" {
+  service_name = aiven_clickhouse.bar.service_name
+  project      = aiven_clickhouse.bar.project
+  role         = aiven_clickhouse_role.foo-role.role
+
+  privilege_grant {
+    privilege  = "INSERT"
+    database   = aiven_clickhouse_database.testdb.name
+    table      = "test-table"
+    column     = "test-column"
+    with_grant = true
+  }
+
+  privilege_grant {
+    privilege = "CREATE TEMPORARY TABLE"
+    database  = "*"
+  }
+}
+
+resource "aiven_clickhouse_grant" "foo-user-grant" {
+  service_name = aiven_clickhouse.bar.service_name
+  project      = aiven_clickhouse.bar.project
+  user         = aiven_clickhouse_user.foo-user.username
+
+  privilege_grant {
+    privilege  = "SELECT"
+    database   = aiven_clickhouse_database.testdb.name
+    with_grant = true
+  }
+
+  role_grant {
+    role = aiven_clickhouse_role.foo-role.role
+  }
+}`
+
+	// newClient returns a client whose token has only these permissions on the project
+	orgID := acc.OrganizationID()
+	newClient := func(permissions ...string) avngen.Client {
+		ctx := context.Background()
+		admin, err := acc.GetTestGenAivenClient()
+		require.NoError(t, err)
+		user, err := admin.ApplicationUserCreate(
+			ctx,
+			orgID,
+			&applicationuser.ApplicationUserCreateIn{Name: acc.RandName("ch-grant-reader")},
+		)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			assert.NoError(t, admin.ApplicationUserDelete(context.Background(), orgID, user.UserId))
+		})
+		grants := []organization.PermissionIn{{
+			Permissions:   permissions,
+			PrincipalId:   user.UserId,
+			PrincipalType: organization.PrincipalTypeUser,
+		}}
+		err = admin.PermissionsUpdate(
+			ctx,
+			orgID,
+			organization.ResourceTypeProject,
+			projectName,
+			&organization.PermissionsUpdateIn{
+				Operation:   organization.OperationTypeGrant,
+				Permissions: grants,
+			},
+		)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			err := admin.PermissionsUpdate(
+				context.Background(),
+				orgID,
+				organization.ResourceTypeProject,
+				projectName,
+				&organization.PermissionsUpdateIn{
+					Operation:   organization.OperationTypeRevoke,
+					Permissions: grants,
+				},
+			)
+			assert.NoError(t, err)
+		})
+		token, err := admin.ApplicationUserAccessTokenCreate(
+			ctx,
+			orgID,
+			user.UserId,
+			&applicationuser.ApplicationUserAccessTokenCreateIn{
+				Description:   "Terraform acceptance tests",
+				MaxAgeSeconds: lo.ToPtr(3600),
+			},
+		)
+		require.NoError(t, err)
+		client, err := avngen.NewClient(avngen.TokenOpt(token.FullToken))
+		require.NoError(t, err)
+		return client
+	}
+	var readers map[string]avngen.Client
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acc.TestAccPreCheck(t) },
@@ -260,43 +363,17 @@ resource "aiven_clickhouse_grant" "foo-user-grant" {
 			},
 			{
 				// Step 8: Test both role grant and user grant together
-				Config: baseConfig + `
-resource "aiven_clickhouse_grant" "foo-role-grant" {
-  service_name = aiven_clickhouse.bar.service_name
-  project      = aiven_clickhouse.bar.project
-  role         = aiven_clickhouse_role.foo-role.role
-
-  privilege_grant {
-    privilege = "INSERT"
-    database  = aiven_clickhouse_database.testdb.name
-    table     = "test-table"
-    column    = "test-column"
-  }
-
-  privilege_grant {
-    privilege = "CREATE TEMPORARY TABLE"
-    database  = "*"
-  }
-}
-
-resource "aiven_clickhouse_grant" "foo-user-grant" {
-  service_name = aiven_clickhouse.bar.service_name
-  project      = aiven_clickhouse.bar.project
-  user         = aiven_clickhouse_user.foo-user.username
-
-  role_grant {
-    role = aiven_clickhouse_role.foo-role.role
-  }
-}`,
+				Config: bothGrantsConfig,
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckTypeSetElemNestedAttrs(
 						"aiven_clickhouse_grant.foo-role-grant",
 						"privilege_grant.*",
 						map[string]string{
-							"privilege": "INSERT",
-							"database":  "test-db",
-							"table":     "test-table",
-							"column":    "test-column",
+							"privilege":  "INSERT",
+							"database":   "test-db",
+							"table":      "test-table",
+							"column":     "test-column",
+							"with_grant": "true",
 						},
 					),
 					resource.TestCheckResourceAttr(
@@ -324,6 +401,156 @@ resource "aiven_clickhouse_grant" "foo-user-grant" {
 				ResourceName:      "aiven_clickhouse_grant.foo-user-grant",
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+			{
+				// Step 11: Read with tokens that have only some permissions on the project:
+				// read_only uses the list endpoints. service:data:write with
+				// service:secrets:read can't list users and reads the user's grants with SQL.
+				// Calls the read functions directly: the provider keeps one client per
+				// process, so an aliased provider with these tokens is ignored in tests.
+				// Creating the tokens requires AIVEN_ORGANIZATION_ID
+				Config: bothGrantsConfig,
+				SkipFunc: func() (bool, error) {
+					return orgID == "", nil
+				},
+				PreConfig: func() {
+					if orgID == "" {
+						return
+					}
+					readers = map[string]avngen.Client{
+						"read_only": newClient("read_only"),
+						"service:data:write, service:secrets:read": newClient("service:data:write", "service:secrets:read"),
+					}
+				},
+				Check: func(_ *terraform.State) error {
+					ctx := context.Background()
+					role := clickhouse2.Grantee{Role: "foo-role"}
+					user := clickhouse2.Grantee{User: "foo-user"}
+					wantRolePrivileges := []clickhouse2.PrivilegeGrant{
+						{
+							Grantee:   role,
+							Database:  "test-db",
+							Table:     "test-table",
+							Column:    "test-column",
+							Privilege: "INSERT",
+							WithGrant: true,
+						},
+						{
+							Grantee:   role,
+							Database:  "*",
+							Privilege: "CREATE TEMPORARY TABLE",
+						},
+					}
+					wantUserPrivileges := []clickhouse2.PrivilegeGrant{
+						{
+							Grantee:   user,
+							Database:  "test-db",
+							Privilege: "SELECT",
+							WithGrant: true,
+						},
+					}
+					wantUserRoles := []clickhouse2.RoleGrant{{Grantee: user, Role: "foo-role"}}
+
+					for permission, client := range readers {
+						exists, err := clickhouse2.RoleExists(ctx, client, projectName, serviceName, "foo-role")
+						if err != nil {
+							return fmt.Errorf("%s: RoleExists: %w", permission, err)
+						}
+						if !exists {
+							return fmt.Errorf("%s: role foo-role not found", permission)
+						}
+
+						privileges, _, err := clickhouse2.ReadGrants(ctx, client, projectName, serviceName, role)
+						if err != nil {
+							return fmt.Errorf("%s: ReadGrants role: %w", permission, err)
+						}
+						for _, want := range wantRolePrivileges {
+							if !slices.Contains(privileges, want) {
+								return fmt.Errorf("%s: missing %+v in %+v", permission, want, privileges)
+							}
+						}
+
+						privileges, roles, err := clickhouse2.ReadGrants(ctx, client, projectName, serviceName, user)
+						if err != nil {
+							return fmt.Errorf("%s: ReadGrants user: %w", permission, err)
+						}
+						if !slices.Equal(privileges, wantUserPrivileges) || !slices.Equal(roles, wantUserRoles) {
+							return fmt.Errorf(
+								"%s: user grants: got %+v %+v, want %+v %+v",
+								permission,
+								privileges,
+								roles,
+								wantUserPrivileges,
+								wantUserRoles,
+							)
+						}
+					}
+					return nil
+				},
+			},
+			{
+				// Step 12: Grants revoked outside Terraform are granted again
+				PreConfig: func() {
+					ctx := context.Background()
+					c := acc.GetTestAivenClient()
+					require.NoError(
+						t,
+						clickhouse2.RevokeRoleGrant(
+							ctx,
+							c,
+							projectName,
+							serviceName,
+							clickhouse2.RoleGrant{
+								Grantee: clickhouse2.Grantee{User: "foo-user"},
+								Role:    "foo-role",
+							},
+						),
+					)
+					require.NoError(
+						t,
+						clickhouse2.RevokePrivilegeGrant(
+							ctx,
+							c,
+							projectName,
+							serviceName,
+							clickhouse2.PrivilegeGrant{
+								Grantee:   clickhouse2.Grantee{Role: "foo-role"},
+								Database:  "*",
+								Privilege: "CREATE TEMPORARY TABLE",
+							},
+						),
+					)
+				},
+				Config: bothGrantsConfig,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(
+							"aiven_clickhouse_grant.foo-role-grant",
+							plancheck.ResourceActionReplace,
+						),
+						plancheck.ExpectResourceAction(
+							"aiven_clickhouse_grant.foo-user-grant",
+							plancheck.ResourceActionReplace,
+						),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckTypeSetElemNestedAttrs(
+						"aiven_clickhouse_grant.foo-role-grant",
+						"privilege_grant.*",
+						map[string]string{
+							"privilege": "CREATE TEMPORARY TABLE",
+							"database":  "*",
+						},
+					),
+					resource.TestCheckTypeSetElemNestedAttrs(
+						"aiven_clickhouse_grant.foo-user-grant",
+						"role_grant.*",
+						map[string]string{
+							"role": "foo-role",
+						},
+					),
+				),
 			},
 		},
 	})
@@ -496,7 +723,10 @@ resource "aiven_clickhouse_grant" "invalid-grant" {
 }
 
 func testAccCheckAivenClickhouseGrantResourceDestroy(s *terraform.State) error {
-	c := acc.GetTestAivenClient()
+	c, err := acc.GetTestGenAivenClient()
+	if err != nil {
+		return err
+	}
 
 	ctx := context.Background()
 
@@ -519,28 +749,15 @@ func testAccCheckAivenClickhouseGrantResourceDestroy(s *terraform.State) error {
 			grantee.User = granteeName
 		}
 
-		if privilegeGrants, err := clickhouse2.ReadPrivilegeGrants(
-			ctx,
-			c,
-			projectName,
-			serviceName,
-			grantee,
-		); err != nil {
-			if aiven.IsNotFound(err) {
-				continue
-			}
-			return fmt.Errorf("unable to check if privilege grants for '%s' still exists: %w", granteeName, err)
-		} else if len(privilegeGrants) > 0 {
-			return fmt.Errorf("'%s' still has privilege grants exists", granteeName)
+		privilegeGrants, roleGrants, err := clickhouse2.ReadGrants(ctx, c, projectName, serviceName, grantee)
+		if avngen.IsNotFound(err) {
+			continue
 		}
-
-		if roleGrants, err := clickhouse2.ReadRoleGrants(ctx, c, projectName, serviceName, grantee); err != nil {
-			if aiven.IsNotFound(err) {
-				continue
-			}
-			return fmt.Errorf("unable to check if privilege grants for '%s' still exists: %w", granteeName, err)
-		} else if len(roleGrants) > 0 {
-			return fmt.Errorf("'%s' still has privilege grants exists", granteeName)
+		if err != nil {
+			return fmt.Errorf("unable to check if grants for '%s' still exist: %w", granteeName, err)
+		}
+		if len(privilegeGrants) > 0 || len(roleGrants) > 0 {
+			return fmt.Errorf("'%s' still has grants", granteeName)
 		}
 	}
 	return nil
