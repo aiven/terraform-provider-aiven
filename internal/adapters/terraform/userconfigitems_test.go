@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/serviceintegration"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -363,22 +362,44 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 	})
 }
 
-// A table's producer_request_required_acks defaults to -1. Zero turns off acknowledgements.
-func TestUserConfigItemsPlanModifierKafkaTables(t *testing.T) {
-	const acks = "producer_request_required_acks"
+// Tables of clickhouse_kafka_user_config: acks defaults to -1, and 0 turns off acknowledgements.
+// enabled defaults to true, so SDKv2's false for an unset one turns it off.
+func TestUserConfigItemsPlanModifierTables(t *testing.T) {
 	itemType := types.ObjectType{AttrTypes: map[string]attr.Type{
-		"name": types.StringType,
-		acks:   types.Int64Type,
+		"name":    types.StringType,
+		"format":  types.StringType,
+		"acks":    types.Int64Type,
+		"enabled": types.BoolType,
 	}}
-	table := func(name types.String, value types.Int64) attr.Value {
-		return types.ObjectValueMust(itemType.AttrTypes, map[string]attr.Value{"name": name, acks: value})
+	item := func(name, format types.String, acks types.Int64, enabled types.Bool) attr.Value {
+		return types.ObjectValueMust(itemType.AttrTypes, map[string]attr.Value{
+			"name":    name,
+			"format":  format,
+			"acks":    acks,
+			"enabled": enabled,
+		})
 	}
-	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema { return serviceintegration.Resource.Schema })
-	plan := func(config attr.Value, state ...attr.Value) attr.Value {
+	table := func(name, format types.String, acks types.Int64) attr.Value {
+		return item(name, format, acks, types.BoolNull())
+	}
+	toggle := func(name, format types.String, enabled types.Bool) attr.Value {
+		return item(name, format, types.Int64Null(), enabled)
+	}
+	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema {
+		tables := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+			"name":    {Type: protocore.SchemaTypeString, Required: true},
+			"format":  {Type: protocore.SchemaTypeString, Required: true},
+			"acks":    {Type: protocore.SchemaTypeInt, Default: -1},
+			"enabled": {Type: protocore.SchemaTypeBool, Default: true},
+		}}}
+		return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{"tables": tables}}
+	})
+	// plan returns the planned first table
+	plan := func(config, state []attr.Value) map[string]attr.Value {
 		t.Helper()
-		list := types.ListValueMust(itemType, []attr.Value{config})
+		list := types.ListValueMust(itemType, config)
 		req := planmodifier.ListRequest{
-			Path:        path.Root("clickhouse_kafka_user_config").AtListIndex(0).AtName("tables"),
+			Path:        path.Root("tables"),
 			ConfigValue: list,
 			PlanValue:   list,
 			StateValue:  types.ListValueMust(itemType, state),
@@ -386,19 +407,44 @@ func TestUserConfigItemsPlanModifierKafkaTables(t *testing.T) {
 		rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
 		modifier.PlanModifyList(t.Context(), req, rsp)
 		require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
-		return rsp.PlanValue.Elements()[0].(types.Object).Attributes()[acks]
+		return rsp.PlanValue.Elements()[0].(types.Object).Attributes()
+	}
+	acks := func(config, state []attr.Value) attr.Value {
+		t.Helper()
+		return plan(config, state)["acks"]
+	}
+	enabled := func(config, state []attr.Value) attr.Value {
+		t.Helper()
+		return plan(config, state)["enabled"]
 	}
 
-	fast := table(types.StringValue("fast"), types.Int64Value(0))
-	durable := table(types.StringValue("durable"), types.Int64Null())
+	name, json, avro := types.StringValue, types.StringValue("json"), types.StringValue("avro")
+	null, zero, minusOne := types.Int64Null(), types.Int64Value(0), types.Int64Value(-1)
+	fast := table(name("fast"), json, zero)
+	durable := table(name("durable"), json, null)
+
 	// Dropping the first table must not turn off acknowledgements on the second.
-	require.Equal(t, types.Int64Null(), plan(durable, fast, durable))
-	require.Equal(t, types.Int64Null(), plan(durable, fast))
-	require.True(t, plan(table(types.StringUnknown(), types.Int64Null()), fast).IsUnknown())
-	require.Equal(t, types.Int64Value(0), plan(fast, durable))
-	require.Equal(t, types.Int64Value(0), plan(fast, fast))
-	require.Equal(t, types.Int64Value(0), plan(table(types.StringValue("fast"), types.Int64Null()), fast))
-	require.Equal(t, types.Int64Value(-1), plan(durable, table(types.StringValue("durable"), types.Int64Value(-1))))
+	require.Equal(t, null, acks([]attr.Value{durable}, []attr.Value{fast, durable}))
+	require.Equal(t, null, acks([]attr.Value{durable}, []attr.Value{fast}))
+	require.True(t, acks([]attr.Value{table(types.StringUnknown(), json, null)}, []attr.Value{fast}).IsUnknown())
+	require.Equal(t, zero, acks([]attr.Value{fast}, []attr.Value{durable}))
+	require.Equal(t, zero, acks([]attr.Value{fast}, []attr.Value{fast}))
+
+	// A removed field the state has unset is kept, see the "Item: remove a field the state has unset" row.
+	require.Equal(t, zero, acks([]attr.Value{table(name("fast"), json, null)}, []attr.Value{fast}))
+	require.Equal(t, minusOne, acks([]attr.Value{durable}, []attr.Value{table(name("durable"), json, minusOne)}))
+
+	// Another format keeps the default only: no diff, and it's what an update without the field leaves.
+	require.Equal(t, minusOne, acks([]attr.Value{table(name("durable"), avro, null)}, []attr.Value{table(name("durable"), json, minusOne)}))
+	require.Equal(t, null, acks([]attr.Value{table(name("fast"), avro, null)}, []attr.Value{fast}))
+
+	// The same for a bool: false isn't the default.
+	unset, on, off := types.BoolNull(), types.BoolValue(true), types.BoolValue(false)
+	require.Equal(t, unset, enabled([]attr.Value{toggle(name("durable"), json, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, on, enabled([]attr.Value{toggle(name("durable"), json, unset)}, []attr.Value{toggle(name("fast"), json, on)}))
+	require.Equal(t, unset, enabled([]attr.Value{toggle(name("fast"), avro, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, off, enabled([]attr.Value{toggle(name("fast"), json, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, off, enabled([]attr.Value{toggle(name("durable"), json, off)}, []attr.Value{toggle(name("fast"), json, on)}))
 }
 
 func TestIsUnset(t *testing.T) {
