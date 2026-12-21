@@ -303,11 +303,12 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 			if sch.Type != SchemaTypeSet || !ok || len(st) != len(c) {
 				return !cmp.Equal(withoutNulls(c), state)
 			}
-			for _, v := range c {
+			for i, v := range c {
 				equal := func(s any) bool {
 					return cmp.Equal(v, s)
 				}
-				if !slices.ContainsFunc(st, equal) {
+				// Terraform keeps both sets in the same order, so an unchanged one needs no scan
+				if !equal(st[i]) && !slices.ContainsFunc(st, equal) {
 					return true
 				}
 			}
@@ -324,14 +325,14 @@ func configured(sch *Schema, cfg, state any, inItem bool) bool {
 		for i, item := range c {
 			switch {
 			case len(st) != len(c):
-				if changes(item, nil) {
+				if !sch.IsObject || changes(item, nil) {
 					return true
 				}
 			case sch.Type == SchemaTypeSet:
 				unchanged := func(s any) bool {
 					return !changes(item, s)
 				}
-				if !slices.ContainsFunc(st, unchanged) {
+				if !unchanged(st[i]) && !slices.ContainsFunc(st, unchanged) {
 					return true
 				}
 			case changes(item, st[i]):
@@ -476,12 +477,12 @@ func (d *Data) Expand(out any, modifiers ...MapModifier) error {
 			continue
 		}
 
-		// If the string/array/set field was removed, set it to empty value
-		// to override the backend value.
+		// A removed string or collection is sent empty to override the backend value: the read stores it as null.
+		// A bool or a number isn't: the read would store the zero the plan doesn't have.
 		_, ok = norm[k]
 		if !ok && !sch.ZeroNotAllowed {
 			switch sch.Type {
-			case SchemaTypeString, SchemaTypeList, SchemaTypeSet:
+			case SchemaTypeString, SchemaTypeList, SchemaTypeSet, SchemaTypeMap:
 				norm[k] = ZeroValue(sch.Type)
 			}
 		}
@@ -559,8 +560,13 @@ func (d *Data) isUnchanged() bool {
 			delete(plan, k)
 			delete(state, k)
 		case ok && sch.IsUserConfig:
-			if len(d.UserConfigChanges(k)) > 0 {
-				return false
+			// On apply the raw config includes edits suppressed by ignore_changes.
+			// Only the options that also changed in the plan warrant an API update.
+			planned, prior := FirstObject(plan[k]), FirstObject(state[k])
+			for _, name := range d.UserConfigChanges(k) {
+				if !reflect.DeepEqual(planned[name], prior[name]) {
+					return false
+				}
 			}
 			delete(plan, k)
 			delete(state, k)

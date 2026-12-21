@@ -86,18 +86,18 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 		setOnly  bool
 	}{
 		{
-			name:   "create plans the config",
+			name:   "I1: add an item",
 			config: []attr.Value{item(with(office, "description", types.StringNull()))},
 			want:   []attr.Value{item(with(office, "description", types.StringNull()))},
 		},
 		{
-			name:   "removed field is unknown",
+			name:   "I2: removed field set in the state",
 			config: []attr.Value{item(with(office, "description", types.StringNull()))},
 			state:  []attr.Value{item(office)},
 			want:   []attr.Value{item(with(office, "description", types.StringUnknown()))},
 		},
 		{
-			name:   "removed field keeps the zero state values SDKv2 stored",
+			name:   "I3: removed field the state has unset",
 			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
 			state: []attr.Value{item(map[string]attr.Value{
 				"network":     types.StringValue("10.0.0.0/8"),
@@ -117,8 +117,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			})},
 		},
 		{
-			// SDKv2 stored the defaults the API returned
-			name:   "removed field keeps the API default the state has",
+			name:   "I3: removed field matches API default in state",
 			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
 			state: []attr.Value{item(map[string]attr.Value{
 				"network": types.StringValue("10.0.0.0/8"),
@@ -132,7 +131,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			})},
 		},
 		{
-			name: "nested list item keeps the API default the state has",
+			name: "I3: nested list keeps API default in state",
 			config: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
 				rule(types.StringValue("a"), types.StringNull()),
 			})))},
@@ -144,7 +143,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			})))},
 		},
 		{
-			name:   "removed non-zero scalars and list are unknown",
+			name:   "I2: removed non-zero field in state is unknown",
 			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
 			state: []attr.Value{item(map[string]attr.Value{
 				"network": types.StringValue("10.0.0.0/8"),
@@ -160,7 +159,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			})},
 		},
 		{
-			name: "nested object loses a field",
+			name: "I10: nested object loses a field",
 			config: []attr.Value{item(with(office, "options",
 				rule(types.StringValue("a"), types.StringNull())))},
 			state: []attr.Value{item(with(office, "options",
@@ -169,7 +168,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 				rule(types.StringValue("a"), types.StringUnknown())))},
 		},
 		{
-			name: "nested list item loses a field",
+			name: "I10: nested list item loses a field",
 			config: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
 				rule(types.StringValue("a"), types.StringNull()),
 			})))},
@@ -181,8 +180,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			})))},
 		},
 		{
-			// Blocks can't be unknown
-			name:   "removed nested block is null",
+			name:   "I11: removed nested block is null",
 			config: []attr.Value{item(office)},
 			state: []attr.Value{item(with(office, "rule", types.ListValueMust(ruleType, []attr.Value{
 				rule(types.StringValue("a"), types.StringValue("x")),
@@ -190,15 +188,14 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			want: []attr.Value{item(office)},
 		},
 		{
-			name:     "unknown field stays unknown",
+			name:     "I8: unknown field stays unknown",
 			config:   []attr.Value{item(with(office, "description", types.StringUnknown()))},
 			state:    []attr.Value{item(office)},
 			want:     []attr.Value{item(with(office, "description", types.StringUnknown()))},
 			listOnly: true,
 		},
 		{
-			// The item might match another state item at apply, or none
-			name: "set item with an unknown field has the removed fields unknown",
+			name: "I9: set item unknown scalar marks removed fields unknown",
 			config: []attr.Value{item(map[string]attr.Value{
 				"network":     types.StringUnknown(),
 				"description": types.StringNull(),
@@ -216,14 +213,14 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
-			name:    "set item with an unknown field and no state item of its known fields is new",
+			name:    "I9: set item with unknown field and no match is new",
 			config:  []attr.Value{item(with(vpn, "description", types.StringUnknown()))},
 			state:   []attr.Value{item(office)},
 			want:    []attr.Value{item(with(vpn, "description", types.StringUnknown()))},
 			setOnly: true,
 		},
 		{
-			name: "another item changes",
+			name: "another item is added",
 			config: []attr.Value{
 				item(with(office, "description", types.StringNull())),
 				item(with(vpn, "description", types.StringNull())),
@@ -235,7 +232,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			},
 		},
 		{
-			name: "set items in another order match by the configured values",
+			name: "I7: set items reorder with no plan diff",
 			config: []attr.Value{
 				item(with(vpn, "description", types.StringNull())),
 				item(office),
@@ -251,7 +248,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
-			name: "set items with the same network match the state item without a removed field",
+			name: "I9: set matches state item without removed field",
 			config: []attr.Value{
 				item(office),
 				item(with(office, "description", types.StringNull())),
@@ -267,7 +264,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
-			name:   "set item matches the state item with the API default rather than a removed set field",
+			name:   "I9: set prefers API default state over removed field",
 			config: []attr.Value{item(map[string]attr.Value{"network": types.StringValue("10.0.0.0/8")})},
 			state: []attr.Value{
 				item(office),
@@ -279,7 +276,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
-			name: "set items with the same network match regardless of the state order",
+			name: "I7: set match ignores state order",
 			config: []attr.Value{
 				item(office),
 				item(with(office, "description", types.StringNull())),
@@ -295,7 +292,7 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 			setOnly: true,
 		},
 		{
-			name: "list items match by index",
+			name: "I6: list item moved slot gets state defaults",
 			config: []attr.Value{
 				item(with(vpn, "description", types.StringNull())),
 				item(with(office, "description", types.StringNull())),
@@ -362,6 +359,156 @@ func TestUserConfigItemsPlanModifier(t *testing.T) {
 	})
 }
 
+// Tables of clickhouse_kafka_user_config: acks defaults to -1, and 0 turns off acknowledgements.
+// enabled defaults to true, so SDKv2's false for an unset one turns it off.
+func TestUserConfigItemsPlanModifierTables(t *testing.T) {
+	itemType := types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name":    types.StringType,
+		"format":  types.StringType,
+		"acks":    types.Int64Type,
+		"enabled": types.BoolType,
+	}}
+	item := func(name, format types.String, acks types.Int64, enabled types.Bool) attr.Value {
+		return types.ObjectValueMust(itemType.AttrTypes, map[string]attr.Value{
+			"name":    name,
+			"format":  format,
+			"acks":    acks,
+			"enabled": enabled,
+		})
+	}
+	table := func(name, format types.String, acks types.Int64) attr.Value {
+		return item(name, format, acks, types.BoolNull())
+	}
+	toggle := func(name, format types.String, enabled types.Bool) attr.Value {
+		return item(name, format, types.Int64Null(), enabled)
+	}
+	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema {
+		tables := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+			"name":    {Type: protocore.SchemaTypeString, Required: true},
+			"format":  {Type: protocore.SchemaTypeString, Required: true},
+			"acks":    {Type: protocore.SchemaTypeInt, Default: -1},
+			"enabled": {Type: protocore.SchemaTypeBool, Default: true},
+		}}}
+		return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{"tables": tables}}
+	})
+	// planAll returns the planned acks of each table
+	planAll := func(config, state []attr.Value) []attr.Value {
+		t.Helper()
+		list := types.ListValueMust(itemType, config)
+		req := planmodifier.ListRequest{
+			Path:        path.Root("tables"),
+			ConfigValue: list,
+			PlanValue:   list,
+			StateValue:  types.ListValueMust(itemType, state),
+		}
+		rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
+		modifier.PlanModifyList(t.Context(), req, rsp)
+		require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
+		return rsp.PlanValue.Elements()
+	}
+	// plan returns the planned first table
+	plan := func(config, state []attr.Value) map[string]attr.Value {
+		t.Helper()
+		return planAll(config, state)[0].(types.Object).Attributes()
+	}
+	acksAt := func(config, state []attr.Value, i int) attr.Value {
+		t.Helper()
+		return planAll(config, state)[i].(types.Object).Attributes()["acks"]
+	}
+	acks := func(config, state []attr.Value) attr.Value {
+		t.Helper()
+		return plan(config, state)["acks"]
+	}
+	enabled := func(config, state []attr.Value) attr.Value {
+		t.Helper()
+		return plan(config, state)["enabled"]
+	}
+
+	name, json, avro := types.StringValue, types.StringValue("json"), types.StringValue("avro")
+	null, zero, minusOne := types.Int64Null(), types.Int64Value(0), types.Int64Value(-1)
+	fast := table(name("fast"), json, zero)
+	durable := table(name("durable"), json, null)
+
+	// Dropping the first table must not turn off acknowledgements on the second.
+	require.Equal(t, null, acks([]attr.Value{durable}, []attr.Value{fast, durable}))
+	require.Equal(t, null, acks([]attr.Value{durable}, []attr.Value{fast}))
+	require.True(t, acks([]attr.Value{table(types.StringUnknown(), json, null)}, []attr.Value{fast}).IsUnknown())
+	require.Equal(t, zero, acks([]attr.Value{fast}, []attr.Value{durable}))
+	require.Equal(t, zero, acks([]attr.Value{fast}, []attr.Value{fast}))
+
+	// A removed field the state has unset is kept, see I3.
+	require.Equal(t, zero, acks([]attr.Value{table(name("fast"), json, null)}, []attr.Value{fast}))
+
+	t.Run("C3: first plan after SDKv2 upgrade has no list item diff", func(t *testing.T) {
+		cfg := []attr.Value{table(name("fast"), json, null)}
+		st := []attr.Value{fast}
+		listCfg := types.ListValueMust(itemType, cfg)
+		listState := types.ListValueMust(itemType, st)
+		req := planmodifier.ListRequest{
+			Path:        path.Root("tables"),
+			ConfigValue: listCfg,
+			PlanValue:   listCfg,
+			StateValue:  listState,
+		}
+		rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
+		modifier.PlanModifyList(t.Context(), req, rsp)
+		require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
+		require.Equal(t, listState, rsp.PlanValue)
+	})
+	require.Equal(t, minusOne, acks([]attr.Value{durable}, []attr.Value{table(name("durable"), json, minusOne)}))
+
+	// Unless the item changes otherwise: then a zero that isn't the default is left out, and the API restores the default.
+	on, off := types.BoolValue(true), types.BoolValue(false)
+	unknown := types.Int64Unknown()
+	t.Run("I4: removed zero resets when the item changes", func(t *testing.T) {
+		require.Equal(t, unknown, acks(
+			[]attr.Value{item(name("fast"), json, null, off)},
+			[]attr.Value{item(name("fast"), json, zero, on)},
+		))
+	})
+	t.Run("I5: an unchanged table keeps the zero while another changes", func(t *testing.T) {
+		require.Equal(t, zero, acks([]attr.Value{table(name("fast"), json, null), durable}, []attr.Value{fast}), "added")
+		require.Equal(t, zero, acks(
+			[]attr.Value{table(name("fast"), json, null), toggle(name("durable"), json, off)},
+			[]attr.Value{fast, toggle(name("durable"), json, on)},
+		), "changed")
+	})
+
+	t.Run("I9: an unknown name is unknown only while a state table is left", func(t *testing.T) {
+		pending := table(types.StringUnknown(), json, null)
+		require.Equal(t, null, acksAt([]attr.Value{fast, pending}, []attr.Value{fast}, 1), "all matched")
+		require.Equal(t, zero, acksAt([]attr.Value{fast, pending}, []attr.Value{fast}, 0), "all matched")
+		require.True(t, acksAt([]attr.Value{durable, pending}, []attr.Value{fast}, 1).IsUnknown(), "one left")
+	})
+
+	t.Run("I6: a table matches its state by the required scalars, wherever it moves", func(t *testing.T) {
+		fastUnset := table(name("fast"), json, null)
+		require.Equal(t, zero, acksAt([]attr.Value{durable, fastUnset}, []attr.Value{fast}, 1), "inserted before")
+		reordered := []attr.Value{table(name("durable"), json, null), fastUnset}
+		sdkv2 := []attr.Value{fast, table(name("durable"), json, minusOne)}
+		require.Equal(t, minusOne, acksAt(reordered, sdkv2, 0), "reordered")
+		require.Equal(t, zero, acksAt(reordered, sdkv2, 1), "reordered")
+	})
+	require.Equal(t, minusOne, acks([]attr.Value{item(name("durable"), json, null, off)}, []attr.Value{item(name("durable"), json, minusOne, on)}))
+	require.Equal(t, zero, acks([]attr.Value{item(name("fast"), json, zero, off)}, []attr.Value{item(name("fast"), json, zero, on)}))
+
+	t.Run("I1: a table without a match is new, wherever it's added", func(t *testing.T) {
+		added, existing := table(name("new"), json, null), table(name("durable"), json, minusOne)
+		require.Equal(t, null, acksAt([]attr.Value{added, existing}, []attr.Value{existing}, 0), "inserted before")
+		require.Equal(t, null, acksAt([]attr.Value{existing, added}, []attr.Value{existing}, 1), "appended")
+		require.Equal(t, null, acks([]attr.Value{table(name("durable"), avro, null)}, []attr.Value{existing}), "another format")
+		require.Equal(t, null, acks([]attr.Value{table(name("fast"), avro, null)}, []attr.Value{fast}), "another format")
+	})
+
+	// The same for a bool
+	unset := types.BoolNull()
+	require.Equal(t, unset, enabled([]attr.Value{toggle(name("durable"), json, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, unset, enabled([]attr.Value{toggle(name("durable"), json, unset)}, []attr.Value{toggle(name("fast"), json, on)}))
+	require.Equal(t, unset, enabled([]attr.Value{toggle(name("fast"), avro, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, off, enabled([]attr.Value{toggle(name("fast"), json, unset)}, []attr.Value{toggle(name("fast"), json, off)}))
+	require.Equal(t, off, enabled([]attr.Value{toggle(name("durable"), json, off)}, []attr.Value{toggle(name("fast"), json, on)}))
+}
+
 func TestIsUnset(t *testing.T) {
 	cases := []struct {
 		sch  *protocore.Schema
@@ -410,4 +557,43 @@ func TestIsZeroValue(t *testing.T) {
 	for _, v := range nonZero {
 		require.False(t, isZeroValue(v), "%#v", v)
 	}
+}
+
+// A changed nested item doesn't change its siblings: each is sent as its state, unless it changes itself.
+func TestUserConfigItemsPlanModifierNestedSiblings(t *testing.T) {
+	colType := types.ObjectType{AttrTypes: map[string]attr.Type{"name": types.StringType, "w": types.Int64Type}}
+	tableType := types.ObjectType{AttrTypes: map[string]attr.Type{"cols": types.ListType{ElemType: colType}}}
+	col := func(name string, w types.Int64) attr.Value {
+		return types.ObjectValueMust(colType.AttrTypes, map[string]attr.Value{"name": types.StringValue(name), "w": w})
+	}
+	tables := func(cols ...attr.Value) types.List {
+		table := types.ObjectValueMust(tableType.AttrTypes, map[string]attr.Value{"cols": types.ListValueMust(colType, cols)})
+		return types.ListValueMust(tableType, []attr.Value{table})
+	}
+	modifier := UserConfigItemsPlanModifier(func() *protocore.Schema {
+		cols := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{
+			Type: protocore.SchemaTypeObject,
+			Properties: map[string]*protocore.Schema{
+				"name": {Type: protocore.SchemaTypeString, Required: true},
+				"w":    {Type: protocore.SchemaTypeInt, Default: 5},
+			},
+		}}
+		items := &protocore.Schema{Type: protocore.SchemaTypeList, Items: &protocore.Schema{
+			Type:       protocore.SchemaTypeObject,
+			Properties: map[string]*protocore.Schema{"cols": cols},
+		}}
+		return &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{"tables": items}}
+	})
+
+	config := tables(col("x", types.Int64Value(7)), col("y", types.Int64Null()))
+	req := planmodifier.ListRequest{
+		Path:        path.Root("tables"),
+		ConfigValue: config,
+		PlanValue:   config,
+		StateValue:  tables(col("x", types.Int64Value(6)), col("y", types.Int64Value(0))),
+	}
+	rsp := &planmodifier.ListResponse{PlanValue: req.PlanValue}
+	modifier.PlanModifyList(t.Context(), req, rsp)
+	require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
+	require.Equal(t, tables(col("x", types.Int64Value(7)), col("y", types.Int64Value(0))), rsp.PlanValue)
 }

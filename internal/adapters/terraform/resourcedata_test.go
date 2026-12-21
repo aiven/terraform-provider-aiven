@@ -405,7 +405,7 @@ func TestResourceDataEmptyCollections(t *testing.T) {
 		return rd
 	}
 
-	t.Run("configured empty list stays empty", func(t *testing.T) {
+	t.Run("R14: configured empty list stays empty", func(t *testing.T) {
 		rd := flatten(t, map[string]any{"name": "my-resource", "keys": []any{}})
 
 		got, ok := rd.GetOk("keys")
@@ -414,7 +414,7 @@ func TestResourceDataEmptyCollections(t *testing.T) {
 		require.False(t, stateValue(t, rd, "keys").IsNull(), "a configured empty list must not become null")
 	})
 
-	t.Run("configured empty map stays empty", func(t *testing.T) {
+	t.Run("R14: configured empty map stays empty", func(t *testing.T) {
 		rd := flatten(t, map[string]any{"name": "my-resource", "tags": map[string]any{}})
 
 		got, ok := rd.GetOk("tags")
@@ -485,7 +485,7 @@ func TestResourceDataEmptyCollections(t *testing.T) {
 		require.False(t, stateValue(t, rd, "static_ips").IsNull())
 	})
 
-	t.Run("optional set pruned when unset", func(t *testing.T) {
+	t.Run("R13: optional set pruned when unset", func(t *testing.T) {
 		optionalSch := &protocore.Schema{
 			Type: protocore.SchemaTypeObject,
 			Properties: map[string]*protocore.Schema{

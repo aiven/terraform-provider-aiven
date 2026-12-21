@@ -31,6 +31,47 @@ func genResourceSchemaCode(t *testing.T, root *Item) string {
 	return renderCode(t, code)
 }
 
+func TestGenSchemaUserConfigForceNewPlanModifier(t *testing.T) {
+	t.Parallel()
+
+	t.Run("O8: create-only user config option requires replace when configured", func(t *testing.T) {
+		t.Parallel()
+		userConfig := &Item{
+			Name:           "pg_user_config",
+			Type:           SchemaTypeObject,
+			UserConfigType: "pg",
+			Optional:       true,
+			Computed:       true,
+			Properties: map[string]*Item{
+				"admin_password": {
+					Name:     "admin_password",
+					Type:     SchemaTypeString,
+					Optional: true,
+					Computed: true,
+					ForceNew: true,
+				},
+				"pg_version": {
+					Name:     "pg_version",
+					Type:     SchemaTypeString,
+					Optional: true,
+					Computed: true,
+				},
+			},
+		}
+		root := &Item{
+			Name:       "root",
+			Type:       SchemaTypeObject,
+			Properties: map[string]*Item{"pg_user_config": userConfig},
+		}
+		setParents(root, nil)
+
+		got := genResourceSchemaCode(t, root)
+		require.Contains(t, got, `"admin_password": schema.StringAttribute{`)
+		require.Contains(t, got, "RequiresReplaceIfConfigured")
+		require.NotContains(t, got, "stringplanmodifier.RequiresReplace()")
+	})
+}
+
 // A read-only collection renders as a computed attribute, see Item.RendersAsAttribute.
 func TestGenSchemaRendersReadOnlyObjectAsAttribute(t *testing.T) {
 	got := genResourceSchemaCode(t, rootWithObject(&Item{

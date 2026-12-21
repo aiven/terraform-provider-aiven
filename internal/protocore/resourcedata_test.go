@@ -677,7 +677,7 @@ func TestUserConfigChanges(t *testing.T) {
 			state: map[string]any{"id": "svc", "foo_user_config": []any{fullStateBlock}},
 		},
 		{
-			name: "configured int differs",
+			name: "O2: configured int differs",
 			config: map[string]any{
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"backup_hour": 10}},
@@ -686,7 +686,8 @@ func TestUserConfigChanges(t *testing.T) {
 			want:  []string{"backup_hour"},
 		},
 		{
-			name: "configured int unknown",
+			name: "O6: configured int unknown",
+			plan: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"backup_hour": Unknown}}},
 			config: map[string]any{
 				"id": "svc",
 				"foo_user_config": []any{map[string]any{
@@ -697,11 +698,12 @@ func TestUserConfigChanges(t *testing.T) {
 			want:  []string{"backup_hour"},
 		},
 		{
-			name: "null option is not a configured change",
+			name: "O5: null option is not a configured change",
 			config: map[string]any{
 				"id": "svc",
 				"foo_user_config": []any{map[string]any{
-					"pg_version": Null,
+					"pg_version":    Null,
+					"not_in_schema": Null,
 				}},
 			},
 			state: map[string]any{"id": "svc", "foo_user_config": []any{map[string]any{"pg_version": "16"}}},
@@ -776,7 +778,7 @@ func TestUserConfigChanges(t *testing.T) {
 			want: []string{"rules"},
 		},
 		{
-			name: "list item without the fields matches the 0 and false SDKv2 stored",
+			name: "I3: list item without the fields matches SDKv2 zeros in state",
 			config: map[string]any{
 				"id": "svc",
 				"foo_user_config": []any{map[string]any{"rules": []any{map[string]any{
@@ -861,7 +863,7 @@ func TestUserConfigChanges(t *testing.T) {
 			want: []string{"rules"},
 		},
 		{
-			name: "list of scalars in another order is a change",
+			name: "L2: list of scalars in another order is a change",
 			config: map[string]any{
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"dns": []any{"a", "b"}}},
@@ -870,7 +872,7 @@ func TestUserConfigChanges(t *testing.T) {
 			want:  []string{"dns"},
 		},
 		{
-			name: "set of scalars in another order is not a change",
+			name: "L3: set of scalars in another order is not a change",
 			config: map[string]any{
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"ip_filter": []any{"10.0.0.0/8", "0.0.0.0/0"}}},
@@ -881,7 +883,7 @@ func TestUserConfigChanges(t *testing.T) {
 			},
 		},
 		{
-			name: "removed list of scalars is not a change",
+			name: "L4: removed list of scalars is not a change",
 			config: map[string]any{
 				"id": "svc",
 				"foo_user_config": []any{map[string]any{
@@ -916,7 +918,7 @@ func TestUserConfigChanges(t *testing.T) {
 			want: []string{"rules"},
 		},
 		{
-			name: "configured set differs",
+			name: "L1: configured set differs",
 			config: map[string]any{
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"ip_filter": []any{"10.0.0.0/8"}}},
@@ -968,7 +970,7 @@ func TestUserConfigChanges(t *testing.T) {
 			state: map[string]any{"id": "svc", "foo_user_config": []any{fullStateBlock}},
 		},
 		{
-			name: "emptied set option is a change",
+			name: "L5: emptied set option is a change",
 			config: map[string]any{
 				"id":              "svc",
 				"foo_user_config": []any{map[string]any{"ip_filter": []any{}}},
@@ -1043,7 +1045,7 @@ func TestUserConfigChanges(t *testing.T) {
 			state:  map[string]any{"id": "svc", "foo_user_config": []any{fullStateBlock}},
 		},
 		{
-			name:   "removed user config block is not a change",
+			name:   "O11: removed user config block is not a change",
 			plan:   map[string]any{"id": "svc"},
 			config: map[string]any{"id": "svc"},
 			state:  map[string]any{"id": "svc", "foo_user_config": []any{fullStateBlock}},
@@ -1171,13 +1173,14 @@ func TestResourceDataExpandWithoutChanges(t *testing.T) {
 	sch := &Schema{
 		Type: SchemaTypeObject,
 		Properties: map[string]*Schema{
-			"id":          {Type: SchemaTypeString, Computed: true},
-			"name":        {Type: SchemaTypeString},
-			"enabled":     {Type: SchemaTypeBool},
-			"description": {Type: SchemaTypeString, Computed: true},
-			"password_wo": {Type: SchemaTypeString},
-			"version":     {Type: SchemaTypeInt},
-			"default_acl": {Type: SchemaTypeBool, Computed: true, CreateOnly: true},
+			"id":                  {Type: SchemaTypeString, Computed: true},
+			"name":                {Type: SchemaTypeString},
+			"enabled":             {Type: SchemaTypeBool},
+			"description":         {Type: SchemaTypeString, Computed: true},
+			"password_wo":         {Type: SchemaTypeString, WriteOnly: true},
+			"password_wo_version": {Type: SchemaTypeInt},
+			"version":             {Type: SchemaTypeInt},
+			"default_acl":         {Type: SchemaTypeBool, Computed: true, CreateOnly: true},
 			"config": {
 				Type:     SchemaTypeList,
 				IsObject: true,
@@ -1234,8 +1237,8 @@ func TestResourceDataExpandWithoutChanges(t *testing.T) {
 		changed   bool
 	}{
 		{name: "same values"},
-		{name: "timeouts", plan: func(m map[string]any) { m["timeouts"] = map[string]any{"update": "20m"} }},
-		{name: "computed field unknown until apply", plan: func(m map[string]any) { delete(m, "description") }},
+		{name: "R7: timeouts", plan: func(m map[string]any) { m["timeouts"] = map[string]any{"update": "20m"} }},
+		{name: "R8: computed field unknown until apply", plan: func(m map[string]any) { delete(m, "description") }},
 		{name: "removed computed block", plan: func(m map[string]any) { delete(m, "config") }},
 		{name: "changed computed block", plan: func(m map[string]any) {
 			m["config"] = []any{map[string]any{"retention": "2"}}
@@ -1244,8 +1247,8 @@ func TestResourceDataExpandWithoutChanges(t *testing.T) {
 		{name: "zero value", plan: func(m map[string]any) { m["enabled"] = false }, changed: true},
 		{name: "removed field", plan: func(m map[string]any) { delete(m, "name") }, changed: true},
 		{name: "field outside the request", plan: func(m map[string]any) { m["version"] = 2 }, changed: true},
-		{name: "changed create-only field", plan: func(m map[string]any) { m["default_acl"] = false }},
-		{name: "write-only value without its version", config: map[string]any{"password_wo": "secret"}, modifiers: []MapModifier{writeOnly}},
+		{name: "R6: changed create-only field alone is no API call", plan: func(m map[string]any) { m["default_acl"] = false }},
+		{name: "R9: write-only value without its version", config: map[string]any{"password_wo": "secret"}, modifiers: []MapModifier{writeOnly}},
 		{name: "modifiers don't run for the state", plan: func(m map[string]any) { m["name"] = "baz" }, modifiers: []MapModifier{lookupName}, changed: true},
 		{name: "modifiers don't run without changes", modifiers: []MapModifier{lookupName}},
 	}
@@ -1268,6 +1271,37 @@ func TestResourceDataExpandWithoutChanges(t *testing.T) {
 		})
 	}
 
+	t.Run("R1: a changed field is sent", func(t *testing.T) {
+		t.Parallel()
+		plan := state()
+		plan["name"] = "baz"
+		d, err := NewData(sch, nil, WithPlan(plan), WithState(state()))
+		require.NoError(t, err)
+		update := new(request)
+		require.NoError(t, d.Expand(update))
+		require.Equal(t, "baz", update.Name)
+	})
+
+	t.Run("R9: write-only value is sent with a new version", func(t *testing.T) {
+		t.Parallel()
+		st := state()
+		st["password_wo_version"] = 1
+		plan := state()
+		plan["password_wo_version"] = 2
+		d, err := NewData(sch, nil,
+			WithPlan(plan),
+			WithState(st),
+			withTestConfig(map[string]any{
+				"password_wo":         "rotated",
+				"password_wo_version": 2,
+			}),
+		)
+		require.NoError(t, err)
+		update := new(request)
+		require.NoError(t, d.Expand(update, writeOnly))
+		require.Equal(t, "rotated", *update.Password)
+	})
+
 	t.Run("create", func(t *testing.T) {
 		t.Parallel()
 		d, err := NewData(sch, nil, WithPlan(state()))
@@ -1275,7 +1309,7 @@ func TestResourceDataExpandWithoutChanges(t *testing.T) {
 		require.NoError(t, d.Expand(new(request)))
 	})
 
-	t.Run("create-only field is sent on create only", func(t *testing.T) {
+	t.Run("R6: create-only field is sent on create only", func(t *testing.T) {
 		t.Parallel()
 		plan := state()
 		plan["name"] = "baz"
@@ -1307,7 +1341,7 @@ func TestResourceDataHoistedFields(t *testing.T) {
 		},
 	}
 
-	t.Run("expand nests the fields after the modifiers", func(t *testing.T) {
+	t.Run("R10: expand nests the fields after the modifiers", func(t *testing.T) {
 		t.Parallel()
 		d, err := NewData(sch, nil, WithPlan(map[string]any{
 			"username":        "u",
@@ -1361,7 +1395,7 @@ func TestResourceDataHoistedFields(t *testing.T) {
 		require.Equal(t, []any{"k"}, d.Get("valkey_acl_keys"))
 	})
 
-	t.Run("flatten keeps the state of an omitted field", func(t *testing.T) {
+	t.Run("R10: flatten keeps the state of an omitted field", func(t *testing.T) {
 		t.Parallel()
 		d, err := NewData(sch, []string{"username"}, WithState(map[string]any{"username": "u", "valkey_acl_keys": []any{"k"}}))
 		require.NoError(t, err)
@@ -1571,4 +1605,87 @@ func TestGetOk(t *testing.T) {
 	}
 	_, _, _, err := getOk(nil, data, "name")
 	require.ErrorContains(t, err, "schema is nil")
+}
+
+func TestResourceDataExpandRemovedFields(t *testing.T) {
+	scalar := func(kind SchemaType) *Schema { return &Schema{Type: kind} }
+	collection := func(kind SchemaType) *Schema {
+		return &Schema{Type: kind, Items: scalar(SchemaTypeString)}
+	}
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"id":       {Type: SchemaTypeString, Computed: true},
+		"string":   scalar(SchemaTypeString),
+		"list":     collection(SchemaTypeList),
+		"set":      collection(SchemaTypeSet),
+		"map":      collection(SchemaTypeMap),
+		"bool":     scalar(SchemaTypeBool),
+		"int":      scalar(SchemaTypeInt),
+		"float":    scalar(SchemaTypeFloat),
+		"computed": {Type: SchemaTypeString, Computed: true},
+		"min_one":  {Type: SchemaTypeString, ZeroNotAllowed: true},
+	}}
+	state := map[string]any{
+		"id":       "foo",
+		"string":   "a",
+		"list":     []any{"a"},
+		"set":      []any{"a"},
+		"map":      map[string]any{"a": "b"},
+		"bool":     true,
+		"int":      1,
+		"float":    1.5,
+		"computed": "a",
+		"min_one":  "a",
+	}
+	d, err := NewData(sch, nil, WithPlan(map[string]any{"id": "foo"}), WithState(state))
+	require.NoError(t, err)
+	var sent map[string]any
+	require.NoError(t, d.Expand(&sent))
+
+	cases := []struct {
+		name, field string
+		want        any
+	}{
+		{name: "R2: removed string is sent empty", field: "string", want: ""},
+		{name: "R2: removed list is sent empty", field: "list", want: []any{}},
+		{name: "R2: removed set is sent empty", field: "set", want: []any{}},
+		{name: "R2: removed map is sent empty", field: "map", want: map[string]any{}},
+		{name: "R3: removed bool isn't sent", field: "bool"},
+		{name: "R3: removed int isn't sent", field: "int"},
+		{name: "R3: removed float isn't sent", field: "float"},
+		{name: "R4: removed computed field isn't sent", field: "computed"},
+		{name: "R5: removed field without a zero isn't sent", field: "min_one"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			v, ok := sent[tc.field]
+			if tc.want == nil {
+				require.False(t, ok, "%v", v)
+				return
+			}
+			require.Equal(t, tc.want, v)
+		})
+	}
+}
+
+func TestResourceDataFlattenFields(t *testing.T) {
+	sch := &Schema{Type: SchemaTypeObject, Properties: map[string]*Schema{
+		"id":   {Type: SchemaTypeString, Computed: true},
+		"name": {Type: SchemaTypeString},
+	}}
+	flatten := func(t *testing.T, rsp map[string]any) ResourceData {
+		t.Helper()
+		d, err := NewData(sch, nil, WithState(map[string]any{"id": "foo", "name": "a"}))
+		require.NoError(t, err)
+		require.NoError(t, d.Flatten(rsp))
+		return d
+	}
+
+	t.Run("R11: a value changed outside Terraform is stored", func(t *testing.T) {
+		require.Equal(t, "b", flatten(t, map[string]any{"id": "foo", "name": "b"}).Get("name"))
+	})
+
+	t.Run("R12: an empty string is stored as null", func(t *testing.T) {
+		d := flatten(t, map[string]any{"id": "foo", "name": ""}).(*Data)
+		require.Nil(t, d.Result()["name"])
+	})
 }

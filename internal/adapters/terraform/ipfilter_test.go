@@ -55,16 +55,16 @@ func TestIPFilterPlanModifier(t *testing.T) {
 		create                       bool
 		config, sibling, state, want types.Set
 	}{
-		{name: "removed list is cleared", config: null, sibling: null, state: set("10.0.0.0/8"), want: set()},
-		{name: "removed default list is kept", config: null, sibling: null, state: set("::/0", "0.0.0.0/0"), want: set("::/0", "0.0.0.0/0")},
-		{name: "removed IPv4 default list is kept", config: null, sibling: null, state: set("0.0.0.0/0"), want: set("0.0.0.0/0")},
-		{name: "removed empty list is kept", config: null, sibling: null, state: set(), want: set()},
+		{name: "F2: removed non-default list plans cleared", config: null, sibling: null, state: set("10.0.0.0/8"), want: set()},
+		{name: "F1: removed default list plans unchanged", config: null, sibling: null, state: set("::/0", "0.0.0.0/0"), want: set("::/0", "0.0.0.0/0")},
+		{name: "F1: removed IPv4 default only plans unchanged", config: null, sibling: null, state: set("0.0.0.0/0"), want: set("0.0.0.0/0")},
+		{name: "F1: removed empty list plans unchanged", config: null, sibling: null, state: set(), want: set()},
 		{name: "configured list is kept", config: set("10.0.0.0/8"), sibling: null, state: set("10.0.0.0/8"), want: set("10.0.0.0/8")},
 		{name: "no state", config: null, sibling: null, state: null, want: null},
-		{name: "create", create: true, config: null, sibling: null, state: null, want: unknown},
-		{name: "replaced with another option", config: null, sibling: set("192.168.0.0/16"), state: set("10.0.0.0/8"), want: unknown},
-		{name: "another option has the state value", config: null, sibling: set("10.0.0.0/8"), state: set("10.0.0.0/8"), want: set("10.0.0.0/8")},
-		{name: "another option is set", config: null, sibling: set("10.0.0.0/8"), state: null, want: null},
+		{name: "C1: create plans unknown ip filter", create: true, config: null, sibling: null, state: null, want: unknown},
+		{name: "F4: switch to another ip filter option plans unknown", config: null, sibling: set("192.168.0.0/16"), state: set("10.0.0.0/8"), want: unknown},
+		{name: "F4: sibling carries state networks", config: null, sibling: set("10.0.0.0/8"), state: set("10.0.0.0/8"), want: set("10.0.0.0/8")},
+		{name: "F4: sibling set without state stays null", config: null, sibling: set("10.0.0.0/8"), state: null, want: null},
 	}
 
 	for _, tc := range cases {

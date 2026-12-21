@@ -26,7 +26,7 @@ func TestKeepConfigured(t *testing.T) {
 		want                map[string]any
 	}{
 		{
-			name:   "removed list of blocks isn't sent alongside another change",
+			name:   "B1: removed list of blocks isn't sent alongside another change",
 			sch:    datadog,
 			plan:   map[string]any{"site": "bar", "tables": []any{}},
 			config: map[string]any{"site": "bar", "tables": []any{}},
@@ -42,14 +42,22 @@ func TestKeepConfigured(t *testing.T) {
 			want:   map[string]any{"tables": tables},
 		},
 		{
-			name:   "removed option isn't sent",
+			name:   "L5: configured empty list is sent",
+			sch:    datadog,
+			plan:   map[string]any{"datadog_tags": []any{}},
+			config: map[string]any{"datadog_tags": []any{}},
+			state:  map[string]any{"datadog_tags": []any{"env:prod"}},
+			want:   map[string]any{"datadog_tags": []any{}},
+		},
+		{
+			name:   "O3: removed option isn't sent",
 			plan:   map[string]any{"server": "foo", "ip_filter": networks},
 			config: map[string]any{},
 			state:  map[string]any{"server": "foo", "ip_filter": networks},
 			want:   map[string]any{},
 		},
 		{
-			name:   "cleared ip_filter is sent",
+			name:   "F2: cleared ip_filter is sent",
 			plan:   map[string]any{"ip_filter": []any{}},
 			config: map[string]any{},
 			state:  map[string]any{"ip_filter": networks},

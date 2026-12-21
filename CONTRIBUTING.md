@@ -226,6 +226,10 @@ Add the PR's entries to `.changelog/<branch>.md`, named after the branch with `/
 during a release keeps its own file, so its entries go to the next version. The release fails if an entry repeats one
 of a released version: delete it from the file, or reword it if the change happened again.
 
+An entry tells users what changes when they upgrade from the latest release. Don't add one for a change to something no
+release has yet, e.g. a fix to a field added after the last tag: edit the field's unreleased entry, if needed, so it
+describes the final behavior. `git tag --contains <commit>` lists the releases that have a commit.
+
 Use `###` sections in this fixed order: `Action required`, `New`, `Improved`, `Fixed`, `User configurations`. Omit empty
 sections. Start each bullet with the subject, not a verb; the section supplies it:
 
