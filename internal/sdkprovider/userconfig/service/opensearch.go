@@ -546,7 +546,7 @@ func opensearchUserConfig() *schema.Schema {
 						Type:     schema.TypeList,
 					},
 					"cluster_filecache_remote_data_ratio": {
-						Description: "Defines a limit of how much total remote data can be referenced as a ratio of the size of the disk reserved for the file cache. This is designed to be a safeguard to prevent oversubscribing a cluster. Must be at least 1. When unset, the OpenSearch default applies. Example: `5`.",
+						Description: "Controls the ratio of remote data to local disk cache for file caching in remote store configurations. This setting determines how much remote data is cached locally to improve performance. Higher values cache more data locally but consume more disk space. Example: `5`.",
 						Optional:    true,
 						Type:        schema.TypeFloat,
 					},
@@ -852,7 +852,7 @@ func opensearchUserConfig() *schema.Schema {
 						Type:     schema.TypeList,
 					},
 					"node_search_cache_size": {
-						Description: "Defines a limit of how much total remote data can be referenced as a ratio of the size of the disk reserved for the file cache. This is designed to be a safeguard to prevent oversubscribing a cluster. Defaults to 5gb. Requires restarting all OpenSearch nodes.",
+						Description: "Defines a limit of how much total remote data can be referenced as a ratio of the size of the disk reserved for the file cache. Requires restarting all OpenSearch nodes. Example: `90%`.",
 						Optional:    true,
 						Type:        schema.TypeString,
 					},
