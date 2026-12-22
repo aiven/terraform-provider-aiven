@@ -31,13 +31,28 @@ jobs:
       - id: date
         run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
       - run: task update-schemas CHANGELOG_SUMMARY=changes.out CHANGELOG_FRAGMENT=.changelog/update-schemas-${{ steps.date.outputs.date }}-${{ github.run_id }}.md
+      # No fragment is written when the update has nothing to announce, e.g. only descriptions changed.
+      - id: commit
+        env:
+          SUBJECT: "chore(update-schemas): ${{ steps.date.outputs.date }}"
+          FRAGMENT: .changelog/update-schemas-${{ steps.date.outputs.date }}-${{ github.run_id }}.md
+        run: |
+          {
+            echo "message<<EOF"
+            echo "$SUBJECT"
+            if [ ! -f "$FRAGMENT" ]; then
+              echo
+              echo "[skip no-changelog]"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - id: create_pr
         uses: peter-evans/create-pull-request@v8
         with:
           author: GitHub <noreply@github.com>
           body-path: changes.out
           branch: update-schemas/${{ steps.date.outputs.date }}-${{ github.run_id }}
-          commit-message: "chore(update-schemas): ${{ steps.date.outputs.date }}"
+          commit-message: ${{ steps.commit.outputs.message }}
           title: "chore(update-schemas): ${{ steps.date.outputs.date }}"
           labels: |
             dependencies
