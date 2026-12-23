@@ -28,10 +28,12 @@ var Resource = &protocore.Resource{
 	TypeName:       typeName,
 	IdentityFields: []string{"organization_id", "resource_type", "resource_id"},
 	Schema:         patchedSchema(),
-	Read:           readPermission,
-	Create:         createPermission,
-	Update:         updatePermission,
-	Delete:         deletePermission,
+	// Upsert saves no state when the read after Create fails: replacing a tainted resource revokes all direct grants.
+	AlreadyExists: protocore.AlreadyExistsUpsert,
+	Read:          readPermission,
+	Create:        createPermission,
+	Update:        updatePermission,
+	Delete:        deletePermission,
 }
 
 // patchedSchema adds "permissions" enum values that are not yet in OpenAPI spec.
@@ -71,12 +73,7 @@ func updatePermission(ctx context.Context, client avngen.Client, d protocore.Res
 		return err
 	}
 
-	// Sets ID fields to Read() the resource
-	err = d.SetID(orgID, resourceType, resourceID)
-	if err != nil {
-		return err
-	}
-	return readPermission(ctx, client, d)
+	return d.SetID(orgID, resourceType, resourceID)
 }
 
 func readPermission(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
