@@ -68,7 +68,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"valkey_acl_databases": schema.ListAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Database IDs the user can access. Requires Valkey `9.1` or later. Omitting this setting preserves an existing user's database access. A new user has access to all databases by default. Set an empty list or a single `alldbs` entry to grant all databases, or a single `resetdbs` entry to grant none.",
+				MarkdownDescription: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 			},
 			"valkey_acl_keys": schema.ListAttribute{
 				Computed:            true,

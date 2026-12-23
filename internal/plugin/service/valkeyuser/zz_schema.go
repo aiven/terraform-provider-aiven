@@ -78,7 +78,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"valkey_acl_databases": &protocore.Schema{
 				Computed:    true,
-				Description: "Database IDs the user can access. Requires Valkey `9.1` or later. Omitting this setting preserves an existing user's database access. A new user has access to all databases by default. Set an empty list or a single `alldbs` entry to grant all databases, or a single `resetdbs` entry to grant none.",
+				Description: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 				HoistedFrom: "access_control",
 				Items: &protocore.Schema{
 					Computed: true,
@@ -185,14 +185,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_databases": &protocore.Schema{
-				Computed:    true,
-				Description: "Database IDs the user can access. Requires Valkey `9.1` or later. Omitting this setting preserves an existing user's database access. A new user has access to all databases by default. Set an empty list or a single `alldbs` entry to grant all databases, or a single `resetdbs` entry to grant none.",
+				Description: "Database ids the user can access. Requires Valkey `9.1` or later. Leave empty to grant all databases, or set the only item to `alldbs` to grant all databases or `resetdbs` to grant none.",
 				HoistedFrom: "access_control",
-				Items: &protocore.Schema{
-					Computed: true,
-					Type:     protocore.SchemaTypeString,
-				},
-				Type: protocore.SchemaTypeList,
+				Items:       &protocore.Schema{Type: protocore.SchemaTypeString},
+				Type:        protocore.SchemaTypeList,
 			},
 			"valkey_acl_keys": &protocore.Schema{
 				Description: "Key access rules. Entries are defined as standard glob patterns. The field is required with `valkey_acl_categories` and `valkey_acl_commands`.",
