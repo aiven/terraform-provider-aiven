@@ -21,12 +21,13 @@ func newFakeData(values map[string]any) *fakeData {
 	return &fakeData{values: values}
 }
 
-func (d *fakeData) Get(key string) any              { return d.values[key] }
-func (d *fakeData) GetOk(key string) (any, bool)    { v, ok := d.values[key]; return v, ok }
-func (d *fakeData) Set(key string, value any) error { d.values[key] = value; return nil }
-func (d *fakeData) ID() string                      { return d.id }
-func (d *fakeData) SetID(parts ...string) error     { d.id = strings.Join(parts, "/"); return nil }
-func (d *fakeData) Schema() *Schema                 { return nil }
+func (d *fakeData) Get(key string) any                { return d.values[key] }
+func (d *fakeData) GetOk(key string) (any, bool)      { v, ok := d.values[key]; return v, ok }
+func (d *fakeData) GetStateOk(key string) (any, bool) { return d.GetOk(key) }
+func (d *fakeData) Set(key string, value any) error   { d.values[key] = value; return nil }
+func (d *fakeData) ID() string                        { return d.id }
+func (d *fakeData) SetID(parts ...string) error       { d.id = strings.Join(parts, "/"); return nil }
+func (d *fakeData) Schema() *Schema                   { return nil }
 
 func TestSplitID(t *testing.T) {
 	fields, optional := []string{"foo", "bar", "baz"}, []string{"bar", "baz"}

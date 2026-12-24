@@ -41,8 +41,10 @@ func TestLifecycleFail(t *testing.T) {
 	t.Parallel()
 
 	g := &lifecycle{r: &Resource{TypeName: "aiven_thing", IdentityFields: []string{"project", "name", "unset"}}}
-	d := newFakeData(map[string]any{"project": "p", "name": "n"})
-	require.NoError(t, d.SetID("p", "n"))
+	// The stored ID predates the third identity field.
+	g.r.Schema = testSchema(g.r)
+	d, err := g.r.NewData(WithState(map[string]any{"id": "p/n", "project": "p", "name": "n"}))
+	require.NoError(t, err)
 	notFound := avngen.Error{Status: http.StatusNotFound}
 
 	tests := []struct {

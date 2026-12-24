@@ -71,6 +71,31 @@ func TestReadLegacyState(t *testing.T) {
 	}
 }
 
+func TestReadLegacyStateReportsAPIError(t *testing.T) {
+	ctx := t.Context()
+	// This SDKv2 state uses vpc_id for the project and has a four-part peering ID.
+	state := legacyState(t, map[string]any{
+		"id":             fourPartID,
+		"vpc_id":         "project/vpc",
+		"aws_account_id": "123456789012",
+		"aws_vpc_id":     "vpc-peer",
+		"aws_vpc_region": "eu-west-1",
+	})
+	client := avngen.NewMockClient(t)
+	apiErr := avngen.Error{OperationID: "VpcGet", Status: http.StatusServiceUnavailable, Message: "VPC temporarily unavailable"}
+	client.EXPECT().VpcGet(mock.Anything, "project", "vpc").Return(nil, apiErr).Once()
+
+	r := terraform.NewResource(ResourceOptions)
+	var configured resource.ConfigureResponse
+	r.(resource.ResourceWithConfigure).Configure(ctx, resource.ConfigureRequest{ProviderData: testProviderData{client}}, &configured)
+	require.False(t, configured.Diagnostics.HasError(), "%v", configured.Diagnostics)
+
+	response := resource.ReadResponse{State: state}
+	r.Read(ctx, resource.ReadRequest{State: state}, &response)
+	require.True(t, response.Diagnostics.HasError())
+	require.Contains(t, response.Diagnostics.Errors()[0].Detail(), apiErr.Error())
+}
+
 func TestCreateViewWithIncompleteResponse(t *testing.T) {
 	const region = "eu-west-1"
 	type request struct {
