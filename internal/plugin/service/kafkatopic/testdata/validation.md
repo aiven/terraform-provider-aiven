@@ -32,7 +32,7 @@ resource "aiven_kafka_topic" "topic" {
 ```
 
 ```diff output
-error: list must contain at most 1 elements, got: 2
+error: config: item count must be at most 1
 ```
 
 ## 2. Plan a local retention over the retention
@@ -111,5 +111,5 @@ $ terraform plan
 ```
 
 ```diff output
-error: must be specified when
+error: config[0].local_retention_bytes: requires retention_bytes
 ```

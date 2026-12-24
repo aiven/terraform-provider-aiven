@@ -10,9 +10,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "List members of a user group.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/user_group_id`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/user_group_id`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"members": &protocore.Schema{
 				Computed:    true,

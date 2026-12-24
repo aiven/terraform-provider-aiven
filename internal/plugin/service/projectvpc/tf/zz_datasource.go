@@ -17,7 +17,6 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/projectvpc"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -27,7 +26,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Target cloud. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(256), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project"))},
+				Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project"))},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -46,7 +45,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "Project VPC ID. The field is required with `project`. Exactly one of the fields must be specified: `project_vpc_id`, `cloud_name` or `vpc_id`.",
 				Optional:            true,
-				Validators:          []validator.String{validators.UUID(), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project"))},
+				Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project"))},
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,

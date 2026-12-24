@@ -6,11 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -33,12 +31,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the organizational unit. Maximum length: `83`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(83)},
 			},
 			"parent_id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the organization that the unit is created in. Maximum length: `36`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"tenant_id": schema.StringAttribute{
 				Computed:            true,

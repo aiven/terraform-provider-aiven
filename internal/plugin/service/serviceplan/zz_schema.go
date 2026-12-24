@@ -63,6 +63,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"cloud_name": &protocore.Schema{
 				Description: "Cloud region name.",
+				MaxLength:   256,
 				Type:        protocore.SchemaTypeString,
 			},
 			"disk_space_cap_mb": &protocore.Schema{
@@ -81,9 +82,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeInt,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_type/service_plan/cloud_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_type/service_plan/cloud_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"max_memory_percent": &protocore.Schema{
 				Computed:    true,
@@ -111,10 +113,12 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"service_plan": &protocore.Schema{
 				Description: "Service plan name.",
+				MaxLength:   128,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_type": &protocore.Schema{
 				Description: "Service type code.",
+				MaxLength:   64,
 				Type:        protocore.SchemaTypeString,
 			},
 			"shard_count": &protocore.Schema{

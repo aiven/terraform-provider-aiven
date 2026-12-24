@@ -230,10 +230,9 @@ properties:
           type: string
         minItems: 2
         $comment: |
-          Top-level "exactly one of" discriminator group. Emits
-          `datasourcevalidator.ExactlyOneOf(...)` in datasourceConfigValidators
-          and drives the example LOOKUP hint. Supersedes the legacy
-          lookup-contract validator when set.
+          Top-level "exactly one of" discriminator group. Emits the fields'
+          `ExactlyOneOf` rule and drives the example LOOKUP hint. Supersedes
+          the legacy lookup-contract group when set.
     $comment: |
       Documentation and configuration specific to this datasource.
       Use this to provide clear descriptions for your datasource in the Terraform registry.
@@ -379,7 +378,7 @@ definitions:
         $comment: |
           Set to true to inline this read op as the data source's lookup branch (not
           wired into the resource view). The values of `resultListLookupKeys` become the
-          composedOf lookup attributes, driving the data source's validators, schema
+          composedOf lookup attributes, driving the data source's field groups, schema
           flags, example hint and the id-empty branch inlined into the data source's
           readView.
         dependencies:
@@ -611,9 +610,9 @@ definitions:
         type: string
         $comment: |
           Regular expression that string values must match.
-          Compiled with Go's `regexp` package (RE2 syntax) and enforced via `stringvalidator.RegexMatches`.
+          Compiled with Go's `regexp` package (RE2 syntax) and enforced as the field's `Pattern` rule.
           Patterns that use extended Perl features (e.g. lookarounds, backreferences) are not supported by RE2
-          and are silently ignored by the generator; no validator is emitted for them.
+          and are silently ignored by the generator; no rule is emitted for them.
       format:
         type: string
         enum:
@@ -622,9 +621,8 @@ definitions:
           - ipv4-cidr
           - uuid
         $comment: |
-          Known semantic format for string attributes, enforced via a reusable Plugin Framework validator:
-          `cidr` (`validators.CIDR`), `ipv4` (`validators.IPv4`), `ipv4-cidr` (`validators.IPv4CIDR`) or `uuid` (`validators.UUID`, canonical
-          8-4-4-4-12 hex form).
+          Known semantic format for string attributes, enforced as the field's `Format` rule:
+          `cidr`, `ipv4`, `ipv4-cidr` or `uuid` (canonical 8-4-4-4-12 hex form).
           Guessed when unset: `uuid` for fields named `uuid`, `cidr` for fields named `*cidr*`,
           `ipv4-cidr` when such a field also has `maxLength: 18`.
       nullable:
@@ -675,8 +673,8 @@ definitions:
           type: string
         $comment: |
           List of attributes of which exactly one must be set. Emits the
-          per-attribute `stringvalidator.ExactlyOneOf`. For the datasource-level
-          group see `datasource.exactlyOneOf`.
+          field's `ExactlyOneOf` rule. For the datasource-level group see
+          `datasource.exactlyOneOf`.
       atLeastOneOf:
         type: array
         items:

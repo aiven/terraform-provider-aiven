@@ -2,6 +2,7 @@ package protocore
 
 import (
 	"context"
+	"fmt"
 
 	avngen "github.com/aiven/go-client-codegen"
 )
@@ -50,10 +51,14 @@ func New(client avngen.Client, cache *Cache, opts ...Option) *Hub {
 	return h
 }
 
-// Validate checks the input against the API with [Resource.ValidateConfig], if set,
-// e.g. that a referenced entity exists.
+// Validate checks the input against the schema rules, see [Schema.Check], then against the API with
+// [Resource.ValidateConfig], if set, e.g. that a referenced entity exists. Without a client, e.g. before
+// Terraform configures the provider, it checks only the rules.
 func (h *Hub) Validate(ctx context.Context, r *Resource, d ResourceData) error {
-	if r.ValidateConfig == nil {
+	if err := r.Schema.Check(d.RawConfig()); err != nil {
+		return h.on(r).fail(d, fmt.Errorf("%w: %w", ErrInvalid, err))
+	}
+	if r.ValidateConfig == nil || h.client == nil {
 		return nil
 	}
 	return h.on(r).run(ctx, d, TimeoutRead, func(ctx context.Context) error {

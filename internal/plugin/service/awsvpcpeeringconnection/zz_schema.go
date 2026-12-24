@@ -11,10 +11,12 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
 				Description: "AWS account ID.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
 				Description: "AWS VPC ID.",
+				MaxLength:   1024,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_peering_connection_id": &protocore.Schema{
@@ -24,6 +26,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"aws_vpc_region": &protocore.Schema{
 				Description: "The AWS region of the peered VPC. This argument must be nonempty.",
+				MaxLength:   1024,
+				MinLength:   1,
 				Type:        protocore.SchemaTypeString,
 			},
 			"create_time": &protocore.Schema{
@@ -32,9 +36,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Computed:    true,
@@ -44,6 +49,8 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"project_vpc_id": &protocore.Schema{
 				Computed:    true,
 				Description: "The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.",
+				Format:      protocore.FormatUUID,
+				Pattern:     "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
@@ -65,9 +72,11 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:       protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed:    true,
-				Description: "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
+				Pattern:       "^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,
@@ -79,11 +88,15 @@ func resourceSchemaInternal() *protocore.Schema {
 		Properties: map[string]*protocore.Schema{
 			"aws_account_id": &protocore.Schema{
 				Description: "AWS account ID. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"aws_vpc_id": &protocore.Schema{
 				Description: "AWS VPC ID. Maximum length: `1024`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   1024,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -95,6 +108,9 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"aws_vpc_region": &protocore.Schema{
 				Description:    "The AWS region of the peered VPC. This argument must be nonempty. Length must be between `1` and `1024`. Can't be changed after creation.",
+				ForceNew:       true,
+				MaxLength:      1024,
+				MinLength:      1,
 				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
@@ -106,20 +122,27 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/project_vpc_id/aws_account_id/aws_vpc_id/aws_vpc_region`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Computed:    true,
-				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
-				Type:        protocore.SchemaTypeString,
+				AlsoRequires: []string{"project_vpc_id"},
+				Computed:     true,
+				Description:  "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
+				ExactlyOneOf: []string{"vpc_id", "project"},
+				Type:         protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed:    true,
-				Description: "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
-				Type:        protocore.SchemaTypeString,
+				AlsoRequires:  []string{"project"},
+				Computed:      true,
+				ConflictsWith: []string{"vpc_id"},
+				Description:   "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Format:        protocore.FormatUUID,
+				Pattern:       "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+				Type:          protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
 				Computed:    true,
@@ -149,9 +172,12 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type: protocore.SchemaTypeObject,
 			},
 			"vpc_id": &protocore.Schema{
-				Computed:    true,
-				Description: "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
+				ExactlyOneOf:  []string{"project", "vpc_id"},
+				Pattern:       "^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 		},
 		Type: protocore.SchemaTypeObject,

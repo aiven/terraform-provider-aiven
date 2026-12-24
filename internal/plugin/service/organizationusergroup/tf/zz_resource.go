@@ -6,11 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -28,7 +26,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Description. Maximum length: `4096`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(4096)},
 			},
 			"group_id": schema.StringAttribute{
 				Computed:            true,
@@ -47,7 +44,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "User Group Name. Maximum length: `128`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization. Changing this property forces recreation of the resource.",

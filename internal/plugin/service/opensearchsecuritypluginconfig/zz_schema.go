@@ -31,9 +31,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name.",
@@ -63,6 +64,8 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"admin_password": &protocore.Schema{
 				Description:    "Current os-sec-admin password. Length must be between `8` and `256`.",
+				MaxLength:      256,
+				MinLength:      8,
 				Required:       true,
 				Sensitive:      true,
 				Type:           protocore.SchemaTypeString,
@@ -81,18 +84,21 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeBool,
 			},
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

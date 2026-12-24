@@ -10,13 +10,15 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Grants [roles and permissions](https://aiven.io/docs/platform/concepts/permissions) to a principal for a resource. Permissions can be granted at the organization, organizational unit, and project level. Unit-level permissions aren't shown in the Aiven Console.\n\nTo assign permissions to multiple users and groups on the same combination of organization ID, resource ID and resource type, don't use multiple `aiven_organization_permission` resources. Instead, use multiple permission blocks as in the example usage.\n\n**Do not use the `aiven_project_user` or `aiven_organization_group_project` resources with this resource**.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `organization_id/resource_type/resource_id`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `organization_id/resource_type/resource_id`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
 				Description: "ID of an organization. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -46,6 +48,7 @@ func resourceSchemaInternal() *protocore.Schema {
 						},
 						"principal_type": &protocore.Schema{
 							Description: "An enumeration. The possible values are `user` and `user_group`.",
+							Enum:        []any{"user", "user_group"},
 							Required:    true,
 							Type:        protocore.SchemaTypeString,
 						},
@@ -64,11 +67,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"resource_id": &protocore.Schema{
 				Description: "The ID of the organization, unit, or project to grant permissions for. The project ID is the name of the project. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"resource_type": &protocore.Schema{
 				Description: "Resource type. The possible values are `organization`, `organization_unit` and `project`. Can't be changed after creation.",
+				Enum:        []any{"organization", "organization_unit", "project"},
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

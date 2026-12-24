@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -79,7 +77,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"source_cluster": schema.StringAttribute{
 				MarkdownDescription: "The alias of the source cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"sync_group_offsets_enabled": schema.BoolAttribute{
 				Computed:            true,
@@ -92,7 +89,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"target_cluster": schema.StringAttribute{
 				MarkdownDescription: "The alias of the target cluster to use in this replication flow. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"topics": schema.ListAttribute{
 				Computed:            true,

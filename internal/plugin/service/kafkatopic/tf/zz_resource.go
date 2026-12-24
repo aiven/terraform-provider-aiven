@@ -6,18 +6,12 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -35,12 +29,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"owner_user_group_id": schema.StringAttribute{
 				MarkdownDescription: "The user group that owns this topic. Length must be between `1` and `36`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 36)},
 			},
 			"partitions": schema.Int64Attribute{
 				MarkdownDescription: "Number of partitions. Value must be between `1` and `1000000`.",
 				Required:            true,
-				Validators:          []validator.Int64{int64validator.Between(1, 1000000)},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -50,7 +42,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"replication": schema.Int64Attribute{
 				MarkdownDescription: "Number of replicas. Minimum value: `1`.",
 				Required:            true,
-				Validators:          []validator.Int64{int64validator.AtLeast(1)},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
@@ -67,13 +58,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"topic_description": schema.StringAttribute{
 				MarkdownDescription: "Topic description. Length must be between `1` and `256`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
 			},
 			"topic_name": schema.StringAttribute{
 				MarkdownDescription: "Kafka topic name. Length must be between `1` and `249`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 			},
 		},
 		Blocks: map[string]schema.Block{
@@ -85,14 +74,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "The retention policy to use on old segments. Possible values include `delete`, `compact`, or a comma-separated list of them. The default policy (`delete`) will discard old segments when their retention time or size limit has been reached. The `compact` setting will enable log compaction on the topic. The possible values are `compact`, `compact,delete` and `delete`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("compact", "compact,delete", "delete")},
 					},
 					"compression_type": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Specify the final compression type for a given topic. This configuration accepts the standard compression codecs (`gzip`, `snappy`, `lz4`, `zstd`). It additionally accepts `uncompressed` which is equivalent to no compression; and `producer` which means retain the original compression codec set by the producer. The possible values are `gzip`, `lz4`, `producer`, `snappy`, `uncompressed` and `zstd`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("gzip", "lz4", "producer", "snappy", "uncompressed", "zstd")},
 					},
 					"delete_retention_ms": schema.StringAttribute{
 						Computed:            true,
@@ -135,14 +122,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "This configuration controls the maximum bytes tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the limit is equal to overall retention time. If set to `-1`, no limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_bytes`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("retention_bytes"))},
 					},
 					"local_retention_ms": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "This configuration controls the maximum time tiered storage will retain segment files locally before it will discard old log segments to free up space. If set to `-2`, the time limit is equal to overall retention time. If set to `-1`, no time limit is applied but it's possible only if overall retention is also `-1`. The field is required with `retention_ms`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("retention_ms"))},
 					},
 					"max_compaction_lag_ms": schema.StringAttribute{
 						Computed:            true,
@@ -167,7 +152,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Specify the message format version the broker will use to append messages to the logs. The value should be a valid ApiVersion. Some examples are: `0.8.2`, `0.9.0.0`, `0.10.0`, check ApiVersion for more details. By setting a particular message format version, the user is certifying that all the existing messages on disk are smaller or equal than the specified version. Setting this value incorrectly will cause consumers with older versions to break as they will receive messages with a format that they don't understand. Deprecated in Kafka 4.0+: this configuration is removed and any supplied value will be ignored; for services upgraded to 4.0+, the returned value may be `None`. The possible values are `0.10.0`, `0.10.0-IV0`, `0.10.0-IV1`, `0.10.1`, `0.10.1-IV0`, `0.10.1-IV1`, `0.10.1-IV2`, `0.10.2`, `0.10.2-IV0`, `0.11.0`, `0.11.0-IV0`, `0.11.0-IV1`, `0.11.0-IV2`, `0.8.0`, `0.8.1`, `0.8.2`, `0.9.0`, `1.0`, `1.0-IV0`, `1.1`, `1.1-IV0`, `2.0`, `2.0-IV0`, `2.0-IV1`, `2.1`, `2.1-IV0`, `2.1-IV1`, `2.1-IV2`, `2.2`, `2.2-IV0`, `2.2-IV1`, `2.3`, `2.3-IV0`, `2.3-IV1`, `2.4`, `2.4-IV0`, `2.4-IV1`, `2.5`, `2.5-IV0`, `2.6`, `2.6-IV0`, `2.7`, `2.7-IV0`, `2.7-IV1`, `2.7-IV2`, `2.8`, `2.8-IV0`, `2.8-IV1`, `3.0`, `3.0-IV0`, `3.0-IV1`, `3.1`, `3.1-IV0`, `3.2`, `3.2-IV0`, `3.3`, `3.3-IV0`, `3.3-IV1`, `3.3-IV2`, `3.3-IV3`, `3.4`, `3.4-IV0`, `3.5`, `3.5-IV0`, `3.5-IV1`, `3.5-IV2`, `3.6`, `3.6-IV0`, `3.6-IV1`, `3.6-IV2`, `3.7`, `3.7-IV0`, `3.7-IV1`, `3.7-IV2`, `3.7-IV3`, `3.7-IV4`, `3.8`, `3.8-IV0`, `3.9`, `3.9-IV0`, `3.9-IV1`, `4.0`, `4.0-IV0`, `4.1`, `4.1-IV0`, `4.2`, `4.2-IV0`, `4.3`, `4.3-IV0`, `4.4`, `4.4-IV0`, `4.4-IV1` and `4.4-IV2`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("0.10.0", "0.10.0-IV0", "0.10.0-IV1", "0.10.1", "0.10.1-IV0", "0.10.1-IV1", "0.10.1-IV2", "0.10.2", "0.10.2-IV0", "0.11.0", "0.11.0-IV0", "0.11.0-IV1", "0.11.0-IV2", "0.8.0", "0.8.1", "0.8.2", "0.9.0", "1.0", "1.0-IV0", "1.1", "1.1-IV0", "2.0", "2.0-IV0", "2.0-IV1", "2.1", "2.1-IV0", "2.1-IV1", "2.1-IV2", "2.2", "2.2-IV0", "2.2-IV1", "2.3", "2.3-IV0", "2.3-IV1", "2.4", "2.4-IV0", "2.4-IV1", "2.5", "2.5-IV0", "2.6", "2.6-IV0", "2.7", "2.7-IV0", "2.7-IV1", "2.7-IV2", "2.8", "2.8-IV0", "2.8-IV1", "3.0", "3.0-IV0", "3.0-IV1", "3.1", "3.1-IV0", "3.2", "3.2-IV0", "3.3", "3.3-IV0", "3.3-IV1", "3.3-IV2", "3.3-IV3", "3.4", "3.4-IV0", "3.5", "3.5-IV0", "3.5-IV1", "3.5-IV2", "3.6", "3.6-IV0", "3.6-IV1", "3.6-IV2", "3.7", "3.7-IV0", "3.7-IV1", "3.7-IV2", "3.7-IV3", "3.7-IV4", "3.8", "3.8-IV0", "3.9", "3.9-IV0", "3.9-IV1", "4.0", "4.0-IV0", "4.1", "4.1-IV0", "4.2", "4.2-IV0", "4.3", "4.3-IV0", "4.4", "4.4-IV0", "4.4-IV1", "4.4-IV2")},
 					},
 					"message_timestamp_after_max_ms": schema.StringAttribute{
 						Computed:            true,
@@ -192,7 +176,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						MarkdownDescription: "Define whether the timestamp in the message is message create time or log append time. The possible values are `CreateTime` and `LogAppendTime`.",
 						Optional:            true,
 						PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-						Validators:          []validator.String{stringvalidator.OneOf("CreateTime", "LogAppendTime")},
 					},
 					"min_cleanable_dirty_ratio": schema.Float64Attribute{
 						Computed:            true,
@@ -267,7 +250,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 						PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 					},
 				}},
-				Validators: []validator.List{listvalidator.SizeAtMost(1)},
 			},
 			"tag": schema.SetNestedBlock{
 				MarkdownDescription: "Topic tags.",
@@ -275,15 +257,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"key": schema.StringAttribute{
 						MarkdownDescription: "Tag key. Length must be between `1` and `64`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 					},
 					"value": schema.StringAttribute{
 						MarkdownDescription: "Tag value. Maximum length: `256`.",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 					},
 				}},
-				Validators: []validator.Set{setvalidator.SizeAtMost(25)},
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},

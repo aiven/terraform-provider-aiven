@@ -5,7 +5,6 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/gcpvpcpeeringconnection"
-	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -29,7 +27,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"gcp_project_id": schema.StringAttribute{
 				MarkdownDescription: "Google Cloud project ID.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -38,7 +35,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"peer_vpc": schema.StringAttribute{
 				MarkdownDescription: "Google Cloud VPC network name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1024)},
 			},
 			"project": schema.StringAttribute{
 				Computed:            true,
@@ -50,7 +46,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "The ID of the Aiven VPC. The field is required with `project`. The field conflicts with `vpc_id`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"), "must match pattern \"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\""), validators.UUID(), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project")), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("vpc_id"))},
+				Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project")), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("vpc_id"))},
 			},
 			"self_link": schema.StringAttribute{
 				Computed:            true,
@@ -70,7 +66,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				DeprecationMessage:  "This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
 				MarkdownDescription: "The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. Exactly one of the fields must be specified: `project` or `vpc_id`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"), "must match pattern \"^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$\""), stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("project"), path.MatchRelative().AtParent().AtName("vpc_id"))},
+				Validators:          []validator.String{stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("project"), path.MatchRelative().AtParent().AtName("vpc_id"))},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

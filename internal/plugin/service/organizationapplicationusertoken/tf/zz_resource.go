@@ -7,9 +7,6 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
@@ -17,7 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -44,7 +40,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Description. Maximum length: `1000`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1000)},
 			},
 			"expiry_time": schema.StringAttribute{
 				Computed:            true,
@@ -72,7 +67,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "List of allowed IP ranges. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Set{setplanmodifier.RequiresReplace()},
-				Validators:          []validator.Set{setvalidator.SizeAtMost(100)},
 			},
 			"last_ip": schema.StringAttribute{
 				Computed:            true,
@@ -94,7 +88,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Time the token remains valid since creation (or since last use if `extend_when_used` is true). Value must be between `600` and `315360000`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.RequiresReplace()},
-				Validators:          []validator.Int64{int64validator.Between(600, 315360000)},
 			},
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization. Changing this property forces recreation of the resource.",
@@ -106,7 +99,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Scopes this token is restricted to if specified. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Set{setplanmodifier.RequiresReplace()},
-				Validators:          []validator.Set{setvalidator.SizeAtMost(100)},
 			},
 			"token_prefix": schema.StringAttribute{
 				Computed:            true,

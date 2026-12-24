@@ -480,7 +480,7 @@ schema:
     enumExclude: [val3]            # Removes values from the OpenAPI enum; each must be in it
     minimum: 1
     maximum: 100
-    format: uuid|cidr|ipv4|ipv4-cidr # String validator, see Formats
+    format: uuid|cidr|ipv4|ipv4-cidr # String format rule, see Formats
     example: value                 # Doc example; ignored with a declared format
     conflictsWith: [other_field]
     exactlyOneOf: [field_a, field_b]
@@ -524,23 +524,36 @@ promise the old value.
 **Important**: Use `arrayOrdered` (list) for complex objects, not `array` (set). Sets cause performance issues.
 
 **Formats**: set `format: uuid` on string fields that hold a UUID instead of writing a UUID `example`.
-It emits `validators.UUID()` and the doc example always uses the UUIDv4 `1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d`.
+It emits the `protocore.FormatUUID` rule and the doc example always uses the UUIDv4 `1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d`.
 Resource docs get a "Must be a valid UUID." hint unless the description already mentions UUID.
 Prefer the OpenAPI description; override it only when the spec text is wrong for the field (e.g. renamed generic fields).
 Typical fields: VPC, billing group, Flink application/version, and BYOC environment IDs, Azure subscription/tenant/app IDs.
 Skip prefixed IDs (`org…`, `u…`, `ug…`, `acl…`, `addr…`, `pm…`), composite IDs (`project/vpc_id`), and computed-only
-fields, which get no validators. `format: cidr` emits `validators.CIDR()`; resource docs get a CIDR example hint unless
+fields, which get no rules. `format: cidr` emits `protocore.FormatCIDR`; resource docs get a CIDR example hint unless
 the description has an IP example.
-`format: ipv4-cidr` emits `validators.IPv4CIDR()`, which rejects IPv6.
-`format: ipv4` emits `validators.IPv4()`, which accepts dotted-quad IPv4 addresses, including public
+`format: ipv4-cidr` emits `protocore.FormatIPv4CIDR`, which rejects IPv6.
+`format: ipv4` emits `protocore.FormatIPv4`, which accepts dotted-quad IPv4 addresses, including public
 addresses, and rejects IPv6 and CIDR notation. Prefer the API's `format` over a resource override when available.
 When unset, the format is guessed: `uuid` for fields named `uuid`, `cidr` for fields named `*cidr*`, `ipv4-cidr` when
 such a field also has `maxLength: 18`. A guessed format keeps the field's own example and only fills in a missing one;
 declare it to replace a bad one.
-Any format replaces the length validators and hints. Validators apply to scalar strings only, not list or set items.
+Any format replaces the length rules and hints. Formats apply to scalar strings only, not list or set items.
 
-**Item enums**: an `enum` on the items of a scalar list or set validates each item, e.g.
-`listvalidator.ValueStringsAre(stringvalidator.OneOf(...))`. Other item constraints are not validated.
+**Item enums**: an `enum` on the items of a scalar list or set validates each item. Other item constraints are not
+validated.
+
+**Rules live in the protocore schema**: the generator writes the rules, and `forceNew`, into `protocore.Schema`, not
+into Terraform validators. Only `Hub.Validate` checks them, with `Schema.Check`, and the Terraform adapter reports
+each broken rule on its attribute. To add a rule the YAML can't express, set it on `Resource.Schema` in the package's
+`init()`.
+
+The composed `id`, a write-only field with the fields required with it, and a deprecated field the API doesn't have
+are `TerraformOnly`: the CLI and MCP don't expose them. The generator copies their `exactlyOneOf` and `atLeastOneOf` groups
+to the other members, and fails if another field `alsoRequires` one. A selector only Terraform has, e.g. `vpc_id` in
+the `PROJECT/PROJECT_VPC_ID` format, should be deprecated, so that it's `TerraformOnly` too.
+
+A data source lookup is Terraform's only: its field groups, the lookup groups and `datasource.exactlyOneOf` render
+as Terraform validators, not as `protocore.Schema` rules.
 
 **Fixed request values**: to pin a request field to one value, set it with the create operation's
 `fixedValues` instead of asking the user for it with a one-value `enum`. Either `remove:` the field,
@@ -557,7 +570,7 @@ that deliberately. Data sources always use blocks.
 
 An `object` is a one-element list in either form (`Item.TFType`), which is the SDKv2 state
 shape. **Due for removal in v5.0.0**: an object becomes a single nested value, dropping the
-`SizeAtMost(1)` validator, the `Max: 1` label and `.0` indexing. The sites carrying it are
+`MaxItems: 1` rule, the `Max: 1` label and `.0` indexing. The sites carrying it are
 marked `todo: ... v5.0.0`. Generated examples use attribute assignment
 (`file_info = [{ ... }]`) for computed nested attributes, not block syntax.
 
@@ -677,7 +690,7 @@ var DataSourceOptions = terraform.DataSourceOptions{
 
 `ResourceOptions` embeds `*protocore.Resource`, so it shares the parent's `Resource`.
 Set the protocore fields (`Create`, `RefreshStateCheck`, `ModifyPlan`, ...) in the parent's `init()` as `Resource.X`.
-Put Terraform-only code (`ImportState`, `ConfigValidators`, framework types, sweepers) in `tf/`
+Put Terraform-only code (`ImportState`, framework types, sweepers) in `tf/`
 and set `ResourceOptions.X` in a `tf` `init()`.
 The parent must not import `tf` or any package that links Terraform libraries; `TestBulkhead` in `internal/protocore` enforces it.
 A test that needs `ResourceOptions` or `resourceSchema` lives in `tf/` and reaches the parent through its exported names,
@@ -696,7 +709,6 @@ func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 Beyond basic CRUD, `Resource` and `ResourceOptions` support:
 - `ModifyPlan` — implements `resource.ResourceWithModifyPlan`
 - `ValidateConfig` — implements `resource.ResourceWithValidateConfig`
-- `ConfigValidators` — Terraform only, set on `ResourceOptions` in `tf/`
 - `ImportState` — Terraform only, set on `ResourceOptions` in `tf/`; overrides string-ID import, for example to normalize legacy IDs before Read
 - `IdentityFieldsOptional` — generated from top-level `identityFieldsOptional` in the definition YAML
 - `MutableIdentity` — inferred when an identity field is sent in the Update request body
@@ -1092,7 +1104,7 @@ func readView(ctx context.Context, client avngen.Client, d terraform.ResourceDat
 }
 ```
 
-The data source uses the same `readView` directly — no separate `dataReadView` is generated. The generator also wires `ExactlyOneOf(id, alt_field...)` (and `RequiredTogether` when `composedOf` has more than one field) on the data source config validators, and marks the alternative fields as optional in the data source schema.
+The data source uses the same `readView` directly — no separate `dataReadView` is generated. The generator also puts `ExactlyOneOf` on `id` and the alternative fields (and `AlsoRequires` between them when `composedOf` has more than one field) in the protocore schema, and marks the alternative fields as optional in the data source schema.
 
 **YAML:**
 ```yaml

@@ -23,7 +23,7 @@ resource "aiven_kafka_schema_registry_acl" "foo" {
 ```
 
 ```diff output
-error: Attribute permission value must be one of
+error: permission: must be one of "schema_registry_read", "schema_registry_write"
 ```
 
 ## 2. Plan a wildcard username

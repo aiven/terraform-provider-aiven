@@ -7,9 +7,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkatopic"
@@ -54,7 +52,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"topic_name": schema.StringAttribute{
 				MarkdownDescription: "Kafka topic name.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 249)},
 			},
 		},
 		Blocks: map[string]schema.Block{

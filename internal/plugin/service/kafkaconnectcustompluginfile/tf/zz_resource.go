@@ -6,11 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -25,7 +23,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "MIME type of the plugin file being uploaded. Use `application/java-archive` for a single JAR file or `application/zip` for a ZIP plugin bundle. Defaults to `application/java-archive` when omitted. The possible values are `application/java-archive` and `application/zip`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("application/java-archive", "application/zip")},
 			},
 			"created_at": schema.StringAttribute{
 				Computed:            true,
@@ -40,7 +37,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"file_description": schema.StringAttribute{
 				MarkdownDescription: "Optional human-readable change notes specific to this plugin version. Maximum length: `256`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(256)},
 			},
 			"file_sha256": schema.StringAttribute{
 				Computed:            true,
@@ -124,19 +120,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "User-provided name identifying this custom plugin (e.g. `my-custom-connectors`). Length must be between `1` and `64`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 			"plugin_version": schema.StringAttribute{
 				MarkdownDescription: "User-provided version string for this plugin upload. Must be a valid PEP 440 version (e.g. `2.7.14`, `1.0.0a1`, `2.7.14.dev0`). Length must be between `1` and `32`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 32)},
 			},
 			"service_type": schema.StringAttribute{
 				MarkdownDescription: "The Aiven service type this plugin is intended for. The possible value is `kafka_connect`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("kafka_connect")},
 			},
 			"source": schema.StringAttribute{
 				MarkdownDescription: "Local path to the JAR or ZIP file to upload.",

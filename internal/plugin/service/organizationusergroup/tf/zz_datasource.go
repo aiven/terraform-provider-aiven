@@ -9,11 +9,9 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	datasourcevalidator "github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroup"
@@ -34,7 +32,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "ID of the user group. Exactly one of the fields must be specified: `group_id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -48,7 +45,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "User Group Name. Exactly one of the fields must be specified: `group_id` or `name`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization.",

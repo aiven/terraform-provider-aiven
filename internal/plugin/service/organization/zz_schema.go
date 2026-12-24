@@ -17,11 +17,13 @@ func datasourceSchemaInternal() *protocore.Schema {
 			"id": &protocore.Schema{
 				Computed:    true,
 				Description: "Organization ID. Exactly one of the fields must be specified: `id` or `name`.",
+				MaxLength:   36,
 				Type:        protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Computed:    true,
 				Description: "Name of the organization. Exactly one of the fields must be specified: `id` or `name`.",
+				MaxLength:   83,
 				Type:        protocore.SchemaTypeString,
 			},
 			"tenant_id": &protocore.Schema{
@@ -60,6 +62,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"name": &protocore.Schema{
 				Description: "Name of the organization. Maximum length: `83`.",
+				MaxLength:   83,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

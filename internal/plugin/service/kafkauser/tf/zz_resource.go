@@ -6,13 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -42,7 +38,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The password of the service user (auto-generated if not provided). The field conflicts with `password_wo`. Length must be between `8` and `256`.",
 				Optional:            true,
 				Sensitive:           true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(8, 256), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("password_wo"))},
 			},
 			"password_encryption_type": schema.StringAttribute{
 				Computed:            true,
@@ -52,13 +47,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The password of the service user (write-only, not stored in state). The field is required with `password_wo_version`. The field conflicts with `password`. Length must be between `8` and `256`.",
 				Optional:            true,
 				Sensitive:           true,
-				Validators:          []validator.String{stringvalidator.LengthBetween(8, 256), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("password_wo_version")), stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("password"))},
 				WriteOnly:           true,
 			},
 			"password_wo_version": schema.Int64Attribute{
 				MarkdownDescription: "Version number for `password_wo`. Increment this to rotate the password. The field is required with `password_wo`. Minimum value: `1`.",
 				Optional:            true,
-				Validators:          []validator.Int64{int64validator.AtLeast(1), int64validator.AlsoRequires(path.MatchRelative().AtParent().AtName("password_wo"))},
 			},
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
@@ -78,7 +71,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Service username. Maximum length: `64`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},

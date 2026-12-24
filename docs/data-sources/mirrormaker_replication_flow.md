@@ -33,7 +33,7 @@ data "aiven_mirrormaker_replication_flow" "example" {
   enable                              = true
   exactly_once_delivery_enabled       = false
   follower_fetching_enabled           = true
-  offset_lag_max                      = 42
+  offset_lag_max                      = 0
   offset_syncs_topic_location         = "source"
   replication_factor                  = 1
   replication_policy_class            = "org.apache.kafka.connect.mirror.DefaultReplicationPolicy"

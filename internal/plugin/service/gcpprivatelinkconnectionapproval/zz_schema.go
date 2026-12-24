@@ -10,10 +10,11 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Approve a new Google Private Service Connect connection.\n\nDestroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"privatelink_connection_id": &protocore.Schema{
 				Computed:    true,
@@ -23,6 +24,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -33,6 +35,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -54,6 +57,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"user_ip_address": &protocore.Schema{
 				Description: "Frontend IP address of the consumer forwarding rule. Changing this address on an approved connection fails during apply. To use a different IP, recreate the forwarding rule and approve the new connection using its new `psc_connection_id`. Must be a valid IPv4 address.",
+				Format:      protocore.FormatIPv4,
 				Nullable:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,

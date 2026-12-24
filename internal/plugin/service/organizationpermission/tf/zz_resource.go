@@ -7,12 +7,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -38,7 +35,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Resource type. The possible values are `organization`, `organization_unit` and `project`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf("organization", "organization_unit", "project")},
 			},
 		},
 		Blocks: map[string]schema.Block{
@@ -61,14 +57,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"principal_type": schema.StringAttribute{
 						MarkdownDescription: "An enumeration. The possible values are `user` and `user_group`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.OneOf("user", "user_group")},
 					},
 					"update_time": schema.StringAttribute{
 						Computed:            true,
 						MarkdownDescription: "Update Time.",
 					},
 				}},
-				Validators: []validator.Set{setvalidator.IsRequired()},
 			},
 			"timeouts": timeouts.BlockAll(ctx),
 		},

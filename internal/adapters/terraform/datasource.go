@@ -22,8 +22,8 @@ type DataSourceOptions struct {
 	// Schema is the Terraform schema, Resource.Schema its neutral form.
 	Schema func(ctx context.Context) schema.Schema
 
-	// ConfigValidators implements datasource.DataSourceWithConfigValidators.
-	// https://developer.hashicorp.com/terraform/plugin/framework/data-sources/validate-configuration#configvalidators-method
+	// ConfigValidators implements datasource.DataSourceWithConfigValidators. The lookup rules are
+	// Terraform's only, so they are here, not in Resource.Schema.
 	ConfigValidators func(ctx context.Context, client avngen.Client) []datasource.ConfigValidator
 }
 
@@ -127,10 +127,6 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 		return
 	}
 
-	if a.datasource.ValidateConfig == nil {
-		return
-	}
-
 	d, err := a.newResourceData(req.Config)
 	if err != nil {
 		rsp.Diagnostics.AddError("failed to create ResourceData", err.Error())
@@ -138,14 +134,8 @@ func (a *datasourceAdapter) ValidateConfig(ctx context.Context, req datasource.V
 	}
 
 	diags := &rsp.Diagnostics
-	// Some datasources might run API calls to validate the configuration.
 	ctx = withRequest(ctx, diags)
-
-	err = a.hub.Validate(ctx, a.datasource.Resource, d)
-	if err != nil {
-		diags.AddError("failed to validate config", err.Error())
-		return
-	}
+	addValidateErrors(diags, a.datasource.Resource.Schema, a.hub.Validate(ctx, a.datasource.Resource, d))
 }
 
 func (a *datasourceAdapter) ConfigValidators(ctx context.Context) []datasource.ConfigValidator {

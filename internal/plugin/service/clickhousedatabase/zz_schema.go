@@ -10,12 +10,14 @@ func datasourceSchemaInternal() *protocore.Schema {
 		Description: "Gets information about an Aiven for ClickHouse database.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/name`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/name`.",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Description: "Service database name.",
+				MaxLength:   40,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
@@ -27,9 +29,10 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{"read": &protocore.Schema{Type: protocore.SchemaTypeString}},
@@ -44,30 +47,36 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Creates and manages an [Aiven for ClickHouse](https://aiven.io/docs/products/clickhouse) database.",
 		Properties: map[string]*protocore.Schema{
 			"id": &protocore.Schema{
-				Computed:    true,
-				Description: "Resource ID composed as: `project/service_name/name`.",
-				ReadOnly:    true,
-				Type:        protocore.SchemaTypeString,
+				Computed:      true,
+				Description:   "Resource ID composed as: `project/service_name/name`.",
+				ReadOnly:      true,
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeString,
 			},
 			"name": &protocore.Schema{
 				Description: "Service database name. Maximum length: `40`. Can't be changed after creation.",
+				ForceNew:    true,
+				MaxLength:   40,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
 				Description: "Project name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
 				Description: "Service name. Can't be changed after creation.",
+				ForceNew:    true,
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"termination_protection": &protocore.Schema{
-				Computed:    true,
-				Description: "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
-				Type:        protocore.SchemaTypeBool,
+				Computed:      true,
+				Description:   "Client-side deletion protection that prevents the resource from being deleted by Terraform. **Resource can still be deleted in the Aiven Console**. The default value is `false`. **Deprecated**: Instead, use [`prevent_destroy`](https://developer.hashicorp.com/terraform/tutorials/state/resource-lifecycle#prevent-resource-deletion).",
+				TerraformOnly: true,
+				Type:          protocore.SchemaTypeBool,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

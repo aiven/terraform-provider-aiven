@@ -6,12 +6,9 @@ package tf
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
@@ -26,7 +23,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Compatibility level. The possible values are `BACKWARD`, `BACKWARD_TRANSITIVE`, `FORWARD`, `FORWARD_TRANSITIVE`, `FULL`, `FULL_TRANSITIVE` and `NONE`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("BACKWARD", "BACKWARD_TRANSITIVE", "FORWARD", "FORWARD_TRANSITIVE", "FULL", "FULL_TRANSITIVE", "NONE")},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -41,14 +37,12 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"schema": schema.StringAttribute{
 				MarkdownDescription: "Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type. Maximum length: `1048576`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(1048576)},
 			},
 			"schema_type": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Schema type, `AVRO` by default. Can't be changed after creation. A change forces recreation of the resource; removing it keeps the current type. The possible values are `AVRO`, `JSON` and `PROTOBUF`.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-				Validators:          []validator.String{stringvalidator.OneOf("AVRO", "JSON", "PROTOBUF")},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
@@ -72,19 +66,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 					"name": schema.StringAttribute{
 						MarkdownDescription: "The name used to reference the provided subject and version. Length must be between `1` and `1024`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1024)},
 					},
 					"subject": schema.StringAttribute{
 						MarkdownDescription: "Subject. Length must be between `1` and `1024`.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1024)},
 					},
 					"version": schema.Int64Attribute{
 						MarkdownDescription: "Version.",
 						Required:            true,
 					},
 				}},
-				Validators: []validator.Set{setvalidator.SizeAtMost(128)},
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},

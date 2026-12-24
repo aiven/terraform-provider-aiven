@@ -5,12 +5,9 @@ package tf
 
 import (
 	"context"
-	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
@@ -48,7 +45,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"username": schema.StringAttribute{
 				MarkdownDescription: "Service username.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$"), "must match pattern \"^[_A-Za-z0-9][-._A-Za-z0-9]{0,63}$\"")},
 			},
 			"valkey_acl_categories": schema.ListAttribute{
 				Computed:            true,
