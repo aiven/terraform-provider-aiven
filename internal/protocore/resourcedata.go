@@ -92,6 +92,11 @@ func (d *Data) IsUnknown(key string) bool {
 	return d.plan[key] == Unknown
 }
 
+// IsConfigUnknown reports whether a top-level input is unknown until apply.
+func (d *Data) IsConfigUnknown(key string) bool {
+	return d.configRaw[key] == Unknown
+}
+
 func (d *Data) HasPlan() bool {
 	return d.plan != nil
 }
