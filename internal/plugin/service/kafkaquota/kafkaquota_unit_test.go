@@ -1,10 +1,12 @@
 package kafkaquota
 
 import (
+	"net/http"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafka"
+	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -101,8 +103,8 @@ func TestCreateView(t *testing.T) {
 	}
 }
 
-// The API has accepted the quota: a failed wait must leave the ID,
-// so the adapter saves the resource as tainted instead of losing it.
+// Retain the requested ID for diagnostics even though the hub does not
+// checkpoint an unconfirmed upsert.
 func TestCreateViewKeepsIDWhenWaitFails(t *testing.T) {
 	ctx := t.Context()
 	client := avngen.NewMockClient(t)
@@ -241,6 +243,14 @@ func TestReadView(t *testing.T) {
 			},
 		},
 		{
+			name: "percentage rounded during scaling",
+			state: map[string]any{
+				"id": "p/s//alice", "project": "p", "service_name": "s", "user": "alice", "request_percentage": 0.1,
+			},
+			rsp:  &kafka.ServiceKafkaQuotaDescribeOut{RequestPercentage: new(0.10000000000000002)},
+			want: map[string]any{"request_percentage": 0.1},
+		},
+		{
 			name: "SDK state with zero for unset rates",
 			state: map[string]any{
 				"id":                 "p/s//alice",
@@ -293,4 +303,65 @@ func TestDeleteView(t *testing.T) {
 
 	d := newResourceData(t, protocore.WithState(map[string]any{"id": "p/s/c1/alice"}))
 	require.NoError(t, deleteView(ctx, client, d))
+}
+
+func TestQuotaMissingParent(t *testing.T) {
+	t.Parallel()
+	d := newResourceData(t, protocore.WithState(map[string]any{"id": "p/s//alice"}))
+	client := avngen.NewMockClient(t)
+	missing := avngen.Error{Status: http.StatusNotFound, Message: "Service does not exist"}
+	client.EXPECT().ServiceGet(mock.Anything, "p", "s").Return(nil, missing).Maybe()
+	client.EXPECT().ServiceKafkaQuotaDescribe(mock.Anything, "p", "s", mock.Anything).Return(nil, missing).Maybe()
+	gone, err := protocore.New(client, nil, protocore.WithoutNotFoundRetry()).Read(t.Context(), Resource, d)
+	require.NoError(t, err)
+	require.True(t, gone)
+}
+
+// Reject incomplete import IDs before looking up a quota.
+func TestQuotaMissingSelector(t *testing.T) {
+	t.Parallel()
+	client := avngen.NewMockClient(t)
+	client.EXPECT().ServiceKafkaQuotaDescribe(mock.Anything, "p", "s").Return(&kafka.ServiceKafkaQuotaDescribeOut{
+		User: new("someone"), ConsumerByteRate: new(100.0),
+	}, nil).Maybe()
+	client.EXPECT().ServiceKafkaQuotaDelete(mock.Anything, "p", "s").Return(nil).Maybe()
+	d := newResourceData(t, protocore.WithState(map[string]any{"id": "p/s//"}))
+	require.ErrorContains(t, readView(t.Context(), client, d), "either user or client_id")
+	require.ErrorContains(t, deleteView(t.Context(), client, d), "either user or client_id")
+	missing := newResourceData(t, protocore.WithPlan(map[string]any{
+		"project": "p", "service_name": "s", "user": "", "consumer_byte_rate": 100,
+	}))
+	require.ErrorContains(t, createView(t.Context(), client, missing), "either user or client_id")
+	client.AssertNumberOfCalls(t, "ServiceKafkaQuotaDescribe", 0)
+	client.AssertNumberOfCalls(t, "ServiceKafkaQuotaDelete", 0)
+}
+
+func TestQuotaUnconfirmedUpsert(t *testing.T) {
+	t.Parallel()
+	client := avngen.NewMockClient(t)
+	client.EXPECT().ServiceGet(mock.Anything, "p", "s").Return(&service.ServiceGetOut{
+		ServiceType: "kafka", State: service.ServiceStateTypeRunning,
+	}, nil).Maybe()
+	client.EXPECT().ServiceKafkaQuotaCreate(mock.Anything, "p", "s", mock.Anything).Return(nil).Once()
+	readErr := avngen.Error{Status: http.StatusServiceUnavailable}
+	client.EXPECT().ServiceKafkaQuotaDescribe(mock.Anything, "p", "s", mock.Anything).Return(nil, readErr).Once()
+	d := newResourceData(t, protocore.WithPlan(map[string]any{
+		"project": "p", "service_name": "s", "user": "alice", "consumer_byte_rate": 100,
+	}))
+	var saved bool
+	err := protocore.New(client, nil).Create(t.Context(), Resource, d, func() { saved = true })
+	require.ErrorIs(t, err, readErr)
+	require.False(t, saved, "a retry should update the quota in place without deleting it")
+}
+
+func TestQuotaRateComparison(t *testing.T) {
+	t.Parallel()
+	assert.True(t, sameRate(nil, nil))
+	assert.False(t, sameRate(nil, new(0.0)))
+	assert.False(t, sameRate(new(0.0), nil))
+	assert.True(t, sameRate(new(0.0), new(0.0)))
+	assert.True(t, sameRate(new(0.1), new(0.10000000000000002)))
+	assert.False(t, sameRate(new(0.0), new(0.00000000001)))
+	assert.False(t, sameRate(new(0.1), new(0.100001)))
+	assert.False(t, sameRate(new(1073741824.0), new(1073741823.0)))
 }
