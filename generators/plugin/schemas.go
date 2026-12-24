@@ -235,6 +235,8 @@ func genAttributeValues(def *Definition, entity entityType, item *Item) (map[str
 			typedPlanmodifier := fmt.Sprintf(string(planmodifierTypedImport), item.GoType())
 			planModifiers := make([]jen.Code, 0)
 			switch {
+			case item.ForceNew && isForkOption(item):
+				planModifiers = append(planModifiers, jen.Qual(adapterPackage, "ForkOptionRequiresReplace").Call(jen.Lit(item.JSONName)))
 			case item.ForceNew && item.InUserConfig():
 				// An option is unknown when not configured, e.g., admin_password of a new user config block
 				planModifiers = append(planModifiers, jen.Qual(typedPlanmodifier, "RequiresReplaceIfConfigured").Call())
