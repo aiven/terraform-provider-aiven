@@ -6,8 +6,11 @@ import (
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 
@@ -107,6 +110,75 @@ func TestResourceAdapterUpdateWithoutChanges(t *testing.T) {
 			require.True(t, tt.want.Equal(rsp.State.Raw), rsp.State.Raw.String())
 		})
 	}
+}
+
+// Like the aiven_organization_application_user_token: only Create returns the token, and there is no Update.
+func TestResourceAdapterUpdateTimeoutsWithoutUpdateView(t *testing.T) {
+	ctx := t.Context()
+	state := tfsdk.State{Schema: schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"id":           schema.StringAttribute{Computed: true},
+			"token_prefix": schema.StringAttribute{Computed: true},
+			"full_token":   schema.StringAttribute{Computed: true},
+		},
+		Blocks: map[string]schema.Block{"timeouts": schema.SingleNestedBlock{Attributes: map[string]schema.Attribute{
+			"update": schema.StringAttribute{Optional: true},
+		}}},
+	}}
+	typ := state.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	object := func(token, prefix any, timeout string) tftypes.Value {
+		return tftypes.NewValue(typ, map[string]tftypes.Value{
+			"id":           tftypes.NewValue(tftypes.String, "foo"),
+			"token_prefix": tftypes.NewValue(tftypes.String, prefix),
+			"full_token":   tftypes.NewValue(tftypes.String, token),
+			"timeouts": tftypes.NewValue(typ.AttributeTypes["timeouts"], map[string]tftypes.Value{
+				"update": tftypes.NewValue(tftypes.String, timeout),
+			}),
+		})
+	}
+	state.Raw = object("secret", "foo", "20m")
+	plan := object(tftypes.UnknownValue, tftypes.UnknownValue, "21m")
+
+	r := NewResource(ResourceOptions{Resource: &protocore.Resource{
+		IdentityFields: []string{"token_prefix"},
+		Schema: &protocore.Schema{
+			Type: protocore.SchemaTypeObject,
+			Properties: map[string]*protocore.Schema{
+				"id":           {Type: protocore.SchemaTypeString, Computed: true},
+				"token_prefix": {Type: protocore.SchemaTypeString, Computed: true},
+				"full_token":   {Type: protocore.SchemaTypeString, Computed: true},
+				"timeouts": {
+					Type:       protocore.SchemaTypeObject,
+					Properties: map[string]*protocore.Schema{"update": {Type: protocore.SchemaTypeString}},
+				},
+			},
+		},
+		Create: func(context.Context, avngen.Client, protocore.ResourceData) error { return nil },
+		Read:   func(context.Context, avngen.Client, protocore.ResourceData) error { return errors.New("read failed") },
+	}})
+	r.(*resourceAdapter).hub = protocore.New(nil, &protocore.Cache{})
+	var identity resource.IdentitySchemaResponse
+	r.(resource.ResourceWithIdentity).IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identity)
+
+	rsp := resource.UpdateResponse{
+		State: state,
+		Identity: &tfsdk.ResourceIdentity{
+			Schema: identity.IdentitySchema,
+			Raw:    tftypes.NewValue(identity.IdentitySchema.Type().TerraformType(ctx), nil),
+		},
+	}
+	r.Update(ctx, resource.UpdateRequest{
+		Plan:   tfsdk.Plan{Schema: state.Schema, Raw: plan},
+		State:  state,
+		Config: tfsdk.Config{Schema: state.Schema, Raw: object(nil, nil, "21m")},
+	}, &rsp)
+
+	require.False(t, rsp.Diagnostics.HasError(), rsp.Diagnostics)
+	want := object("secret", "foo", "21m")
+	require.True(t, want.Equal(rsp.State.Raw), rsp.State.Raw.String())
+	var prefix types.String
+	require.False(t, rsp.Identity.GetAttribute(ctx, path.Root("token_prefix"), &prefix).HasError())
+	require.Equal(t, "foo", prefix.ValueString())
 }
 
 // A failed refresh saves the updated values, not the prior state or a partial Read.
