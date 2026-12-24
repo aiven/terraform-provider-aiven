@@ -2562,6 +2562,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_integrations": &protocore.Schema{
+				CreateOnly:  true,
 				Description: "Service integrations to specify when creating a service. Not applied after initial service creation.",
 				Items: &protocore.Schema{
 					Properties: map[string]*protocore.Schema{

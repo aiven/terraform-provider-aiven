@@ -92,6 +92,7 @@ func TestRefreshStateCheck(t *testing.T) {
 	cases := []struct {
 		name   string
 		config map[string]any
+		ignore bool
 		read   map[string]any
 		ok     bool
 	}{
@@ -107,6 +108,13 @@ func TestRefreshStateCheck(t *testing.T) {
 			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
 		},
 		{
+			name:   "ignore_changes keeps the planned value",
+			config: map[string]any{"pg_allow_replication": false},
+			ignore: true,
+			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
+			ok:     true,
+		},
+		{
 			name:   "not configured",
 			config: map[string]any{},
 			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
@@ -120,18 +128,28 @@ func TestRefreshStateCheck(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			plan := map[string]any{"project": "p", "service_name": "pg", "username": "u"}
+			if value, ok := tc.config["pg_allow_replication"]; ok {
+				plan["pg_allow_replication"] = value
+			}
+			if tc.ignore {
+				plan["pg_allow_replication"] = true
+			}
 			d, err := protocore.NewData(
 				resourceSchemaInternal(),
 				Resource.IdentityFields,
 				protocore.WithConfig(tc.config, tc.config),
-				protocore.WithPlan(tc.read),
+				protocore.WithPlan(plan),
 			)
 			require.NoError(t, err)
-			err = Resource.RefreshStateCheck(d)
+			err = d.Flatten(tc.read, flattenModifier(t.Context(), nil))
+			if err == nil {
+				err = Resource.RefreshStateCheck(d)
+			}
 			if tc.ok {
 				require.NoError(t, err)
 			} else {
-				require.Error(t, err)
+				require.ErrorIs(t, err, protocore.ErrRefreshStateDesired)
 			}
 		})
 	}
