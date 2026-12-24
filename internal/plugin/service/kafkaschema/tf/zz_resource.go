@@ -88,7 +88,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"timeouts": legacytimeouts.BlockAll(ctx),
 		},
-		MarkdownDescription: "The Kafka Schema resource allows the creation and management of Aiven Kafka Schemas. Schemas with references are hard deleted, while schemas without references are only soft deleted. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
+		MarkdownDescription: "Manages a subject and its schema versions in Aiven for Apache Kafka®.\n\nDestroying this resource soft-deletes the subject. If any live version contains references, the provider also permanently deletes the entire history. The provider blocks replacement in that case, even if the latest version has no references. Register and verify a new subject separately. Check dependencies before removing the old subject. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
 

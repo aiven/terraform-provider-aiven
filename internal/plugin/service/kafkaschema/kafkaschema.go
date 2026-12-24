@@ -11,9 +11,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/crc32"
+	"net/http"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -128,6 +131,18 @@ func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 		return err
 	}
 	if changed {
+		// Registration uses the current policy. A saved plan can still carry
+		// an older override, which the subsequent read would wait for forever.
+		if !d.HasChange("compatibility_level") {
+			subject := d.Get("subject_name").(string)
+			level, err := subjectCompatibility(ctx, client, d.Get("project").(string), d.Get("service_name").(string), subject)
+			if err != nil {
+				return fmt.Errorf("unable to read subject compatibility before registering a version: %w", err)
+			}
+			if string(level) != d.Get("compatibility_level") {
+				return fmt.Errorf("compatibility level changed for subject %q since planning. Create a new plan before registering a version", subject)
+			}
+		}
 		if err := postSchema(ctx, client, d); err != nil {
 			return err
 		}
@@ -280,6 +295,19 @@ func schemaRegistryEnabled(ctx context.Context, client avngen.Client, project, s
 	return svc.UserConfig["schema_registry"] == true, nil
 }
 
+// subjectCompatibility reads only the subject override. An inherited level
+// and an explicit override equal to the global level are distinct in state.
+func subjectCompatibility(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) (kafkaschemaregistry.CompatibilityType, error) {
+	level, err := client.ServiceSchemaRegistrySubjectConfigGet(
+		ctx, project, serviceName, subjectName,
+		kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false),
+	)
+	if avngen.IsNotFound(err) {
+		return "", nil
+	}
+	return level, err
+}
+
 func readView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
@@ -311,19 +339,16 @@ func readView(ctx context.Context, client avngen.Client, d protocore.ResourceDat
 		return err
 	}
 
-	compatibility, err := client.ServiceSchemaRegistrySubjectConfigGet(
-		ctx,
-		project,
-		serviceName,
-		subjectName,
-		kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false),
-	)
-	if err != nil && !avngen.IsNotFound(err) {
+	compatibility, err := subjectCompatibility(ctx, client, project, serviceName, subjectName)
+	if err != nil {
 		return err
 	}
 	// The registry may return the previous level right after setting a new one.
-	if level, ok := d.GetConfigOk("compatibility_level"); ok && level != string(compatibility) {
-		return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", protocore.ErrRefreshStateDesired, subjectName, compatibility, level)
+	// With ignore_changes only the plan reflects the level we actually sent.
+	if _, configured := d.GetConfigOk("compatibility_level"); d.HasPlan() && configured {
+		if level, ok := d.GetOk("compatibility_level"); ok && level != string(compatibility) {
+			return fmt.Errorf("%w: subject %q has compatibility %q, waiting for %q", protocore.ErrRefreshStateDesired, subjectName, compatibility, level)
+		}
 	}
 
 	refs := lo.Map(s.References, func(r kafkaschemaregistry.ReferenceOut, _ int) map[string]any {
@@ -393,7 +418,9 @@ func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 		return err
 	}
 
-	hasReferences, err := hasAnyVersionReferences(ctx, client, project, serviceName, subjectName)
+	hasReferences, err := hasAnyVersionReferences(ctx, client, subjectVersion{
+		Project: project, Service: serviceName, Subject: subjectName,
+	})
 	if err != nil {
 		return err
 	}
@@ -417,18 +444,23 @@ func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 	return nil
 }
 
-func hasAnyVersionReferences(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) (bool, error) {
-	versions, err := client.ServiceSchemaRegistrySubjectVersionsGet(ctx, project, serviceName, subjectName)
-	if avngen.IsNotFound(err) {
+// A delete tolerates versions that have already disappeared. A replacement plan
+// must see the stored version and all listed versions before assuming a soft delete.
+func hasAnyVersionReferences(ctx context.Context, client avngen.Client, source subjectVersion) (bool, error) {
+	versions, err := client.ServiceSchemaRegistrySubjectVersionsGet(ctx, source.Project, source.Service, source.Subject)
+	if source.Version == 0 && avngen.IsNotFound(err) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
+	if source.Version != 0 && !slices.Contains(versions, source.Version) {
+		return false, fmt.Errorf("version %d is missing from the subject history", source.Version)
+	}
 
 	for _, version := range versions {
-		s, err := client.ServiceSchemaRegistrySubjectVersionGet(ctx, project, serviceName, subjectName, version)
-		if avngen.IsNotFound(err) {
+		s, err := client.ServiceSchemaRegistrySubjectVersionGet(ctx, source.Project, source.Service, source.Subject, version)
+		if source.Version == 0 && avngen.IsNotFound(err) {
 			continue
 		}
 		if err != nil {
@@ -475,15 +507,19 @@ func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData)
 			Project: d.GetState("project").(string), Service: d.GetState("service_name").(string),
 			Subject: d.GetState("subject_name").(string), Version: stateVersion.(int),
 		}
+		// Terraform replans Create without prior state, including for -replace
+		// and replace_triggered_by when the configuration itself hasn't changed.
+		source.SchemaHash = sha256.Sum256([]byte(d.GetState("schema").(string)))
+		pending, err := json.Marshal(source)
+		if err != nil {
+			return err
+		}
+		if err := protocore.SetPrivate(ctx, replacementSourceKey, pending); err != nil {
+			return err
+		}
 		if replaceType || d.HasChange("project") || d.HasChange("service_name") || d.HasChange("subject_name") {
-			// Terraform drops prior state and lifts ignore_changes when it replans a replacement.
-			// Validate the actual Create inputs on that pass.
-			source.SchemaHash = sha256.Sum256([]byte(d.GetState("schema").(string)))
-			pending, err := json.Marshal(source)
-			if err != nil {
-				return err
-			}
-			return protocore.SetPrivate(ctx, replacementSourceKey, pending)
+			// Check the actual Create inputs on the next pass, after ignore_changes is lifted.
+			return nil
 		}
 	} else {
 		pending, err := protocore.GetPrivate(ctx, replacementSourceKey)
@@ -515,8 +551,17 @@ func modifyPlan(ctx context.Context, client avngen.Client, d protocore.PlanData)
 	return validateSchemaPlan(ctx, client, d, source, hasVersion, inputsKnown)
 }
 
+// Check the target name before a replacement. Keep existing subjects readable
+// and importable, including names with a literal percent sign.
+var registrationName = regexp.MustCompile(`^[\p{L}\p{N}_./-]+$`)
+
 func validateSchemaPlan(ctx context.Context, client avngen.Client, d protocore.PlanData, source subjectVersion, updating, inputsKnown bool) error {
-	// The API can't check the compatibility of a schema with references,
+	subjectName := d.Get("subject_name").(string)
+	if !updating && source.Version != 0 && !d.IsUnknown("subject_name") && !registrationName.MatchString(subjectName) {
+		return fmt.Errorf("invalid subject name %q for replacement: use letters, numbers, underscores, dots, slashes or hyphens", subjectName)
+	}
+
+	// The compatibility request in our client cannot carry references,
 	// and avro.Parse can't resolve the types they refer to.
 	refs := d.Get("references").([]any)
 	checkPayload := inputsKnown && len(refs) == 0
@@ -529,46 +574,47 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d protocore.P
 		}
 	}
 
-	idUnknown := slices.ContainsFunc([]string{"project", "service_name", "subject_name"}, func(k string) bool {
-		return d.IsUnknown(k)
-	})
-	// Leave plain creates, unknown inputs and references to the API on apply, like SDKv2.
-	if source.Version == 0 || !checkPayload || idUnknown {
+	if source.Version == 0 || updating && !checkPayload {
 		return nil
+	}
+	if !checkPayload {
+		return guardReplacement(ctx, client, source)
 	}
 
 	project := d.Get("project").(string)
 	serviceName := d.Get("service_name").(string)
-	subjectName := d.Get("subject_name").(string)
+	request := &kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{Schema: schemaPayload, SchemaType: schemaType}
 	version := source.Version
 	requireCompatible := true
 	var destinationVersions []int
-	if project != source.Project || serviceName != source.Service || subjectName != source.Subject {
-		versions, err := replacementDestinationVersions(ctx, client, project, serviceName, subjectName)
+	if d.IsUnknown("project") || d.IsUnknown("service_name") || d.IsUnknown("subject_name") {
+		// Terraform can delete the source before the destination is known. Its registry
+		// can already reject an invalid payload, but its policy doesn't govern the move.
+		project, serviceName, subjectName = source.Project, source.Service, source.Subject
+		requireCompatible = false
+	} else if project != source.Project || serviceName != source.Service || subjectName != source.Subject {
+		versions, available, err := replacementDestinationVersions(ctx, client, project, serviceName, subjectName)
 		if err != nil {
 			return err
 		}
-		if len(versions) > 0 {
+		switch {
+		case len(versions) > 0:
 			destinationVersions = versions
 			version = slices.Max(versions)
-		} else {
-			// A free destination has no policy of its own. Check schema validity at the source.
+		case available && (project != source.Project || serviceName != source.Service):
+			if err := validateNewSubject(ctx, client, project, serviceName, subjectName, request); err != nil {
+				return err
+			}
+			return guardReplacement(ctx, client, source)
+		default:
+			// The source can validate a rename or a move to a registry
+			// that Terraform will create during apply.
 			requireCompatible = false
 			project, serviceName, subjectName = source.Project, source.Service, source.Subject
 		}
 	}
 
-	r, err := client.ServiceSchemaRegistryCompatibility(
-		ctx,
-		project,
-		serviceName,
-		subjectName,
-		version,
-		&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
-			Schema:     schemaPayload,
-			SchemaType: schemaType,
-		},
-	)
+	r, err := client.ServiceSchemaRegistryCompatibility(ctx, project, serviceName, subjectName, version, request)
 	if err != nil {
 		enabled, checkErr := schemaRegistryEnabled(ctx, client, project, serviceName)
 		if checkErr != nil {
@@ -580,6 +626,11 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d protocore.P
 		return fmt.Errorf("unable to check schema validity: %w", err)
 	}
 
+	if !updating {
+		if err := guardReplacement(ctx, client, source); err != nil {
+			return err
+		}
+	}
 	if requireCompatible && !r.IsCompatible {
 		if len(destinationVersions) > 1 {
 			found, err := hasRegisteredSchema(ctx, client, d, schemaType, destinationVersions, source)
@@ -597,30 +648,58 @@ func validateSchemaPlan(ctx context.Context, client avngen.Client, d protocore.P
 	return nil
 }
 
-func replacementDestinationVersions(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) ([]int, error) {
+// An older version with references makes deleting the entire subject permanent,
+// even if the current version has none. A compatible destination cannot preserve it.
+func guardReplacement(ctx context.Context, client avngen.Client, source subjectVersion) error {
+	permanent, err := hasAnyVersionReferences(ctx, client, source)
+	if err != nil {
+		return fmt.Errorf("cannot verify the history of subject %q before replacement, retry the plan: %w", source.Subject, err)
+	}
+	if permanent {
+		return fmt.Errorf("replacing subject %q would permanently delete its history because a version has references. "+
+			"Register and verify the new subject separately. Review dependencies before explicitly deleting the old subject", source.Subject)
+	}
+	return nil
+}
+
+// Check the payload in the destination registry. A new subject has no version 1.
+// Propagate all other errors, including a missing service or registry.
+func validateNewSubject(ctx context.Context, client avngen.Client, project, serviceName, subjectName string, request *kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn) error {
+	_, err := client.ServiceSchemaRegistryCompatibility(ctx, project, serviceName, subjectName, 1, request)
+	if err == nil {
+		return fmt.Errorf("versions of destination subject %q changed, retry the plan", subjectName)
+	}
+	if e, ok := errors.AsType[avngen.Error](err); ok && e.Status == http.StatusNotFound && e.Message == "Version 1 not found." {
+		return nil
+	}
+	return fmt.Errorf("unable to validate schema at destination %s/%s/%s: %w", project, serviceName, subjectName, err)
+}
+
+// The second result distinguishes an empty subject from an unavailable registry.
+func replacementDestinationVersions(ctx context.Context, client avngen.Client, project, serviceName, subjectName string) ([]int, bool, error) {
 	versions, err := client.ServiceSchemaRegistrySubjectVersionsGet(ctx, project, serviceName, subjectName)
 	if err != nil && !avngen.IsNotFound(err) {
-		return nil, fmt.Errorf("unable to read versions of destination subject %q: %w", subjectName, err)
+		return nil, false, fmt.Errorf("unable to read versions of destination subject %q: %w", subjectName, err)
 	}
 	if len(versions) > 0 {
-		return versions, nil
+		return versions, true, nil
 	}
 	// A 404 can also mean a missing registry or an existing subject whose versions are not yet visible.
 	subjects, err := client.ServiceSchemaRegistrySubjects(ctx, project, serviceName)
 	if err != nil {
 		// The service or its registry may be created or enabled later in the same apply.
 		if avngen.IsNotFound(err) {
-			return nil, nil
+			return nil, false, nil
 		}
 		if enabled, checkErr := schemaRegistryEnabled(ctx, client, project, serviceName); checkErr == nil && !enabled {
-			return nil, nil
+			return nil, false, nil
 		}
-		return nil, fmt.Errorf("unable to read destination registry %q in project %q: %w", serviceName, project, err)
+		return nil, false, fmt.Errorf("unable to read destination registry %q in project %q: %w", serviceName, project, err)
 	}
 	if slices.Contains(subjects, subjectName) {
-		return nil, fmt.Errorf("versions of destination subject %q are not yet visible, retry the plan", subjectName)
+		return nil, false, fmt.Errorf("versions of destination subject %q are not yet visible, retry the plan", subjectName)
 	}
-	return nil, nil
+	return nil, true, nil
 }
 
 // Registration reuses a schema already in the destination history even if it is

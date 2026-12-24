@@ -54,6 +54,9 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 }
 
 func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
+	if !d.HasChange("compatibility_level") {
+		return protocore.ErrNoChanges
+	}
 	return putCompatibilityLevel(ctx, client, d)
 }
 
