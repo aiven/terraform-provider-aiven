@@ -27,6 +27,7 @@ func (d *fakeData) Set(key string, value any) error { d.values[key] = value; ret
 func (d *fakeData) ID() string                      { return d.id }
 func (d *fakeData) SetID(parts ...string) error     { d.id = strings.Join(parts, "/"); return nil }
 func (d *fakeData) Schema() *Schema                 { return nil }
+func (d *fakeData) IsUnchanged() bool               { return false }
 
 func TestSplitID(t *testing.T) {
 	fields, optional := []string{"foo", "bar", "baz"}, []string{"bar", "baz"}
