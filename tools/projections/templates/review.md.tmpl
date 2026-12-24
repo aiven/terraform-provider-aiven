@@ -1,0 +1,55 @@
+{{with .Summary -}}
+{{template "summary.md.tmpl" .}}
+{{end -}}
+{{if and .Summary (not .Diagrams) -}}
+<details>
+<summary>All script expectations{{if .Runs}} and local API requests{{end}}</summary>
+
+{{end -}}
+## Terraform script expectations
+
+{{range .Changes -}}
+### {{cell .File}}
+
+{{with .Rows -}}
+| Step | Before | After |
+| --- | --- | --- |
+{{range . -}}
+| {{cell .Title}} | {{cell .Before}} | {{cell .After}} |
+{{end}}
+{{end -}}
+{{if .Reordered -}}
+{{if $.Diagrams -}}
+```mermaid
+flowchart TB
+{{range .Flows -}}
+{{if .Steps}}  subgraph {{.Side}}
+{{$side := .Side -}}
+{{range $i, $step := .Steps}}    {{$side}}{{inc $i}}["{{inc $i}}. {{label .Data.Command}}<br/>{{label .Data.Title}}"]
+{{if $i}}    {{$side}}{{$i}} --> {{$side}}{{inc $i}}
+{{end -}}
+{{end}}  end
+{{end -}}
+{{end -}}
+```
+
+{{else -}}
+Command sequence changed ({{len .Before}} → {{len .After}} steps).
+
+{{end -}}
+{{end -}}
+{{else -}}
+Recorded Markdown expectations are unchanged.{{if not .Runs}} No local runs were compared.{{end}}
+
+{{end -}}
+{{if and .Runs (not .Summary) (not .Diagrams) -}}
+<details>
+<summary>Local API requests{{with .ChangedSequences}} · {{.}} step{{if ne . 1}}s{{end}} with a different sequence{{end}}</summary>
+
+{{end -}}
+{{if .ShowRuns -}}
+{{template "requests.md.tmpl" .}}
+{{- end -}}
+{{if and (or .Summary .Runs) (not .Diagrams)}}
+</details>
+{{end -}}

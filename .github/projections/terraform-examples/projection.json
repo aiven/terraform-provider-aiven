@@ -1,0 +1,12 @@
+{
+  "id": "terraform-examples",
+  "title": "Terraform examples · Azure Private Link and Kafka schema",
+  "extractor": "terraform-modules",
+  "inputs": {
+    "include": [
+      "examples/resources/aiven_azure_privatelink_connection_approval/resource.tf",
+      "examples/resources/aiven_kafka_schema/resource.tf"
+    ]
+  },
+  "renderer": "infrastructure"
+}
