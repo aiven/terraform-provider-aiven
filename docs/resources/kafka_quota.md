@@ -35,8 +35,8 @@ resource "aiven_kafka" "example_kafka" {
 
 ### Required
 
-- `project` (String) Project name. Changing this property forces recreation of the resource.
-- `service_name` (String) Service name. Changing this property forces recreation of the resource.
+- `project` (String) Project name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.
+- `service_name` (String) Service name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.
 
 ### Optional
 

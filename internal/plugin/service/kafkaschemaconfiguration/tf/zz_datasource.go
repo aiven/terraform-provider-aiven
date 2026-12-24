@@ -8,9 +8,11 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschemaconfiguration"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -27,10 +29,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name.",
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": timeouts.Block(ctx)},

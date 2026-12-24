@@ -480,8 +480,8 @@ schema:
     enumExclude: [val3]            # Removes values from the OpenAPI enum; each must be in it
     minimum: 1
     maximum: 100
-    format: uuid|cidr|ipv4|ipv4-cidr # String validator, see Formats
-    example: value                 # Doc example; ignored with a declared format
+    format: aiven-name|uuid|cidr|ipv4|ipv4-cidr # String validator, see Formats
+    example: value                 # Used unless the declared format supplies its own example
     conflictsWith: [other_field]
     exactlyOneOf: [field_a, field_b]
     atLeastOneOf: [field_a, field_b]
@@ -537,7 +537,9 @@ addresses, and rejects IPv6 and CIDR notation. Prefer the API's `format` over a 
 When unset, the format is guessed: `uuid` for fields named `uuid`, `cidr` for fields named `*cidr*`, `ipv4-cidr` when
 such a field also has `maxLength: 18`. A guessed format keeps the field's own example and only fills in a missing one;
 declare it to replace a bad one.
-Any format replaces the length validators and hints. Validators apply to scalar strings only, not list or set items.
+Use `format: aiven-name` explicitly for project and service references that require a non-empty name
+containing only ASCII letters, digits, hyphens and underscores. It keeps field examples, length limits and hints.
+The UUID and network formats replace length validators and hints. Validators apply to scalar strings only, not list or set items.
 
 **Item enums**: an `enum` on the items of a scalar list or set validates each item, e.g.
 `listvalidator.ValueStringsAre(stringvalidator.OneOf(...))`. Other item constraints are not validated.

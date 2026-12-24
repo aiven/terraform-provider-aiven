@@ -15,9 +15,16 @@ type stringFormatSpec struct {
 	hint       string         // doc hint, skipped when the description matches documented
 	documented *regexp.Regexp // matches descriptions that already explain the format
 	example    string         // wins over spec examples when the format is declared
+	keepLength bool           // the format constrains characters independently of length
 }
 
 var stringFormats = map[StringFormat]stringFormatSpec{
+	StringFormatAivenName: {
+		validator:  "AivenName",
+		hint:       "Must be non-empty and contain only ASCII letters, digits, hyphens and underscores.",
+		documented: regexp.MustCompile(`(?i)ASCII letters, digits, hyphens and underscores`),
+		keepLength: true,
+	},
 	StringFormatCIDR: {
 		validator:  "CIDR",
 		hint:       "Must be a valid CIDR block, for example `10.0.0.0/24`.",
@@ -66,10 +73,10 @@ const (
 	ipv4CIDRMaxLength = len("255.255.255.255/32")
 )
 
-// hasStringFormat reports whether the item gets a format validator, which supersedes length limits.
-func hasStringFormat(item *Item) bool {
-	_, ok := stringFormats[itemFormat(item)]
-	return ok
+// Keep generated length validators and their documentation in sync.
+func useStringLength(item *Item) bool {
+	f, ok := stringFormats[itemFormat(item)]
+	return item.Type == SchemaTypeString && (!ok || f.keepLength)
 }
 
 func genValidators(def *Definition, entity entityType, item *Item) ([]jen.Code, error) {
@@ -92,7 +99,7 @@ func genValidators(def *Definition, entity entityType, item *Item) ([]jen.Code, 
 	// Length constraints only exist on stringvalidator; guard by type so that a
 	// scalar field overridden to an array/set (which may carry a stray maxLength)
 	// does not emit a non-existent setvalidator.Length* call.
-	if item.Type == SchemaTypeString && !hasStringFormat(item) {
+	if useStringLength(item) {
 		switch {
 		case item.MinLength > 0 && item.MaxLength > 0:
 			codes = append(codes, jen.Qual(pkg, "LengthBetween").Call(jen.Lit(item.MinLength), jen.Lit(item.MaxLength)))
