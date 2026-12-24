@@ -47,7 +47,7 @@ import (
 //	| Set items: the same configured fields                | no diff                   | nothing             | kept       |
 //	| Items: another item changes                          | each item as above        | the whole list      | replaced   |
 //	| Set items: another order                             | no diff                   | nothing             | kept       |
-//	| List items: another order                            | matched by index          | the whole list      | replaced   |
+//	| List items: another order                            | check required fields     | the whole list      | replaced   |
 //	| Create                                               | the config                | the config          | the config |
 //
 // The item rows are this modifier's, the others are the plan of Terraform with UserConfigChanges,
@@ -55,7 +55,8 @@ import (
 // SDKv2 stored zero, i.e., "", 0, false or [], or the API default, see protocore.Schema.Default, for an unset field of an item:
 // the plan keeps it to avoid a diff, and an update sends it, which the API may reject, e.g., 0 below a minimum.
 // Any other removed field is unknown, not null: the API might set a default.
-// A list item gets the state at its index. A set item gets the first state item with its known configured scalars,
+// A list item gets the state at its index, only its API defaults if the required scalars differ.
+// A set item gets the first state item with its known configured scalars,
 // preferably without a removed field other than an unset one; nested collections don't count. With an unknown scalar, it might get
 // any state item at apply, or none, so its removed fields are unknown.
 // The nested plan modifiers can't do it: the framework matches the set items of the config, plan and state by index.
@@ -119,7 +120,7 @@ func (m userConfigItemsPlanModifier) schemaAt(p path.Path) *protocore.Schema {
 }
 
 // planItem plans a config value of a list item with its state, see UserConfigItemsPlanModifier.
-// The state is nil or null for a new item, and unknown for a set item that can't be matched until apply.
+// The state is nil or null for a new item, and unknown for an item that can't be matched until apply.
 func planItem(ctx context.Context, config, state attr.Value, sch *protocore.Schema) (attr.Value, diag.Diagnostics) {
 	if config.IsNull() || config.IsUnknown() {
 		return config, nil
@@ -177,7 +178,7 @@ func planItem(ctx context.Context, config, state attr.Value, sch *protocore.Sche
 			case unknownState:
 				st = unknownOf(ctx, v)
 			case i < len(states):
-				st = states[i]
+				st = listItemState(ctx, v, states[i], sch.Items)
 			}
 			var d diag.Diagnostics
 			items[i], d = planItem(ctx, v, st, sch.Items)
@@ -256,12 +257,52 @@ func planItem(ctx context.Context, config, state attr.Value, sch *protocore.Sche
 	return config, nil
 }
 
+// A list update can move an item into another's slot, or change its required scalars, e.g., a Kafka table's name.
+// Then the item keeps only the API defaults of the state: another value, e.g., acks = 0, may not be its own.
+func listItemState(ctx context.Context, config, state attr.Value, sch *protocore.Schema) attr.Value {
+	item, ok := config.(basetypes.ObjectValue)
+	old, isObject := state.(basetypes.ObjectValue)
+	if !ok || !isObject || old.IsNull() || old.IsUnknown() || sch == nil {
+		return state
+	}
+
+	changed := false
+	for name, value := range item.Attributes() {
+		p := sch.Properties[name]
+		if p == nil || !p.Required || !p.Type.IsPrimitive() || value.Equal(old.Attributes()[name]) {
+			continue
+		}
+		if value.IsUnknown() {
+			return unknownOf(ctx, config)
+		}
+		changed = true
+	}
+	if !changed {
+		return state
+	}
+
+	attrs := maps.Clone(old.Attributes())
+	for k, v := range attrs {
+		if isDefault(sch.Properties[k], v) {
+			continue
+		}
+		t := v.Type(ctx)
+		null, err := t.ValueFromTerraform(ctx, tftypes.NewValue(t.TerraformType(ctx), nil))
+		if err != nil {
+			return nil
+		}
+		attrs[k] = null
+	}
+	return types.ObjectValueMust(old.AttributeTypes(ctx), attrs)
+}
+
 // isUnset tells if the state value of an item field is one an update without the field leaves:
 // zero, or the API default, e.g., auto_offset_reset = "earliest". SDKv2 stored either for an unset field.
 func isUnset(sch *protocore.Schema, v attr.Value) bool {
-	if isZeroValue(v) {
-		return true
-	}
+	return isZeroValue(v) || isDefault(sch, v)
+}
+
+func isDefault(sch *protocore.Schema, v attr.Value) bool {
 	if v.IsNull() || v.IsUnknown() {
 		return false
 	}
