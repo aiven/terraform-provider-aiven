@@ -32,3 +32,9 @@ different resources.
 Services get updates: the API retires old versions and moves its default, e.g. next month. Do flag a script that sets
 a service's version, e.g. `grafana_version` or `pg_version`, without testing it, or records the default as a value,
 e.g. `grafana_version = "13"`, instead of `<set>`. It passes today and fails at the next release.
+
+## The changelog describes the upgrade
+
+Users read a changelog entry as a change from the latest release. Do flag an entry for a change to something no release
+has yet, e.g. a fix to a field added after the last tag: users never had the old behavior. See
+[CONTRIBUTING.md — Changelog](CONTRIBUTING.md#changelog).

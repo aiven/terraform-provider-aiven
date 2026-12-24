@@ -73,70 +73,74 @@ func TestUserConfigDescription(t *testing.T) {
 func TestKeepUserConfigState(t *testing.T) {
 	t.Parallel()
 
-	falseOverride := new(false)
-	root := &Item{
-		Name: "root",
-		Type: SchemaTypeObject,
-		Properties: map[string]*Item{
-			"outside": {Name: "outside", Type: SchemaTypeString},
-		},
-	}
-	variant := &Item{
-		Name:           "datadog_user_config",
-		Type:           SchemaTypeObject,
-		UserConfigType: "datadog",
-		Parent:         root,
-		Properties: map[string]*Item{
-			"computed_optional": {
-				Name:     "computed_optional",
-				Type:     SchemaTypeString,
-				Computed: true,
-			},
-			"required": {
-				Name:     "required",
-				Type:     SchemaTypeString,
-				Required: true,
-			},
-			"plain": {
-				Name: "plain",
-				Type: SchemaTypeString,
-			},
-			"explicit_false": {
-				Name:                       "explicit_false",
-				Type:                       SchemaTypeString,
-				Computed:                   true,
-				OverrideUseStateForUnknown: falseOverride,
-			},
-			"ip_filter_string": {
-				Name:          "ip_filter_string",
-				Type:          SchemaTypeString,
-				Computed:      true,
-				ConflictsWith: []string{"ip_filter"},
-			},
-		},
-	}
-	root.Properties["datadog_user_config"] = variant
-	for _, item := range variant.Properties {
-		item.Parent = variant
-	}
-	root.Properties["outside"].Parent = root
+	t.Run("O7: user config options use the state for unknown, except list items and conflicting ones", func(t *testing.T) {
+		t.Parallel()
 
-	tables := &Item{Name: "tables", Type: SchemaTypeArrayOrdered, Computed: true, Parent: variant}
-	tables.Items = &Item{Type: SchemaTypeObject, Parent: tables}
-	tableOption := &Item{Name: "auto_offset_reset", Type: SchemaTypeString, Computed: true, Parent: tables.Items}
-	tables.Items.Properties = map[string]*Item{"auto_offset_reset": tableOption}
-	variant.Properties["tables"] = tables
+		falseOverride := new(false)
+		root := &Item{
+			Name: "root",
+			Type: SchemaTypeObject,
+			Properties: map[string]*Item{
+				"outside": {Name: "outside", Type: SchemaTypeString},
+			},
+		}
+		variant := &Item{
+			Name:           "datadog_user_config",
+			Type:           SchemaTypeObject,
+			UserConfigType: "datadog",
+			Parent:         root,
+			Properties: map[string]*Item{
+				"computed_optional": {
+					Name:     "computed_optional",
+					Type:     SchemaTypeString,
+					Computed: true,
+				},
+				"required": {
+					Name:     "required",
+					Type:     SchemaTypeString,
+					Required: true,
+				},
+				"plain": {
+					Name: "plain",
+					Type: SchemaTypeString,
+				},
+				"explicit_false": {
+					Name:                       "explicit_false",
+					Type:                       SchemaTypeString,
+					Computed:                   true,
+					OverrideUseStateForUnknown: falseOverride,
+				},
+				"ip_filter_string": {
+					Name:          "ip_filter_string",
+					Type:          SchemaTypeString,
+					Computed:      true,
+					ConflictsWith: []string{"ip_filter"},
+				},
+			},
+		}
+		root.Properties["datadog_user_config"] = variant
+		for _, item := range variant.Properties {
+			item.Parent = variant
+		}
+		root.Properties["outside"].Parent = root
 
-	keepUserConfigState(root)
+		tables := &Item{Name: "tables", Type: SchemaTypeArrayOrdered, Computed: true, Parent: variant}
+		tables.Items = &Item{Type: SchemaTypeObject, Parent: tables}
+		tableOption := &Item{Name: "auto_offset_reset", Type: SchemaTypeString, Computed: true, Parent: tables.Items}
+		tables.Items.Properties = map[string]*Item{"auto_offset_reset": tableOption}
+		variant.Properties["tables"] = tables
 
-	require.NotNil(t, variant.Properties["computed_optional"].OverrideUseStateForUnknown)
-	assert.True(t, *variant.Properties["computed_optional"].OverrideUseStateForUnknown)
-	assert.Nil(t, variant.Properties["required"].OverrideUseStateForUnknown)
-	assert.Nil(t, variant.Properties["plain"].OverrideUseStateForUnknown)
-	assert.Same(t, falseOverride, variant.Properties["explicit_false"].OverrideUseStateForUnknown)
-	assert.Nil(t, variant.Properties["ip_filter_string"].OverrideUseStateForUnknown)
-	assert.Nil(t, root.Properties["outside"].OverrideUseStateForUnknown)
-	assert.Nil(t, tableOption.OverrideUseStateForUnknown, "list items are matched by index")
+		keepUserConfigState(root)
+
+		require.NotNil(t, variant.Properties["computed_optional"].OverrideUseStateForUnknown)
+		assert.True(t, *variant.Properties["computed_optional"].OverrideUseStateForUnknown)
+		assert.Nil(t, variant.Properties["required"].OverrideUseStateForUnknown)
+		assert.Nil(t, variant.Properties["plain"].OverrideUseStateForUnknown)
+		assert.Same(t, falseOverride, variant.Properties["explicit_false"].OverrideUseStateForUnknown)
+		assert.Nil(t, variant.Properties["ip_filter_string"].OverrideUseStateForUnknown)
+		assert.Nil(t, root.Properties["outside"].OverrideUseStateForUnknown)
+		assert.Nil(t, tableOption.OverrideUseStateForUnknown, "list items are matched by index")
+	})
 }
 
 func TestRequiredUserConfigTypes(t *testing.T) {

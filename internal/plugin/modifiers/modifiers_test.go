@@ -447,7 +447,7 @@ func TestFlattenUserConfig(t *testing.T) {
 		require.Equal(t, map[string]any{}, dto["datadog_user_config"])
 	})
 
-	t.Run("resource keeps the options set in each list object", func(t *testing.T) {
+	t.Run("I13: resource keeps the options set in each list object", func(t *testing.T) {
 		t.Parallel()
 		d, err := protocore.NewData(userConfigTestSchema(), nil, protocore.WithDeclaredOnly(), protocore.WithPlan(map[string]any{
 			"endpoint_type": "datadog",
@@ -591,6 +591,15 @@ func TestKeepSetValues(t *testing.T) {
 		assert.False(t, ok)
 	})
 
+	t.Run("I14: set objects are kept whole", func(t *testing.T) {
+		t.Parallel()
+		objects := userConfigTestSchema().Properties["rsyslog_user_config"].Items.Properties["ip_filter_object"]
+		office := map[string]any{"network": "10.0.0.0/8", "description": "office"}
+		got, ok := keepSetValues(objects, []any{office}, []any{map[string]any{"network": "10.0.0.0/8"}}, false)
+		require.True(t, ok)
+		assert.Equal(t, []any{office}, got)
+	})
+
 	t.Run("list objects without a known one are dropped", func(t *testing.T) {
 		t.Parallel()
 		tables := sch.Items.Properties["tables"]
@@ -602,7 +611,7 @@ func TestKeepSetValues(t *testing.T) {
 		assert.Equal(t, []any{map[string]any{"name": "foo"}}, got)
 	})
 
-	t.Run("grow keeps the list objects added outside of Terraform", func(t *testing.T) {
+	t.Run("I15: grow keeps the list objects added outside of Terraform", func(t *testing.T) {
 		t.Parallel()
 		tables := sch.Items.Properties["tables"]
 		topic := map[string]any{"name": "t2", "partition": 1}
@@ -615,6 +624,15 @@ func TestKeepSetValues(t *testing.T) {
 			map[string]any{"name": "foo", "topics": []any{map[string]any{"name": "t1"}, topic}},
 			map[string]any{"name": "bar", "auto_offset_reset": "earliest"},
 		}, got)
+	})
+
+	t.Run("I16: grow drops the list objects removed outside of Terraform", func(t *testing.T) {
+		t.Parallel()
+		tables := sch.Items.Properties["tables"]
+		known := []any{map[string]any{"name": "foo"}, map[string]any{"name": "bar"}}
+		got, ok := keepSetValues(tables, []any{map[string]any{"name": "foo", "auto_offset_reset": "earliest"}}, known, true)
+		require.True(t, ok)
+		assert.Equal(t, []any{map[string]any{"name": "foo"}}, got)
 	})
 
 	t.Run("grow keeps an empty list empty", func(t *testing.T) {
@@ -695,8 +713,8 @@ func TestCheckIPFilterPurge(t *testing.T) {
 	}{
 		{name: "no ip_filter", config: map[string]any{}},
 		{name: "networks", config: map[string]any{"ip_filter": []any{"10.0.0.0/8"}}},
-		{name: "empty list", config: map[string]any{"ip_filter": []any{}}, wantErr: true},
-		{name: "empty list allowed", config: map[string]any{"ip_filter": []any{}}, allow: true},
+		{name: "F3: empty list blocked without env", config: map[string]any{"ip_filter": []any{}}, wantErr: true},
+		{name: "F3: empty list allowed with env", config: map[string]any{"ip_filter": []any{}}, allow: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
