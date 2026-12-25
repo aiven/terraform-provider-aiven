@@ -687,6 +687,19 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 					}},
 				},
 			},
+			"opensearch_cross_cluster_replication_user_config": schema.ListNestedBlock{
+				MarkdownDescription: "OpensearchCrossClusterReplication user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
+					"cluster_alias": schema.StringAttribute{
+						Computed:            true,
+						MarkdownDescription: "The alias under which the leader cluster is known to the follower cluster for cross-cluster replication. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Can only be set when creating the integration. Example: `kafka-abc`.",
+					},
+					"ops_batch_size": schema.Int64Attribute{
+						Computed:            true,
+						MarkdownDescription: "The maximum number of operations the follower cluster fetches from the leader cluster in a single replication request. Applies to all replicated indices of the follower. When not set, the OpenSearch default is used. Example: `5000`.",
+					},
+				}},
+			},
 			"prometheus_user_config": schema.ListNestedBlock{
 				MarkdownDescription: "Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
 				NestedObject: schema.NestedBlockObject{Blocks: map[string]schema.Block{"source_mysql": schema.ListNestedBlock{

@@ -81,6 +81,7 @@ resource "aiven_service_integration" "autoscaler_integration" {
 - `kafka_mirrormaker_user_config` (Block List, Max: 1) KafkaMirrormaker user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--kafka_mirrormaker_user_config))
 - `logs_user_config` (Block List, Max: 1) Logs user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--logs_user_config))
 - `metrics_user_config` (Block List, Max: 1) Metrics user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--metrics_user_config))
+- `opensearch_cross_cluster_replication_user_config` (Block List, Max: 1) OpensearchCrossClusterReplication user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--opensearch_cross_cluster_replication_user_config))
 - `prometheus_user_config` (Block List, Max: 1) Prometheus user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--prometheus_user_config))
 - `rsyslog_user_config` (Block List, Max: 1) Rsyslog user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later (see [below for nested schema](#nestedblock--rsyslog_user_config))
 - `source_endpoint_id` (String) Integration source endpoint ID. The field conflicts with `source_service_name`. Maximum length: `100`. Must match pattern: `^[a-zA-Z0-9_-]*/[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.
@@ -445,6 +446,15 @@ Optional:
 - `perf_events_statements_time_limit` (Number) Only include `perf_events_statements` whose last seen is less than this many seconds. Value must be between `1` and `2592000`. Example: `86400`.
 
 
+
+
+<a id="nestedblock--opensearch_cross_cluster_replication_user_config"></a>
+### Nested Schema for `opensearch_cross_cluster_replication_user_config`
+
+Optional:
+
+- `cluster_alias` (String) The alias under which the leader cluster is known to the follower cluster for cross-cluster replication. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Can only be set when creating the integration. Maximum length: `128`. Must match pattern: `^[a-zA-Z0-9_.-]+$`. Example: `kafka-abc`.
+- `ops_batch_size` (Number) The maximum number of operations the follower cluster fetches from the leader cluster in a single replication request. Applies to all replicated indices of the follower. When not set, the OpenSearch default is used. Value must be between `16` and `2147483647`. Example: `5000`.
 
 
 <a id="nestedblock--prometheus_user_config"></a>
