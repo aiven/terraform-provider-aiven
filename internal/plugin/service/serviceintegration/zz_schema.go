@@ -996,6 +996,28 @@ func datasourceSchemaInternal() *protocore.Schema {
 				},
 				Type: protocore.SchemaTypeList,
 			},
+			"opensearch_cross_cluster_replication_user_config": &protocore.Schema{
+				Computed:    true,
+				Description: "OpensearchCrossClusterReplication user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:    true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Properties: map[string]*protocore.Schema{
+						"cluster_alias": &protocore.Schema{
+							Computed:    true,
+							Description: "The alias under which the leader cluster is known to the follower cluster for cross-cluster replication. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Can only be set when creating the integration. Example: `kafka-abc`.",
+							Type:        protocore.SchemaTypeString,
+						},
+						"ops_batch_size": &protocore.Schema{
+							Computed:    true,
+							Description: "The maximum number of operations the follower cluster fetches from the leader cluster in a single replication request. Applies to all replicated indices of the follower. When not set, the OpenSearch default is used. Example: `5000`.",
+							Type:        protocore.SchemaTypeInt,
+						},
+					},
+					Type: protocore.SchemaTypeObject,
+				},
+				Type: protocore.SchemaTypeList,
+			},
 			"project": &protocore.Schema{
 				Description: "Project name.",
 				Type:        protocore.SchemaTypeString,
@@ -2224,6 +2246,30 @@ func resourceSchemaInternal() *protocore.Schema {
 							Computed:    true,
 							Description: "Name of the user used to write metrics. Only affects PostgreSQL destinations. Defaults to `metrics_writer`. Note that this must be the same for all metrics integrations that write data to the same PostgreSQL service. Maximum length: `40`. Must match pattern: `^[_A-Za-z0-9][-._A-Za-z0-9]{0,39}$`.",
 							Type:        protocore.SchemaTypeString,
+						},
+					},
+					Type: protocore.SchemaTypeObject,
+				},
+				Type: protocore.SchemaTypeList,
+			},
+			"opensearch_cross_cluster_replication_user_config": &protocore.Schema{
+				Computed:     true,
+				Description:  "OpensearchCrossClusterReplication user configurable settings. **Warning:** There's no way to reset advanced configuration options to default. Options that you add cannot be removed later.",
+				IsObject:     true,
+				IsUserConfig: true,
+				Items: &protocore.Schema{
+					Computed: true,
+					Properties: map[string]*protocore.Schema{
+						"cluster_alias": &protocore.Schema{
+							Computed:    true,
+							Description: "The alias under which the leader cluster is known to the follower cluster for cross-cluster replication. Can contain the following symbols: ASCII alphanumerics, `.`, `_`, and `-`. Can only be set when creating the integration. Maximum length: `128`. Must match pattern: `^[a-zA-Z0-9_.-]+$`. Example: `kafka-abc`.",
+							Type:        protocore.SchemaTypeString,
+						},
+						"ops_batch_size": &protocore.Schema{
+							Computed:       true,
+							Description:    "The maximum number of operations the follower cluster fetches from the leader cluster in a single replication request. Applies to all replicated indices of the follower. When not set, the OpenSearch default is used. Value must be between `16` and `2147483647`. Example: `5000`.",
+							Type:           protocore.SchemaTypeInt,
+							ZeroNotAllowed: true,
 						},
 					},
 					Type: protocore.SchemaTypeObject,
