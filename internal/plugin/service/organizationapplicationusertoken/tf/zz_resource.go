@@ -60,6 +60,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"full_token": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Full Token.",
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Sensitive:           true,
 			},
 			"id": schema.StringAttribute{
@@ -111,6 +112,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			"token_prefix": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "First characters of the actual token value. Full value is only exposed after creation. This value is used when updating or revoking tokens. Note that the value may contain /, + and = characters and must be URL encoded when used (/ =&gt; %2F, + =&gt; %2B, = =&gt; %3D).",
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"user_id": schema.StringAttribute{
 				MarkdownDescription: "User ID. Changing this property forces recreation of the resource.",

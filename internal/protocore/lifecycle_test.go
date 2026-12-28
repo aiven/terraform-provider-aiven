@@ -770,6 +770,73 @@ func TestLifecycleUpdate(t *testing.T) {
 		require.Equal(t, 1, rec.calls)
 	})
 
+	t.Run("nothing but the timeouts changed", func(t *testing.T) {
+		t.Parallel()
+
+		for _, tt := range []struct {
+			name       string
+			protection bool // the planned termination_protection, false in the state
+			hasUpdate  bool
+			updates    int
+			reads      int
+		}{
+			{name: "nil Update skips the refresh"},
+			{name: "nil Update refreshes when a virtual field changed too", protection: true, reads: 1},
+			// The view decides: it may fix a drift that the plan doesn't show.
+			{name: "Update still runs", hasUpdate: true, updates: 1, reads: 1},
+		} {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				schema := timeoutsTestSchema()
+				schema.Properties["termination_protection"] = &Schema{Type: SchemaTypeBool}
+				schema.Properties["token"] = &Schema{Type: SchemaTypeString, Computed: true}
+
+				updates, reads := 0, 0
+				r := &Resource{
+					TypeName: lifecycleTestTypeName(t),
+					Schema:   schema,
+					Read: func(context.Context, avngen.Client, ResourceData) error {
+						reads++
+						return nil
+					},
+					RefreshState: fastRefreshState(),
+				}
+				if tt.hasUpdate {
+					r.Update = func(context.Context, avngen.Client, ResourceData) error {
+						updates++
+						return nil
+					}
+				}
+				h := newTestHub(t, r)
+
+				// The plan has no token: it's unknown until apply.
+				d, err := r.NewData(
+					WithState(map[string]any{
+						"id":                     "foo",
+						"token":                  "secret",
+						"termination_protection": false,
+						"timeouts":               map[string]any{"update": "20m"},
+					}),
+					WithPlan(map[string]any{
+						"id":                     "foo",
+						"termination_protection": tt.protection,
+						"timeouts":               map[string]any{"update": "21m"},
+					}),
+				)
+				require.NoError(t, err)
+
+				rec := &checkpointRecorder{}
+				changed, err := h.Update(t.Context(), r, d, rec.checkpoint(d))
+				require.NoError(t, err)
+				require.Equal(t, tt.reads > 0, changed)
+				require.Equal(t, tt.updates, updates)
+				require.Equal(t, tt.reads, reads)
+				require.Equal(t, tt.reads, rec.calls, "saves only before a refresh")
+			})
+		}
+	})
+
 	t.Run("refresh failure returns KindRefreshFailed after one save", func(t *testing.T) {
 		t.Parallel()
 

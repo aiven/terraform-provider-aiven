@@ -447,7 +447,7 @@ func (d *Data) SetUnknown(keys ...string) error {
 }
 
 // Expand converts the plan to Request.
-// On update, returns ErrNoChanges when the plan changes nothing but the timeouts, see isUnchanged.
+// On update, returns ErrNoChanges when the plan changes nothing but the timeouts, see IsUnchanged.
 // It doesn't run the modifiers then: they may look up the values in the API.
 // A changed field outside the request still counts, e.g., password_wo_version, which triggers a password reset.
 // The write-only values aren't in the plan: their version fields trigger the update.
@@ -456,7 +456,7 @@ func (d *Data) Expand(out any, modifiers ...MapModifier) error {
 	if d.plan == nil {
 		return fmt.Errorf("no plan provided")
 	}
-	if d.isUnchanged() {
+	if d.IsUnchanged() {
 		return ErrNoChanges
 	}
 
@@ -539,10 +539,10 @@ func flattenHoisted(sch *Schema, dto map[string]any) {
 	}
 }
 
-// isUnchanged tells if the plan matches the state, apart from the timeouts, the computed fields the plan doesn't set,
+// IsUnchanged tells if the plan matches the state, apart from the timeouts, the computed fields the plan doesn't set,
 // e.g., unknown until apply or a removed block, and the fields Expand doesn't send: the create-only ones,
 // and the user config options, see UserConfigChanges.
-func (d *Data) isUnchanged() bool {
+func (d *Data) IsUnchanged() bool {
 	if d.state == nil {
 		return false
 	}

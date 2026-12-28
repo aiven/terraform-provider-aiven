@@ -1420,6 +1420,15 @@ func recalcDeep(def *Definition, item *Item) error {
 		item.Computed = true
 	}
 
+	// A computed value the operations can't change keeps its state: an identity field that Update doesn't send,
+	// e.g., "token_prefix", or a value only Create returns, e.g., "full_token". An enum there is likely a status,
+	// which changes on its own.
+	if item.IsRootProperty() && item.Computed && !item.Optional && !item.Required &&
+		(slices.Contains(def.IdentityFields, item.Name) && !inOp(OperationUpdate, RequestBody) ||
+			!item.IsEnum() && inOp(OperationCreate, ResponseBody) && !inOp(OperationRead, ResponseBody) && !inOp(OperationUpdate, ResponseBody)) {
+		item.OverrideUseStateForUnknown = or(item.OverrideUseStateForUnknown, new(true))
+	}
+
 	if item.CreateOnly && !item.IsRootProperty() {
 		return fmt.Errorf("%s: createOnly needs a root field, see the user config ForceNew options", item.Name)
 	}

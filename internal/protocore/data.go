@@ -47,6 +47,8 @@ type ResourceData interface {
 	HasChange(key string) bool
 	// HasChangeHoisted tells if a field hoisted from the API object has changed, see Schema.HoistedFrom.
 	HasChangeHoisted(object string) bool
+	// IsUnchanged tells if the plan changes nothing but the timeouts, see Data.IsUnchanged.
+	IsUnchanged() bool
 
 	// Set writes the value the tool stores: into the plan, else the state, else the config.
 	// A nil value removes it.

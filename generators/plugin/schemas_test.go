@@ -408,6 +408,86 @@ func TestGenSchemaIPv4FromOpenAPI(t *testing.T) {
 	require.Equal(t, "10.20.30.40", value.AsString())
 }
 
+// The operations tell that a computed value can't change after Create, whatever its name is.
+func TestCreateRootItemKeepsUnchangeableState(t *testing.T) {
+	t.Parallel()
+
+	var doc OpenAPIDoc
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"paths": {
+			"/token": {
+				"post": {
+					"operationId": "TokenCreate",
+					"requestBody": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateIn"}}}},
+					"responses": {"200":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateOut"}}}}}
+				},
+				"get": {
+					"operationId": "TokenGet",
+					"responses": {"200":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Token"}}}}}
+				},
+				"put": {
+					"operationId": "TokenUpdate",
+					"requestBody": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UpdateIn"}}}},
+					"responses": {"200":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UpdateOut"}}}}}
+				}
+			}
+		},
+		"components": {
+			"schemas": {
+				"CreateIn": {"type":"object","properties":{"description":{"type":"string"}}},
+				"CreateOut": {"type":"object","properties":{
+					"token_prefix":{"type":"string"},
+					"alias":{"type":"string"},
+					"full_token":{"type":"string"},
+					"opted_out":{"type":"string"},
+					"status":{"type":"string","enum":["current","deleted"]},
+					"revision":{"type":"string"},
+					"last_ip":{"type":"string"},
+					"description":{"type":"string"}
+				}},
+				"Token": {"type":"object","properties":{
+					"token_prefix":{"type":"string"},
+					"alias":{"type":"string"},
+					"last_ip":{"type":"string"},
+					"currently_active":{"type":"boolean"}
+				}},
+				"UpdateIn": {"type":"object","properties":{"alias":{"type":"string"},"description":{"type":"string"}}},
+				"UpdateOut": {"type":"object","properties":{"revision":{"type":"string"}}}
+			}
+		}
+	}`), &doc))
+	def := &Definition{
+		Resource:       &SchemaMeta{},
+		IdentityFields: []string{"token_prefix", "alias"},
+		Operations: Operations{
+			{ID: "TokenCreate", Type: OperationCreate},
+			{ID: "TokenGet", Type: OperationRead},
+			{ID: "TokenUpdate", Type: OperationUpdate},
+		},
+		Schema: map[string]*Item{
+			"alias":     {OverrideOptional: new(false), OverrideComputed: new(true)},
+			"opted_out": {OverrideUseStateForUnknown: new(false)},
+		},
+	}
+	root, err := createRootItem(&Scope{OpenAPI: &doc, Definition: def, CurrentMeta: def.Resource})
+	require.NoError(t, err)
+
+	for name, want := range map[string]bool{
+		"token_prefix":     true,  // an identity field
+		"alias":            false, // an identity field that Update sends
+		"full_token":       true,  // only Create returns it
+		"opted_out":        false, // the definition wins
+		"status":           false, // only Create returns it, but an enum may change
+		"revision":         false, // Update returns it too
+		"last_ip":          false, // Read returns it too
+		"currently_active": false, // only Read returns it
+		"description":      false, // the user sets it
+	} {
+		require.Contains(t, root.Properties, name)
+		require.Equal(t, want, root.Properties[name].UsesStateForUnknown(), name)
+	}
+}
+
 func TestItemFormat(t *testing.T) {
 	t.Parallel()
 
