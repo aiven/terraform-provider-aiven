@@ -36,7 +36,8 @@ type Resource struct {
 	IdentityFieldsOptional []string
 
 	// Create and Update must not call Read: the lifecycle reads after them, see RefreshState.
-	// Update returns ErrNoChanges when there is nothing to send, see ResourceData.Expand.
+	// Update isn't called when nothing but the timeouts changed, see ResourceData.IsUnchanged.
+	// It returns ErrNoChanges when the change needs no request, e.g., a reformatted schema.
 	// Delete may return 404: the client retries a Delete the API applied.
 	Create, Read, Update, Delete View
 

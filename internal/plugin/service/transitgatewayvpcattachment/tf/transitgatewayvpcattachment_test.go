@@ -928,21 +928,25 @@ func TestUpdateDoesNotWaitForReadinessAfterCIDRWrite(t *testing.T) {
 		require.Equal(t, []string{"10.20.0.0/24"}, cidrs)
 	}
 	t.Run("configured CIDRs changed", func(t *testing.T) { check(t, "10.10.0.0/24") })
-	t.Run("unchanged CIDRs drifted in the API", func(t *testing.T) { check(t, "10.20.0.0/24") })
+	t.Run("the state has neither the configured nor the API CIDRs", func(t *testing.T) { check(t, "10.30.0.0/24") })
 }
 
 func TestUpdateDoesNotWaitForReadinessAfterReadReconcilesCIDRs(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
 	sch := resourceSchema(t.Context())
-	state := tfsdk.State{Schema: sch, Raw: attachmentStateValue(t, map[string]any{
-		"id": testFivePartID, "vpc_id": testProject + "/" + testProjectVpcID,
-		"peer_cloud_account": testPeerCloudAccount, "peer_vpc": testPeerVpc, "peer_region": testPeerRegion,
-		"state":                   "APPROVED",
-		"user_peer_network_cidrs": []tftypes.Value{tftypes.NewValue(tftypes.String, "10.20.0.0/24")},
-	})}
+	raw := func(cidr string) tftypes.Value {
+		return attachmentStateValue(t, map[string]any{
+			"id": testFivePartID, "vpc_id": testProject + "/" + testProjectVpcID,
+			"peer_cloud_account": testPeerCloudAccount, "peer_vpc": testPeerVpc, "peer_region": testPeerRegion,
+			"state":                   "APPROVED",
+			"user_peer_network_cidrs": []tftypes.Value{tftypes.NewValue(tftypes.String, cidr)},
+		})
+	}
+	state := tfsdk.State{Schema: sch, Raw: raw("10.10.0.0/24")}
+	plan := raw("10.20.0.0/24")
 	client := avngen.NewMockClient(t)
-	// Update itself has nothing to write. CIDRs drift before its subsequent Read.
+	// Update itself has nothing to write: the API has the planned CIDRs. They drift before its subsequent Read.
 	expectVpcGet(t, client, newConnection(testPeerRegion, vpc.VpcPeeringConnectionStateTypeApproved, []string{"10.20.0.0/24"}, nil))
 	expectVpcGet(t, client, newConnection(testPeerRegion, vpc.VpcPeeringConnectionStateTypeApproved, []string{"10.10.0.0/24"}, nil))
 	client.EXPECT().VpcPeeringConnectionUpdate(mock.Anything, testProject, testProjectVpcID, cidrUpdateMatcher(
@@ -952,7 +956,7 @@ func TestUpdateDoesNotWaitForReadinessAfterReadReconcilesCIDRs(t *testing.T) {
 	r.(resource.ResourceWithConfigure).Configure(t.Context(), resource.ConfigureRequest{ProviderData: migrationProviderData{client}}, &resource.ConfigureResponse{})
 	updated := resource.UpdateResponse{State: state}
 	r.Update(ctx, resource.UpdateRequest{
-		State: state, Plan: tfsdk.Plan{Raw: state.Raw, Schema: sch}, Config: tfsdk.Config{Raw: state.Raw},
+		State: state, Plan: tfsdk.Plan{Raw: plan, Schema: sch}, Config: tfsdk.Config{Raw: plan},
 	}, &updated)
 	require.False(t, updated.Diagnostics.HasError(), "%v", updated.Diagnostics)
 	var cidrs []string

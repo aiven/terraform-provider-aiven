@@ -14,18 +14,16 @@ func init() {
 }
 
 func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	if d.HasChange("admin_password") {
-		_, err := client.ServiceOpenSearchSecurityReset(ctx,
-			d.Get("project").(string),
-			d.Get("service_name").(string),
-			&opensearch.ServiceOpenSearchSecurityResetIn{
-				AdminPassword: d.GetState("admin_password").(string),
-				NewPassword:   d.Get("admin_password").(string),
-			},
-		)
-		return err
-	}
-	return protocore.ErrNoChanges
+	_, err := client.ServiceOpenSearchSecurityReset(
+		ctx,
+		d.Get("project").(string),
+		d.Get("service_name").(string),
+		&opensearch.ServiceOpenSearchSecurityResetIn{
+			AdminPassword: d.GetState("admin_password").(string),
+			NewPassword:   d.Get("admin_password").(string),
+		},
+	)
+	return err
 }
 
 func deleteView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {

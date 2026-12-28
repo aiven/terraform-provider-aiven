@@ -183,7 +183,7 @@ func (g *lifecycle) update(ctx context.Context, d ResourceData, checkpoint Check
 		checkpoint = func() {}
 	}
 	// Nothing but the timeouts changed: there is nothing to send or to read back.
-	if g.r.Update == nil && d.IsUnchanged() {
+	if d.IsUnchanged() {
 		return false, nil
 	}
 	if err := g.checkServiceReady(ctx, d); err != nil {

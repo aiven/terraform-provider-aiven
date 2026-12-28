@@ -8,8 +8,12 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	ch "github.com/aiven/go-client-codegen/handler/clickhouse"
+	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 
 	acc "github.com/aiven/terraform-provider-aiven/internal/acctest"
@@ -65,6 +69,7 @@ func TestAccAivenClickHouseUser(t *testing.T) {
 		resourceName := "aiven_clickhouse_user.foo"
 		userName := acc.RandName("user")
 
+		samePassword := statecheck.CompareValue(compare.ValuesSame())
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck:                 func() { acc.TestAccPreCheck(t) },
 			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
@@ -87,14 +92,19 @@ func TestAccAivenClickHouseUser(t *testing.T) {
 					),
 				},
 				{
-					// Remove the password from config and check that the existing user can return to a generated password.
+					// Removing the password keeps the current one: there is nothing to update.
 					Config: testAccClickHouseUserWithoutPassword(projectName, serviceName, userName),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+						},
+					},
 					Check: resource.ComposeTestCheckFunc(
-						testAccCheckClickHouseUserHasGeneratedPassword(resourceName),
+						testAccCheckClickHouseUserHasCustomPassword(resourceName, "Test$1234"),
 					),
 				},
 				{
-					// Set an explicit password again to cover the path back from a generated password.
+					// Set another password after it was removed from the config.
 					Config: testAccClickHouseUserWithPassword(projectName, serviceName, userName, "Custom$Pass456"),
 					Check: resource.ComposeTestCheckFunc(
 						testAccCheckClickHouseUserHasCustomPassword(resourceName, "Custom$Pass456"),
@@ -149,6 +159,31 @@ func TestAccAivenClickHouseUser(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						testAccCheckClickHouseUserHasGeneratedPassword(resourceName),
 					),
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
+				},
+				{
+					// Only the timeouts change, the rest of the state stays.
+					Config: fmt.Sprintf(`
+resource "aiven_clickhouse_user" "foo" {
+  project      = %[1]q
+  service_name = %[2]q
+  username     = %[3]q
+
+  timeouts {
+    update = "21m"
+  }
+}`, projectName, serviceName, userName),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+							acc.ExpectOnlyAttributesChanged(resourceName, "timeouts"),
+						},
+					},
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
 				},
 				{
 					// Enter write-only mode again to make sure it still works after leaving it once.

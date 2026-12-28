@@ -5,7 +5,7 @@ What a plan, an update and a read do with each kind of change to a resource fiel
 Every row has an id: a test case named after it proves the row, see `TestPlanRows`.
 
 Terms: "Sent" is what the update has when the change triggers one, "Remote" is what the API keeps after it.
-An update that sends nothing is no API call: `Expand` returns `ErrNoChanges`.
+An update that changes nothing is no API call: the hub doesn't call `Update`, see `IsUnchanged`.
 An update for another change sends the configured user config options too, see `KeepConfigured`.
 
 ## Resource fields

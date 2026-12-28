@@ -32,15 +32,6 @@ func TestUpdateView(t *testing.T) {
 		return d
 	}
 
-	// The mock fails on any call
-	t.Run("no changes", func(t *testing.T) {
-		plan := values("secret")
-		plan["timeouts"] = map[string]any{"update": "20m"}
-		d := newResourceData(t, plan, values("secret"))
-		err := Resource.Update(context.Background(), avngen.NewMockClient(t), d)
-		require.ErrorIs(t, err, protocore.ErrNoChanges)
-	})
-
 	t.Run("password change", func(t *testing.T) {
 		client := avngen.NewMockClient(t)
 		client.EXPECT().

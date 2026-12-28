@@ -20,10 +20,6 @@ func createView(ctx context.Context, client avngen.Client, d protocore.ResourceD
 }
 
 func updateView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
-	// E.g., only the timeouts have changed.
-	if !d.HasChange("consumer_byte_rate") && !d.HasChange("producer_byte_rate") && !d.HasChange("request_percentage") {
-		return protocore.ErrNoChanges
-	}
 	return upsert(ctx, client, d)
 }
 

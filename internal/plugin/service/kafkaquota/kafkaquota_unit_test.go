@@ -125,19 +125,6 @@ func TestCreateViewKeepsIDWhenWaitFails(t *testing.T) {
 	assert.Equal(t, "p/s//alice", d.ID())
 }
 
-// E.g., only the timeouts have changed: the client must not be called.
-func TestUpdateViewNoChanges(t *testing.T) {
-	values := map[string]any{
-		"id":                 "p/s//alice",
-		"project":            "p",
-		"service_name":       "s",
-		"user":               "alice",
-		"consumer_byte_rate": 1000,
-	}
-	d := newResourceData(t, protocore.WithState(values), protocore.WithPlan(values))
-	require.ErrorIs(t, updateView(t.Context(), avngen.NewMockClient(t), d), protocore.ErrNoChanges)
-}
-
 func TestUpdateViewWaitsForRates(t *testing.T) {
 	ctx := t.Context()
 	client := avngen.NewMockClient(t)

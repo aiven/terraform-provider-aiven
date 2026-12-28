@@ -12,31 +12,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-// An update without a password change would reset the password: the mock fails on any call.
-func TestUpdateWithoutPasswordChange(t *testing.T) {
-	values := func() map[string]any {
-		return map[string]any{
-			"id":           "my-project/my-clickhouse/abc-uuid",
-			"project":      "my-project",
-			"service_name": "my-clickhouse",
-			"uuid":         "abc-uuid",
-			"password":     "secret",
-		}
-	}
-	plan := values()
-	plan["timeouts"] = map[string]any{"update": "20m"}
-	state := values()
-	d, err := protocore.NewData(
-		resourceSchemaInternal(),
-		Resource.IdentityFields,
-		protocore.WithPlan(plan),
-		protocore.WithState(state),
-	)
-	require.NoError(t, err)
-	err = Resource.Update(context.Background(), avngen.NewMockClient(t), d)
-	require.ErrorIs(t, err, protocore.ErrNoChanges)
-}
-
 // Removing the write-only password sends the reset without a password: the API generates one.
 func TestUpdateToGeneratedPassword(t *testing.T) {
 	values := func() map[string]any {
