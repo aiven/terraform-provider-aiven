@@ -1,0 +1,138 @@
+## Terraform script review
+
+{{template "findings" .}}
+{{define "findings" -}}
+{{$step := .FocusedStep -}}
+{{range $h := .Highlights -}}
+### {{cell .Title}}{{with .Before}} · [Base]({{.}}){{end}}{{with .After}} · [{{if $h.Before}}This PR{{else}}Source{{end}}]({{.}}){{end}}
+
+{{if not .After}}{{cell .File}}
+
+{{end -}}
+{{with .Evidence}}{{.}}
+
+{{end -}}
+{{with .Plan}}{{.}}
+
+{{end -}}
+{{if .Observed -}}
+{{$calls := .Requests -}}
+{{if $step}}{{$calls = $step.Key}}{{end -}}
+{{if or .Command $calls -}}
+| Local test | Base | This PR |
+| :--- | :---: | :---: |
+{{if .Command -}}
+| {{capitalize .Command}} | {{if .ExpectsError}}{{pair "Succeeded" "Failed"}}{{else}}{{pair "Failed" "Succeeded"}}{{end}} |
+{{end -}}
+{{if .NextAfter -}}
+| Next plan, same config | {{pair (capitalize .NextBefore) (capitalize .NextAfter)}} |
+{{end -}}
+{{range $calls -}}
+| {{cell .Label}} | {{attempts .Before .After}} |
+{{end}}
+{{end -}}
+{{if and .Command .ExpectsError -}}
+The local test expects this error.
+
+{{end -}}
+{{else if .Command -}}
+**The script now expects terraform {{.Command}} to {{if .ExpectsError}}fail{{else}}succeed{{end}}.**
+
+{{end -}}
+{{if .CurrentOnly -}}
+{{range .Requests -}}
+**Current run** · {{cell .Label}} ×{{.After}} with no matching recorded write.
+
+{{end -}}
+Earlier attempts are unknown. The trace omits the response status.
+
+{{else if and .Requests .Unchanged -}}
+The recorded result is unchanged. Check why the provider made different requests.
+
+{{end -}}
+{{if .NoRequests -}}
+Neither run made an API request during this step.
+
+{{end -}}
+{{with .AddedWrites -}}
+**Added to recorded writes** · {{template "names" .}}
+
+{{end -}}
+{{with .RemovedWrites -}}
+**Removed from recorded writes** · {{template "names" .}}
+
+{{end -}}
+{{if not (and $step $step.State)}}{{template "state" .}}{{end -}}
+{{end -}}
+{{with .Omitted -}}
+**More changes** · {{.}} other step{{if ne . 1}}s{{end}}. See the full report in Unit Tests.
+
+{{end -}}
+{{if .Removed -}}
+**Unmatched steps** · {{.Removed}} only in Base · {{.Added}} only in This PR. Steps may have moved or been renamed.
+
+{{else if .Coverage -}}
+**New test steps** · 2 of {{.Added}} shown · This PR only
+
+| Scenario | Plan | Apply |
+| :--- | :--- | :--- |
+| {{template "scenario" .Coverage.Success}} | {{capitalize .Coverage.Action}} | Succeeded |
+| {{template "scenario" .Coverage.Rejection}} | {{capitalize .Coverage.Action}} | Expected error |
+
+{{else if .ShowAdded -}}
+**New coverage** · {{.Added}} new step{{if ne .Added 1}}s{{end}}.{{if and .TracedNew .Matched}} Requests from new steps are counted separately.{{end}}
+
+{{end -}}
+{{if .DifferentInputs -}}
+**Different inputs or step order** · {{.DifferentInputs}} shared step{{if ne .DifferentInputs 1}}s{{end}}. Only the recorded expectations are comparable for these steps.
+
+{{end -}}
+{{range .Missing -}}
+**Incomplete run** · {{cell .File}}{{with .Base}} · Base · {{.}}{{end}}{{with .Head}} · Head · {{.}}{{end}}. Request changes are unknown.
+
+{{end -}}
+{{if .Requests -}}
+{{$kind := "new" -}}
+{{if .Removed}}{{$kind = "unmatched"}}{{end -}}
+<details>
+<summary>API attempts{{if and $step $step.State}} and state{{end}}{{if .Matched}} · {{.Matched}} matched step{{if ne .Matched 1}}s{{end}}{{end}}{{if .TracedNew}} · {{.TracedNew}} {{$kind}} step{{if ne .TracedNew 1}}s{{end}}{{end}}</summary>
+
+{{with $step -}}
+{{with .State}}{{template "state" .}}{{end -}}
+{{if .Other -}}
+**{{if .Key}}Other API{{else}}API{{end}} attempts in this step**
+
+| Request | Base | This PR |
+| :--- | ---: | ---: |
+{{range .Other -}}
+| {{cell .Label}} | {{attempts .Before .After}} |
+{{end}}
+{{end -}}
+{{end -}}
+{{if .Matched -}}
+**All matched steps**{{if or $step .TracedNew}} ·{{end}}{{if $step}} Includes the highlighted step.{{end}}{{if .TracedNew}} The last column counts {{$kind}} steps separately.{{end}}
+
+{{end -}}
+| Request |{{if .Matched}} Base | This PR |{{end}}{{if .TracedNew}} {{capitalize $kind}} steps only |{{end}}
+| :--- |{{if .Matched}} ---: | ---: |{{end}}{{if .TracedNew}} ---: |{{end}}
+{{range .Requests -}}
+| {{cell .Label}} |{{if $.Matched}} {{if or .Before .After}}{{attempts .Before .After}}{{else}}— | —{{end}} |{{end}}{{if $.TracedNew}} {{.Added}} |{{end}}
+{{end}}
+{{if .Matched}}Signed numbers show the difference from Base. Each revision uses its own local API.{{else if .Removed}}Only attempts from unmatched steps in this PR are shown.{{else}}Only this PR has traces for these new steps.{{end}} Traces count attempts and omit target IDs and response codes.
+
+</details>
+{{- end -}}
+{{end -}}
+
+{{define "state" -}}
+{{with .Fields -}}
+**New in the state diff** · {{template "names" .}}
+
+{{end -}}
+{{with .RemovedFields -}}
+**No longer in the state diff** · {{template "names" .}}
+
+{{end -}}
+{{end -}}
+{{define "names"}}{{range $i, $v := .}}{{if $i}}, {{end}}`{{cell $v}}`{{end}}{{end}}
+{{define "scenario"}}{{if .Link}}[{{cell .Title}}]({{.Link}}){{else}}{{cell .Title}}{{end}}{{end}}

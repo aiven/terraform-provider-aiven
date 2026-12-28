@@ -34,6 +34,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -46,10 +47,120 @@ jobs:
           terraform_wrapper: false
       - id: get_tf_path
         name: Get Terraform Path
-        run: echo "terraform_path=$(which terraform)" >> $GITHUB_OUTPUT
+        run: echo "terraform_path=$(command -v terraform)" >> "$GITHUB_OUTPUT"
+      - name: Select scripts and resources from both revisions
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash tools/projections/trace-scope.sh "$BASE_SHA" >> "$GITHUB_ENV"
+      - name: Install Projections
+        if: env.SCRIPT_TRACE_DIR != ''
+        id: projections
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: githubnext/projections
+          VERSION: v0.9.0
+        run: |
+          asset=gh-projections-linux-amd64
+          gh release download "$VERSION" --pattern "$asset"
+          gh release verify-asset "$VERSION" "$asset"
+          install -m 755 "$asset" projections
+          echo "PROJECTIONS_BIN=$PWD/projections" >> "$GITHUB_ENV"
       - run: task test-unit
         env:
           TF_ACC_TERRAFORM_PATH: ${{ steps.get_tf_path.outputs.terraform_path }}
+      - name: Trace matching local scripts at the merge base
+        if: ${{ !cancelled() && steps.projections.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TF_ACC_TERRAFORM_PATH: ${{ steps.get_tf_path.outputs.terraform_path }}
+        run: |
+          packages="$SCRIPT_BASE_TRACE_DIR/../packages"
+          [[ -s "$packages" ]] || exit 0
+
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          tree=$(mktemp -d)
+          git worktree add --detach "$tree" "$base"
+          trap 'git worktree remove --force "$tree"' EXIT
+          status=0
+          while read -r pkg; do
+            [[ "$pkg" =~ ^internal/plugin/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]] || exit 1
+            # Older runners can print full diffs and command arguments on failure.
+            if ! SCRIPT_TRACE_DIR="$SCRIPT_BASE_TRACE_DIR" PKG_PATH="$pkg" task --dir "$tree" test-script >/dev/null 2>&1; then
+              echo "::warning::Baseline scripts failed in $pkg. Run test-script locally for details."
+              status=1
+            fi
+          done < "$packages"
+          exit "$status"
+      - name: Review Terraform scripts
+        if: ${{ !cancelled() && steps.projections.outcome == 'success' }}
+        id: review
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCRIPT_HTML_DIR: ${{ runner.temp }}/script-reports
+          SCRIPT_PR_ARTIFACT: '1'
+          SCRIPT_REVIEW_DATA: ${{ runner.temp }}/terraform-review.json
+        run: |
+          SCRIPT_SUMMARY="$GITHUB_STEP_SUMMARY" task review-scripts BASE="$BASE_SHA...HEAD" > "$RUNNER_TEMP/terraform-scripts.md"
+      - name: Install terraform-ls for editor completions
+        if: env.SCRIPT_RESOURCES != ''
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --retry 2 -o ls.zip https://releases.hashicorp.com/terraform-ls/0.39.1/terraform-ls_0.39.1_linux_amd64.zip
+          echo 'fe2a158e4a1a8ec8047dae9e06c439b468412aa579929ba28b2e1258cedef9c0  ls.zip' | sha256sum --check
+          unzip -q ls.zip terraform-ls
+      - name: Compare resource schemas, examples and editor suggestions
+        if: env.SCRIPT_RESOURCES != ''
+        id: schema
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          env -i HOME="$HOME" PATH="$PATH" GOPATH="$(go env GOPATH)" GIT_CONFIG_GLOBAL=/dev/null \
+            TERRAFORM_LS="$RUNNER_TEMP/terraform-ls" REVIEW_DIR="$RUNNER_TEMP" SCRIPT_RESOURCES="$SCRIPT_RESOURCES" \
+            bash tools/projections/resource/review.sh --schema "$BASE_SHA" HEAD >> "$GITHUB_STEP_SUMMARY"
+      # Each viewer is a standalone page. An unarchived artifact can contain only one file.
+      - name: Upload plan expectations
+        if: steps.review.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/script-reports/terraform-plans.html
+          archive: false
+          retention-days: 7
+      - name: Upload API requests
+        if: steps.review.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/script-reports/terraform-requests.html
+          if-no-files-found: ignore
+          archive: false
+          retention-days: 7
+      - name: Upload schema and documentation comparison
+        if: steps.schema.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/terraform-schema.html
+          archive: false
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: steps.review.outcome == 'success' || steps.schema.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: terraform-scripts
+          path: |
+            ${{ runner.temp }}/terraform-scripts.md
+            ${{ runner.temp }}/terraform-review.json
+            ${{ runner.temp }}/terraform-schema.json
+          retention-days: 7
 
   opa_validate:
     needs: gatekeeper
@@ -60,6 +171,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod

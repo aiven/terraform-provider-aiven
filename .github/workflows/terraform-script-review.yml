@@ -13,13 +13,206 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: script-review-${{ github.event.workflow_run.head_branch || github.ref_name }}
+
 jobs:
-  comment:
+  prepare:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.path == '.github/workflows/unit-tests.yml' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      target: ${{ steps.select.outputs.target }}
+      findings: ${{ steps.render.outputs.findings }}
     steps:
-      - run: echo "Terraform script review is registered. Select the PR branch to test report publishing."
+      - name: Match the run to the current PR and its artifacts
+        id: select
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const repo = context.repo;
+            const event = context.payload.workflow_run;
+            const id = event?.id ?? context.payload.inputs.run_id;
+            if (!/^[1-9]\d*$/.test(id)) return core.setFailed('Enter a numeric Unit Tests run ID.');
+            const { data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: id });
+            if (event && event.run_attempt !== run.run_attempt) return;
+            if (run.status !== 'completed' || run.event !== 'pull_request' ||
+                run.path !== '.github/workflows/unit-tests.yml' ||
+                run.head_repository?.id !== context.payload.repository.id ||
+                (!event && (context.ref !== `refs/heads/${run.head_branch}` || context.sha !== run.head_sha))) {
+              return core.setFailed('Choose a completed Unit Tests run for the selected PR branch and commit.');
+            }
+
+            // The REST base filter would miss stacked PRs targeting an intermediate branch.
+            const { data: pulls } = await github.rest.pulls.list({
+              ...repo, state: 'open', head: `${run.head_repository.owner.login}:${run.head_branch}`
+            });
+            const pr = pulls.find(p =>
+              (p.stack?.base?.ref ?? p.base.ref) === 'main' &&
+              p.head.repo?.id === run.head_repository.id && p.head.sha === run.head_sha
+            );
+            if (!pr || pr.labels.some(label => label.name === 'skip workflows')) return;
+
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...repo, run_id: run.id, per_page: 100
+            });
+            const find = name => {
+              const file = artifacts.find(a =>
+                a.name === name && !a.expired && a.created_at >= run.run_started_at
+              );
+              if (file) return { name, id: file.id, size: file.size_in_bytes };
+            };
+            const archive = find('terraform-scripts');
+            core.setOutput('target', {
+              number: pr.number, head: pr.head.sha, base: pr.base.sha, run: run.id, attempt: run.run_attempt,
+              plans: find('terraform-plans.html'), requests: find('terraform-requests.html'),
+              schema: find('terraform-schema.html')
+            });
+            if (run.conclusion !== 'success' || !archive || archive.size > 2 * 1024 * 1024) return;
+
+            const { data } = await github.rest.repos.compareCommitsWithBasehead({
+              ...repo, basehead: `${pr.base.sha}...${pr.head.sha}`, per_page: 1
+            });
+            core.setOutput('base', data.merge_base_commit.sha);
+            core.setOutput('head', pr.head.sha);
+            core.setOutput('archive', archive.id);
+
+      # Use the workflow's renderer (default branch for workflow_run). Never
+      # check out a revision selected by the artifact or run the PR's tests.
+      - uses: actions/checkout@v7
+        if: steps.select.outputs.archive
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools/projections
+            internal/acctest/script/format
+      - uses: actions/setup-go@v7
+        if: steps.select.outputs.archive
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: arduino/setup-task@v3
+        if: steps.select.outputs.archive
+        with:
+          version: '3.x'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download the selected review data
+        id: download
+        if: steps.select.outputs.archive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.select.outputs.archive }}
+        # A transport error can include the signed download URL.
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE/zip" > "$RUNNER_TEMP/review.zip" 2>/dev/null; then
+            echo "::warning::Could not download the review archive."
+            exit 1
+          fi
+      - name: Render validated findings without extracting the archive
+        id: render
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.select.outputs.base }}
+          HEAD_SHA: ${{ steps.select.outputs.head }}
+        run: |
+          findings=$(task review-script-comment < "$RUNNER_TEMP/review.zip" | jq -Rs .)
+          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.target != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # No checkout or execution of PR code. Only forward the standalone
+      # pages as data, without extracting anything to the runner.
+      - uses: actions/github-script@v9
+        env:
+          TARGET: ${{ needs.prepare.outputs.target }}
+          FINDINGS: ${{ needs.prepare.outputs.findings }}
+        with:
+          debug: false
+          script: |
+            const repo = context.repo;
+            const target = JSON.parse(process.env.TARGET);
+            const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: target.number });
+            const { data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: target.run });
+            if (pr.state !== 'open' || pr.head.sha !== target.head || pr.base.sha !== target.base ||
+                pr.labels.some(label => label.name === 'skip workflows') ||
+                run.status !== 'completed' || run.run_attempt !== target.attempt) return;
+
+            const marker = '<!-- terraform-script-review -->';
+            const issue = { ...repo, issue_number: pr.number };
+            const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            const url = `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${run.id}`;
+            const findings = JSON.parse(process.env.FINDINGS || 'null');
+            // Keep quiet runs in the job summary. Retire a stale finding if
+            // this PR already has a comment from an earlier revision.
+            if (!previous && !findings) return;
+            async function attach(file) {
+              // Only publish for a validated comparison. GitHub limits embedded HTML to 16 MiB.
+              if (findings === null || !file.size || file.size > 16 * 1024 * 1024) return;
+              try {
+                // archive: false returns the original page even on the /zip endpoint.
+                const { data } = await github.rest.actions.downloadArtifact({
+                  ...repo, artifact_id: file.id, archive_format: 'zip'
+                });
+                const html = Buffer.from(data).toString('utf8');
+                if (Buffer.byteLength(html) !== file.size || !/^<!doctype html>/i.test(html)) {
+                  throw new Error('Invalid report');
+                }
+                await github.request(
+                  'PUT /repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{name}', {
+                    ...repo, pull_number: pr.number, name: file.name,
+                    headers: { 'X-GitHub-Api-Version': '2026-03-10' },
+                    type: 'embedded_html', body: html, commit_oid: target.head
+                  });
+                return true;
+              } catch (error) {
+                core.warning(`Could not attach ${file.name} to the PR (${error.status ?? 'unavailable'}). Using Actions.`);
+              }
+            }
+            const links = [];
+            let attached = false;
+            for (const [label, file] of [
+              ['Schema & docs', target.schema], ['Plan expectations', target.plans], ['Local API requests', target.requests]
+            ]) {
+              if (!file) continue;
+              links.push(`[${label}](${url}/artifacts/${file.id})`);
+              if (await attach(file)) attached = true;
+            }
+            const lines = [
+              marker, '## Terraform script review', '',
+              `[Unit Tests](${url}) · ${run.conclusion} · \`${run.head_sha.slice(0, 8)}\``, ''
+            ];
+            if (findings) lines.push(findings, '');
+            else if (findings === null) lines.push('The comparison is unavailable for this run.', '');
+            else lines.push('This revision has no changes to highlight in the completed checks.', '');
+            if (links.length) {
+              lines.push(`**Actions** · ${links.join(' · ')}`, '', 'Sign in to open these reports. Links expire after 7 days.');
+              if (attached) {
+                lines.push('With **Pull Request Artifacts** enabled in **Feature preview**, look for copies in the **Artifacts** tab.');
+              }
+            } else {
+              lines.push('No interactive reports are available for this revision.');
+            }
+            const body = lines.join('\n');
+            if (!previous) {
+              await github.rest.issues.createComment({ ...issue, body });
+            } else if (previous.body !== body) {
+              await github.rest.issues.updateComment({ ...issue, comment_id: previous.id, body });
+            }

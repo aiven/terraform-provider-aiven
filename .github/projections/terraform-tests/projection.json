@@ -1,0 +1,32 @@
+{
+  "id": "terraform-tests",
+  "title": "Terraform scripts · expected behavior",
+  "extractor": {
+    "sources": [
+      "tools/projections",
+      "internal/acctest/script/format",
+      "go.mod"
+    ],
+    "access": "files",
+    "command": [
+      "go",
+      "run",
+      "./tools/projections",
+      "extract"
+    ]
+  },
+  "execution": {
+    "scope": [
+      "internal/plugin"
+    ],
+    "determinism": "pure",
+    "environment": [
+      "HOME",
+      "USERPROFILE",
+      "LOCALAPPDATA",
+      "XDG_CACHE_HOME"
+    ],
+    "timeoutMs": 120000
+  },
+  "renderer": "api"
+}
