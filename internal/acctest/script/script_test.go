@@ -304,6 +304,32 @@ func TestVars(t *testing.T) {
 	assert.Equal(t, "${a} ${b}", v.unexpand("prod a"), "doesn't replace inside a placeholder it wrote")
 }
 
+func TestExpandState(t *testing.T) {
+	st := terraform.NewState()
+	st.RootModule().Resources["aiven_foo.bar"] = &terraform.ResourceState{
+		Primary: &terraform.InstanceState{Attributes: map[string]string{
+			"foo_id":              "123",
+			"config.0.rules.1.id": "456",
+			"tags.Cost-Center":    "789",
+			"empty":               "",
+		}},
+	}
+	st.RootModule().Resources["data.aiven_foo.bar"] = &terraform.ResourceState{
+		Primary: &terraform.InstanceState{Attributes: map[string]string{"foo_id": "321"}},
+	}
+	got, err := expandState(st, "/${aiven_foo.bar.foo_id}/${aiven_foo.bar.config.0.rules.1.id}/${aiven_foo.bar.tags.Cost-Center}/${data.aiven_foo.bar.foo_id}/x")
+	require.NoError(t, err)
+	assert.Equal(t, "/123/456/789/321/x", got)
+
+	for _, name := range []string{"nope", "empty"} {
+		path := "/${aiven_foo.bar.foo_id}/${aiven_foo.bar." + name + "}"
+		_, err = expandState(st, path)
+		require.EqualError(t, err, path+" has a value that isn't in the last apply's state", "prints no values")
+	}
+	_, err = expandState(nil, "/v1/foo/${aiven_foo.bar.foo_id}")
+	require.Error(t, err)
+}
+
 func TestErrorPattern(t *testing.T) {
 	re := errorPattern([]string{"error: topic conflict, already exists:", `error: "t"`})
 	assert.True(t, re.MatchString("Error: topic conflict,\n│ already exists: \"t\""))
@@ -459,8 +485,8 @@ func TestSchemaSecrets(t *testing.T) {
 			Attributes: map[string]string{"name": "n", "password": secret},
 		}}),
 	)
-	got := p.write(call{method: "POST", path: "/x", body: []byte(`{"key":"k","token":"t0ken","note":"has a \"quoted\"\nmulti-line secret"}`)})
-	assert.Equal(t, []string{`api: POST /x {"key":"k","note":"has <sensitive>","token":"<sensitive>"}`}, got)
+	got := p.write(call{method: "POST", path: "/x", body: []byte(`{"key":"k","token":"t0ken","new_token":"n3w","note":"has a \"quoted\"\nmulti-line secret"}`)})
+	assert.Equal(t, []string{`api: POST /x {"key":"k","new_token":"<sensitive>","note":"has <sensitive>","token":"<sensitive>"}`}, got)
 
 	plan := &tfjson.Plan{ResourceChanges: []*tfjson.ResourceChange{{
 		Address: "aiven_x.x",

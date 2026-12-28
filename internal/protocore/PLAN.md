@@ -2,7 +2,7 @@
 
 What a plan, an update and a read do with each kind of change to a resource field.
 `Data` plans, expands and flattens every field; the user config adds its own rules on top.
-Every row has an id: a test case named after it proves the row, see `TestPlanRows`.
+Every row has an id: a unit test case and an acceptance script step named after it prove the row, see `TestPlanRows`.
 
 Terms: "Sent" is what the update has when the change triggers one, "Remote" is what the API keeps after it.
 An update that changes nothing is no API call: the hub doesn't call `Update`, see `IsUnchanged`.
@@ -191,10 +191,11 @@ I15, I16: a read keeps the items the API returns, so the plan shows the differen
 |-----|----------------------|------------------------------------|----------------------------|
 | C1  | Create               | the config, the unset options unknown | the config, create-only options too |
 | C2  | Import               | the configured options, as added   | the configured options     |
-| C3  | Upgrade from SDKv2   | no diff                            | nothing                    |
+| C3  | Upgrade from SDKv2   | no diff, a block the config doesn't have: dropped | nothing     |
 
 C3: SDKv2 stored every option the API returned, the defaults too, and zeros for unset item fields.
-O5 and I3 keep them, so the first plan after the upgrade is empty. An item field with an undocumented API
+O5 and I3 keep them, so they have no diff. Blocks can't be Computed: the first plan drops the ones SDKv2 stored
+and the config doesn't have, a change of the state only, see N1 and O11. An item field with an undocumented API
 default would plan unknown, see I2: add the default to the definition.
 
 ### SDKv2

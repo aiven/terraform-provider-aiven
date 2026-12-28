@@ -7,9 +7,9 @@ filter, which blocks all traffic, so it requires `AIVEN_ALLOW_IP_FILTER_PURGE`.
 2. [Replace them with one network](#2-replace-them-with-one-network)
 3. [Add two networks](#3-add-two-networks)
 4. [Remove one](#4-remove-one)
-5. [Reorder them](#5-reorder-them)
-6. [Remove every network](#6-remove-every-network)
-7. [Remove every network with the purge allowed](#7-remove-every-network-with-the-purge-allowed)
+5. [I7: reorder them](#5-i7-reorder-them)
+6. [F3: remove every network](#6-f3-remove-every-network)
+7. [F2: remove every network with the purge allowed](#7-f2-remove-every-network-with-the-purge-allowed)
 8. [Destroy](#8-destroy)
 
 ## 1. Create with blocks unknown in the plan
@@ -492,7 +492,7 @@ state: aiven_grafana.foo
 
 </details>
 
-## 5. Reorder them
+## 5. I7: reorder them
 
 The objects are a set, so their order doesn't matter.
 
@@ -534,7 +534,7 @@ $ terraform plan
 plan: no changes
 ```
 
-## 6. Remove every network
+## 6. F3: remove every network
 
 ```console
 $ terraform apply
@@ -596,7 +596,7 @@ plan: ~ update aiven_grafana.foo
 error: ip_filter list is empty, but AIVEN_ALLOW_IP_FILTER_PURGE is not set
 ```
 
-## 7. Remove every network with the purge allowed
+## 7. F2: remove every network with the purge allowed
 
 The data source shows the API cleared the IP filter.
 

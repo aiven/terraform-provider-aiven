@@ -4,16 +4,16 @@ Options changed, removed and added back. The resource keeps the configured optio
 one sends nothing, so the API keeps it, as the data source shows. Removing the IP filter sends an
 empty one instead, which clears it.
 
-1. [Create](#1-create)
+1. [C1, O1: create](#1-c1-o1-create)
 2. [Set an IP filter and turn off public access](#2-set-an-ip-filter-and-turn-off-public-access)
-3. [Remove the IP filter and public access](#3-remove-the-ip-filter-and-public-access)
+3. [F2, N1: remove the IP filter and public access](#3-f2-n1-remove-the-ip-filter-and-public-access)
 4. [Set the IP filter only](#4-set-the-ip-filter-only)
-5. [Remove the user config](#5-remove-the-user-config)
+5. [O11: remove the user config](#5-o11-remove-the-user-config)
 6. [Set GitHub auth with three teams](#6-set-github-auth-with-three-teams)
-7. [Keep one team](#7-keep-one-team)
+7. [L1: keep one team](#7-l1-keep-one-team)
 8. [Destroy](#8-destroy)
 
-## 1. Create
+## 1. C1, O1: create
 
 ```console
 $ terraform apply
@@ -294,7 +294,7 @@ state: data.aiven_grafana.foo
 
 </details>
 
-## 3. Remove the IP filter and public access
+## 3. F2, N1: remove the IP filter and public access
 
 Removing the IP filter sends an empty one, which blocks all traffic, so it requires
 `AIVEN_ALLOW_IP_FILTER_PURGE`.
@@ -461,7 +461,7 @@ state: data.aiven_grafana.foo
 
 </details>
 
-## 5. Remove the user config
+## 5. O11: remove the user config
 
 ```console
 $ terraform apply
@@ -593,7 +593,7 @@ state: data.aiven_grafana.foo
 
 </details>
 
-## 7. Keep one team
+## 7. L1: keep one team
 
 ```console
 $ terraform apply

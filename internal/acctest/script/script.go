@@ -42,6 +42,8 @@
 //   - "api METHOD PATH [BODY]" calls the API behind Terraform's back before the next step,
 //     e.g. "api DELETE ..." to test that a missing resource is recreated. It waits until the
 //     change shows: a deleted path answers 404, another path's GET has the body's strings.
+//     "${ADDRESS.ATTRIBUTE}" is a value of the last apply's state, e.g. an ID the API assigned:
+//     "${aiven_service_integration.foo.integration_id}", or "${aiven_pg.foo.components.0.host}".
 //   - "terraform destroy" ends a script that applies, and prints the API writes.
 //
 // "-provider=VERSION" runs an apply or a plan with a released provider, e.g. to test state
@@ -276,7 +278,11 @@ func Run(t *testing.T, path string, opts Options) {
 			ts.PreConfig = func() {
 				start(s)
 				for _, c := range pending {
-					method, path, body := p.vars.expand(c.args[0]), p.vars.expand(c.args[1]), p.vars.expand(c.args[2])
+					method, body := c.args[0], p.vars.expand(c.args[2])
+					path, err := expandState(p.applied, p.vars.expand(c.args[1]))
+					if err != nil {
+						t.Fatalf("%s: %v", r.where(c), err)
+					}
 					if err := callOutOfBand(t.Context(), method, path, body); err != nil {
 						t.Fatalf("%s: %v", r.where(c), err)
 					}
@@ -1241,6 +1247,26 @@ func (v *vars) expand(s string) string {
 		}
 		return m
 	})
+}
+
+// expandState replaces each "${ADDRESS.ATTRIBUTE}" with its value in the state.
+func expandState(st *terraform.State, s string) (string, error) {
+	var pairs []string
+	if st != nil {
+		for address, r := range st.RootModule().Resources {
+			for k, v := range r.Primary.Attributes {
+				if v != "" {
+					pairs = append(pairs, "${"+address+"."+k+"}", v)
+				}
+			}
+		}
+	}
+	expanded := strings.NewReplacer(pairs...).Replace(s)
+	if strings.Contains(expanded, "${") {
+		// Prints s: expanded can have a secret
+		return "", fmt.Errorf("%s has a value that isn't in the last apply's state", s)
+	}
+	return expanded, nil
 }
 
 func (v *vars) unexpand(s string) string {

@@ -45,12 +45,16 @@ type printer struct {
 	// secretPaths maps a type to its sensitive and write-only attributes, e.g. "config.password".
 	secretPaths map[string][]string
 	// secretFields are the names of the write-only attributes, without "_wo", to redact in
-	// requests: their values never show in a plan or a state. A sensitive value is redacted by
-	// value, as its name can be generic, e.g. "key".
+	// requests, also with a "new_" prefix, e.g. "new_password": their values never show in a
+	// plan or a state. A sensitive value is redacted by value, as its name can be generic,
+	// e.g. "key".
 	secretFields []string
 	// last is the last printed state's values by address, which the next state prints the
 	// changes of. Nil prints the next state in full.
 	last map[string]map[string]shown
+
+	// applied is the state of the last apply, for the values an "api" step takes from it.
+	applied *terraform.State
 }
 
 // scrub masks the masked values in s.
@@ -325,6 +329,7 @@ func (p *printer) plan(plan *tfjson.Plan, summary bool) []string {
 // It reads the flat state, whose values are strings: the JSON state has float64 numbers, which
 // round int64s.
 func (p *printer) state(st *terraform.State, summary, full bool) []string {
+	p.applied = st
 	resources := st.RootModule().Resources
 	last := p.last
 	p.last = nil
@@ -606,7 +611,7 @@ func (p *printer) write(c call) []string {
 				s, isString := e.(string)
 				s = p.redact(p.scrub(s))
 				switch {
-				case e != nil && slices.Contains(p.secretFields, k):
+				case e != nil && slices.Contains(p.secretFields, strings.TrimPrefix(k, "new_")):
 					v[k] = sensitive
 				case e != nil && p.masks("", k):
 					v[k] = p.label("", k, fmt.Sprint(e))
