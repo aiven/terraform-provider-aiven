@@ -141,15 +141,16 @@ func TestResetPassword(t *testing.T) {
 			wantSetPassword:    new("Rotated$2"),
 		},
 		{
-			name: "existing resource password removed calls Modify with nil so backend generates",
+			name: "existing resource password omitted does not call Modify",
 			plan: make(map[string]any),
 			state: map[string]any{
 				"id": "prj/svc/usr", "project": project, "service_name": serviceName, "username": username,
 				"password": "OldPass",
 			},
-			wantModifyCall:     true,
+			wantModifyCall:     false, // the plan of a generated password looks the same: the user keeps it
 			wantAuthentication: "",
 			wantSetPassword:    nil,
+			wantErr:            adapter.ErrNoChanges,
 		},
 		{
 			name: "existing resource switch from password to password_wo calls Modify",
@@ -219,4 +220,33 @@ func TestResetPassword(t *testing.T) {
 			require.ErrorIs(t, view(ctx, client, d), tt.wantErr)
 		})
 	}
+}
+
+// Changing the authentication resets the password too: a blank read must not bring the old one back.
+func TestAuthenticationChangeWaitsForGeneratedPassword(t *testing.T) {
+	t.Parallel()
+
+	user := func(kv map[string]any) map[string]any {
+		m := map[string]any{"id": "prj/svc/usr", "project": "prj", "service_name": "svc", "username": "usr"}
+		for k, v := range kv {
+			m[k] = v
+		}
+		return m
+	}
+	plan := user(map[string]any{"authentication": "caching_sha2_password"})
+	d, err := adapter.NewResourceData(resourceSchemaInternal(), ResourceOptions.IdentityFields,
+		adapter.WithTestPlan(plan),
+		adapter.WithTestState(user(map[string]any{"authentication": "mysql_native_password", "password": "OldPass"})),
+		adapter.WithTestConfig(plan),
+	)
+	require.NoError(t, err)
+
+	read := func(password string) error {
+		rsp := map[string]any{"username": "usr", "authentication": "caching_sha2_password", "password": password}
+		require.NoError(t, d.Flatten(rsp, flattenModifier(t.Context(), avngen.NewMockClient(t))))
+		return ResourceOptions.RefreshState.Check(d)
+	}
+	require.ErrorContains(t, read(""), "password is not available yet")
+	require.NoError(t, read("Generated"))
+	require.Equal(t, "Generated", d.Get("password"))
 }

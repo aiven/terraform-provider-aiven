@@ -108,7 +108,7 @@ func ResetPassword(ctx context.Context, client avngen.Client, d adapter.Resource
 		return nil
 	}
 
-	if !d.HasChange("password") && !d.HasChange("password_wo_version") {
+	if !PasswordChanged(d) {
 		// The password has not changed, so no need to reset it.
 		return adapter.ErrNoChanges
 	}
@@ -120,6 +120,17 @@ func ResetPassword(ctx context.Context, client avngen.Client, d adapter.Resource
 
 	_, err := client.ServiceUserCredentialsModify(ctx, d.Get("project").(string), d.Get("service_name").(string), d.Get("username").(string), req)
 	return err
+}
+
+// PasswordChanged tells if the config asks for another password: a new "password" or "password_wo_version".
+// An omitted "password" is unknown in every update plan, so HasChange alone reports it as changed,
+// e.g., when only the timeouts or the access control change. The user keeps the password it has then.
+func PasswordChanged(d adapter.ResourceData) bool {
+	if d.HasChange("password_wo_version") {
+		return true
+	}
+	password, _ := d.Get("password").(string)
+	return password != "" && d.HasChange("password")
 }
 
 // PasswordIsReady returns an error if the password is empty while not in write-only mode.
@@ -135,7 +146,7 @@ func PasswordIsReady(d adapter.ResourceData) error {
 		// Write-only mode: PasswordFlatten removes the password from the state.
 		return nil
 	}
-	if d.Get("password").(string) == "" {
+	if v, _ := d.Get("password").(string); v == "" {
 		return errors.New("password is not available yet")
 	}
 	return nil
@@ -147,11 +158,18 @@ func PasswordIsReady(d adapter.ResourceData) error {
 //   - It keeps the planned password when known. Password updates on the Aiven
 //     API are async, so a freshly read response may still carry an empty
 //     password until the change is fully propagated.
+//   - It keeps the state password when the API returns none and the update didn't
+//     ask for a new one: the API blanks a password that was changed outside of it.
 //   - It clears the password from state when a write-only password is in use
 //     (password_wo_version set), so the secret is never persisted.
 func PasswordFlatten(d adapter.ResourceData, dto map[string]any) error {
-	if v := d.Get("password").(string); v != "" {
+	if v, _ := d.Get("password").(string); v != "" {
 		dto["password"] = v
+	} else if v, _ := dto["password"].(string); v == "" && !PasswordChanged(d) && !authenticationChanged(d) {
+		// The API blanks a password changed outside of it, and the update didn't set a new one.
+		if v, ok := d.GetStateOk("password"); ok {
+			dto["password"] = v
+		}
 	}
 
 	if _, ok := d.Schema().Properties["password_wo_version"]; ok && d.Get("password_wo_version").(int) != 0 {
@@ -159,4 +177,10 @@ func PasswordFlatten(d adapter.ResourceData, dto map[string]any) error {
 	}
 
 	return nil
+}
+
+// authenticationChanged tells if a MySQL user changes its authentication: that resets the password too.
+func authenticationChanged(d adapter.ResourceData) bool {
+	_, ok := d.Schema().Properties["authentication"]
+	return ok && d.HasChange("authentication")
 }

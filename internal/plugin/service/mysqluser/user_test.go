@@ -289,6 +289,16 @@ data "aiven_mysql_user" "test" {
 			}),
 		})
 	})
+
+	t.Run("password_kept", func(t *testing.T) {
+		acc.TestAccServiceUserPasswordKept(t, acc.UserPasswordKeptOptions{
+			ResourceType:   "aiven_mysql_user",
+			ServiceName:    serviceName,
+			UserName:       acc.RandName("user"),
+			ServiceIsReady: serviceIsReady,
+			CheckDestroy:   testAccCheckAivenMySQLUserResourceDestroy,
+		})
+	})
 }
 
 // checkBackendPassword returns a TestCheckFunc that polls the Aiven backend until the

@@ -13,6 +13,15 @@ nav_order: 1
 
 ## [MAJOR.MINOR.PATCH] - YYYY-MM-DD
 
+## [4.68.2] - 2026-12-28
+
+### Fixed
+
+- `aiven_kafka_user`, `aiven_mysql_user`, `aiven_opensearch_user`, `aiven_pg_user` and `aiven_valkey_user`: an update that doesn't set a new password no longer resets the generated one, e.g., when only `timeouts` or `valkey_acl_keys` change. Removing `password` from the configuration keeps the current password too. Changing `authentication` of `aiven_mysql_user` still generates a new password if none is configured.
+- The same resources no longer crash the provider when the API returns an empty password after a create or an update.
+
+## [4.68.1] - 2026-12-15
+
 ### User configurations
 
 - `aiven_kafka_connect.kafka_connect_user_config`
