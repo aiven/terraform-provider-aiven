@@ -39,7 +39,7 @@ func resetPassword(ctx context.Context, client avngen.Client, d adapter.Resource
 		return nil
 	}
 
-	if !d.HasChange("password") && !d.HasChange("password_wo_version") && !d.HasChange("authentication") {
+	if !serviceuser.PasswordChanged(d) && !d.HasChange("authentication") {
 		// The authentication or password has not changed, so no need to reset it.
 		return adapter.ErrNoChanges
 	}

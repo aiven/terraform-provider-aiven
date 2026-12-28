@@ -259,6 +259,16 @@ data "aiven_kafka_user" "user" {
 			},
 		})
 	})
+
+	t.Run("password_kept", func(t *testing.T) {
+		acc.TestAccServiceUserPasswordKept(t, acc.UserPasswordKeptOptions{
+			ResourceType:   "aiven_kafka_user",
+			ServiceName:    serviceName,
+			UserName:       acc.RandName("user"),
+			ServiceIsReady: serviceIsReady,
+			CheckDestroy:   testAccCheckAivenKafkaUserResourceDestroy,
+		})
+	})
 }
 
 func testAccKafkaUserOnKafkaConnect(projectName, serviceName, userName, password string) string {

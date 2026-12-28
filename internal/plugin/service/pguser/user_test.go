@@ -165,28 +165,28 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 		})
 	})
 
+	// The API can report the previous value for a while after an update, even after reporting
+	// the new one, so wait until it's stable before the post-apply refresh.
+	replicationSettles := func(userName string, want bool) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			matches := 0
+			require.Eventually(t, func() bool {
+				rsp, err := client.ServiceUserGet(t.Context(), projectName, serviceName, userName)
+				if err == nil && rsp.AccessControl != nil && rsp.AccessControl.PGAllowReplication != nil &&
+					*rsp.AccessControl.PGAllowReplication == want {
+					matches++
+				} else {
+					matches = 0
+				}
+				return matches == 3
+			}, 2*time.Minute, 5*time.Second)
+			return nil
+		}
+	}
+
 	t.Run("pg_allow_replication", func(t *testing.T) {
 		resourceName := "aiven_pg_user.foo"
 		userName := acc.RandName("user")
-
-		// The API can report the previous value for a while after an update, even after reporting
-		// the new one, so wait until it's stable before the post-apply refresh.
-		replicationSettles := func(want bool) resource.TestCheckFunc {
-			return func(*terraform.State) error {
-				matches := 0
-				require.Eventually(t, func() bool {
-					rsp, err := client.ServiceUserGet(t.Context(), projectName, serviceName, userName)
-					if err == nil && rsp.AccessControl != nil && rsp.AccessControl.PGAllowReplication != nil &&
-						*rsp.AccessControl.PGAllowReplication == want {
-						matches++
-					} else {
-						matches = 0
-					}
-					return matches == 3
-				}, 2*time.Minute, 5*time.Second)
-				return nil
-			}
-		}
 
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck:                 func() { acc.TestAccPreCheck(t) },
@@ -205,7 +205,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 						resource.TestCheckResourceAttr(resourceName, "username", userName),
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "true"),
-						replicationSettles(true),
+						replicationSettles(userName, true),
 						schemautil.TestAccCheckAivenServiceUserAttributes(resourceName),
 						resource.TestCheckResourceAttr("data.aiven_pg_user.user", "project", projectName),
 						resource.TestCheckResourceAttr("data.aiven_pg_user.user", "service_name", serviceName),
@@ -219,7 +219,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "false"),
-						replicationSettles(false),
+						replicationSettles(userName, false),
 					),
 				},
 				{
@@ -228,7 +228,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "true"),
-						replicationSettles(true),
+						replicationSettles(userName, true),
 					),
 				},
 			},
@@ -372,6 +372,28 @@ data "aiven_pg_user" "test" {
 					resource.TestCheckResourceAttrSet("data.aiven_pg_user.test", "password"),
 				),
 			}),
+		})
+	})
+
+	t.Run("password_kept", func(t *testing.T) {
+		userName := acc.RandName("user")
+
+		acc.TestAccServiceUserPasswordKept(t, acc.UserPasswordKeptOptions{
+			ResourceType:   "aiven_pg_user",
+			ServiceName:    serviceName,
+			UserName:       userName,
+			ServiceIsReady: serviceIsReady,
+			CheckDestroy:   testAccCheckAivenPGUserResourceDestroy,
+			Attributes:     "pg_allow_replication = true",
+			Updates: []acc.UserPasswordKeptUpdate{
+				{
+					Attributes: "pg_allow_replication = false",
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr("aiven_pg_user.foo", "pg_allow_replication", "false"),
+						replicationSettles(userName, false),
+					),
+				},
+			},
 		})
 	})
 }

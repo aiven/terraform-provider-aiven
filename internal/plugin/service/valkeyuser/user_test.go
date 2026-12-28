@@ -327,6 +327,30 @@ resource "aiven_valkey_user" "foo" {
 		})
 	})
 
+	// An update that doesn't ask for a new password keeps the generated one.
+	t.Run("password_kept", func(t *testing.T) {
+		acl := func(key string) string {
+			return fmt.Sprintf(`valkey_acl_categories = ["+@all"]
+  valkey_acl_commands   = ["+get"]
+  valkey_acl_keys       = [%q]`, key)
+		}
+
+		acc.TestAccServiceUserPasswordKept(t, acc.UserPasswordKeptOptions{
+			ResourceType:   "aiven_valkey_user",
+			ServiceName:    serviceName,
+			UserName:       acc.RandName("user"),
+			ServiceIsReady: serviceIsReady,
+			CheckDestroy:   testAccCheckAivenValkeyUserResourceDestroy,
+			Attributes:     acl("a:*"),
+			Updates: []acc.UserPasswordKeptUpdate{
+				{
+					Attributes: acl("b:*"),
+					Check:      resource.TestCheckResourceAttr("aiven_valkey_user.foo", "valkey_acl_keys.0", "b:*"),
+				},
+			},
+		})
+	})
+
 	// Per-database ACLs need Valkey 9.1 or later, the default version of new services.
 	t.Run("acl_databases", func(t *testing.T) {
 		resourceName := "aiven_valkey_user.foo"

@@ -160,6 +160,16 @@ data "aiven_opensearch_user" "test" {
 			}),
 		})
 	})
+
+	t.Run("password_kept", func(t *testing.T) {
+		acc.TestAccServiceUserPasswordKept(t, acc.UserPasswordKeptOptions{
+			ResourceType:   "aiven_opensearch_user",
+			ServiceName:    serviceName,
+			UserName:       acc.RandName("user"),
+			ServiceIsReady: serviceIsReady,
+			CheckDestroy:   testAccCheckAivenOpenSearchUserResourceDestroy,
+		})
+	})
 }
 
 func testAccCheckAivenOpenSearchUserResourceDestroy(s *terraform.State) error {
