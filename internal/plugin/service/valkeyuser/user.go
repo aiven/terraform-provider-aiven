@@ -10,10 +10,6 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
-func init() {
-	Resource.RefreshStateCheck = serviceuser.PasswordIsReady
-}
-
 func createView(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 	return serviceuser.Create(ctx, client, d, expandModifier(ctx, client))
 }

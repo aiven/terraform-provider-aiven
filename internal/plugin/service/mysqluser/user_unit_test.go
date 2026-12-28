@@ -8,6 +8,7 @@ import (
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/stretchr/testify/require"
 
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/serviceuser"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -25,7 +26,6 @@ func TestResetPassword(t *testing.T) {
 		wantModifyCall     bool
 		wantAuthentication string
 		wantSetPassword    *string
-		wantErr            error
 	}{
 		{
 			name: "new resource without password and authentication does not call Modify",
@@ -85,20 +85,6 @@ func TestResetPassword(t *testing.T) {
 			wantSetPassword:    new("WriteOnlyPass$1"),
 		},
 		{
-			name: "existing resource no password or authentication change does not call Modify",
-			plan: map[string]any{
-				"password": "SamePass",
-			},
-			state: map[string]any{
-				"id": "prj/svc/usr", "project": project, "service_name": serviceName, "username": username,
-				"password": "SamePass",
-			},
-			wantModifyCall:     false,
-			wantAuthentication: "",
-			wantSetPassword:    nil,
-			wantErr:            protocore.ErrNoChanges,
-		},
-		{
 			name: "existing resource password changed calls Modify",
 			plan: map[string]any{
 				"password": "NewPass456",
@@ -141,15 +127,17 @@ func TestResetPassword(t *testing.T) {
 			wantSetPassword:    new("Rotated$2"),
 		},
 		{
-			name: "existing resource password removed calls Modify with nil so backend generates",
-			plan: make(map[string]any),
+			name: "existing resource authentication changed keeps a generated password",
+			plan: map[string]any{
+				"authentication": "mysql_native_password",
+			},
 			state: map[string]any{
 				"id": "prj/svc/usr", "project": project, "service_name": serviceName, "username": username,
-				"password": "OldPass",
+				"password": "Generated", "authentication": "caching_sha2_password",
 			},
 			wantModifyCall:     true,
-			wantAuthentication: "",
-			wantSetPassword:    nil,
+			wantAuthentication: "mysql_native_password",
+			wantSetPassword:    new("Generated"),
 		},
 		{
 			name: "existing resource switch from password to password_wo calls Modify",
@@ -212,11 +200,11 @@ func TestResetPassword(t *testing.T) {
 					Return(&service.ServiceUserCredentialsModifyOut{}, nil)
 			}
 
-			view := resetPassword
+			view := serviceuser.ResetPassword
 			if tt.state != nil {
 				view = Resource.Update
 			}
-			require.ErrorIs(t, view(ctx, client, d), tt.wantErr)
+			require.NoError(t, view(ctx, client, d))
 		})
 	}
 }

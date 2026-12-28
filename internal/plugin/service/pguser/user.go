@@ -13,9 +13,6 @@ import (
 func init() {
 	// Retries the post-apply Read while it returns the previous `pg_allow_replication`.
 	Resource.RefreshStateCheck = func(d protocore.ResourceData) error {
-		if err := serviceuser.PasswordIsReady(d); err != nil {
-			return err
-		}
 		want, ok := d.GetConfigOk("pg_allow_replication")
 		if got := d.Get("pg_allow_replication"); ok && got != want {
 			return fmt.Errorf("%w: `pg_allow_replication` is %v, want %v", protocore.ErrRefreshStateDesired, got, want)

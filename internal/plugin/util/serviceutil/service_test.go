@@ -71,19 +71,19 @@ func TestKeepSecrets(t *testing.T) {
 			// E.g., an import: the plan that sets the secret shows the change
 			name: "no known value",
 			opts: []protocore.DataOpt{protocore.WithState(smtp(""))},
-			want: redacted,
+			want: protocore.Redacted,
 		},
 		{
 			name: "data source",
 			opts: []protocore.DataOpt{protocore.WithState(smtp("old")), protocore.WithIsDataSource()},
-			want: redacted,
+			want: protocore.Redacted,
 		},
 		{
 			// checkRedactedCreds fails the read
 			name:    "secrets are read",
 			secrets: true,
 			opts:    []protocore.DataOpt{protocore.WithState(smtp("old"))},
-			want:    redacted,
+			want:    protocore.Redacted,
 		},
 	}
 	for _, c := range cases {
@@ -92,7 +92,7 @@ func TestKeepSecrets(t *testing.T) {
 			require.NoError(t, err)
 
 			// The response has a block as an object
-			options := map[string]any{"host": "foo", "password": redacted}
+			options := map[string]any{"host": "foo", "password": protocore.Redacted}
 			dto := map[string]any{"grafana_user_config": map[string]any{"smtp_server": options}}
 			Service{Type: "grafana"}.keepSecrets(protocore.WithSecrets(t.Context(), c.secrets), d, dto)
 			assert.Equal(t, map[string]any{"host": "foo", "password": c.want}, options)
@@ -119,7 +119,7 @@ func forkSchema(svc Service) *protocore.Schema {
 func TestCheckRedactedCreds(t *testing.T) {
 	svc := Service{Type: "grafana"}
 	read := svc.checkRedactedCreds(func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
-		return d.Set(svc.userConfig(), []any{map[string]any{"custom_domain": redacted}})
+		return d.Set(svc.userConfig(), []any{map[string]any{"custom_domain": protocore.Redacted}})
 	})
 	for _, secrets := range []bool{false, true} {
 		d, err := protocore.NewData(forkSchema(svc), nil, protocore.WithState(map[string]any{}))

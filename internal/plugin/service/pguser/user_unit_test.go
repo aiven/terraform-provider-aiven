@@ -112,11 +112,6 @@ func TestRefreshStateCheck(t *testing.T) {
 			read:   map[string]any{"password": "secret", "pg_allow_replication": true},
 			ok:     true,
 		},
-		{
-			name:   "no password",
-			config: map[string]any{"pg_allow_replication": true},
-			read:   map[string]any{"pg_allow_replication": true},
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

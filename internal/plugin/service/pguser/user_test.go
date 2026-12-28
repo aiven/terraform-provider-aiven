@@ -10,8 +10,12 @@ import (
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
+	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver for the out-of-band DB rotation test
 	"github.com/stretchr/testify/require"
 
@@ -69,6 +73,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 		resourceName := "aiven_pg_user.foo"
 		userName := acc.RandName("user")
 
+		samePassword := statecheck.CompareValue(compare.ValuesSame())
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck:                 func() { acc.TestAccPreCheck(t) },
 			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
@@ -93,13 +98,19 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 					),
 				},
 				{
-					// transition to auto-generated password
+					// Removing the password keeps the current one: there is nothing to update.
 					Config: testAccPGUserWithoutPassword(projectName, serviceName, userName),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+						},
+					},
 					Check: resource.ComposeTestCheckFunc(
+						acc.TestAccPasswordMatches(resourceName, "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "project", projectName),
 						resource.TestCheckResourceAttr(resourceName, "service_name", serviceName),
 						resource.TestCheckResourceAttr(resourceName, "username", userName),
-						acc.TestAccPasswordHasGeneratedPassword(resourceName),
+						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 					),
 				},
 				{
@@ -145,6 +156,31 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 						resource.TestCheckResourceAttrSet(resourceName, "password"),
 						acc.TestAccPasswordHasGeneratedPassword(resourceName),
 					),
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
+				},
+				{
+					// Only the timeouts change, the rest of the state stays.
+					Config: fmt.Sprintf(`
+resource "aiven_pg_user" "foo" {
+  project      = %[1]q
+  service_name = %[2]q
+  username     = %[3]q
+
+  timeouts {
+    update = "21m"
+  }
+}`, projectName, serviceName, userName),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+							acc.ExpectOnlyAttributesChanged(resourceName, "timeouts"),
+						},
+					},
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
 				},
 				{
 					// back to custom password to stabilize state before import
@@ -165,28 +201,28 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 		})
 	})
 
+	// The API can report the previous value for a while after an update, even after reporting
+	// the new one, so wait until it's stable before the post-apply refresh.
+	replicationSettles := func(t *testing.T, userName string, want bool) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			matches := 0
+			require.Eventually(t, func() bool {
+				rsp, err := client.ServiceUserGet(t.Context(), projectName, serviceName, userName)
+				if err == nil && rsp.AccessControl != nil && rsp.AccessControl.PGAllowReplication != nil &&
+					*rsp.AccessControl.PGAllowReplication == want {
+					matches++
+				} else {
+					matches = 0
+				}
+				return matches == 3
+			}, 2*time.Minute, 5*time.Second)
+			return nil
+		}
+	}
+
 	t.Run("pg_allow_replication", func(t *testing.T) {
 		resourceName := "aiven_pg_user.foo"
 		userName := acc.RandName("user")
-
-		// The API can report the previous value for a while after an update, even after reporting
-		// the new one, so wait until it's stable before the post-apply refresh.
-		replicationSettles := func(want bool) resource.TestCheckFunc {
-			return func(*terraform.State) error {
-				matches := 0
-				require.Eventually(t, func() bool {
-					rsp, err := client.ServiceUserGet(t.Context(), projectName, serviceName, userName)
-					if err == nil && rsp.AccessControl != nil && rsp.AccessControl.PGAllowReplication != nil &&
-						*rsp.AccessControl.PGAllowReplication == want {
-						matches++
-					} else {
-						matches = 0
-					}
-					return matches == 3
-				}, 2*time.Minute, 5*time.Second)
-				return nil
-			}
-		}
 
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck:                 func() { acc.TestAccPreCheck(t) },
@@ -205,7 +241,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 						resource.TestCheckResourceAttr(resourceName, "username", userName),
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "true"),
-						replicationSettles(true),
+						replicationSettles(t, userName, true),
 						schemautil.TestAccCheckAivenServiceUserAttributes(resourceName),
 						resource.TestCheckResourceAttr("data.aiven_pg_user.user", "project", projectName),
 						resource.TestCheckResourceAttr("data.aiven_pg_user.user", "service_name", serviceName),
@@ -219,7 +255,7 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "false"),
-						replicationSettles(false),
+						replicationSettles(t, userName, false),
 					),
 				},
 				{
@@ -228,8 +264,56 @@ func TestAccAivenPGUser_basic(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", "Test$1234"),
 						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "true"),
-						replicationSettles(true),
+						replicationSettles(t, userName, true),
 					),
+				},
+			},
+		})
+	})
+
+	t.Run("pg_allow_replication keeps the generated password", func(t *testing.T) {
+		resourceName := "aiven_pg_user.foo"
+		userName := acc.RandName("user")
+		config := func(allowReplication bool) string {
+			return fmt.Sprintf(`
+resource "aiven_pg_user" "foo" {
+  project              = %[1]q
+  service_name         = %[2]q
+  username             = %[3]q
+  pg_allow_replication = %[4]t
+}`, projectName, serviceName, userName, allowReplication)
+		}
+
+		samePassword := statecheck.CompareValue(compare.ValuesSame())
+		resource.ParallelTest(t, resource.TestCase{
+			PreCheck:                 func() { acc.TestAccPreCheck(t) },
+			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
+			CheckDestroy:             testAccCheckAivenPGUserResourceDestroy,
+			Steps: []resource.TestStep{
+				{
+					PreConfig: func() {
+						require.NoError(t, <-serviceIsReady)
+					},
+					Config: config(true),
+					Check: resource.ComposeTestCheckFunc(
+						acc.TestAccPasswordHasGeneratedPassword(resourceName),
+						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "true"),
+						replicationSettles(t, userName, true),
+					),
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
+				},
+				{
+					Config: config(false),
+					Check: resource.ComposeTestCheckFunc(
+						acc.TestAccPasswordHasGeneratedPassword(resourceName),
+						resource.TestCheckResourceAttr(resourceName, "pg_allow_replication", "false"),
+						replicationSettles(t, userName, false),
+					),
+					ConfigStateChecks: []statecheck.StateCheck{
+						samePassword.AddStateValue(resourceName, tfjsonpath.New("password")),
+					},
 				},
 			},
 		})
@@ -376,12 +460,9 @@ data "aiven_pg_user" "test" {
 	})
 }
 
-// TestAccAivenPGUser_OutOfBandPasswordRotation pins the CURRENT behavior when a service
-// user's password is rotated outside of Terraform.
-// With the behavior changes, these subtests must change deliberately.
+// TestAccAivenPGUser_OutOfBandPasswordRotation proves what happens when a service user's password
+// is rotated outside of Terraform, see internal/plugin/serviceuser/README.md.
 func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
-	t.Skip("Skipping out-of-band password rotation test")
-
 	projectName := acc.ProjectName()
 	serviceName := acc.RandName("pg")
 	serviceIsReady := acc.CreateTestService(
@@ -432,9 +513,61 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 		}
 	}
 
+	// pgExec runs the query on the service's defaultdb, connecting as userName with the given password.
+	pgExec := func(userName, password, query string) error {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+
+		s, err := client.ServiceGet(ctx, projectName, serviceName, service.ServiceGetIncludeSecrets(true))
+		if err != nil {
+			return err
+		}
+
+		u, err := url.Parse(s.ServiceUri)
+		if err != nil {
+			return err
+		}
+		u.User = url.UserPassword(userName, password)
+
+		db, err := sql.Open("pgx", u.String())
+		if err != nil {
+			return err
+		}
+		defer func() { _ = db.Close() }()
+
+		_, err = db.ExecContext(ctx, query)
+		return err
+	}
+
+	// rotateInDatabase changes the user's own password with ALTER ROLE, and waits until the API returns null.
+	rotateInDatabase := func(userName, oldPassword, newPassword string) {
+		// Waits until the original credentials work against the database.
+		require.Eventually(t, func() bool {
+			return pgExec(userName, oldPassword, "SELECT 1") == nil
+		}, 3*time.Minute, 5*time.Second, "created credentials never became usable in the database")
+
+		// A role can always change its own password, no admin privileges needed.
+		require.NoError(t, pgExec(userName, oldPassword,
+			fmt.Sprintf("ALTER ROLE CURRENT_USER WITH PASSWORD '%s'", newPassword)))
+
+		require.NoError(t, pgExec(userName, newPassword, "SELECT 1"), "rotated password must work in the database")
+		require.Error(t, pgExec(userName, oldPassword, "SELECT 1"), "original password must no longer work in the database")
+
+		require.NoError(t, requireAPIPassword(userName, "", "the API did not notice the change")(nil))
+	}
+
+	// requireDatabasePassword returns a check that waits until the database accepts wantPassword.
+	requireDatabasePassword := func(userName, wantPassword, msg string) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			require.Eventually(t, func() bool {
+				return pgExec(userName, wantPassword, "SELECT 1") == nil
+			}, 3*time.Minute, 5*time.Second, msg)
+			return nil
+		}
+	}
+
 	// A plain (in-config) password is rotated via the Aiven API behind Terraform's back:
-	// the plan stays empty, state keeps the old password, and only an
-	// explicit password change in the config reconverges the API with state.
+	// the refresh finds it, and the apply restores the configured one.
 	t.Run("plain password rotated via api", func(t *testing.T) {
 		resourceName := "aiven_pg_user.foo"
 		userName := acc.RandName("user")
@@ -442,7 +575,6 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 		const (
 			originalPassword = "Original$Pass1"
 			rotatedPassword  = "Rotated$Pass2"
-			healedPassword   = "Healed$Pass3"
 		)
 
 		resource.ParallelTest(t, resource.TestCase{
@@ -458,29 +590,20 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 					Check:  acc.TestAccPasswordHasCustomPassword(resourceName, originalPassword),
 				},
 				{
-					// Rotate the password via the API behind Terraform's back.
-					// Pinned behavior: the plan stays empty because PasswordFlatten keeps
-					// the state password over the rotated one the API now returns.
+					// R2: the refresh stores the rotated password.
 					PreConfig: func() {
 						rotatePassword(userName, rotatedPassword)
 					},
-					Config:   testAccPGUserNoDatasource(projectName, serviceName, userName, originalPassword),
-					PlanOnly: true,
+					RefreshState:       true,
+					ExpectNonEmptyPlan: true,
+					Check:              resource.TestCheckResourceAttr(resourceName, "password", rotatedPassword),
 				},
 				{
-					// State keeps the original password, the API holds the rotated one.
+					// U1: the apply restores the configured one.
 					Config: testAccPGUserNoDatasource(projectName, serviceName, userName, originalPassword),
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", originalPassword),
-						requireAPIPassword(userName, rotatedPassword, "the API must still hold the out-of-band password"),
-					),
-				},
-				{
-					// An explicit config change is the only path that resets credentials.
-					Config: testAccPGUserNoDatasource(projectName, serviceName, userName, healedPassword),
-					Check: resource.ComposeTestCheckFunc(
-						resource.TestCheckResourceAttr(resourceName, "password", healedPassword),
-						requireAPIPassword(userName, healedPassword, "password reset did not propagate to the API"),
+						requireAPIPassword(userName, originalPassword, "the configured password was not restored"),
 					),
 				},
 			},
@@ -550,7 +673,8 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 		})
 	})
 
-	// A plain (in-config) password is rotated directly in the database, the plan stays empty.
+	// A plain (in-config) password is rotated directly in the database:
+	// the refresh stores null, and the apply restores the configured one.
 	t.Run("plain password rotated in the database", func(t *testing.T) {
 		resourceName := "aiven_pg_user.foo"
 		userName := acc.RandName("user")
@@ -558,34 +682,7 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 		const (
 			originalPassword = "Original$Pass1"
 			rotatedPassword  = "RotatedInDb$2"
-			healedPassword   = "Healed$Pass3"
 		)
-
-		// pgExec runs the query on the service's defaultdb, connecting as userName with the given password.
-		pgExec := func(password, query string) error {
-			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-			defer cancel()
-
-			s, err := client.ServiceGet(ctx, projectName, serviceName, service.ServiceGetIncludeSecrets(true))
-			if err != nil {
-				return err
-			}
-
-			u, err := url.Parse(s.ServiceUri)
-			if err != nil {
-				return err
-			}
-			u.User = url.UserPassword(userName, password)
-
-			db, err := sql.Open("pgx", u.String())
-			if err != nil {
-				return err
-			}
-			defer func() { _ = db.Close() }()
-
-			_, err = db.ExecContext(ctx, query)
-			return err
-		}
 
 		resource.ParallelTest(t, resource.TestCase{
 			PreCheck:                 func() { acc.TestAccPreCheck(t) },
@@ -600,57 +697,92 @@ func TestAccAivenPGUser_OutOfBandPasswordRotation(t *testing.T) {
 					Check:  acc.TestAccPasswordHasCustomPassword(resourceName, originalPassword),
 				},
 				{
-					// Rotate the password directly in the database, behind both Terraform
-					// and the Aiven API. Pinned behavior: the plan stays empty — the API keeps
-					// reporting the password it set (or blanks it after noticing the hash
-					// mismatch), and PasswordFlatten keeps the state password either way.
+					// R4: the API returns the password it set until it notices the change, then null.
 					PreConfig: func() {
-						// Waits until the original credentials work against the database.
-						require.Eventually(t, func() bool {
-							return pgExec(originalPassword, "SELECT 1") == nil
-						}, 3*time.Minute, 5*time.Second, "created credentials never became usable in the database")
-
-						// A role can always change its own password, no admin privileges needed.
-						require.NoError(t, pgExec(originalPassword,
-							fmt.Sprintf("ALTER ROLE CURRENT_USER WITH PASSWORD '%s'", rotatedPassword)))
-
-						require.NoError(t, pgExec(rotatedPassword, "SELECT 1"), "rotated password must work in the database")
-						require.Error(t, pgExec(originalPassword, "SELECT 1"), "original password must no longer work in the database")
+						rotateInDatabase(userName, originalPassword, rotatedPassword)
 					},
-					Config:   testAccPGUserNoDatasource(projectName, serviceName, userName, originalPassword),
-					PlanOnly: true,
+					RefreshState:       true,
+					ExpectNonEmptyPlan: true,
+					Check:              resource.TestCheckNoResourceAttr(resourceName, "password"),
 				},
 				{
-					// State keeps the original password even though the API never learns the
-					// DB-side one: it returns the password it originally set until it notices
-					// the hash mismatch in the database, and an empty password after that.
-					// Either way, state is now actively wrong about the database.
+					// U1: the apply restores the configured one.
 					Config: testAccPGUserNoDatasource(projectName, serviceName, userName, originalPassword),
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(resourceName, "password", originalPassword),
+						requireDatabasePassword(userName, originalPassword, "password reset did not propagate to the database"),
 						func(*terraform.State) error {
-							password, err := apiPassword(userName)
-							require.NoError(t, err)
-							require.Contains(t, []string{originalPassword, ""}, password,
-								"the API must never learn the DB-side password")
+							require.Error(t, pgExec(userName, rotatedPassword, "SELECT 1"), "DB-side password must have been overwritten")
 							return nil
 						},
 					),
 				},
-				{
-					// Changing the password in the config resets credentials and overwrites
-					// the DB-side password: database, API, and state reconverge.
-					Config: testAccPGUserNoDatasource(projectName, serviceName, userName, healedPassword),
-					Check: resource.ComposeTestCheckFunc(
-						resource.TestCheckResourceAttr(resourceName, "password", healedPassword),
-						func(*terraform.State) error {
-							require.Eventually(t, func() bool {
-								return pgExec(healedPassword, "SELECT 1") == nil
-							}, 3*time.Minute, 5*time.Second, "password reset did not propagate to the database")
+			},
+		})
+	})
 
-							require.Error(t, pgExec(rotatedPassword, "SELECT 1"), "DB-side password must have been overwritten")
+	// A generated password is rotated directly in the database: Terraform doesn't change the user,
+	// and the output gets null until the config has a password.
+	t.Run("generated password rotated in the database", func(t *testing.T) {
+		resourceName := "aiven_pg_user.foo"
+		userName := acc.RandName("user")
+
+		const (
+			rotatedPassword    = "RotatedInDb$2"
+			configuredPassword = "Configured$Pass3"
+			output             = `
+output "password" {
+  sensitive = true
+  value     = aiven_pg_user.foo.password
+}`
+		)
+
+		var generatedPassword string
+		resource.ParallelTest(t, resource.TestCase{
+			PreCheck:                 func() { acc.TestAccPreCheck(t) },
+			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
+			CheckDestroy:             testAccCheckAivenPGUserResourceDestroy,
+			Steps: []resource.TestStep{
+				{
+					PreConfig: func() {
+						require.NoError(t, <-serviceIsReady)
+					},
+					Config: testAccPGUserWithoutPassword(projectName, serviceName, userName) + output,
+					Check: func(s *terraform.State) error {
+						generatedPassword = s.RootModule().Resources[resourceName].Primary.Attributes["password"]
+						require.NotEmpty(t, generatedPassword)
+						require.Equal(t, generatedPassword, s.RootModule().Outputs["password"].Value)
+						return nil
+					},
+				},
+				{
+					// R4: the user has no changes, and the password set in the database still works.
+					PreConfig: func() {
+						rotateInDatabase(userName, generatedPassword, rotatedPassword)
+					},
+					Config: testAccPGUserWithoutPassword(projectName, serviceName, userName) + output,
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+						},
+					},
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckNoResourceAttr(resourceName, "password"),
+						func(s *terraform.State) error {
+							// Terraform doesn't store a null output
+							require.NotContains(t, s.RootModule().Outputs, "password")
 							return nil
 						},
+						requireDatabasePassword(userName, rotatedPassword, "the password set in the database must stay"),
+					),
+				},
+				{
+					// U1: a configured password replaces it.
+					Config: testAccPGUserNoDatasource(projectName, serviceName, userName, configuredPassword) + output,
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr(resourceName, "password", configuredPassword),
+						resource.TestCheckOutput("password", configuredPassword),
+						requireDatabasePassword(userName, configuredPassword, "password reset did not propagate to the database"),
 					),
 				},
 			},
