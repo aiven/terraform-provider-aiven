@@ -566,6 +566,9 @@ func genGenericViewOperation(g *jen.Group, funcIndex, funcCount int, def *Defini
 			}
 
 			if code := userConfigArg(def, item, inResponse, flattenUserConfig); code != nil {
+				if operation.Type == OperationRead && def.UserConfigDiscriminator == "service_type" {
+					g.Qual(modifiersPackage, "RememberServiceFork").Call(jen.Id("ctx"))
+				}
 				g.Add(code)
 			}
 

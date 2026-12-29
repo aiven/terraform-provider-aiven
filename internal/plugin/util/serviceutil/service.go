@@ -2,6 +2,7 @@
 package serviceutil
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -9,7 +10,9 @@ import (
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/service"
 	"github.com/aiven/go-client-codegen/handler/staticip"
+	"github.com/samber/lo"
 
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/modifiers"
 	"github.com/aiven/terraform-provider-aiven/internal/protocore"
 )
 
@@ -37,13 +40,13 @@ func (s Service) Wrap(r, ds *protocore.Resource) {
 	r.Create = waitCreate(r.Create)
 	r.Update = waitUpdate(r.Update)
 	r.Delete = waitDelete(r.Delete)
-	r.Read = s.checkRedactedCreds(s.readImportedFork(r.Read))
+	r.Read = s.checkRedactedCreds(s.readImportedConfig(r.Read))
 	ds.Read = s.checkRedactedCreds(ds.Read)
 }
 
-// readImportedFork restores the create-only fork options on the first resource read after import.
+// readImportedConfig restores the service options on the first resource read after import.
 // The read flattens no user config on import, and it sets the ID, so the import is checked before it.
-func (s Service) readImportedFork(read operation) operation {
+func (s Service) readImportedConfig(read operation) operation {
 	return func(ctx context.Context, client avngen.Client, d protocore.ResourceData) error {
 		imported := d.IsNewResource()
 		if err := read(ctx, client, d); err != nil || !imported {
@@ -53,27 +56,48 @@ func (s Service) readImportedFork(read operation) operation {
 		if err != nil {
 			return err
 		}
-		return s.restoreImportedFork(d, rsp.UserConfig)
+		return s.restoreImportedConfig(d, rsp.UserConfig)
 	}
 }
 
-func (s Service) restoreImportedFork(d protocore.ResourceData, options map[string]any) error {
-	fork := make(map[string]any)
-	fields := d.Schema().Properties[s.userConfig()].Items.Properties
-	for _, key := range []string{"service_to_fork_from", "project_to_fork_from", "pg_service_to_fork_from", "recovery_target_time"} {
-		if value, _ := options[key].(string); value != "" && fields[key] != nil {
-			fork[key] = value
+func (s Service) restoreImportedConfig(d protocore.ResourceData, options map[string]any) error {
+	// Terraform applies ignore_changes to the imported state before planning. With
+	// no block it can apply even an ignored major version on the very first update.
+	sch := d.Schema().Properties[s.userConfig()].Items
+	config := importedOptions(sch, options)
+	for key, value := range modifiers.ServiceForkOptions(options) {
+		if sch.Properties[key] != nil {
+			config[key] = value
 		}
 	}
-	if len(fork) == 0 {
+	if len(config) == 0 {
 		return nil
 	}
-	// A matching version, e.g., pg_version, must not trigger an update immediately after adopting a fork.
-	key := s.Type + "_version"
-	if version, _ := options[key].(string); version != "" && fields[key] != nil {
-		fork[key] = version
+	return d.Set(s.userConfig(), []any{config})
+}
+
+// Import readable settings and single nested blocks. Leave out secrets and
+// lists of objects that require the configured item identities. Guessing the
+// IP filter alias would turn its omission into a request to clear the filter.
+func importedOptions(sch *protocore.Schema, options map[string]any) map[string]any {
+	result := make(map[string]any)
+	for key, field := range sch.Properties {
+		name := cmp.Or(field.JSONName, key)
+		value := options[name]
+		if value == nil || name == "ip_filter" || field.CreateOnly || field.Sensitive || field.WriteOnly || field.ReadOnly {
+			continue
+		}
+		switch {
+		case field.IsObject:
+			nested, _ := protocore.AsAnyMap(value)
+			if config := importedOptions(field.Items, nested); len(config) > 0 {
+				result[key] = config
+			}
+		case field.Type.IsPrimitive(), field.Items != nil && field.Items.Type.IsPrimitive() && !field.Items.Sensitive:
+			result[key] = value
+		}
 	}
-	return d.Set(s.userConfig(), []any{fork})
+	return result
 }
 
 // computedOnly returns the computed-only attributes, e.g., service_host and disk_space_used. The ID and service_type never change.
@@ -93,8 +117,11 @@ var endpoints = []string{"service_host", "service_port", "service_uri", "service
 // accessOptions are the user config options that can change the endpoints, e.g., a public access route.
 var accessOptions = []string{"public_access", "private_access", "privatelink_access", "kafka_authentication_methods"}
 
-// pgStableOptions leave PG's connection block as is. Others can change its connection limit and node URIs.
-var pgStableOptions = []string{"backup_hour", "backup_minute"}
+// The backup schedule alone leaves PG's connection block unchanged.
+var pgBackupSchedule = []string{"backup_hour", "backup_minute"}
+
+// pgStableOptions leave a running PG's components, node URIs and connection limit unchanged.
+var pgStableOptions = slices.Concat(pgBackupSchedule, []string{"additional_backup_regions", "service_log"})
 
 // resetComputed marks the computed-only values unknown on a change that can reset them.
 func (s Service) resetComputed(modifyPlan planOperation, computed []string) planOperation {
@@ -128,9 +155,11 @@ func (s Service) resetComputed(modifyPlan planOperation, computed []string) plan
 				return slices.Contains(endpoints, k) || k == s.Type && s.urisOnly()
 			})
 		case userConfig:
-			keepConnection := s.urisOnly() || s.Type == "pg" && !slices.ContainsFunc(changes, func(k string) bool {
-				return !slices.Contains(pgStableOptions, k)
-			})
+			// A service update can also power on a stopped service.
+			if s.Type == "pg" && d.GetState("state") == string(service.ServiceStateTypeRunning) && lo.Every(pgStableOptions, changes) {
+				return nil
+			}
+			keepConnection := s.urisOnly() || s.Type == "pg" && lo.Every(pgBackupSchedule, changes)
 			keys = slices.DeleteFunc(slices.Clone(computed), func(k string) bool {
 				return k != "components" && (k != s.Type || keepConnection)
 			})
@@ -177,6 +206,23 @@ func waitCreate(create operation) operation {
 	}
 }
 
+// updateService skips a CMK reset that the API already reports as null. SDKv2 stored it as "".
+// Expand must see the option omitted so a state-only update doesn't power on the service.
+func updateService(ctx context.Context, client avngen.Client, d protocore.ResourceData, update operation) error {
+	if d.Schema().Properties["cmk_id"] == nil || d.Get("cmk_id") != zeroCMKID || d.GetState("cmk_id") != "" {
+		return update(ctx, client, d)
+	}
+	if err := d.Set("cmk_id", nil); err != nil {
+		return err
+	}
+	err := update(ctx, client, d)
+	// Keep the configured zero UUID in state, including on ErrNoChanges.
+	if restoreErr := d.Set("cmk_id", zeroCMKID); restoreErr != nil {
+		return restoreErr
+	}
+	return err
+}
+
 // waitUpdate associates the new static IPs, waits for the service, dissociates the removed ones and sets the tags,
 // if changed.
 func waitUpdate(update operation) operation {
@@ -200,7 +246,7 @@ func waitUpdate(update operation) operation {
 			}
 		}
 
-		if err := update(ctx, client, d); err != nil {
+		if err := updateService(ctx, client, d, update); err != nil {
 			return err
 		}
 

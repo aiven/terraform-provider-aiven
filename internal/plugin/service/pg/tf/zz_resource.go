@@ -480,7 +480,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							DeprecationMessage:  "Use `service_to_fork_from`.",
 							MarkdownDescription: "Name of the PG Service from which to fork. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource. **Deprecated**: Use `service_to_fork_from`.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("pg_service_to_fork_from"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"pg_stat_monitor_enable": schema.BoolAttribute{
@@ -505,14 +505,14 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							MarkdownDescription: "Name of another project to fork a service from. This has effect only when a new service is being created. Maximum length: `63`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherprojectname`. Changing this property forces recreation of the resource.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("project_to_fork_from"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"recovery_target_time": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Recovery target time when forking a service. This has effect only when a new service is being created. Maximum length: `32`. Example: `2019-01-01 23:34:45`. Changing this property forces recreation of the resource.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("recovery_target_time"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(32)},
 						},
 						"service_architecture": schema.StringAttribute{
@@ -532,7 +532,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 							Computed:            true,
 							MarkdownDescription: "Name of another service to fork from. This has effect only when a new service is being created. Maximum length: `64`. Must match pattern: `^[a-z][-a-z0-9]{0,63}$|^$`. Example: `anotherservicename`. Changing this property forces recreation of the resource.",
 							Optional:            true,
-							PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+							PlanModifiers:       []planmodifier.String{terraform.ForkOptionRequiresReplace("service_to_fork_from"), stringplanmodifier.UseStateForUnknown()},
 							Validators:          []validator.String{stringvalidator.LengthAtMost(64), stringvalidator.RegexMatches(regexp.MustCompile("^[a-z][-a-z0-9]{0,63}$|^$"), "must match pattern \"^[a-z][-a-z0-9]{0,63}$|^$\"")},
 						},
 						"shared_buffers_percentage": schema.Float64Attribute{

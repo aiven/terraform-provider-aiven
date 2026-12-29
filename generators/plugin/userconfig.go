@@ -263,6 +263,13 @@ func isUserConfigSet(item *Item) bool {
 	return item.Parent.UserConfigType != "" && item.JSONName == "ip_filter"
 }
 
+// These create-only options accept an empty string for a service created without a fork.
+func isForkOption(item *Item) bool {
+	return item.Parent.UserConfigType != "" && slices.Contains([]string{
+		"service_to_fork_from", "project_to_fork_from", "pg_service_to_fork_from", "recovery_target_time",
+	}, item.JSONName)
+}
+
 // isUserConfigItems tells if the item is an outermost user config list or set of objects,
 // see terraform.UserConfigItemsPlanModifier.
 func isUserConfigItems(item *Item) bool {
