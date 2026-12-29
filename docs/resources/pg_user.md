@@ -41,9 +41,9 @@ resource "aiven_pg" "example" {
 
 ### Required
 
-- `project` (String) Project name. Changing this property forces recreation of the resource.
-- `service_name` (String) The name of the service. Changing this property forces recreation of the resource.
-- `username` (String) The name of the service user for this service. Maximum length: `64`. Changing this property forces recreation of the resource.
+- `project` (String) Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.
+- `service_name` (String) The name of the service. Length must be between `1` and `64`. Changing this property forces recreation of the resource.
+- `username` (String) The name of the service user for this service. Length must be between `1` and `64`. Changing this property forces recreation of the resource.
 
 ### Optional
 

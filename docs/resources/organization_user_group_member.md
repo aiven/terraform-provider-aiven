@@ -37,8 +37,8 @@ data "aiven_organization" "example" {
 
 ### Required
 
-- `group_id` (String) ID of the user group. Changing this property forces recreation of the resource.
-- `organization_id` (String) ID of an organization. Changing this property forces recreation of the resource.
+- `group_id` (String) ID of the user group. Maximum length: `36`. Changing this property forces recreation of the resource.
+- `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
 - `user_id` (String) User ID. Changing this property forces recreation of the resource.
 
 ### Optional

@@ -5,6 +5,7 @@ package tf
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -39,9 +40,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{validators.IPv4CIDR()},
 			},
 			"project": schema.StringAttribute{
-				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,

@@ -33,7 +33,7 @@ resource "aiven_static_ip" "example" {
 ### Required
 
 - `cloud_name` (String) Target cloud. Maximum length: `256`. Changing this property forces recreation of the resource.
-- `project` (String) Project name. Changing this property forces recreation of the resource.
+- `project` (String) Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.
 
 ### Optional
 

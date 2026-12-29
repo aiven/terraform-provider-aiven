@@ -77,14 +77,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Description: "Project name. Can't be changed after creation.",
+				Description: "Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Description: "Service name. Can't be changed after creation.",
-				Required:    true,
-				Type:        protocore.SchemaTypeString,
+				Description:    "Service name. Length must be between `1` and `64`. Can't be changed after creation.",
+				Required:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"termination_protection": &protocore.Schema{
 				Computed:    true,

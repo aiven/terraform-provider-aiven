@@ -5,6 +5,7 @@ package tf
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -48,7 +49,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project_id": schema.StringAttribute{
 				MarkdownDescription: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(63)},
+				Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
 			},
 			"technical_emails": schema.SetAttribute{
 				Computed:            true,

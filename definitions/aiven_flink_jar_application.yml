@@ -31,6 +31,8 @@ schema:
     ref: aiven_flink.project
   service_name:
     ref: aiven_flink.service_name
+  application_id:
+    format: uuid
   # A list in the SDK schema: keep the ordering so existing state stays valid.
   application_versions:
     type: arrayOrdered

@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 	"golang.org/x/tools/imports"
 	"gopkg.in/yaml.v3"
 )
@@ -25,6 +26,7 @@ func init() {
 const (
 	openAPIPath      = "openapi.json"
 	definitionsPath  = "./definitions"
+	definitionSchema = ".schema.yml"
 	openAPIPatchPath = definitionsPath + "/.openapi_patch.yml"
 	examplesDir      = "examples"
 	importFileName   = "import.sh" // Terraform import command for the documentation page
@@ -209,6 +211,8 @@ func genDefinition(doc *OpenAPIDoc, def *Definition) error {
 		if err != nil {
 			return fmt.Errorf("apply schemaOverride: %w", err)
 		}
+
+		inheritRefRules(def, renderRoot)
 
 		schema, err := genSchema(def, entity, renderRoot)
 		if err != nil {
@@ -477,6 +481,25 @@ func createRootItem(scope *Scope) (*Item, error) {
 		}
 	}
 
+	// Adds the 'id' field if missing, before the definition patches it
+	idField, idExists := root.Properties["id"]
+	if !idExists {
+		if len(pkg.IdentityFields) == 0 {
+			return nil, fmt.Errorf("no 'id' field found and no identityFields defined")
+		}
+
+		idField = &Item{
+			Name:       "id",
+			JSONName:   "id",
+			Type:       SchemaTypeString,
+			Properties: make(map[string]*Item),
+			Virtual:    true,
+			Computed:   true,
+			Parent:     root,
+		}
+		root.Properties["id"] = idField
+	}
+
 	// Patches the schema and creates new properties
 	for k, v := range scope.Definition.Schema {
 		err = fillOptionalFields(root, v, k)
@@ -499,25 +522,6 @@ func createRootItem(scope *Scope) (*Item, error) {
 			v.OverrideForceNew = or(v.OverrideForceNew, new(false))
 			v.OverrideUseStateForUnknown = or(v.OverrideUseStateForUnknown, new(true))
 		}
-	}
-
-	// Adds the 'id' field if missing
-	idField, idExists := root.Properties["id"]
-	if !idExists {
-		if len(pkg.IdentityFields) == 0 {
-			return nil, fmt.Errorf("no 'id' field found and no identityFields defined")
-		}
-
-		idField = &Item{
-			Name:       "id",
-			JSONName:   "id",
-			Type:       SchemaTypeString,
-			Properties: make(map[string]*Item),
-			Virtual:    true,
-			Computed:   true,
-			Parent:     root,
-		}
-		root.Properties["id"] = idField
 	}
 
 	idField.IDAttribute = true
@@ -1037,6 +1041,24 @@ func listDefinitionFiles(dir string) ([]*Definition, error) {
 		return nil, err
 	}
 
+	// Only the YAML is validated: the OpenAPI spec is merged in later
+	schemaData, err := os.ReadFile(filepath.Join(dir, definitionSchema))
+	if err != nil {
+		return nil, err
+	}
+	var schemaDoc any
+	if err := yaml.Unmarshal(schemaData, &schemaDoc); err != nil {
+		return nil, fmt.Errorf("could not parse %s: %w", definitionSchema, err)
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource(definitionSchema, schemaDoc); err != nil {
+		return nil, err
+	}
+	schema, err := compiler.Compile(definitionSchema)
+	if err != nil {
+		return nil, err
+	}
+
 	defs := make([]*Definition, 0)
 	for _, file := range files {
 		name := file.Name()
@@ -1067,10 +1089,14 @@ func listDefinitionFiles(dir string) ([]*Definition, error) {
 			if base == nil {
 				return nil, fmt.Errorf("definition %q: include %q must contain a YAML map", name, include)
 			}
-			data, err = yaml.Marshal(mergeYAML(base, doc))
+			doc = mergeYAML(base, doc)
+			data, err = yaml.Marshal(doc)
 			if err != nil {
 				return nil, err
 			}
+		}
+		if err := schema.Validate(doc); err != nil {
+			return nil, fmt.Errorf("definition %q: %w", name, err)
 		}
 
 		// Marshals yaml files with a little validation

@@ -54,9 +54,9 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. A change forces recreation of the resource. The field is required with `project_vpc_id`.",
+				MarkdownDescription: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. A change forces recreation of the resource. The field is required with `project_vpc_id`. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project_vpc_id"))},
+				Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\""), stringvalidator.AlsoRequires(path.MatchRelative().AtParent().AtName("project_vpc_id"))},
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,

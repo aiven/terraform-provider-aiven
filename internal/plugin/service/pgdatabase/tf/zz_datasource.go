@@ -5,6 +5,7 @@ package tf
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -38,10 +39,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
 			},
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 			"termination_protection": schema.BoolAttribute{
 				Computed:            true,

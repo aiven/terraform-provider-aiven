@@ -491,7 +491,7 @@ schema:
     emptyIsNull: true              # Migration workaround, see tf-resource-migration. A string's null and "" are unset
     createOnly: true               # Root field sent on create only, changing it updates only the state
     deprecationMessage: "..."      # Also set by a "DEPRECATED: ..." OpenAPI description, its title becomes the description
-    ref: aiven_kafka.service_name  # Docs only, see Field References
+    ref: aiven_kafka.service_name  # Doc example and inherited validation, see Field References
     disableExample: true           # Keeps the field out of the generated examples, e.g. a block the service rejects
     minimalExample: true           # Renders only the required fields of the block, or nothing without them
 ```
@@ -502,7 +502,7 @@ The service definitions set `minimalExample` on their user config blocks (e.g. `
 required in the create body is `required`, any other request field is optional, a create field missing from the
 update body is `forceNew`, and a response-only or defaulted field is `computed`. Descriptions and examples come
 from the spec. Override only what that gets wrong, then challenge each override: remove it, run `task generate`,
-and keep it only if the `zz_` files or the docs change (`ref` changes the docs only). The response's top-level
+and keep it only if the `zz_` files or the docs change. The response's top-level
 `errors` and `message` are dropped without a `remove`.
 
 Put a one-line `#` comment above each override that isn't obvious, saying why the derived value is wrong:
@@ -529,7 +529,7 @@ Resource docs get a "Must be a valid UUID." hint unless the description already 
 Prefer the OpenAPI description; override it only when the spec text is wrong for the field (e.g. renamed generic fields).
 Typical fields: VPC, billing group, Flink application/version, and BYOC environment IDs, Azure subscription/tenant/app IDs.
 Skip prefixed IDs (`org…`, `u…`, `ug…`, `acl…`, `addr…`, `pm…`), composite IDs (`project/vpc_id`), and computed-only
-fields, which get no validators. `format: cidr` emits `validators.CIDR()`; resource docs get a CIDR example hint unless
+fields, which get no validators, unless other definitions reference them (see [Field References](#field-references)). `format: cidr` emits `validators.CIDR()`; resource docs get a CIDR example hint unless
 the description has an IP example.
 `format: ipv4-cidr` emits `validators.IPv4CIDR()`, which rejects IPv6.
 `format: ipv4` emits `validators.IPv4()`, which accepts dotted-quad IPv4 addresses, including public
@@ -573,8 +573,14 @@ their dependencies). Fields with a `ref` point to the target attributes, with th
 service_name = aiven_kafka.example.service_name // e.g. "my-kafka". Force new
 ```
 
-Refs are written by hand in the YAML. The generator only renders them; it never infers a ref.
+Refs are written by hand in the YAML; the generator never infers one.
 Decide each one by reading the target resource's schema (`docs/resources/<name>.md`), not by field name alone.
+
+**Validation goes on the referenced attribute, not on the field with the `ref`.** A string field inherits the
+`format`, `pattern`, `minLength` and `maxLength` that its OpenAPI schema lacks. If the target lacks a rule, add it
+there, even when the attribute is computed-only. Never set one next to a `ref`: `task generate` validates the
+definitions against `.schema.yml`, which rejects it. SDK resources pass nothing on: their dependents get these rules
+once the resource is migrated.
 
 Add a ref to every field that takes another resource's attribute: `project`, `service_name`, `organization_id`,
 and `*_id`/`*_name` fields naming another resource (`group_id`, `database_name`, `application_id`, ...).
@@ -591,8 +597,8 @@ Choosing the target:
    `aiven_organization_application_user_token.organization_id` → `aiven_organization_application_user.organization_id`.
 4. **Skip ambiguous fields**: values that can be any service type (privatelink `service_name`), patterns
    (Kafka ACL `topic = "top*"`), or polymorphic IDs (`aiven_organization_permission.resource_id`).
-5. **Check the target example.** Omit the ref if the shared example uses an incompatible cloud or service.
-   Keep literal examples, or use `disableExample: true` with a hand-written example for a complete configuration.
+5. **Check the target example.** If it uses an incompatible cloud or service, set `resource.refDepth: 1`: the example
+   shows literals, and the field still inherits the validation. Or use `disableExample: true` with a hand-written example for a complete configuration.
 6. **Look up what exists before the apply.** Reference the data source with `ref: data.<type>.<attribute>`
    when the object is never created next to the resource: `organization_id` → `data.aiven_organization.id`.
 7. **Reference the single ID attribute.** A composite `id` fails a field that takes one ID:
@@ -1138,7 +1144,7 @@ Set `resultIDField` to the Go field name on the lookup result item that holds th
 
 The lookup response is _not_ merged into the data source schema, so leaked fields from the directory endpoint cannot pollute it.
 
-`resultIDField` requires `datasourceLookup: true` and `resultListLookupKeys` (enforced by `.schema.yml` `dependencies`).
+`resultIDField` requires `datasourceLookup: true` and `resultListLookupKeys` (enforced by `.schema.yml` `dependentRequired`).
 
 ```yaml
 operations:

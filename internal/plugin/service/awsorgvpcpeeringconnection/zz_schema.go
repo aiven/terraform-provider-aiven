@@ -89,14 +89,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Description: "ID of an organization. Can't be changed after creation.",
+				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_vpc_id": &protocore.Schema{
-				Description: "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
-				Required:    true,
-				Type:        protocore.SchemaTypeString,
+				Description:    "Organization VPC ID. Must be a valid UUID. Can't be changed after creation.",
+				Required:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"peering_connection_id": &protocore.Schema{
 				Computed:       true,

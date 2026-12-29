@@ -1886,7 +1886,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				ZeroNotAllowed: true,
 			},
 			"project": &protocore.Schema{
-				Description: "The name of the project this resource belongs to. Must match pattern: `^[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
+				Description: "The name of the project this resource belongs to. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

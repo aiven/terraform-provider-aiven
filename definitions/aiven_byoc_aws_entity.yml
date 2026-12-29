@@ -36,6 +36,8 @@ remove:
 schema:
   organization_id:
     ref: data.aiven_organization.id
+  custom_cloud_environment_id:
+    format: uuid
   cloud_provider:
     forceNew: true
   cloud_region:

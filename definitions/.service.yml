@@ -59,7 +59,6 @@ remove:
 schema:
   project:
     description: The name of the project this resource belongs to.
-    pattern: ^[a-zA-Z0-9_-]*$
     ref: aiven_organization_project.project_id
   cloud_name:
     computed: true

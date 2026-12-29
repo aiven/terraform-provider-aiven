@@ -128,13 +128,14 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"project": &protocore.Schema{
 				Computed:    true,
-				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`.",
+				Description: "The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. The field is required with `project_vpc_id`. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`.",
 				Type:        protocore.SchemaTypeString,
 			},
 			"project_vpc_id": &protocore.Schema{
-				Computed:    true,
-				Description: "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
-				Type:        protocore.SchemaTypeString,
+				Computed:       true,
+				Description:    "The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.",
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"state": &protocore.Schema{
 				Computed:    true,

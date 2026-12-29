@@ -12,11 +12,73 @@ import (
 
 func TestListDefinitionFilesEmptyInclude(t *testing.T) {
 	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, definitionSchema), []byte("{}"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".empty.yml"), nil, 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "aiven_foo.yml"), []byte("include: .empty.yml\nlegacyTimeouts: true\n"), 0o644))
 
 	_, err := listDefinitionFiles(dir)
 	assert.EqualError(t, err, `definition "aiven_foo.yml": include ".empty.yml" must contain a YAML map`)
+}
+
+func TestListDefinitionFilesSchema(t *testing.T) {
+	t.Parallel()
+
+	const definitions = "../../definitions"
+	_, err := listDefinitionFiles(definitions)
+	require.NoError(t, err)
+
+	schema, err := os.ReadFile(filepath.Join(definitions, definitionSchema))
+	require.NoError(t, err)
+
+	const (
+		field  = "operations: []\nschema:\n  foo:\n    ref: aiven_bar.foo\n    "
+		nested = "operations: []\nschema:\n  foo:\n    properties:\n      bar:\n        ref: aiven_bar.foo\n        "
+	)
+	for name, tc := range map[string]struct {
+		def, include string
+		errMsg       string
+	}{
+		"ref":            {def: field + "enum: [a]"},
+		"ref, format":    {def: field + "format: uuid", errMsg: "/schema/foo/format"},
+		"ref, pattern":   {def: field + "pattern: ^a$", errMsg: "/schema/foo/pattern"},
+		"ref, minLength": {def: field + "minLength: 1", errMsg: "/schema/foo/minLength"},
+		"ref, maxLength": {def: field + "maxLength: 1", errMsg: "/schema/foo/maxLength"},
+		"nested ref":     {def: nested + "pattern: ^a$", errMsg: "/schema/foo/properties/bar/pattern"},
+		"no ref":         {def: "operations: []\nschema: {foo: {pattern: ^a$}}"},
+		"included ref": {
+			def:     "include: .base.yml\nschema: {foo: {pattern: ^a$}}",
+			include: field + "optional: true",
+			errMsg:  "/schema/foo/pattern",
+		},
+		"included operations": {def: "include: .base.yml", include: "operations: []"},
+		"lookup without keys": {
+			def:    "operations: [{id: FooList, type: read, datasourceLookup: true}]",
+			errMsg: "resultListLookupKeys",
+		},
+		"resultIDField without lookup": {
+			def:    "operations: [{id: FooList, type: read, resultIDField: ID, resultListLookupKeys: {ID: id}}]",
+			errMsg: "datasourceLookup",
+		},
+		"no operations": {def: "legacyTimeouts: true", errMsg: "operations"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			for file, data := range map[string]string{
+				definitionSchema: string(schema),
+				".base.yml":      tc.include,
+				"aiven_foo.yml":  tc.def,
+			} {
+				require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(data), 0o644))
+			}
+			_, err := listDefinitionFiles(dir)
+			if tc.errMsg == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tc.errMsg)
+		})
+	}
 }
 
 func TestMergeYAML(t *testing.T) {

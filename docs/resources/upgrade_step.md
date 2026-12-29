@@ -41,7 +41,7 @@ data "aiven_organization" "example" {
 
 - `destination_project_name` (String) Destination project name. Changing this property forces recreation of the resource.
 - `destination_service_name` (String) Destination service name. Changing this property forces recreation of the resource.
-- `organization_id` (String) ID of an organization. Changing this property forces recreation of the resource.
+- `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
 - `source_project_name` (String) Source project name. Changing this property forces recreation of the resource.
 - `source_service_name` (String) Source service name. Changing this property forces recreation of the resource.
 

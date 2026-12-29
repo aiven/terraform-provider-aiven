@@ -36,7 +36,7 @@ data "aiven_organization" "example" {
 
 - `description` (String) Description. Maximum length: `4096`.
 - `name` (String) User Group Name. Maximum length: `128`.
-- `organization_id` (String) ID of an organization. Changing this property forces recreation of the resource.
+- `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
 
 ### Optional
 

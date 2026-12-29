@@ -10,9 +10,10 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Creates and manages a version of an [Aiven for Apache Flink® jar application](https://aiven.io/docs/products/flink/howto/create-jar-application). The jar file is uploaded to the pre-signed URL the API returns, and editing the file creates a new version. Requires the `aiven_flink` service to have `flink_user_config.custom_code` enabled, which allows uploading and deploying custom JARs. \n\n**This resource is in the beta stage and may change without notice.** To enable this feature, contact the [sales team](http://aiven.io/contact).",
 		Properties: map[string]*protocore.Schema{
 			"application_id": &protocore.Schema{
-				Description: "Application Id. Must be a valid UUID. Can't be changed after creation.",
-				Required:    true,
-				Type:        protocore.SchemaTypeString,
+				Description:    "Application Id. Must be a valid UUID. Can't be changed after creation.",
+				Required:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"application_version_id": &protocore.Schema{
 				Computed:       true,

@@ -31,7 +31,6 @@ schema:
     ref: aiven_pg.service_name
   username:
     ref: aiven_pg_user.username
-    minLength: 1
   connection_uri:
     sensitive: true
   database_name:

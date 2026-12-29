@@ -19,9 +19,10 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:     protocore.SchemaTypeSet,
 			},
 			"custom_cloud_environment_id": &protocore.Schema{
-				Description: "ID of a custom cloud environment. Must be a valid UUID. Can't be changed after creation.",
-				Required:    true,
-				Type:        protocore.SchemaTypeString,
+				Description:    "ID of a custom cloud environment. Must be a valid UUID. Can't be changed after creation.",
+				Required:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"id": &protocore.Schema{
 				Computed:    true,
@@ -30,7 +31,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"organization_id": &protocore.Schema{
-				Description: "ID of an organization. Can't be changed after creation.",
+				Description: "ID of an organization. Maximum length: `36`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
