@@ -27,6 +27,10 @@ func IncludeSecrets(ctx context.Context) [2]string {
 	return [2]string{"include_secrets", strconv.FormatBool(SecretsIncluded(ctx))}
 }
 
+// Redacted is the value the API returns instead of a secret.
+const Redacted = "<redacted>"
+
+// redactedSubstr is Redacted in JSON.
 const redactedSubstr = `\u003credacted\u003e`
 
 var errContainsRedactedCreds = fmt.Errorf("unexpected redacted credentials")

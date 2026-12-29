@@ -158,9 +158,6 @@ func (s Service) FlattenModifier(ctx context.Context, client avngen.Client) prot
 	}
 }
 
-// redacted is the value the API returns instead of a secret.
-const redacted = "<redacted>"
-
 // keepSecrets keeps the secret user config options of a resource when the reads don't request secrets.
 // The API returns them redacted, so the state keeps the value the resource set or read before.
 // A change made outside Terraform isn't detected. A data source returns the redacted value.
@@ -181,7 +178,7 @@ func keepRedacted(rsp, known any) any {
 
 	switch v := rsp.(type) {
 	case string:
-		if k, _ := known.(string); v == redacted && k != "" {
+		if k, _ := known.(string); v == protocore.Redacted && k != "" {
 			return k
 		}
 	case map[string]any:
