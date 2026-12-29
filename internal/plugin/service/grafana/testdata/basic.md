@@ -1,12 +1,13 @@
 # `aiven_grafana`: basic
 
-A service with a tag and user config, read back by the data source, imported, then renamed,
-which replaces it.
+Create a service with a tag and user config, read it back through the data source and import it.
+Renaming the service replaces it. Then set `cmk_id` on the replacement.
 
 1. [Create](#1-create)
 2. [Import it](#2-import-it)
 3. [Rename it with a custom IP filter](#3-rename-it-with-a-custom-ip-filter)
-4. [Destroy](#4-destroy)
+4. [Set `cmk_id` to the zero UUID](#4-set-cmk_id-to-the-zero-uuid)
+5. [Destroy](#5-destroy)
 
 ## 1. Create
 
@@ -364,7 +365,56 @@ state: data.aiven_grafana.foo
 
 </details>
 
-## 4. Destroy
+## 4. Set `cmk_id` to the zero UUID
+
+The zero UUID tells Aiven to detach the customer-managed key. Since this service has none,
+the provider records the UUID in Terraform state without updating the service.
+
+```console
+$ terraform apply
+```
+
+```diff
+ resource "aiven_grafana" "foo" {
+   project                 = "${project}"
+   cloud_name              = "google-europe-west1"
+   plan                    = "startup-1"
+   service_name            = "${renamed}"
+   maintenance_window_dow  = "monday"
+   maintenance_window_time = "10:00:00"
++  cmk_id                  = "00000000-0000-0000-0000-000000000000"
+
+   tag {
+     key   = "test"
+     value = "val"
+   }
+
+   grafana_user_config {
+     alerting_enabled = true
+     ip_filter        = ["130.27.80.0/24"]
+
+     public_access {
+       grafana = true
+     }
+   }
+ }
+
+ data "aiven_grafana" "foo" {
+   project      = aiven_grafana.foo.project
+   service_name = aiven_grafana.foo.service_name
+ }
+```
+
+```diff output
+plan: <= read data.aiven_grafana.foo
+plan: ~ update aiven_grafana.foo
+  cmk_id: null -> "00000000-0000-0000-0000-000000000000"
+  state: <set> -> (known after apply)
+state: aiven_grafana.foo
++ cmk_id = "00000000-0000-0000-0000-000000000000"
+```
+
+## 5. Destroy
 
 ```console
 $ terraform destroy

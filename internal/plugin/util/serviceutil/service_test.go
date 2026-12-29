@@ -2,7 +2,9 @@ package serviceutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"testing"
 
 	avngen "github.com/aiven/go-client-codegen"
@@ -341,6 +343,69 @@ func TestResetComputed(t *testing.T) {
 			}
 		})
 	}
+}
+
+// SDKv2 stored an empty string after a CMK reset, and the API returns null.
+// Applying the same reset again must not send a PUT that powers on a service.
+func TestRedundantCMKReset(t *testing.T) {
+	t.Parallel()
+
+	sch := &protocore.Schema{Type: protocore.SchemaTypeObject, Properties: map[string]*protocore.Schema{
+		"id":                     {Type: protocore.SchemaTypeString},
+		"project":                {Type: protocore.SchemaTypeString},
+		"service_name":           {Type: protocore.SchemaTypeString},
+		"cmk_id":                 {Type: protocore.SchemaTypeString, Computed: true},
+		"tag":                    {Type: protocore.SchemaTypeSet},
+		"static_ips":             {Type: protocore.SchemaTypeSet},
+		"termination_protection": {Type: protocore.SchemaTypeBool},
+	}}
+	stop := errors.New("stop after expanding the update")
+	reset := func(t *testing.T, before, changes map[string]any) (map[string]any, error) {
+		t.Helper()
+		client := avngen.NewMockClient(t)
+		client.EXPECT().StaticIPList(mock.Anything, "p").Return(nil, nil).Maybe()
+		state := map[string]any{"id": "p/example", "project": "p", "service_name": "example"}
+		maps.Copy(state, before)
+		plan := maps.Clone(state)
+		plan["cmk_id"] = zeroCMKID
+		maps.Copy(plan, changes)
+		d, err := protocore.NewData(sch, nil, protocore.WithState(state), protocore.WithPlan(plan))
+		require.NoError(t, err)
+
+		var req map[string]any
+		update := waitUpdate(func(_ context.Context, _ avngen.Client, d protocore.ResourceData) error {
+			if err := d.Expand(&req); err != nil {
+				return err
+			}
+			return stop
+		})
+		err = update(t.Context(), client, d)
+		require.Equal(t, zeroCMKID, d.Get("cmk_id"))
+		return req, err
+	}
+
+	t.Run("missing", func(t *testing.T) {
+		_, err := reset(t, nil, nil)
+		require.ErrorIs(t, err, protocore.ErrNoChanges)
+	})
+
+	t.Run("SDKv2", func(t *testing.T) {
+		_, err := reset(t, map[string]any{"cmk_id": ""}, nil)
+		require.ErrorIs(t, err, protocore.ErrNoChanges)
+	})
+
+	t.Run("actual reset", func(t *testing.T) {
+		req, err := reset(t, map[string]any{"cmk_id": "11111111-2222-3333-4444-555555555555"}, nil)
+		require.ErrorIs(t, err, stop)
+		require.Equal(t, zeroCMKID, req["cmk_id"])
+	})
+
+	t.Run("another change", func(t *testing.T) {
+		req, err := reset(t, nil, map[string]any{"termination_protection": true})
+		require.ErrorIs(t, err, stop)
+		require.Equal(t, true, req["termination_protection"])
+		require.NotContains(t, req, "cmk_id")
+	})
 }
 
 // SDKv2 failed to store the user config of another service type, e.g., on an import of a pg as a grafana.
