@@ -17,12 +17,12 @@ data "aiven_organization_vpc" "example" {
   organization_vpc_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
 
   /* COMPUTED FIELDS
-  cloud_name   = "aws-eu-west-1"
-  create_time  = "2021-01-01T00:00:00Z"
-  display_name = "My organization VPC"
-  network_cidr = "10.0.0.0/24"
-  state        = "ACTIVE"
-  update_time  = "2021-01-01T00:00:00Z"
+  cloud_name            = "aws-eu-west-1"
+  create_time           = "2021-01-01T00:00:00Z"
+  network_cidr          = "10.0.0.0/24"
+  organization_vpc_name = "My organization VPC"
+  state                 = "ACTIVE"
+  update_time           = "2021-01-01T00:00:00Z"
   */
 }
 ```
@@ -42,9 +42,10 @@ data "aiven_organization_vpc" "example" {
 
 - `cloud_name` (String) The cloud provider and region where the service is hosted in the format `CLOUD_PROVIDER-REGION_NAME`. For example, `google-europe-west1` or `aws-us-east-2`.
 - `create_time` (String) VPC creation timestamp.
-- `display_name` (String) User defined display name for this VPC.
+- `display_name` (String, Deprecated) This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.
 - `id` (String) Resource ID composed as: `organization_id/organization_vpc_id`.
 - `network_cidr` (String) Network address range used by the VPC. For example, `192.168.0.0/24`.
+- `organization_vpc_name` (String) User defined name for this organization VPC.
 - `state` (String) State of the VPC. The possible values are `ACTIVE`, `APPROVED`, `DELETED` and `DELETING`.
 - `update_time` (String) Timestamp of last change to VPC.
 

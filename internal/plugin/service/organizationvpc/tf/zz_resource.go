@@ -33,7 +33,8 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"display_name": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "User defined display name for this VPC. Maximum length: `64`.",
+				DeprecationMessage:  "Use `organization_vpc_name`.",
+				MarkdownDescription: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.",
 				Optional:            true,
 				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
 			},
@@ -58,6 +59,11 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "The ID of the Aiven Organization VPC.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"organization_vpc_name": schema.StringAttribute{
+				MarkdownDescription: "User defined name for this organization VPC. Length must be between `1` and `64`.",
+				Optional:            true,
+				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,
