@@ -241,6 +241,25 @@ func TestAccAivenAWSTransitGatewayVPCAttachment_basic(t *testing.T) {
 				),
 			},
 			{
+				// Only the timeouts change, the rest of the state stays.
+				Config: strings.Replace(
+					testAccAivenAWSTransitGatewayVPCAttachment(prefix, config, &emptyCIDRs, &peerRegion),
+					`create = "10m"`,
+					"create = \"10m\"\n    update = \"20m\"",
+					1,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(transitGatewayAttachmentResourceName, plancheck.ResourceActionUpdate),
+						acc.ExpectOnlyAttributesChanged(transitGatewayAttachmentResourceName, "timeouts"),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccAivenAWSTransitGatewayVPCAttachmentChecks(config, emptyCIDRs, 5),
+					resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "peer_region", config.Region),
+				),
+			},
+			{
 				// Delete the attachment while its Aiven VPC and AWS Transit Gateway
 				// still exist, so their teardown cannot mask a broken Delete path.
 				Config: testAccAivenAWSTransitGatewayVPCAttachmentFixture(prefix, config),
@@ -411,13 +430,23 @@ func TestAccAivenAWSTransitGatewayVPCAttachment_legacyVPCPeering(t *testing.T) {
 				Check:  checkPending,
 			},
 			{
-				// Only the timeout changes; no peering update is sent to the API.
+				// Only the timeout changes: the update neither sends nor reads anything.
 				PreConfig: func() { rejectAWSPeering(t, id, cloudID) },
 				Config:    updatedConfig,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply:            []plancheck.PlanCheck{plancheck.ExpectResourceAction(transitGatewayAttachmentResourceName, plancheck.ResourceActionUpdate)},
 					PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
+				Check: func(state *terraform.State) error {
+					return resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "id", id.String()),
+						resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "state", "PENDING_PEER"),
+						resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "peering_connection_id", cloudID),
+					)(state)
+				},
+			},
+			{
+				RefreshState: true,
 				Check: func(state *terraform.State) error {
 					return resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "id", id.String()),
@@ -543,18 +572,27 @@ func TestAccAivenAWSTransitGatewayVPCAttachment_backwardCompatWithoutRefreshUnco
 		)(state)
 	}
 	steps = append([]resource.TestStep{create}, steps...)
-	steps = append(steps, resource.TestStep{
-		// A later timeout-only update must also leave unconfigured CIDRs alone.
-		ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
-		ExternalProviders:        map[string]resource.ExternalProvider{"aws": awsExternalProvider()},
-		PreConfig:                func() { replaceAWSTransitGatewayCIDR(t, id, migratedCIDR, updatedCIDR) },
-		Config:                   strings.Replace(config, `create = "10m"`, "create = \"10m\"\n    update = \"20m\"", 1),
-		ConfigPlanChecks: resource.ConfigPlanChecks{
-			PreApply:            []plancheck.PlanCheck{plancheck.ExpectResourceAction(transitGatewayAttachmentResourceName, plancheck.ResourceActionUpdate)},
-			PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+	steps = append(
+		steps,
+		resource.TestStep{
+			// A later timeout-only update must also leave unconfigured CIDRs alone. It doesn't read them back.
+			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
+			ExternalProviders:        map[string]resource.ExternalProvider{"aws": awsExternalProvider()},
+			PreConfig:                func() { replaceAWSTransitGatewayCIDR(t, id, migratedCIDR, updatedCIDR) },
+			Config:                   strings.Replace(config, `create = "10m"`, "create = \"10m\"\n    update = \"20m\"", 1),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply:            []plancheck.PlanCheck{plancheck.ExpectResourceAction(transitGatewayAttachmentResourceName, plancheck.ResourceActionUpdate)},
+				PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: resource.TestCheckTypeSetElemAttr(transitGatewayAttachmentResourceName, "user_peer_network_cidrs.*", migratedCIDR),
 		},
-		Check: testAccAivenAWSTransitGatewayVPCAttachmentChecks(c, []string{updatedCIDR}, 5),
-	})
+		resource.TestStep{
+			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories,
+			ExternalProviders:        map[string]resource.ExternalProvider{"aws": awsExternalProvider()},
+			RefreshState:             true,
+			Check:                    testAccAivenAWSTransitGatewayVPCAttachmentChecks(c, []string{updatedCIDR}, 5),
+		},
+	)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() { acc.TestAccPreCheck(t) },
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{

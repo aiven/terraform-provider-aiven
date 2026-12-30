@@ -84,6 +84,25 @@ func TestAccAivenGCPTransitGatewayVPCAttachment_basic(t *testing.T) {
 				}},
 			},
 			{
+				// Only the timeouts change, the rest of the state stays.
+				Config: strings.Replace(
+					fullConfig,
+					`create = "10m"`,
+					"create = \"10m\"\n    update = \"20m\"",
+					1,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(transitGatewayAttachmentResourceName, plancheck.ResourceActionUpdate),
+						acc.ExpectOnlyAttributesChanged(transitGatewayAttachmentResourceName, "timeouts"),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccAivenGCPTransitGatewayVPCAttachmentChecks(config),
+					resource.TestCheckResourceAttr(transitGatewayAttachmentResourceName, "state", string(vpc.VpcPeeringConnectionStateTypeActive)),
+				),
+			},
+			{
 				// Delete both sides of the peering while the Aiven and Google VPCs
 				// still exist, so deleting either network cannot hide a broken path.
 				Config: testAccAivenGCPTransitGatewayVPCAttachmentFixture(networkName, config),

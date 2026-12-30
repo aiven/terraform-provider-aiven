@@ -782,8 +782,8 @@ func TestLifecycleUpdate(t *testing.T) {
 		}{
 			{name: "nil Update skips the refresh"},
 			{name: "nil Update refreshes when a virtual field changed too", protection: true, reads: 1},
-			// The view decides: it may fix a drift that the plan doesn't show.
-			{name: "Update still runs", hasUpdate: true, updates: 1, reads: 1},
+			{name: "Update isn't called", hasUpdate: true},
+			{name: "Update runs when another field changed too", hasUpdate: true, protection: true, updates: 1, reads: 1},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				t.Parallel()

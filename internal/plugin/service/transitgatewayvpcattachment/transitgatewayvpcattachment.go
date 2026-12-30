@@ -170,6 +170,8 @@ func modifyPlan(_ context.Context, _ avngen.Client, d protocore.PlanData) error 
 	return d.Set("user_peer_network_cidrs", d.GetState("user_peer_network_cidrs"))
 }
 
+// updateView doesn't run when only the timeouts change, so it doesn't restore CIDRs changed outside Terraform then.
+// The next plan with a refresh shows them.
 func updateView(ctx context.Context, cl avngen.Client, d protocore.ResourceData) error {
 	// Only explicitly configured CIDRs can be written back to the API.
 	if _, configured := d.GetConfigOk("user_peer_network_cidrs"); !configured {

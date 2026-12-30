@@ -160,6 +160,33 @@ func TestAccAivenKafkaQuota(t *testing.T) {
 					),
 				},
 				{
+					// Only the timeouts change, the rest of the state stays.
+					Config: fmt.Sprintf(`
+resource "aiven_kafka_quota" "full" {
+  project            = %[1]q
+  service_name       = %[2]q
+  user               = %[3]q
+  client_id          = %[4]q
+  request_percentage = 20
+
+  timeouts {
+    update = "21m"
+  }
+}`, projectName, serviceName, user, clientID),
+					ConfigPlanChecks: resource.ConfigPlanChecks{
+						PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(fmt.Sprintf("%s.full", kafkaQuotaResource), plancheck.ResourceActionUpdate),
+							acc.ExpectOnlyAttributesChanged(fmt.Sprintf("%s.full", kafkaQuotaResource), "timeouts"),
+						},
+					},
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "consumer_byte_rate"),
+						resource.TestCheckNoResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "producer_byte_rate"),
+						resource.TestCheckResourceAttr(fmt.Sprintf("%s.full", kafkaQuotaResource), "request_percentage", "20"),
+						testAccCheckKafkaQuotaRates(fmt.Sprintf("%s.full", kafkaQuotaResource), nil, nil, lo.ToPtr(20.0)),
+					),
+				},
+				{
 					Config: testAccKafkaQuotaFullConfig(
 						projectName, serviceName, fmt.Sprintf("%s_updated", user), clientID, 3000, 3000, 10,
 					),
