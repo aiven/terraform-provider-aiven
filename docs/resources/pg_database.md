@@ -34,8 +34,8 @@ resource "aiven_pg" "example" {
 ### Required
 
 - `database_name` (String) Service database name. Maximum length: `40`. Changing this property forces recreation of the resource.
-- `project` (String) Project name. Changing this property forces recreation of the resource.
-- `service_name` (String) Service name. Changing this property forces recreation of the resource.
+- `project` (String) Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.
+- `service_name` (String) Service name. Length must be between `1` and `64`. Changing this property forces recreation of the resource.
 
 ### Optional
 

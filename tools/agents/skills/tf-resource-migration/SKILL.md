@@ -244,6 +244,10 @@ Focus on migration-specific concerns:
 - Add `ref:` to fields that reference other resources, see **tf-resource-generator** → Field References.
   The SDK example's references show the intent: `data.aiven_project.foo.project` becomes
   `ref: aiven_organization_project.project_id` (newest, non-deprecated target).
+- The OpenAPI spec is the first source of truth for validation, and the generator applies its rules. Add an SDK rule
+  only when the spec lacks it. For a field with a `ref`, add it to the referenced attribute, which passes it on,
+  unless it's there already.
+- Once migrated, the resource passes its validation on too: drop the rules its dependents repeat.
 - Once the YAML has a generated example, definitions referencing this resource use that generated block,
   labelled `example`, instead of the hand-written one. Regenerate and review their docs.
 

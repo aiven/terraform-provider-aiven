@@ -54,7 +54,12 @@ remove:
   - pending_build_only_peering_connections
   - update_time
 schema:
+  id:
+    # OpenAPI has no composite ID; its VPC component must be a lowercase UUID.
+    pattern: '^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   project:
     ref: aiven_organization_project.project_id
   project_vpc_id:
     format: uuid
+    # OpenAPI omits the lowercase UUID restriction on project VPC paths.
+    pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

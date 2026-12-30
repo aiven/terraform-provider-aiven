@@ -7,9 +7,11 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/organizationusergroupmember"
@@ -19,9 +21,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"group_id": schema.StringAttribute{
-				MarkdownDescription: "ID of the user group. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "ID of the user group. Maximum length: `36`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -33,9 +36,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Last Activity Time.",
 			},
 			"organization_id": schema.StringAttribute{
-				MarkdownDescription: "ID of an organization. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"user_id": schema.StringAttribute{
 				MarkdownDescription: "User ID. Changing this property forces recreation of the resource.",

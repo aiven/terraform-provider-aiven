@@ -29,4 +29,3 @@ schema:
   custom_cloud_environment_id:
     ref: aiven_byoc_aws_provision.custom_cloud_environment_id
     forceNew: true
-    format: uuid

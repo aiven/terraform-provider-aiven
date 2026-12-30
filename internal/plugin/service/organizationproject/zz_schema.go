@@ -116,12 +116,12 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"parent_id": &protocore.Schema{
-				Description: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID.",
+				Description: "Link a project to an [organization or organizational unit](https://aiven.io/docs/platform/concepts/orgs-units-projects) by using its ID. Maximum length: `36`.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"project_id": &protocore.Schema{
-				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Can't be changed after creation.",
+				Description: "The name of the project. Names must be globally unique among all Aiven customers. Names must begin with a letter (a-z), and consist of letters, numbers, and dashes. It's recommended to use a random string or your organization name as a prefix or suffix. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},

@@ -75,7 +75,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project": schema.StringAttribute{
 				MarkdownDescription: "The name of the project this resource belongs to.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
+				Validators:          []validator.String{stringvalidator.LengthAtMost(63), stringvalidator.RegexMatches(regexp.MustCompile("^[a-zA-Z0-9_-]*$"), "must match pattern \"^[a-zA-Z0-9_-]*$\"")},
 			},
 			"project_vpc_id": schema.StringAttribute{
 				Computed:            true,

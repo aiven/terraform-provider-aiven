@@ -15,7 +15,7 @@ If creation succeeds but the readiness check fails, Terraform keeps the connecti
 
 ```terraform
 resource "aiven_gcp_vpc_peering_connection" "example" {
-  project        = "example-project"
+  project        = "my-project"
   project_vpc_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
   gcp_project_id = "my-gcp-project" // Force new
   peer_vpc       = "my-vpc" // Force new
@@ -40,7 +40,7 @@ resource "aiven_gcp_vpc_peering_connection" "example" {
 
 ### Optional
 
-- `project` (String) The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. A change forces recreation of the resource. The field is required with `project_vpc_id`.
+- `project` (String) The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation. A change forces recreation of the resource. The field is required with `project_vpc_id`. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`.
 - `project_vpc_id` (String) The ID of the Aiven VPC. The Aiven VPC can't be changed after creation. A change forces recreation of the resource. The field is required with `project`. The field conflicts with `vpc_id`. Must be a valid UUID. Must match pattern: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `vpc_id` (String, Deprecated) The VPC the peering connection belongs to, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation. A change forces recreation of the resource; switching to `project` and `project_vpc_id` of the same VPC doesn't, unless their values are unknown until apply, so check the plan. Exactly one of the fields must be specified: `project` or `vpc_id`. Must match pattern: `^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. **Deprecated**: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.

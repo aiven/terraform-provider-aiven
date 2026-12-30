@@ -50,9 +50,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{stringvalidator.LengthAtMost(128)},
 			},
 			"organization_id": schema.StringAttribute{
-				MarkdownDescription: "ID of an organization. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"update_time": schema.StringAttribute{
 				Computed:            true,

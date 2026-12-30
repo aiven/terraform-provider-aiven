@@ -129,29 +129,60 @@ func (w *exampleWriter) refTokens(item *Item) (hclwrite.Tokens, error) {
 	return hclwrite.TokensForTraversal(traversal), nil
 }
 
-// refSource follows the refs of item to the last generated attribute with an example or a default,
-// so a dependent shows the value of the referenced resource's example. Returns item otherwise.
-func refSource(def *Definition, item *Item) (*Definition, *Item) {
+// refAttribute returns the generated attribute that item.Ref points to, or nil, e.g. for SDK resources.
+func refAttribute(def *Definition, item *Item) (*Definition, *Item) {
 	if item.Ref == "" {
-		return def, item
+		return nil, nil
 	}
 	r, err := parseRef(item.Ref)
 	if err != nil {
-		return def, item
+		return nil, nil
 	}
 	t := def.refTargets[r.typeName]
 	if t == nil {
-		return def, item
+		return nil, nil
 	}
 	root := t.resourceRoot
 	if r.data {
 		root = t.datasourceRoot
 	}
 	if root == nil {
-		return def, item
+		return nil, nil
 	}
 	v := root.Properties[r.attr]
 	if v == nil || v.Type != item.Type {
+		return nil, nil
+	}
+	return t, v
+}
+
+// inheritRefRules fills the string validation rules that item and its children lack
+// with those of the attributes they reference. Ref targets are generated first,
+// so their rules include the ones they inherit.
+func inheritRefRules(def *Definition, item *Item) {
+	if item == nil {
+		return
+	}
+	if _, v := refAttribute(def, item); v != nil && item.Type == SchemaTypeString {
+		// A declared format wins over a guessed one. Before the lengths: a guess depends on them.
+		if item.Format == "" && (v.Format != "" || itemFormat(item) == "") {
+			item.Format = itemFormat(v)
+		}
+		item.Pattern = or(item.Pattern, v.Pattern)
+		item.MinLength = or(item.MinLength, v.MinLength)
+		item.MaxLength = or(item.MaxLength, v.MaxLength)
+	}
+	for _, v := range item.Properties {
+		inheritRefRules(def, v)
+	}
+	inheritRefRules(def, item.Items)
+}
+
+// refSource follows the refs of item to the last generated attribute with an example or a default,
+// so a dependent shows the value of the referenced resource's example. Returns item otherwise.
+func refSource(def *Definition, item *Item) (*Definition, *Item) {
+	t, v := refAttribute(def, item)
+	if v == nil {
 		return def, item
 	}
 	t, v = refSource(t, v)

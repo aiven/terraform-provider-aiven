@@ -37,7 +37,6 @@ schema:
     ref: data.aiven_organization.id
   billing_group_id:
     ref: aiven_organization_billing_group.billing_group_id
-    format: uuid
   base_port:
     description: Valid port number (10000-30000) to use as a base for service port allocation.
     computed: true
@@ -50,6 +49,7 @@ schema:
     terraformDescription: To set up proper dependencies please refer to this variable as a reference.
     required: true
   project_id:
+    pattern: ^[a-zA-Z0-9_-]*$
     description: |
       The name of the project. Names must be globally unique among all Aiven customers.
       Names must begin with a letter (a-z), and consist of letters, numbers, and dashes.

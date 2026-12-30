@@ -48,7 +48,7 @@ resource "aiven_service_integration_endpoint" "autoscaler_endpoint" {
 
 - `endpoint_name` (String) Integration endpoint name. Length must be between `1` and `40`. Changing this property forces recreation of the resource.
 - `endpoint_type` (String) Service integration endpoint type. The possible values are `autoscaler`, `datadog`, `external_aws_cloudwatch_logs`, `external_aws_cloudwatch_metrics`, `external_aws_s3`, `external_azure_blob_storage`, `external_clickhouse`, `external_elasticsearch_logs`, `external_google_cloud_bigquery`, `external_google_cloud_logging`, `external_kafka`, `external_mysql`, `external_object_storage_config`, `external_opensearch_logs`, `external_postgresql`, `external_prometheus`, `external_redis`, `external_schema_registry`, `external_sumologic_logs`, `jolokia`, `opentelemetry`, `prometheus` and `rsyslog`. Changing this property forces recreation of the resource.
-- `project` (String) Project name. Changing this property forces recreation of the resource.
+- `project` (String) Project name. Maximum length: `63`. Must match pattern: `^[a-zA-Z0-9_-]*$`. Changing this property forces recreation of the resource.
 
 ### Optional
 

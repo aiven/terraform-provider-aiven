@@ -62,7 +62,7 @@ data "aiven_organization" "example" {
 
 ### Required
 
-- `organization_id` (String) ID of an organization. Changing this property forces recreation of the resource.
+- `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
 - `plugin_name` (String) User-provided name identifying this custom plugin (e.g. `my-custom-connectors`). Length must be between `1` and `64`. Changing this property forces recreation of the resource.
 - `plugin_version` (String) User-provided version string for this plugin upload. Must be a valid PEP 440 version (e.g. `2.7.14`, `1.0.0a1`, `2.7.14.dev0`). Length must be between `1` and `32`. Changing this property forces recreation of the resource.
 - `service_type` (String) The Aiven service type this plugin is intended for. The possible value is `kafka_connect`. Changing this property forces recreation of the resource.

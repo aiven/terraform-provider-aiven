@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://json-schema.org/draft/2020-12/schema
 
+$schema: https://json-schema.org/draft/2020-12/schema
 type: object
 $comment: |
   This schema defines the structure for configuring Terraform provider resources and datasources.
@@ -299,7 +300,9 @@ properties:
       Only root objects can be hoisted. A hoisted array is a set unless its schema sets "type: arrayOrdered".
       A child that no update operation accepts is force-new, like any other field.
   schema:
-    $ref: '#/definitions/Schema'
+    type: object
+    additionalProperties:
+      $ref: '#/definitions/Schema'
     $comment: |
       Configuration for the resource/datasource schema.
       Use this to override the schema from the OpenAPI spec or add new fields.
@@ -382,8 +385,6 @@ definitions:
           composedOf lookup attributes, driving the data source's validators, schema
           flags, example hint and the id-empty branch inlined into the data source's
           readView.
-        dependencies:
-          - resultListLookupKeys
       resultIDField:
         type: string
         $comment: |
@@ -392,9 +393,6 @@ definitions:
           generator emits `d.Set(id, match.<resultIDField>)` and lets control fall through
           to the canonical read body in the same readView. Use this when the lookup
           endpoint returns a different shape than the canonical read endpoint.
-        dependencies:
-          - datasourceLookup
-          - resultListLookupKeys
       resultKey:
         type: string
         $comment: |
@@ -470,6 +468,9 @@ definitions:
     required:
       - id
       - type
+    dependentRequired:
+      datasourceLookup: [resultListLookupKeys]
+      resultIDField: [datasourceLookup, resultListLookupKeys]
     additionalProperties: false
 
   Rename:
@@ -500,10 +501,8 @@ definitions:
           this automatically, and so do computed-only identity fields that Update doesn't send and attributes
           that only Create returns, except enums. Set it to false to opt them out.
       default:
-        type: any
         $comment: Default value for this attribute
       docDefault:
-        type: any
         $comment: |
           The API default, when `default` differs from it: other clients and the data source get
           this one, and only the Terraform resource applies and documents `default`.
@@ -544,7 +543,6 @@ definitions:
           Terraform-only text, appended to `description` in the Terraform resource schema and docs.
           Resources only. The client-neutral schema leaves it out.
       example:
-        type: any
         $comment: |
           Example value rendered into the generated example .tf files (and surfaced
           in the docs). The literal type should match the attribute's `type` (string
@@ -562,8 +560,10 @@ definitions:
         pattern: ^(data\.)?aiven_[a-z0-9_]+\.[a-z0-9_]+$
         $comment: |
           The resource attribute this field usually references, as "<resource type>.<attribute>",
-          e.g. `aiven_kafka.service_name`. Documentation only: the resource doc example renders
-          the referenced resource and references its attribute instead of a literal value.
+          e.g. `aiven_kafka.service_name`. A string inherits the "format", "pattern", "minLength" and "maxLength"
+          that its OpenAPI schema lacks, except from SDK resources. They can't be set next to a `ref`:
+          set them on the referenced attribute.
+          The resource doc example renders the referenced resource and references its attribute instead of a literal value.
           The referenced block comes from the target definition's generated example,
           or from `examples/resources/<resource type>/resource.tf` for hand-written examples, required fields only.
           Scalar fields only. When several resources fit, reference the newest non-deprecated one:
@@ -579,13 +579,9 @@ definitions:
         $comment: Additional properties for object types
       enum:
         type: array
-        items:
-          type: any
         $comment: List of allowed values for this attribute, replaces the OpenAPI enum
       enumExclude:
         type: array
-        items:
-          type: any
         $comment: Values removed from the OpenAPI enum, e.g., the internal types. Each must be in the enum
       forceNew:
         type: boolean
@@ -689,3 +685,12 @@ definitions:
           type: string
         $comment: List of other attributes that must also be set if this attribute is set
     additionalProperties: false
+    # Validation goes on the referenced attribute, the field with the `ref` inherits it.
+    if:
+      required: [ref]
+    then:
+      properties:
+        format: false
+        pattern: false
+        minLength: false
+        maxLength: false

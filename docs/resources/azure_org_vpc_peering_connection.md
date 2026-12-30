@@ -13,28 +13,18 @@ Creates and manages an Azure VPC peering connection with an Aiven VPC. If a refr
 
 ```terraform
 resource "aiven_azure_org_vpc_peering_connection" "example" {
-  organization_id       = data.aiven_organization.example.id                 // e.g. "org1a23f456789". Force new
-  organization_vpc_id   = aiven_organization_vpc.example.organization_vpc_id // e.g. "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d". Force new
-  azure_subscription_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"             // Force new
-  vnet_name             = "my-vnet"                                          // Force new
-  peer_resource_group   = "my-resource-group"                                // Force new
-  peer_azure_app_id     = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"             // Force new
-  peer_azure_tenant_id  = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"             // Force new
+  organization_id       = "org1a23f456789" // Force new
+  organization_vpc_id   = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
+  azure_subscription_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
+  vnet_name             = "my-vnet" // Force new
+  peer_resource_group   = "my-resource-group" // Force new
+  peer_azure_app_id     = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
+  peer_azure_tenant_id  = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d" // Force new
 
   /* COMPUTED FIELDS
   peering_connection_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
   state                 = "ACTIVE"
   */
-}
-
-resource "aiven_organization_vpc" "example" {
-  organization_id = data.aiven_organization.example.id // e.g. "org1a23f456789". Force new
-  cloud_name      = "aws-eu-west-1"                    // Force new
-  network_cidr    = "10.0.0.0/24"                      // Force new
-}
-
-data "aiven_organization" "example" {
-  name = "Aiven Ltd"
 }
 ```
 
@@ -43,7 +33,7 @@ data "aiven_organization" "example" {
 ### Required
 
 - `azure_subscription_id` (String) The ID of the Azure subscription in UUID4 format. Changing this property forces recreation of the resource.
-- `organization_id` (String) ID of an organization. Changing this property forces recreation of the resource.
+- `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
 - `organization_vpc_id` (String) Organization VPC ID. Must be a valid UUID. Changing this property forces recreation of the resource.
 - `peer_azure_app_id` (String) Azure app registration id in UUID4 form that is allowed to create a peering to the peer vnet. Changing this property forces recreation of the resource.
 - `peer_azure_tenant_id` (String) Azure tenant id in UUID4 form. Changing this property forces recreation of the resource.

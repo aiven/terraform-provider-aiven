@@ -1,5 +1,7 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
+  # The `aiven_organization_vpc` example is an AWS VPC, which can't peer with another cloud.
+  refDepth: 1
   stateAttribute: state
   refreshState:
     desired:
@@ -54,7 +56,6 @@ schema:
     ref: data.aiven_organization.id
   organization_vpc_id:
     ref: aiven_organization_vpc.organization_vpc_id
-    format: uuid
   azure_subscription_id:
     format: uuid
     description: The ID of the Azure subscription in UUID4 format.

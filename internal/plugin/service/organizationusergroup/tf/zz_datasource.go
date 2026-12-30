@@ -53,6 +53,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"organization_id": schema.StringAttribute{
 				MarkdownDescription: "ID of an organization.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtMost(36)},
 			},
 			"update_time": schema.StringAttribute{
 				Computed:            true,

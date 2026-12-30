@@ -1,5 +1,7 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
+  # The `aiven_project_vpc` example is an AWS VPC, which can't peer with another cloud.
+  refDepth: 1
   description: |
     Creates and manages an Azure VPC peering connection with an Aiven VPC.
     Configure either `vpc_id` or both `project` and `project_vpc_id` to select the Aiven VPC.
@@ -72,17 +74,15 @@ schema:
   # modifyPlan replaces the resource when the Aiven VPC changes, so switching between
   # `vpc_id` and `project` with `project_vpc_id` keeps the connection.
   project:
+    ref: aiven_project_vpc.project
     optional: true
     computed: true
     forceNew: false
     alsoRequires: [project_vpc_id]
     description: The name of the project the Aiven VPC belongs to. The Aiven VPC can't be changed after creation.
     terraformDescription: A change forces recreation of the resource.
-    example: example-project
   project_vpc_id:
-    format: uuid
-    # OpenAPI omits the lowercase UUID restriction on project VPC paths.
-    pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    ref: aiven_project_vpc.project_vpc_id
     optional: true
     computed: true
     forceNew: false
@@ -91,14 +91,13 @@ schema:
     description: The ID of the Aiven VPC. The Aiven VPC can't be changed after creation.
     terraformDescription: A change forces recreation of the resource.
   vpc_id:
+    ref: aiven_project_vpc.id
     type: string
     optional: true
     computed: true
     forceNew: false
     exactlyOneOf: [vpc_id, project]
     deprecationMessage: This attribute is deprecated and will be removed in a future version. Use `project` and `project_vpc_id` instead.
-    # This Terraform selector is absent from OpenAPI; its VPC component must be a lowercase UUID.
-    pattern: '^[^/]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     description: The ID of the Aiven VPC, in the `PROJECT/PROJECT_VPC_ID` format. The Aiven VPC can't be changed after creation.
     terraformDescription: A change forces recreation of the resource; switching to `project` and `project_vpc_id` of the same VPC doesn't, unless their values are unknown until apply, so check the plan.
     example: example-project/1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d

@@ -508,3 +508,231 @@ func TestRefSource(t *testing.T) {
 		})
 	}
 }
+
+func TestInheritRefRules(t *testing.T) {
+	t.Parallel()
+
+	const pat = `^[a-z]+$`
+
+	tests := []struct {
+		name string
+		run  func(t *testing.T) (*Definition, *Item)
+		want func(t *testing.T, item *Item)
+	}{
+		{
+			name: "inherits all four rules",
+			run: func(t *testing.T) (*Definition, *Item) {
+				targetAttr := &Item{
+					Name:      "id",
+					Type:      SchemaTypeString,
+					Format:    StringFormatUUID,
+					Pattern:   pat,
+					MinLength: 2,
+					MaxLength: 40,
+				}
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(targetAttr)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				item := &Item{Name: "target_id", Type: SchemaTypeString, Ref: "aiven_target.id"}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				item := root.Properties["target_id"]
+				assert.Equal(t, StringFormatUUID, item.Format)
+				assert.Equal(t, pat, item.Pattern)
+				assert.Equal(t, 2, item.MinLength)
+				assert.Equal(t, 40, item.MaxLength)
+			},
+		},
+		{
+			name: "own rules win field by field",
+			run: func(t *testing.T) (*Definition, *Item) {
+				targetAttr := &Item{
+					Name:      "id",
+					Type:      SchemaTypeString,
+					Format:    StringFormatUUID,
+					Pattern:   pat,
+					MinLength: 2,
+					MaxLength: 40,
+				}
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(targetAttr)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				item := &Item{
+					Name:      "target_id",
+					Type:      SchemaTypeString,
+					Ref:       "aiven_target.id",
+					Pattern:   `^own$`,
+					MinLength: 5,
+				}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				item := root.Properties["target_id"]
+				assert.Equal(t, StringFormatUUID, item.Format)
+				assert.Equal(t, `^own$`, item.Pattern)
+				assert.Equal(t, 5, item.MinLength)
+				assert.Equal(t, 40, item.MaxLength)
+			},
+		},
+		{
+			name: "data ref reads datasourceRoot",
+			run: func(t *testing.T) (*Definition, *Item) {
+				dsAttr := &Item{Name: "id", Type: SchemaTypeString, Format: StringFormatUUID}
+				target := refTestDef("aiven_org", nil)
+				target.datasourceRoot = refTestRoot(dsAttr)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_org": target}
+				item := &Item{Name: "org_id", Type: SchemaTypeString, Ref: "data.aiven_org.id"}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Equal(t, StringFormatUUID, root.Properties["org_id"].Format)
+			},
+		},
+		{
+			name: "chain a to b to c",
+			run: func(t *testing.T) (*Definition, *Item) {
+				cAttr := &Item{
+					Name:      "uuid",
+					Type:      SchemaTypeString,
+					Pattern:   pat,
+					MinLength: 3,
+				}
+				c := refTestDef("aiven_c", nil)
+				c.resourceRoot = refTestRoot(cAttr)
+
+				bAttr := &Item{Name: "b_id", Type: SchemaTypeString, Ref: "aiven_c.uuid"}
+				b := refTestDef("aiven_b", nil)
+				b.resourceRoot = refTestRoot(bAttr)
+				b.refTargets = map[string]*Definition{"aiven_c": c}
+				inheritRefRules(b, b.resourceRoot)
+
+				aAttr := &Item{Name: "a_id", Type: SchemaTypeString, Ref: "aiven_b.b_id"}
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_b": b}
+				return def, refTestRoot(aAttr)
+			},
+			want: func(t *testing.T, root *Item) {
+				item := root.Properties["a_id"]
+				assert.Equal(t, pat, item.Pattern)
+				assert.Equal(t, 3, item.MinLength)
+			},
+		},
+		{
+			name: "SDK target changes nothing",
+			run: func(t *testing.T) (*Definition, *Item) {
+				def := refTestDef("aiven_a", nil) // resolveRefs leaves SDK resources out of refTargets
+				item := &Item{Name: "service_name", Type: SchemaTypeString, Ref: "aiven_kafka.service_name"}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				item := root.Properties["service_name"]
+				assert.Empty(t, item.Format)
+				assert.Empty(t, item.Pattern)
+				assert.Zero(t, item.MinLength)
+				assert.Zero(t, item.MaxLength)
+			},
+		},
+		{
+			name: "type mismatch changes nothing",
+			run: func(t *testing.T) (*Definition, *Item) {
+				targetAttr := &Item{Name: "count", Type: SchemaTypeInteger, Pattern: pat, MaxLength: 40}
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(targetAttr)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				item := &Item{Name: "count", Type: SchemaTypeString, Ref: "aiven_target.count"}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Empty(t, root.Properties["count"].Pattern)
+				assert.Zero(t, root.Properties["count"].MaxLength)
+			},
+		},
+		{
+			name: "format guessed from target name uuid",
+			run: func(t *testing.T) (*Definition, *Item) {
+				targetAttr := &Item{Name: "uuid", Type: SchemaTypeString}
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(targetAttr)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				item := &Item{Name: "ref_uuid", Type: SchemaTypeString, Ref: "aiven_target.uuid"}
+				return def, refTestRoot(item)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Equal(t, StringFormatUUID, root.Properties["ref_uuid"].Format)
+			},
+		},
+		{
+			name: "declared target format wins over own guess",
+			run: func(t *testing.T) (*Definition, *Item) {
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(
+					&Item{Name: "network", Type: SchemaTypeString, Format: StringFormatIPv4CIDR},
+				)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				return def, refTestRoot(
+					&Item{Name: "cidr", Type: SchemaTypeString, Ref: "aiven_target.network"},
+				)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Equal(t, StringFormatIPv4CIDR, root.Properties["cidr"].Format)
+			},
+		},
+		{
+			name: "own guess wins over target guess",
+			run: func(t *testing.T) (*Definition, *Item) {
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(&Item{Name: "cidr", Type: SchemaTypeString})
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				return def, refTestRoot(
+					&Item{Name: "cidr", Type: SchemaTypeString, MaxLength: ipv4CIDRMaxLength, Ref: "aiven_target.cidr"},
+				)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Equal(t, StringFormatIPv4CIDR, itemFormat(root.Properties["cidr"]))
+			},
+		},
+		{
+			name: "nested object and array items",
+			run: func(t *testing.T) (*Definition, *Item) {
+				leaf := &Item{Name: "child", Type: SchemaTypeString, Format: StringFormatUUID}
+				target := refTestDef("aiven_target", nil)
+				target.resourceRoot = refTestRoot(leaf)
+				def := refTestDef("aiven_a", nil)
+				def.refTargets = map[string]*Definition{"aiven_target": target}
+				nested := &Item{
+					Name:       "wrapper",
+					Type:       SchemaTypeObject,
+					Properties: map[string]*Item{"child": {Name: "child", Type: SchemaTypeString, Ref: "aiven_target.child"}},
+				}
+				nested.Properties["child"].Parent = nested
+				arr := &Item{
+					Name:  "list",
+					Type:  SchemaTypeArray,
+					Items: &Item{Name: "elem", Type: SchemaTypeString, Ref: "aiven_target.child"},
+				}
+				arr.Items.Parent = arr
+				return def, refTestRoot(nested, arr)
+			},
+			want: func(t *testing.T, root *Item) {
+				assert.Equal(t, StringFormatUUID, root.Properties["wrapper"].Properties["child"].Format)
+				assert.Equal(t, StringFormatUUID, root.Properties["list"].Items.Format)
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			def, root := tt.run(t)
+			inheritRefRules(def, root)
+			tt.want(t, root)
+		})
+	}
+}
