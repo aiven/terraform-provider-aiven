@@ -164,9 +164,8 @@ func BillingGroupID() string {
 func TestAccPreCheck(t *testing.T) {
 	t.Helper()
 
-	if err := os.Setenv("TF_ACC", "1"); err != nil {
-		t.Fatal("Error setting TF_ACC: ", err)
-	}
+	// The test framework runs the tests with TF_ACC=0 too.
+	SkipIfNotAcc(t)
 
 	// These are required for all tests
 	vars := RequireEnvVars(t, envToken, envProjectName)

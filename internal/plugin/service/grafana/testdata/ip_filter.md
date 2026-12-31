@@ -11,9 +11,9 @@ The API sets `["0.0.0.0/0", "::/0"]` when the config has no IP filter, and older
 6. [Add a network](#6-add-a-network)
 7. [Plan two networks that aren't the default](#7-plan-two-networks-that-arent-the-default)
 8. [Set the old default IP filter](#8-set-the-old-default-ip-filter)
-9. [Remove the old default IP filter](#9-remove-the-old-default-ip-filter)
+9. [F1: remove the old default IP filter](#9-f1-remove-the-old-default-ip-filter)
 10. [Set an IP filter that isn't a default](#10-set-an-ip-filter-that-isnt-a-default)
-11. [Remove it](#11-remove-it)
+11. [F2: remove it](#11-f2-remove-it)
 12. [Destroy](#12-destroy)
 
 ## 1. Create without an IP filter
@@ -563,7 +563,7 @@ state: aiven_grafana.foo
 
 </details>
 
-## 9. Remove the old default IP filter
+## 9. F1: remove the old default IP filter
 
 ```console
 $ terraform plan
@@ -675,7 +675,7 @@ state: aiven_grafana.foo
 
 </details>
 
-## 11. Remove it
+## 11. F2: remove it
 
 ```console
 $ terraform plan

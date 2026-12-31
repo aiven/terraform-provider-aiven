@@ -8,7 +8,7 @@ change outside Terraform.
 3. [Delete the configuration](#3-delete-the-configuration)
 4. [Create it without a level](#4-create-it-without-a-level)
 5. [Set the level behind Terraform's back](#5-set-the-level-behind-terraforms-back)
-6. [Restore the level](#6-restore-the-level)
+6. [R11: restore the level](#6-r11-restore-the-level)
 7. [Destroy](#7-destroy)
 
 ## 1. Set the level
@@ -114,7 +114,7 @@ A level set outside Terraform shows in the refresh, and the apply restores the c
 $ api PUT /v1/project/${project}/service/${service}/kafka/schema/config {"compatibility": "FULL"}
 ```
 
-## 6. Restore the level
+## 6. R11: restore the level
 
 ```console
 $ terraform apply
