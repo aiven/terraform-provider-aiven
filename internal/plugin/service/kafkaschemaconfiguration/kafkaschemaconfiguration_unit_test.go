@@ -104,6 +104,40 @@ func TestCreateView_schemaRegistryDisabled(t *testing.T) {
 	require.ErrorIs(t, createView(ctx, mockClient, d), errRegistryDisabled)
 }
 
+func TestUpdateViewTimeoutOnly(t *testing.T) {
+	t.Parallel()
+
+	const project, kafka = "project", "kafka"
+	for _, tc := range []struct {
+		name   string
+		config map[string]any
+	}{
+		{"configured level", map[string]any{"compatibility_level": "BACKWARD"}},
+		{"level retained from state", map[string]any{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			values := func(timeout string) map[string]any {
+				return map[string]any{
+					"project":             project,
+					"service_name":        kafka,
+					"compatibility_level": "BACKWARD",
+					"timeouts":            map[string]any{"update": timeout},
+				}
+			}
+			d, err := Resource.NewData(
+				protocore.WithConfig(tc.config, tc.config),
+				protocore.WithState(values("1m")),
+				protocore.WithPlan(values("2m")),
+			)
+			require.NoError(t, err)
+			// A saved plan must not overwrite a newer registry policy on a timeout change.
+			client := avngen.NewMockClient(t)
+			require.ErrorIs(t, updateView(t.Context(), client, d), protocore.ErrNoChanges)
+		})
+	}
+}
+
 func TestReadView_schemaRegistryDisabled(t *testing.T) {
 	t.Parallel()
 

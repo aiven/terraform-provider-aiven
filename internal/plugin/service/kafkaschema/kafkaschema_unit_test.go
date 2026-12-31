@@ -293,12 +293,21 @@ func TestModifyPlan(t *testing.T) {
 		)
 	})
 
+	withoutReferences := func(t *testing.T) *avngen.MockClient {
+		t.Helper()
+		client := avngen.NewMockClient(t)
+		client.EXPECT().ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, subj).Return([]int{3}, nil).Once()
+		client.EXPECT().ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).
+			Return(&kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: schemaA}, nil).Once()
+		return client
+	}
+
 	t.Run("move to a free subject validates the payload against the source", func(t *testing.T) {
 		t.Parallel()
 		plan, state := existing(`{"type":"int"}`, schemaA, nil, nil)
-		plan["subject_name"] = "new-subject"
-		client := avngen.NewMockClient(t)
-		client.EXPECT().ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "new-subject").
+		plan["subject_name"] = "событие-1.0/_a"
+		client := withoutReferences(t)
+		client.EXPECT().ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "событие-1.0/_a").
 			Return(nil, avngen.Error{Status: http.StatusNotFound}).Once()
 		client.EXPECT().ServiceSchemaRegistrySubjects(mock.Anything, proj, svc).Return([]string{subj}, nil).Once()
 		client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, mock.Anything).
@@ -308,6 +317,152 @@ func TestModifyPlan(t *testing.T) {
 		require.NoError(t, modifyPlan(ctx, client, d))
 		require.NoError(t, checkReplacementPlan(ctx, t, client, plan))
 		require.Empty(t, d.Get("version"))
+	})
+
+	for _, tc := range []struct {
+		name    string
+		result  error
+		wantErr string
+	}{
+		{"valid", avngen.Error{Status: http.StatusNotFound, Message: "Version 1 not found."}, ""},
+		{"unrelated 404", avngen.Error{Status: http.StatusNotFound, Message: "Service does not exist"}, "Service does not exist"},
+		{"invalid at destination", avngen.Error{Status: http.StatusUnprocessableEntity, Message: "destination rejected the schema"}, "destination rejected the schema"},
+		{"subject appeared", nil, "retry the plan"},
+	} {
+		t.Run("move to a free subject in another project/"+tc.name, func(t *testing.T) {
+			t.Parallel()
+			const payload = "syntax = \"proto3\";\nmessage Order { string id = 1; }"
+			plan, state := existing(payload, payload, nil, nil)
+			plan["project"] = "other"
+			plan["schema_type"], state["schema_type"] = "PROTOBUF", "PROTOBUF"
+			var client *avngen.MockClient
+			if tc.wantErr == "" {
+				client = withoutReferences(t)
+			} else {
+				client = avngen.NewMockClient(t)
+			}
+			api := client.EXPECT()
+			api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, "other", svc, subj).
+				Return(nil, avngen.Error{Status: http.StatusNotFound}).Once()
+			api.ServiceSchemaRegistrySubjects(mock.Anything, "other", svc).Return([]string{}, nil).Once()
+			var rsp *kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut
+			if tc.result == nil {
+				rsp = &kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}
+			}
+			api.ServiceSchemaRegistryCompatibility(mock.Anything, "other", svc, subj, 1,
+				&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
+					Schema: payload, SchemaType: kafkaschemaregistry.SchemaTypeProtobuf,
+				}).Return(rsp, tc.result).Once()
+			ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
+			require.NoError(t, modifyPlan(ctx, client, newModifyPlanData(t, plan, state)))
+			err := checkReplacementPlan(ctx, t, client, plan)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+
+	for _, field := range []string{"project", "service_name", "subject_name"} {
+		t.Run("move with unknown "+field+" validates the payload without enforcing source compatibility", func(t *testing.T) {
+			t.Parallel()
+			plan, state := existing(`{"type":"int"}`, schemaA, nil, nil)
+			plan[field] = protocore.Unknown
+			client := withoutReferences(t)
+			client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, mock.Anything).
+				Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
+			d := newModifyPlanData(t, plan, state)
+			ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
+			require.NoError(t, modifyPlan(ctx, client, d))
+			require.NoError(t, checkReplacementPlan(ctx, t, client, plan))
+		})
+	}
+
+	for _, tc := range []struct {
+		name        string
+		field       string
+		value       any
+		destination string
+	}{
+		{"unknown subject", "subject_name", protocore.Unknown, ""},
+		{"unknown type", "schema_type", protocore.Unknown, ""},
+		{"unknown payload", "schema", protocore.Unknown, ""},
+		{"dynamic references", "references", protocore.Unknown, ""},
+		{"referenced schema", "references", unknownVersionRefs, ""},
+		{"registry not available", "service_name", "missing", "missing"},
+		{"known free subject", "subject_name", "new-subject", "free"},
+		{"new subject in another registry", "service_name", "other", "empty registry"},
+		{"known compatible subject", "subject_name", "new-subject", "compatible"},
+		{"forced replacement", "subject_name", subj, ""},
+	} {
+		t.Run("protect history before replacement with "+tc.name, func(t *testing.T) {
+			t.Parallel()
+			plan, state := existing(schemaA, schemaA, nil, nil)
+			if tc.field != "schema_type" {
+				plan["subject_name"] = "new-subject"
+			}
+			plan[tc.field] = tc.value
+			client := avngen.NewMockClient(t)
+			api := client.EXPECT()
+			switch tc.destination {
+			case "missing":
+				missing := avngen.Error{Status: http.StatusNotFound}
+				api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, "missing", "new-subject").Return(nil, missing).Once()
+				api.ServiceSchemaRegistrySubjects(mock.Anything, proj, "missing").Return(nil, missing).Once()
+			case "empty registry":
+				api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, "other", "new-subject").Return([]int{}, nil).Once()
+				api.ServiceSchemaRegistrySubjects(mock.Anything, proj, "other").Return([]string{}, nil).Once()
+				api.ServiceSchemaRegistryCompatibility(mock.Anything, proj, "other", "new-subject", 1, mock.Anything).
+					Return(nil, avngen.Error{Status: http.StatusNotFound, Message: "Version 1 not found."}).Once()
+			case "free":
+				api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "new-subject").Return(nil, avngen.Error{Status: http.StatusNotFound}).Once()
+				api.ServiceSchemaRegistrySubjects(mock.Anything, proj, svc).Return([]string{subj}, nil).Once()
+			case "compatible":
+				api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "new-subject").Return([]int{5}, nil).Once()
+				api.ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, "new-subject", 5, mock.Anything).
+					Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}, nil).Once()
+			}
+			api.ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, mock.Anything).
+				Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}, nil).Maybe()
+			api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, subj).Return([]int{3, 1}, nil).Once()
+			api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).
+				Return(&kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: schemaA}, nil).Once()
+			api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 1).
+				Return(&kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{
+					References: []kafkaschemaregistry.ReferenceOut{{Name: "ref", Subject: "dependency", Version: 1}},
+				}, nil).Once()
+			ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
+			require.NoError(t, modifyPlan(ctx, client, newModifyPlanData(t, plan, state)))
+			require.ErrorContains(t, checkReplacementPlan(ctx, t, client, plan), "permanently delete")
+		})
+	}
+
+	t.Run("an unknown type does not bypass destination compatibility", func(t *testing.T) {
+		t.Parallel()
+		plan, state := existing(schemaA, schemaA, nil, nil)
+		plan["subject_name"] = "destination"
+		plan["schema_type"] = protocore.Unknown
+		client := withoutReferences(t)
+		api := client.EXPECT()
+		api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, "destination").Return([]int{1}, nil).Once()
+		api.ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, "destination", 1, mock.Anything).
+			Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
+		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
+		require.NoError(t, modifyPlan(ctx, client, newModifyPlanData(t, plan, state)))
+		require.ErrorContains(t, checkReplacementPlan(ctx, t, client, plan), "schema is not compatible")
+	})
+
+	t.Run("incomplete source history cannot prove deletion is reversible", func(t *testing.T) {
+		t.Parallel()
+		plan, state := existing("", schemaA, nil, nil)
+		plan["subject_name"] = "new-subject"
+		plan["schema"] = protocore.Unknown
+		client := avngen.NewMockClient(t)
+		client.EXPECT().ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, subj).Return([]int{1}, nil).Once()
+		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
+		require.NoError(t, modifyPlan(ctx, client, newModifyPlanData(t, plan, state)))
+		require.ErrorContains(t, checkReplacementPlan(ctx, t, client, plan), "cannot verify the history")
 	})
 
 	t.Run("move reuses an older version at the destination", func(t *testing.T) {
@@ -321,7 +476,8 @@ func TestModifyPlan(t *testing.T) {
 			Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Once()
 		// The registry renders the same payload differently from the configuration.
 		registered := &kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: schemaB, SchemaType: kafkaschemaregistry.SchemaTypeAvro}
-		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).Return(registered, nil).Once()
+		api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, proj, svc, subj).Return([]int{3}, nil).Once()
+		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, subj, 3).Return(registered, nil).Twice()
 		api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, proj, svc, "destination", 1).Return(registered, nil).Once()
 		d := newModifyPlanData(t, plan, state)
 		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
@@ -354,7 +510,7 @@ func TestModifyPlan(t *testing.T) {
 		d := newModifyPlanData(t, plan, state)
 		ctx := protocore.WithPrivateState(ctx, protocore.PrivateValues{})
 		require.NoError(t, modifyPlan(ctx, nil, d))
-		require.NoError(t, checkReplacementPlan(ctx, t, nil, plan))
+		require.NoError(t, checkReplacementPlan(ctx, t, withoutReferences(t), plan))
 	})
 
 	for _, tc := range []struct {
@@ -379,6 +535,7 @@ func TestModifyPlan(t *testing.T) {
 			ctx := protocore.WithPrivateState(ctx, private)
 			client := avngen.NewMockClient(t)
 			if tc.replace {
+				client = withoutReferences(t)
 				client.EXPECT().ServiceSchemaRegistryCompatibility(mock.Anything, proj, svc, subj, 3, &kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
 					Schema: schemaA, SchemaType: kafkaschemaregistry.SchemaTypeAvro,
 				}).Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: tc.replacementErr == ""}, nil).Once()
@@ -523,6 +680,79 @@ func TestUpdateView(t *testing.T) {
 		require.NoError(t, updateView(ctx, client, d))
 		require.Equal(t, 3, d.Get("version"))
 	})
+}
+
+// A saved plan can outlive the subject override under which it was checked.
+// A new schema version cannot be rolled back by restoring the old level.
+func TestUpdateViewPolicyDrift(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, level string
+		readErr     error
+		want        string
+	}{
+		{name: "changed level", level: "FULL", want: "compatibility level changed"},
+		{name: "new override", want: "compatibility level changed"},
+		{name: "read failed", level: "FULL", readErr: avngen.Error{Status: http.StatusServiceUnavailable}, want: "unable to read subject compatibility"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			state := map[string]any{
+				"id": "p/s/orders", "project": "p", "service_name": "s", "subject_name": "orders",
+				"schema_type": "AVRO", "version": 1,
+				"schema": `{"name":"Order","type":"record","fields":[{"name":"id","type":"string"}]}`,
+			}
+			if tc.level != "" {
+				state["compatibility_level"] = tc.level
+			}
+			plan := maps.Clone(state)
+			plan["schema"] = `{"name":"Order","type":"record","fields":[{"name":"id","type":"string"},{"name":"amount","type":"long","default":0}]}`
+			delete(plan, "version")
+			d, err := Resource.NewData(protocore.WithState(state), protocore.WithPlan(plan))
+			require.NoError(t, err)
+			client := avngen.NewMockClient(t)
+			client.EXPECT().ServiceSchemaRegistrySubjectConfigGet(ctx, "p", "s", "orders",
+				[][2]string{kafkaschemaregistry.ServiceSchemaRegistrySubjectConfigGetGlobalDefaultFallback(false)}).
+				Return(kafkaschemaregistry.CompatibilityType("NONE"), tc.readErr).Once()
+			client.EXPECT().ServiceSchemaRegistrySubjectVersionPost(ctx, "p", "s", "orders", mock.Anything).
+				Return(0, avngen.Error{Status: http.StatusForbidden}).Maybe()
+			err = updateView(ctx, client, d)
+			client.AssertNumberOfCalls(t, "ServiceSchemaRegistrySubjectVersionPost", 0)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
+func TestReadViewPlannedCompatibility(t *testing.T) {
+	t.Parallel()
+
+	const payload = `{"type":"string"}`
+	client := avngen.NewMockClient(t)
+	api := client.EXPECT()
+	api.ServiceGet(mock.Anything, "p", "kafka").
+		Return(&service.ServiceGetOut{UserConfig: map[string]any{"schema_registry": true}}, nil).Maybe()
+	api.ServiceSchemaRegistrySubjectVersionGet(mock.Anything, "p", "kafka", "orders", 2).
+		Return(&kafkaschemaregistry.ServiceSchemaRegistrySubjectVersionGetOut{Schema: payload, Version: 2}, nil).Twice()
+	api.ServiceSchemaRegistrySubjectConfigGet(mock.Anything, "p", "kafka", "orders", mock.Anything).
+		Return(kafkaschemaregistry.CompatibilityType("FULL"), nil).Twice()
+
+	config := map[string]any{"compatibility_level": "NONE", "schema": payload}
+	for _, planned := range []string{"FULL", "NONE"} {
+		d, err := Resource.NewData(protocore.WithConfig(config, config), protocore.WithPlan(map[string]any{
+			"project": "p", "service_name": "kafka", "subject_name": "orders",
+			"schema": payload, "version": 2, "compatibility_level": planned,
+		}))
+		require.NoError(t, err)
+		ctx := protocore.WithPrivateState(t.Context(), protocore.PrivateValues{})
+		err = readView(ctx, client, d)
+		if planned == "FULL" {
+			// ignore_changes kept FULL even though the raw config contains NONE.
+			require.NoError(t, err)
+		} else {
+			require.ErrorIs(t, err, protocore.ErrRefreshStateDesired)
+			require.Equal(t, "NONE", d.Get("compatibility_level"))
+		}
+	}
 }
 
 func TestReadView_preservesConfiguredSchemaFormatting(t *testing.T) {

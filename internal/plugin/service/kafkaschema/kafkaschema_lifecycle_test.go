@@ -133,23 +133,63 @@ func TestKafkaSchemaReplacementPlan(t *testing.T) {
 	}, nil).Maybe()
 	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, destination, subject).Return(nil, missing).Maybe()
 	api.ServiceSchemaRegistrySubjects(mock.Anything, lifecycleProject, destination).Return([]string{occupied}, nil).Maybe()
+	api.ServiceSchemaRegistrySubjects(mock.Anything, lifecycleProject, source).Return([]string{subject}, nil).Maybe()
 	api.ServiceSchemaRegistrySubjectVersionsGet(mock.Anything, lifecycleProject, destination, occupied).Return([]int{1}, nil).Maybe()
 	api.ServiceSchemaRegistryCompatibility(mock.Anything, lifecycleProject, destination, occupied, 1, mock.Anything).
 		Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: false}, nil).Maybe()
+	// The destination rejects a schema accepted at the source.
+	const destinationSchema = `{"type":"array","items":{"type":"string"}}`
+	api.ServiceSchemaRegistryCompatibility(mock.Anything, lifecycleProject, destination, subject, 1,
+		&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
+			Schema: destinationSchema, SchemaType: kafkaschemaregistry.SchemaTypeJson,
+		}).Return(nil, avngen.Error{Status: http.StatusUnprocessableEntity, Message: "schema rejected by destination"}).Once()
+	const invalidJSON = `{"type":"strng"}`
+	api.ServiceSchemaRegistryCompatibility(mock.Anything, lifecycleProject, source, subject, 1,
+		&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityIn{
+			Schema: invalidJSON, SchemaType: kafkaschemaregistry.SchemaTypeJson,
+		}).Return(nil, avngen.Error{Status: http.StatusUnprocessableEntity}).Once()
 	api.ServiceSchemaRegistryCompatibility(mock.Anything, lifecycleProject, source, subject, 1, mock.Anything).
 		Return(&kafkaschemaregistry.ServiceSchemaRegistryCompatibilityOut{IsCompatible: true}, nil).Maybe()
 
 	original := lifecycleConfig(source, subject, "")
-	steps := make([]resource.TestStep, 0, 6)
+	steps := make([]resource.TestStep, 0, 11)
 	steps = append(steps,
 		resource.TestStep{Config: original},
 		// The destination service or registry may be created or enabled in the same apply.
 		resource.TestStep{Config: lifecycleConfig("missing-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
 		resource.TestStep{Config: lifecycleConfig("disabled-kafka", subject, ""), PlanOnly: true, ExpectNonEmptyPlan: true},
+		resource.TestStep{
+			Config: fmt.Sprintf(`
+resource "aiven_kafka_schema" "orders" {
+  project      = %q
+  service_name = %q
+  subject_name = %q
+  schema_type  = "JSON"
+  schema       = %q
+}
+`, lifecycleProject, destination, subject, destinationSchema),
+			PlanOnly: true, ExpectError: regexp.MustCompile("schema rejected by destination"),
+		},
+		resource.TestStep{
+			Config: fmt.Sprintf(`
+resource "terraform_data" "destination" { input = "next" }
+resource "aiven_kafka_schema" "orders" {
+  project      = %q
+  service_name = %q
+  subject_name = terraform_data.destination.output
+  schema_type  = "JSON"
+  schema       = %q
+}
+`, lifecycleProject, source, invalidJSON),
+			PlanOnly: true, ExpectError: regexp.MustCompile("unable to check schema validity"),
+		},
 	)
 	for _, tc := range []struct{ service, subject, extra, diagnostic string }{
 		// Terraform lifts ignore_changes when it plans the Create half of the replacement.
 		{destination, occupied, "lifecycle { ignore_changes = [subject_name] }", `subject "payments".*not compatible`},
+		{source, "orders v1", "", "invalid subject name"},
+		{source, "orders?v1", "", "invalid subject name"},
+		{source, "orders%2Fv1", "", "invalid subject name"},
 		{source, "renamed", `references {
     name = "import"
     subject = "dependency"

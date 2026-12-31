@@ -8,10 +8,13 @@ below writes to the API.
 2. [Drop the reference](#2-drop-the-reference)
 3. [Plan a replacement with invalid JSON](#3-plan-a-replacement-with-invalid-json)
 4. [Plan a replacement with an unknown subject](#4-plan-a-replacement-with-an-unknown-subject)
-5. [Plan a replacement with an unknown schema](#5-plan-a-replacement-with-an-unknown-schema)
-6. [Plan a replacement with an empty schema](#6-plan-a-replacement-with-an-empty-schema)
-7. [Plan the last config again](#7-plan-the-last-config-again)
-8. [Destroy](#8-destroy)
+5. [Plan a valid schema with a computed subject](#5-plan-a-valid-schema-with-a-computed-subject)
+6. [Plan a replacement with an unknown schema](#6-plan-a-replacement-with-an-unknown-schema)
+7. [Plan a replacement with an empty schema](#7-plan-a-replacement-with-an-empty-schema)
+8. [Plan a move to a free subject](#8-plan-a-move-to-a-free-subject)
+9. [Plan a move to an invalid subject](#9-plan-a-move-to-an-invalid-subject)
+10. [Plan the last config again](#10-plan-the-last-config-again)
+11. [Destroy](#11-destroy)
 
 ## 1. Create a schema with a reference
 
@@ -171,7 +174,7 @@ error: unable to check schema validity
 
 ## 4. Plan a replacement with an unknown subject
 
-Unknown inputs leave the check to the API on apply.
+The new subject is unknown, but the registry can already reject the invalid schema at the source.
 
 ```console
 $ terraform plan
@@ -203,16 +206,49 @@ $ terraform plan
 ```
 
 ```diff output
-plan: -/+ replace aiven_kafka_schema.source
-  id: "${project}/${service}/${source}" -> (known after apply)
-  schema: "{\"type\":\"string\"}" -> "{\"type\":\"strng\"}"
-  schema_type: "AVRO" -> "JSON" (forces replacement)
-  subject_name: "${source}" -> (known after apply) (forces replacement)
-  version: 2 -> (known after apply)
-plan: + create terraform_data.input
+error: unable to check schema validity
 ```
 
-## 5. Plan a replacement with an unknown schema
+## 5. Plan a valid schema with a computed subject
+
+The computed name resolves to the current subject. Replacing it would erase the first
+two versions and register the same schema again as version 1.
+
+```console
+$ terraform plan
+```
+
+```diff
+ resource "aiven_kafka_schema" "ref" {
+   project      = "${project}"
+   service_name = "${service}"
+   subject_name = "${ref}"
+   schema       = "{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"
+ }
+
+ resource "aiven_kafka_schema" "source" {
+   project             = "${project}"
+   service_name        = "${service}"
+-  subject_name        = "${source}"
++  subject_name        = terraform_data.input.output
+   compatibility_level = "NONE"
+   depends_on          = [aiven_kafka_schema.ref]
+   schema              = "{\"type\":\"string\"}"
+ }
++
++resource "terraform_data" "input" {
++  input = "${source}"
++}
+```
+
+```diff output
+error: permanently delete
+```
+
+## 6. Plan a replacement with an unknown schema
+
+The registry cannot validate the new schema yet. A reference in version 1 would
+make the deletion permanent, even though version 2 has no references.
 
 ```console
 $ terraform plan
@@ -243,15 +279,10 @@ $ terraform plan
 ```
 
 ```diff output
-plan: -/+ replace aiven_kafka_schema.source
-  id: "${project}/${service}/${source}" -> (known after apply)
-  schema: "{\"type\":\"string\"}" -> (known after apply)
-  schema_type: "AVRO" -> "JSON" (forces replacement)
-  version: 2 -> (known after apply)
-plan: + create terraform_data.input
+error: permanently delete
 ```
 
-## 6. Plan a replacement with an empty schema
+## 7. Plan a replacement with an empty schema
 
 An empty schema fails too.
 
@@ -283,9 +314,71 @@ $ terraform plan
 error: schema validation error
 ```
 
-## 7. Plan the last config again
+## 8. Plan a move to a free subject
 
-Versions 1 and 2 are still there: the plan has no changes.
+A valid schema and an available name do not protect the old version with references.
+
+```console
+$ terraform plan
+```
+
+```diff
+ resource "aiven_kafka_schema" "ref" {
+   project      = "${project}"
+   service_name = "${service}"
+   subject_name = "${ref}"
+   schema       = "{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"
+ }
+
+ resource "aiven_kafka_schema" "source" {
+   project             = "${project}"
+   service_name        = "${service}"
+-  subject_name        = "${source}"
++  subject_name        = "${source}-renamed"
+   compatibility_level = "NONE"
+   depends_on          = [aiven_kafka_schema.ref]
+   schema              = "{\"type\":\"string\"}"
+ }
+```
+
+```diff output
+error: permanently delete
+```
+
+## 9. Plan a move to an invalid subject
+
+The registry cannot register a name containing a space.
+
+```console
+$ terraform plan
+```
+
+```diff
+ resource "aiven_kafka_schema" "ref" {
+   project      = "${project}"
+   service_name = "${service}"
+   subject_name = "${ref}"
+   schema       = "{\"type\":\"record\",\"name\":\"Ref\",\"fields\":[]}"
+ }
+
+ resource "aiven_kafka_schema" "source" {
+   project             = "${project}"
+   service_name        = "${service}"
+-  subject_name        = "${source}"
++  subject_name        = "${source} invalid"
+   compatibility_level = "NONE"
+   depends_on          = [aiven_kafka_schema.ref]
+   schema              = "{\"type\":\"string\"}"
+ }
+```
+
+```diff output
+error: invalid subject name
+```
+
+## 10. Plan the last config again
+
+The previously managed version still matches the configuration.
 
 ```console
 $ terraform plan
@@ -313,7 +406,7 @@ $ terraform plan
 plan: no changes
 ```
 
-## 8. Destroy
+## 11. Destroy
 
 ```console
 $ terraform destroy
