@@ -26,6 +26,7 @@ operations:
     type: delete
 remove:
   - clouds
+  - display_name # Deprecated: the API ignores it
   - peering_connections
   - pending_build_only_peering_connections
 schema:
@@ -47,6 +48,6 @@ schema:
     description: The ID of the Aiven Organization VPC.
   state:
     description: State of the VPC.
-  display_name:
-    optional: true
-    computed: true
+  organization_vpc_name:
+    # todo: remove the override when the OpenAPI spec marks the field as required
+    required: true

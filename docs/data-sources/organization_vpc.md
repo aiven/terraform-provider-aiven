@@ -42,7 +42,6 @@ data "aiven_organization_vpc" "example" {
 
 - `cloud_name` (String) The cloud provider and region where the service is hosted in the format `CLOUD_PROVIDER-REGION_NAME`. For example, `google-europe-west1` or `aws-us-east-2`.
 - `create_time` (String) VPC creation timestamp.
-- `display_name` (String, Deprecated) This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.
 - `id` (String) Resource ID composed as: `organization_id/organization_vpc_id`.
 - `network_cidr` (String) Network address range used by the VPC. For example, `192.168.0.0/24`.
 - `organization_vpc_name` (String) User defined name for this organization VPC.

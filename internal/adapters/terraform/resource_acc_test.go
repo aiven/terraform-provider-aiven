@@ -302,6 +302,8 @@ resource "aiven_organization_vpc" "example" {
   organization_id = "org1234567890"
   cloud_name      = "google-europe-west2"
   network_cidr    = "192.168.1.0/24"
+
+  organization_vpc_name = "example"
 }`
 )
 
@@ -523,7 +525,7 @@ func identityVPCProviderFactory(t *testing.T) func() (tfprotov6.ProviderServer, 
 		}).Once()
 	client.EXPECT().OrganizationVpcCreate(mock.Anything, "org1234567890", mock.Anything).
 		Return(&orgvpc.OrganizationVpcCreateOut{
-			OrganizationId: "org1234567890", OrganizationVpcId: identityVPCID,
+			OrganizationId: "org1234567890", OrganizationVpcId: identityVPCID, OrganizationVpcName: "example",
 			Clouds: []orgvpc.CloudOut{{CloudName: "google-europe-west2", NetworkCidr: "192.168.1.0/24"}},
 		}, nil).Once()
 	client.EXPECT().OrganizationVpcGet(mock.Anything, "org1234567890", identityVPCID).
@@ -533,7 +535,7 @@ func identityVPCProviderFactory(t *testing.T) func() (tfprotov6.ProviderServer, 
 				state = orgvpc.OrganizationVpcStateTypeDeleted
 			}
 			return &orgvpc.OrganizationVpcGetOut{
-				OrganizationId: "org1234567890", OrganizationVpcId: identityVPCID, State: state,
+				OrganizationId: "org1234567890", OrganizationVpcId: identityVPCID, OrganizationVpcName: "example", State: state,
 				Clouds: []orgvpc.CloudOut{{CloudName: "google-europe-west2", NetworkCidr: "192.168.1.0/24"}},
 			}, nil
 		})

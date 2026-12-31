@@ -31,13 +31,6 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "VPC creation timestamp.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
-			"display_name": schema.StringAttribute{
-				Computed:            true,
-				DeprecationMessage:  "Use `organization_vpc_name`.",
-				MarkdownDescription: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.",
-				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtMost(64)},
-			},
 			"id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Resource ID composed as: `organization_id/organization_vpc_id`.",
@@ -62,7 +55,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"organization_vpc_name": schema.StringAttribute{
 				MarkdownDescription: "User defined name for this organization VPC. Length must be between `1` and `64`.",
-				Optional:            true,
+				Required:            true,
 				Validators:          []validator.String{stringvalidator.LengthBetween(1, 64)},
 			},
 			"state": schema.StringAttribute{

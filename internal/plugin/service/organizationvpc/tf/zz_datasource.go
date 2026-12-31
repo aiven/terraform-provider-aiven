@@ -27,11 +27,6 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				Computed:            true,
 				MarkdownDescription: "VPC creation timestamp.",
 			},
-			"display_name": schema.StringAttribute{
-				Computed:            true,
-				DeprecationMessage:  "Use `organization_vpc_name`.",
-				MarkdownDescription: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.",
-			},
 			"id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Resource ID composed as: `organization_id/organization_vpc_id`.",

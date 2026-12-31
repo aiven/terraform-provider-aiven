@@ -46,10 +46,11 @@ func TestAccAivenGCPOrgVPCPeeringConnection(t *testing.T) {
 						"name":          orgName,
 					}).
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "google-europe-west10",
-						"network_cidr":    "10.0.0.0/24",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "google-europe-west10",
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "test organization VPC",
 					}).
 					AddResource(gcpOrgVPCPeeringResource, map[string]any{
 						"resource_name":       "test_org_vpc_peering",
@@ -109,10 +110,11 @@ func TestAccAivenGCPOrgVPCPeeringConnectionFull(t *testing.T) {
 						"auto_create_subnetworks": false,
 					}).
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "example",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      fmt.Sprintf("google-%s", gcpRegion),
-						"network_cidr":    "10.0.0.0/24",
+						"resource_name":         "example",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            fmt.Sprintf("google-%s", gcpRegion),
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "test organization VPC",
 					}).
 					AddResource(gcpOrgVPCPeeringResource, map[string]any{
 						"resource_name":       "test_peering",
@@ -147,7 +149,9 @@ func TestAccAivenGCPOrgVPCPeeringConnectionFull(t *testing.T) {
 func TestAccAivenGCPOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	gcpProject := acc.RequireEnvVars(t, "GOOGLE_PROJECT")["GOOGLE_PROJECT"]
 	resourceName := gcpOrgVPCPeeringResource + ".test_peering"
-	config := testAccGCPOrgVPCPeeringBackwardCompatConfig(acc.OrganizationName(), gcpProject)
+	// The old version doesn't have organization_vpc_name.
+	oldConfig := testAccGCPOrgVPCPeeringBackwardCompatConfig(acc.OrganizationName(), gcpProject, "")
+	config := testAccGCPOrgVPCPeeringBackwardCompatConfig(acc.OrganizationName(), gcpProject, `organization_vpc_name = "test organization VPC"`)
 	checks := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttrSet(resourceName, "organization_id"),
 		resource.TestCheckResourceAttrSet(resourceName, "organization_vpc_id"),
@@ -158,11 +162,17 @@ func TestAccAivenGCPOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	)
 
 	steps := acc.BackwardCompatibilitySteps(t, acc.BackwardCompatConfig{
-		TFConfig: config, OldProviderVersion: "4.60.0", Checks: checks,
+		TFConfig: oldConfig, OldProviderVersion: "4.60.0", Checks: checks,
 	})
 	var identityImport acc.IdentityImportVersionCheck
-	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
-	steps = append(steps, acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)...)
+	steps[1].Config = config
+	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("aiven_organization_vpc.example", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+	}
+	rollback := acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)
+	rollback[0].Config = oldConfig
+	steps = append(steps, rollback...)
 	resource.Test(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{&identityImport},
 		PreCheck:               func() { acc.TestAccPreCheck(t) },
@@ -171,7 +181,7 @@ func TestAccAivenGCPOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	})
 }
 
-func testAccGCPOrgVPCPeeringBackwardCompatConfig(orgName, gcpProject string) string {
+func testAccGCPOrgVPCPeeringBackwardCompatConfig(orgName, gcpProject, vpcNameAttr string) string {
 	return fmt.Sprintf(`
 data "aiven_organization" "foo" {
   name = %[1]q
@@ -181,6 +191,7 @@ resource "aiven_organization_vpc" "example" {
   organization_id = data.aiven_organization.foo.id
   cloud_name      = "google-europe-west10"
   network_cidr    = "10.0.0.0/24"
+  %[3]s
 }
 
 resource "aiven_gcp_org_vpc_peering_connection" "test_peering" {
@@ -189,7 +200,7 @@ resource "aiven_gcp_org_vpc_peering_connection" "test_peering" {
   gcp_project_id      = %[2]q
   peer_vpc            = "default"
 }
-`, orgName, gcpProject)
+`, orgName, gcpProject, vpcNameAttr)
 }
 
 func testAccCheckGCPOrgVPCPeeringResourceDestroy(s *terraform.State) error {

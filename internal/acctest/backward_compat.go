@@ -148,7 +148,7 @@ func BackwardCompatibilitySteps(t *testing.T, config BackwardCompatConfig) []res
 
 // ProviderRollbackSteps returns a rollback to the published provider followed by
 // another upgrade, both with an empty plan. Append them after the initial upgrade.
-// The current configuration must also be valid for the published provider.
+// If the current configuration isn't valid for the published provider, override Config of the first step.
 // Callers must run serially: the provider namespace is process-wide.
 func ProviderRollbackSteps(t *testing.T, published, current resource.TestStep, version *IdentityImportVersionCheck) []resource.TestStep {
 	t.Helper()

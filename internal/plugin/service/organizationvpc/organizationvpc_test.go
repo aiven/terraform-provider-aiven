@@ -19,9 +19,10 @@ func TestCreateViewSendsCloudsAndEmptyPeeringConnections(t *testing.T) {
 		resourceSchemaInternal(),
 		Resource.IdentityFields,
 		protocore.WithPlan(map[string]any{
-			"organization_id": "example-org-id",
-			"cloud_name":      "aws-eu-west-1",
-			"network_cidr":    "10.0.0.0/24",
+			"organization_id":       "example-org-id",
+			"cloud_name":            "aws-eu-west-1",
+			"network_cidr":          "10.0.0.0/24",
+			"organization_vpc_name": "example-vpc",
 		}),
 	)
 	require.NoError(t, err)
@@ -32,20 +33,24 @@ func TestCreateViewSendsCloudsAndEmptyPeeringConnections(t *testing.T) {
 				req.Clouds[0].CloudName == "aws-eu-west-1" &&
 				req.Clouds[0].NetworkCidr == "10.0.0.0/24" &&
 				req.PeeringConnections != nil &&
-				len(req.PeeringConnections) == 0
+				len(req.PeeringConnections) == 0 &&
+				req.OrganizationVpcName != nil &&
+				*req.OrganizationVpcName == "example-vpc"
 		})).
 		Return(&orgvpc.OrganizationVpcCreateOut{
 			Clouds: []orgvpc.CloudOut{{
 				CloudName:   "aws-eu-west-1",
 				NetworkCidr: "10.0.0.0/24",
 			}},
-			OrganizationId:    "example-org-id",
-			OrganizationVpcId: "example-vpc-id",
-			State:             orgvpc.OrganizationVpcStateTypeActive,
+			OrganizationId:      "example-org-id",
+			OrganizationVpcId:   "example-vpc-id",
+			OrganizationVpcName: "example-vpc",
+			State:               orgvpc.OrganizationVpcStateTypeActive,
 		}, nil).
 		Once()
 
 	require.NoError(t, createView(ctx, client, d))
+	require.Equal(t, "example-vpc", d.Get("organization_vpc_name"))
 }
 
 func TestFlattenModifierRequiresOneCloud(t *testing.T) {

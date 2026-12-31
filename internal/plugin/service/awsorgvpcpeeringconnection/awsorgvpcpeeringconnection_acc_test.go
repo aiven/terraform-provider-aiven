@@ -52,10 +52,11 @@ func TestAccAivenAWSOrgVPCPeeringConnection(t *testing.T) {
 			{
 				Config: templBuilder.
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      fmt.Sprintf("aws-%s", awsRegion),
-						"network_cidr":    "10.0.0.0/24",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            fmt.Sprintf("aws-%s", awsRegion),
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "test organization VPC",
 					}).
 					AddResource(awsOrgVPCPeeringResource, map[string]any{
 						"resource_name":       "test_org_vpc_peering",
@@ -79,7 +80,7 @@ func TestAccAivenAWSOrgVPCPeeringConnectionFull(t *testing.T) {
 
 	var (
 		resourceName = fmt.Sprintf("%s.%s", awsOrgVPCPeeringResource, "test_peering")
-		config       = testAccAWSOrgVPCPeeringConnectionConfig(t, orgName, awsRegion)
+		config       = testAccAWSOrgVPCPeeringConnectionConfig(t, orgName, awsRegion, acc.RandName("peering"), "test organization VPC")
 	)
 
 	var identityImport acc.IdentityImportVersionCheck
@@ -122,7 +123,10 @@ func TestAccAivenAWSOrgVPCPeeringConnectionFull(t *testing.T) {
 func TestAccAivenAWSOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	awsRegion := requireAWSConfig(t)
 	resourceName := awsOrgVPCPeeringResource + ".test_peering"
-	config := testAccAWSOrgVPCPeeringConnectionConfig(t, acc.OrganizationName(), awsRegion)
+	serviceName := acc.RandName("peering")
+	// The old version doesn't have organization_vpc_name.
+	oldConfig := testAccAWSOrgVPCPeeringConnectionConfig(t, acc.OrganizationName(), awsRegion, serviceName, "")
+	config := testAccAWSOrgVPCPeeringConnectionConfig(t, acc.OrganizationName(), awsRegion, serviceName, "test organization VPC")
 	checks := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttrSet(resourceName, "organization_id"),
 		resource.TestCheckResourceAttrSet(resourceName, "organization_vpc_id"),
@@ -134,7 +138,7 @@ func TestAccAivenAWSOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 		resource.TestCheckResourceAttrSet(resourceName, "state"),
 	)
 	steps := acc.BackwardCompatibilitySteps(t, acc.BackwardCompatConfig{
-		TFConfig:           config,
+		TFConfig:           oldConfig,
 		OldProviderVersion: "4.60.0",
 		Checks:             checks,
 	})
@@ -146,8 +150,14 @@ func TestAccAivenAWSOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	}
 
 	var identityImport acc.IdentityImportVersionCheck
-	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
-	steps = append(steps, acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)...)
+	steps[1].Config = config
+	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("aiven_organization_vpc.example", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+	}
+	rollback := acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)
+	rollback[0].Config = oldConfig
+	steps = append(steps, rollback...)
 	resource.Test(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{&identityImport},
 		PreCheck:               func() { acc.TestAccPreCheck(t) },
@@ -156,10 +166,19 @@ func TestAccAivenAWSOrgVPCPeeringConnection_backwardCompat(t *testing.T) {
 	})
 }
 
-func testAccAWSOrgVPCPeeringConnectionConfig(t *testing.T, orgName, awsRegion string) string {
+func testAccAWSOrgVPCPeeringConnectionConfig(t *testing.T, orgName, awsRegion, serviceName, vpcName string) string {
 	t.Helper()
 
-	serviceName := acc.RandName("peering")
+	organizationVPC := map[string]any{
+		"resource_name":   "example",
+		"organization_id": template.Reference("data.aiven_organization.foo.id"),
+		"cloud_name":      fmt.Sprintf("aws-%s", awsRegion),
+		"network_cidr":    "10.0.0.0/24",
+	}
+	if vpcName != "" {
+		organizationVPC["organization_vpc_name"] = vpcName
+	}
+
 	return template.InitializeTemplateStore(t).NewBuilder().
 		AddDataSource("aiven_organization", map[string]any{
 			"resource_name": "foo",
@@ -175,12 +194,7 @@ func testAccAWSOrgVPCPeeringConnectionConfig(t *testing.T, orgName, awsRegion st
 			"vpc_id":           "aws_vpc.example.id",
 			"route_table_name": fmt.Sprintf("%s-route-table", serviceName),
 		}).
-		AddResource(organizationVPCResource, map[string]any{
-			"resource_name":   "example",
-			"organization_id": template.Reference("data.aiven_organization.foo.id"),
-			"cloud_name":      fmt.Sprintf("aws-%s", awsRegion),
-			"network_cidr":    "10.0.0.0/24",
-		}).
+		AddResource(organizationVPCResource, organizationVPC).
 		AddResource(awsOrgVPCPeeringResource, map[string]any{
 			"resource_name":       "test_peering",
 			"organization_id":     template.Reference("data.aiven_organization.foo.id"),

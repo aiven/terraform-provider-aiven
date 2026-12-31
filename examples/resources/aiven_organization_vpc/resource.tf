@@ -1,9 +1,7 @@
 resource "aiven_organization_vpc" "example" {
-  organization_id = "org1a23f456789" // Force new
-  cloud_name      = "aws-eu-west-1" // Force new
-  network_cidr    = "10.0.0.0/24" // Force new
-
-  // OPTIONAL FIELDS
+  organization_id       = "org1a23f456789" // Force new
+  cloud_name            = "aws-eu-west-1" // Force new
+  network_cidr          = "10.0.0.0/24" // Force new
   organization_vpc_name = "My organization VPC"
 
   /* COMPUTED FIELDS

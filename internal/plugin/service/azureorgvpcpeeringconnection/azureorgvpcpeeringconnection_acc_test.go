@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/aiven/go-client-codegen/handler/organizationvpc"
@@ -47,10 +48,11 @@ func TestAccAivenAzureOrgVPCPeeringConnection(t *testing.T) {
 			{
 				Config: templBuilder.
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "azure-germany-westcentral",
-						"network_cidr":    "10.0.0.0/24",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "azure-germany-westcentral",
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "test organization VPC",
 					}).
 					AddResource(azureOrgVPCPeeringResource, map[string]any{
 						"resource_name":         "test_org_vpc_peering",
@@ -83,6 +85,8 @@ resource "aiven_organization_vpc" "example" {
   organization_id = data.aiven_organization.foo.id
   cloud_name      = "azure-germany-westcentral"
   network_cidr    = "192.168.1.0/24"
+
+  organization_vpc_name = "test organization VPC"
 }
 `, acc.OrganizationName())
 	peering := fixture + fmt.Sprintf(`
@@ -104,6 +108,8 @@ data "aiven_azure_org_vpc_peering_connection" "test_peering" {
   peer_resource_group   = aiven_azure_org_vpc_peering_connection.test_peering.peer_resource_group
 }
 `, config.TenantID)
+	// The old version doesn't have organization_vpc_name.
+	oldPeering := strings.Replace(peering, "  organization_vpc_name = \"test organization VPC\"\n", "", 1)
 	var peeringState *terraform.State
 	checks := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttrPair(resourceName, "organization_id", "data.aiven_organization.foo", "id"),
@@ -119,7 +125,7 @@ data "aiven_azure_org_vpc_peering_connection" "test_peering" {
 		func(state *terraform.State) error { peeringState = state; return nil },
 	)
 	steps := acc.BackwardCompatibilitySteps(t, acc.BackwardCompatConfig{
-		TFConfig: peering, OldProviderVersion: "4.60.0", Checks: checks,
+		TFConfig: oldPeering, OldProviderVersion: "4.60.0", Checks: checks,
 	})
 	providers := map[string]resource.ExternalProvider{
 		"azurerm": {Source: "hashicorp/azurerm", VersionConstraint: "=3.30.0"},
@@ -134,8 +140,14 @@ data "aiven_azure_org_vpc_peering_connection" "test_peering" {
 		}
 	}
 	var identityImport acc.IdentityImportVersionCheck
-	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
-	steps = append(steps, acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)...)
+	steps[1].Config = peering
+	steps[1].ConfigPlanChecks.PreApply = []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction("aiven_organization_vpc.example", plancheck.ResourceActionUpdate),
+		plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionNoop),
+	}
+	rollback := acc.ProviderRollbackSteps(t, steps[0], steps[1], &identityImport)
+	rollback[0].Config = oldPeering
+	steps = append(steps, rollback...)
 	steps = append(steps,
 		resource.TestStep{
 			ProtoV6ProviderFactories: acc.TestProtoV6ProviderFactories, ExternalProviders: providers,

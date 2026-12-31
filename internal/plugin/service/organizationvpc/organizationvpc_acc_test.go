@@ -50,6 +50,8 @@ resource "aiven_organization_vpc" "test_validation" {
   organization_id = "test-org-id"
   cloud_name      = "aws-eu-west-1"
   network_cidr    = "256.256.256.256/24"
+
+  organization_vpc_name = "test organization VPC"
 }`,
 				ExpectError: regexp.MustCompile(`must be a valid CIDR Value`),
 			},
@@ -57,12 +59,14 @@ resource "aiven_organization_vpc" "test_validation" {
 				// basic VPC creation
 				Config: templBuilder().
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "aws-eu-west-1",
-						"network_cidr":    "10.0.0.0/24",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "aws-eu-west-1",
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "test organization VPC",
 					}).MustRender(t),
 				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "organization_vpc_name", "test organization VPC"),
 					resource.TestCheckResourceAttr(resourceName, "cloud_name", "aws-eu-west-1"),
 					resource.TestCheckResourceAttr(resourceName, "network_cidr", "10.0.0.0/24"),
 					resource.TestCheckResourceAttr(resourceName, "state", string(organizationvpc.OrganizationVpcStateTypeActive)),
@@ -71,14 +75,14 @@ resource "aiven_organization_vpc" "test_validation" {
 				),
 			},
 			{
-				// test display_name update
+				// test organization_vpc_name update
 				Config: templBuilder().
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "aws-eu-west-1",
-						"network_cidr":    "10.0.0.0/24",
-						"display_name":    "updated organization VPC",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "aws-eu-west-1",
+						"network_cidr":          "10.0.0.0/24",
+						"organization_vpc_name": "updated organization VPC",
 					}).MustRender(t),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -88,7 +92,7 @@ resource "aiven_organization_vpc" "test_validation" {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "cloud_name", "aws-eu-west-1"),
 					resource.TestCheckResourceAttr(resourceName, "network_cidr", "10.0.0.0/24"),
-					resource.TestCheckResourceAttr(resourceName, "display_name", "updated organization VPC"),
+					resource.TestCheckResourceAttr(resourceName, "organization_vpc_name", "updated organization VPC"),
 					resource.TestCheckResourceAttr(resourceName, "state", string(organizationvpc.OrganizationVpcStateTypeActive)),
 					resource.TestCheckResourceAttrSet(resourceName, "organization_id"),
 					resource.TestCheckResourceAttrSet(resourceName, "create_time"),
@@ -98,10 +102,11 @@ resource "aiven_organization_vpc" "test_validation" {
 				// test ForceNew on network_cidr change
 				Config: templBuilder().
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "aws-eu-west-1",
-						"network_cidr":    "10.1.0.0/24", // Changed CIDR
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "aws-eu-west-1",
+						"network_cidr":          "10.1.0.0/24", // Changed CIDR
+						"organization_vpc_name": "updated organization VPC",
 					}).MustRender(t),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -132,10 +137,11 @@ resource "aiven_organization_vpc" "test_validation" {
 				// test the data source
 				Config: templBuilder().
 					AddResource(organizationVPCResource, map[string]any{
-						"resource_name":   "test_org_vpc",
-						"organization_id": template.Reference("data.aiven_organization.foo.id"),
-						"cloud_name":      "aws-eu-west-1",
-						"network_cidr":    "10.1.0.0/24",
+						"resource_name":         "test_org_vpc",
+						"organization_id":       template.Reference("data.aiven_organization.foo.id"),
+						"cloud_name":            "aws-eu-west-1",
+						"network_cidr":          "10.1.0.0/24",
+						"organization_vpc_name": "updated organization VPC",
 					}).
 					AddDataSource(organizationVPCResource, map[string]any{
 						"resource_name":       "vpc_ds",
@@ -149,6 +155,7 @@ resource "aiven_organization_vpc" "test_validation" {
 					resource.TestCheckResourceAttrPair(dataSourceName, "organization_id", resourceName, "organization_id"),
 					resource.TestCheckResourceAttrPair(dataSourceName, "cloud_name", resourceName, "cloud_name"),
 					resource.TestCheckResourceAttrPair(dataSourceName, "network_cidr", resourceName, "network_cidr"),
+					resource.TestCheckResourceAttrPair(dataSourceName, "organization_vpc_name", resourceName, "organization_vpc_name"),
 					resource.TestCheckResourceAttrPair(dataSourceName, "state", resourceName, "state"),
 					resource.TestCheckResourceAttrPair(dataSourceName, "create_time", resourceName, "create_time"),
 					resource.TestCheckResourceAttr(dataSourceName, "state", string(organizationvpc.OrganizationVpcStateTypeActive)),
@@ -162,7 +169,9 @@ resource "aiven_organization_vpc" "test_validation" {
 
 func TestAccAivenOrganizationVPC_backwardCompat(t *testing.T) {
 	resourceName := "aiven_organization_vpc.test_org_vpc"
-	config := testAccOrganizationVPCResourceOnly(acc.OrganizationName(), "aws-eu-west-1", "10.2.0.0/24")
+	// The old versions don't have organization_vpc_name.
+	oldConfig := testAccOrganizationVPCResourceOnly(acc.OrganizationName(), "")
+	config := testAccOrganizationVPCResourceOnly(acc.OrganizationName(), `organization_vpc_name = "test organization VPC"`)
 	checks := resource.ComposeTestCheckFunc(
 		resource.TestCheckResourceAttr(resourceName, "cloud_name", "aws-eu-west-1"),
 		resource.TestCheckResourceAttr(resourceName, "network_cidr", "10.2.0.0/24"),
@@ -183,7 +192,7 @@ func TestAccAivenOrganizationVPC_backwardCompat(t *testing.T) {
 					ExternalProviders: map[string]resource.ExternalProvider{
 						"aiven": acc.ExternalAivenProvider(t, oldVersion),
 					},
-					Config: config,
+					Config: oldConfig,
 					Check:  checks,
 				},
 				{
@@ -191,7 +200,7 @@ func TestAccAivenOrganizationVPC_backwardCompat(t *testing.T) {
 					Config:                   config,
 					Check:                    checks,
 					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectEmptyPlan(),
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
 					}},
 				},
 				{
@@ -204,7 +213,9 @@ func TestAccAivenOrganizationVPC_backwardCompat(t *testing.T) {
 			},
 		}
 		identityImportStep := testCase.Steps[2]
-		testCase.Steps = append(testCase.Steps[:2], acc.ProviderRollbackSteps(t, testCase.Steps[0], testCase.Steps[1], &identityImport)...)
+		rollback := acc.ProviderRollbackSteps(t, testCase.Steps[0], testCase.Steps[1], &identityImport)
+		rollback[0].Config = oldConfig
+		testCase.Steps = append(testCase.Steps[:2], rollback...)
 		testCase.Steps = append(testCase.Steps, identityImportStep)
 		resource.Test(t, testCase)
 	}
@@ -212,7 +223,7 @@ func TestAccAivenOrganizationVPC_backwardCompat(t *testing.T) {
 	t.Run("Framework", func(t *testing.T) { testUpgrade(t, "4.65.1") })
 }
 
-func testAccOrganizationVPCResourceOnly(orgName, cloud, cidr string) string {
+func testAccOrganizationVPCResourceOnly(orgName, nameAttr string) string {
 	return fmt.Sprintf(`
 data "aiven_organization" "foo" {
   name = %[1]q
@@ -220,10 +231,11 @@ data "aiven_organization" "foo" {
 
 resource "aiven_organization_vpc" "test_org_vpc" {
   organization_id = data.aiven_organization.foo.id
-  cloud_name      = %[2]q
-  network_cidr    = %[3]q
+  cloud_name      = "aws-eu-west-1"
+  network_cidr    = "10.2.0.0/24"
+  %[2]s
 }
-`, orgName, cloud, cidr)
+`, orgName, nameAttr)
 }
 
 func testAccCheckOrganizationVPCResourceDestroy(s *terraform.State) error {

@@ -13,11 +13,9 @@ Creates and manages a VPC for an Aiven organization. If a refresh can't find thi
 
 ```terraform
 resource "aiven_organization_vpc" "example" {
-  organization_id = data.aiven_organization.example.id // e.g. "org1a23f456789". Force new
-  cloud_name      = "aws-eu-west-1"                    // Force new
-  network_cidr    = "10.0.0.0/24"                      // Force new
-
-  // OPTIONAL FIELDS
+  organization_id       = data.aiven_organization.example.id // e.g. "org1a23f456789". Force new
+  cloud_name            = "aws-eu-west-1"                    // Force new
+  network_cidr          = "10.0.0.0/24"                      // Force new
   organization_vpc_name = "My organization VPC"
 
   /* COMPUTED FIELDS
@@ -40,11 +38,10 @@ data "aiven_organization" "example" {
 - `cloud_name` (String) The cloud provider and region where the service is hosted in the format `CLOUD_PROVIDER-REGION_NAME`. For example, `google-europe-west1` or `aws-us-east-2`. Changing this property forces recreation of the resource.
 - `network_cidr` (String) Network address range used by the VPC. For example, `192.168.0.0/24`. Changing this property forces recreation of the resource.
 - `organization_id` (String) ID of an organization. Maximum length: `36`. Changing this property forces recreation of the resource.
+- `organization_vpc_name` (String) User defined name for this organization VPC. Length must be between `1` and `64`.
 
 ### Optional
 
-- `display_name` (String, Deprecated) This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.
-- `organization_vpc_name` (String) User defined name for this organization VPC. Length must be between `1` and `64`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

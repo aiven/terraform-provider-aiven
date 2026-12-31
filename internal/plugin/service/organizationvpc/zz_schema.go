@@ -19,11 +19,6 @@ func datasourceSchemaInternal() *protocore.Schema {
 				Description: "VPC creation timestamp.",
 				Type:        protocore.SchemaTypeString,
 			},
-			"display_name": &protocore.Schema{
-				Computed:    true,
-				Description: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.",
-				Type:        protocore.SchemaTypeString,
-			},
 			"id": &protocore.Schema{
 				Computed:    true,
 				Description: "Resource ID composed as: `organization_id/organization_vpc_id`.",
@@ -80,11 +75,6 @@ func resourceSchemaInternal() *protocore.Schema {
 				ReadOnly:    true,
 				Type:        protocore.SchemaTypeString,
 			},
-			"display_name": &protocore.Schema{
-				Computed:    true,
-				Description: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.",
-				Type:        protocore.SchemaTypeString,
-			},
 			"id": &protocore.Schema{
 				Computed:    true,
 				Description: "Resource ID composed as: `organization_id/organization_vpc_id`.",
@@ -110,6 +100,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_vpc_name": &protocore.Schema{
 				Description:    "User defined name for this organization VPC. Length must be between `1` and `64`.",
+				Required:       true,
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
