@@ -25,10 +25,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"client_id": schema.StringAttribute{
-				MarkdownDescription: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `255`. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Length must be between `1` and `255`. Changing this property forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Validators:          []validator.String{stringvalidator.LengthAtMost(255), stringvalidator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("client_id"), path.MatchRelative().AtParent().AtName("user"))},
+				Validators:          []validator.String{stringvalidator.LengthBetween(1, 255), stringvalidator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("client_id"), path.MatchRelative().AtParent().AtName("user"))},
 			},
 			"consumer_byte_rate": schema.Int64Attribute{
 				MarkdownDescription: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",

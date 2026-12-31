@@ -10,8 +10,9 @@ func resourceSchemaInternal() *protocore.Schema {
 		Description: "Creates and manages quotas for an Aiven for Apache Kafka® service user.",
 		Properties: map[string]*protocore.Schema{
 			"client_id": &protocore.Schema{
-				Description: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `255`. Can't be changed after creation.",
-				Type:        protocore.SchemaTypeString,
+				Description:    "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Length must be between `1` and `255`. Can't be changed after creation.",
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"consumer_byte_rate": &protocore.Schema{
 				Description: "Defines the bandwidth limit in bytes/sec for each group of clients sharing a quota. Every distinct client group is allocated a specific quota, as defined by the cluster, on a per-broker basis. Exceeding this limit results in client throttling. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `1073741824`.",

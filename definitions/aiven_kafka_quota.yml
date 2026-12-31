@@ -1,12 +1,16 @@
 # yaml-language-server: $schema=.schema.yml
 resource:
   description: Creates and manages quotas for an Aiven for Apache Kafka® service user.
+  # A conflicting selector is updated in place. A failed read must never taint
+  # an existing quota and cause a delete before retrying the same upsert.
+  alreadyExists: upsert
+  # Let the quota read handle a missing service through removeMissing.
   removeMissing: true
+  modifyPlan: true
 clientHandler: kafka
 identityFields: [project, service_name, client_id, user]
 identityFieldsOptional: [client_id, user]
 legacyTimeouts: true
-requireServiceReady: [kafka]
 rename:
   client-id: client_id
 operations:
@@ -35,6 +39,7 @@ schema:
     pattern: '^(\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$'
   client_id:
     forceNew: true
+    minLength: 1
     atLeastOneOf: [user, client_id]
   consumer_byte_rate:
     # The SDK had integer byte rates.
