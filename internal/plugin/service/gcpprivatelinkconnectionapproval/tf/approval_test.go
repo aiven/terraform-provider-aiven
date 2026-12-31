@@ -54,38 +54,85 @@ func approvedResponse() *privatelink.ServicePrivatelinkGoogleConnectionCreateOut
 	}
 }
 
-func newPlan(t *testing.T, selector string) *protocore.Data {
+func newPlan(t *testing.T, selector ...string) *protocore.Data {
 	t.Helper()
-	d, err := protocore.NewData(gcpprivatelinkconnectionapproval.Resource.Schema, gcpprivatelinkconnectionapproval.Resource.IdentityFields, protocore.WithPlan(map[string]any{
-		"project": testProject, "service_name": testService, "user_ip_address": testIP, "psc_connection_id": selector,
-	}))
+	config := map[string]any{"project": testProject, "service_name": testService, "user_ip_address": testIP}
+	if len(selector) > 0 {
+		config["psc_connection_id"] = selector[0]
+	}
+	d, err := gcpprivatelinkconnectionapproval.Resource.NewData(protocore.WithConfig(config, config), protocore.WithPlan(config))
 	require.NoError(t, err)
 	return d
 }
 
-func newPlanWithoutSelector(t *testing.T) *protocore.Data {
-	t.Helper()
-	d := newPlan(t, "")
-	require.NoError(t, d.Set("psc_connection_id", nil))
-	return d
+func TestApprovalSelectorWarning(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		selector types.String
+		state    string
+		warn     bool
+	}{
+		{name: "omitted", selector: types.StringNull(), warn: true},
+		{name: "empty", selector: types.StringValue(""), warn: true},
+		{name: "pending import", selector: types.StringNull(), state: "pending-user-approval", warn: true},
+		{name: "configured", selector: types.StringValue(testPSC)},
+		{name: "forwarding rule ID known at apply", selector: types.StringUnknown()},
+		{name: "already approved", selector: types.StringNull(), state: "active"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			state := legacyState(t, nil)
+			if tc.state != "" {
+				state = legacyState(t, map[string]any{"id": testProject + "/" + testService, "state": tc.state, "psc_connection_id": testPSC})
+			}
+			cfg := legacyState(t, map[string]any{"project": testProject, "service_name": testService, "user_ip_address": testIP})
+			key := path.Root("psc_connection_id")
+			require.False(t, cfg.SetAttribute(ctx, key, tc.selector).HasError())
+			plan := tfsdk.Plan(cfg)
+			// Optional + Computed makes an omitted ID unknown on create and carries it over on update.
+			if tc.selector.IsNull() {
+				id := types.StringUnknown()
+				if tc.state != "" {
+					id = types.StringValue(testPSC)
+				}
+				require.False(t, plan.SetAttribute(ctx, key, id).HasError())
+			}
+			req := resource.ModifyPlanRequest{Config: tfsdk.Config(cfg), Plan: plan, State: state}
+			rsp := resource.ModifyPlanResponse{Plan: plan}
+			terraform.NewResource(ResourceOptions).(resource.ResourceWithModifyPlan).ModifyPlan(ctx, req, &rsp)
+			require.False(t, rsp.Diagnostics.HasError(), "%v", rsp.Diagnostics)
+			if tc.warn {
+				require.Len(t, rsp.Diagnostics.Warnings(), 1)
+				require.Contains(t, rsp.Diagnostics.Warnings()[0].Detail(), "psc_connection_id")
+			} else {
+				require.Empty(t, rsp.Diagnostics)
+			}
+		})
+	}
 }
 
 func TestCreateApproval(t *testing.T) {
 	t.Run("new connection", func(t *testing.T) {
 		t.Run("single connection without a selector", func(t *testing.T) {
-			client := avngen.NewMockClient(t)
-			client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, testProject, testService).Return(nil).Once()
-			client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).
-				Return([]privatelink.ServicePrivatelinkGoogleConnectionListOut{connectionWithoutIP(privatelink.ConnectionStateTypePendingUserApproval)}, nil).Once()
-			client.EXPECT().ServicePrivatelinkGoogleConnectionCreate(mock.Anything, testProject, testService, "plc1",
-				&privatelink.ServicePrivatelinkGoogleConnectionCreateIn{UserIPAddress: testIP}).Return(approvedResponse(), nil).Once()
-			d := newPlanWithoutSelector(t)
-			require.NoError(t, gcpprivatelinkconnectionapproval.Resource.Create(t.Context(), client, d))
-			require.Equal(t, testProject+"/"+testService, d.ID())
-			require.Equal(t, "plc1", d.Get("privatelink_connection_id"))
-			require.Equal(t, testPSC, d.Get("psc_connection_id"))
-			require.Equal(t, testIP, d.Get("user_ip_address"))
-			require.Equal(t, "user-approved", d.Get("state"))
+			synctest.Test(t, func(t *testing.T) {
+				client := avngen.NewMockClient(t)
+				client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, testProject, testService).Return(nil).Once()
+				var reads []time.Time
+				client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).
+					Run(func(context.Context, string, string) { reads = append(reads, time.Now()) }).
+					Return([]privatelink.ServicePrivatelinkGoogleConnectionListOut{connectionWithoutIP(privatelink.ConnectionStateTypePendingUserApproval)}, nil)
+				client.EXPECT().ServicePrivatelinkGoogleConnectionCreate(mock.Anything, testProject, testService, "plc1",
+					&privatelink.ServicePrivatelinkGoogleConnectionCreateIn{UserIPAddress: testIP}).Return(approvedResponse(), nil).Once()
+				d := newPlan(t)
+				require.NoError(t, gcpprivatelinkconnectionapproval.Resource.Create(t.Context(), client, d))
+				require.GreaterOrEqual(t, len(reads), 2)
+				require.GreaterOrEqual(t, reads[len(reads)-1].Sub(reads[0]), 10*time.Second)
+				require.Equal(t, testProject+"/"+testService, d.ID())
+				require.Equal(t, "plc1", d.Get("privatelink_connection_id"))
+				require.Equal(t, testPSC, d.Get("psc_connection_id"))
+				require.Equal(t, testIP, d.Get("user_ip_address"))
+				require.Equal(t, "user-approved", d.Get("state"))
+			})
 		})
 
 		t.Run("selected connection among multiple", func(t *testing.T) {
@@ -256,7 +303,7 @@ func TestApprovalRetries(t *testing.T) {
 				}}, nil)
 			ctx, cancel := context.WithTimeout(t.Context(), 12*time.Second)
 			defer cancel()
-			err := gcpprivatelinkconnectionapproval.Resource.Create(ctx, client, newPlanWithoutSelector(t))
+			err := gcpprivatelinkconnectionapproval.Resource.Create(ctx, client, newPlan(t, testPSC))
 			require.ErrorIs(t, err, context.DeadlineExceeded)
 			require.ErrorContains(t, err, testPSC)
 		})
@@ -264,6 +311,51 @@ func TestApprovalRetries(t *testing.T) {
 }
 
 func TestApprovalDiscovery(t *testing.T) {
+	pending := connectionWithoutIP(privatelink.ConnectionStateTypePendingUserApproval)
+	other := pending
+	other.PrivatelinkConnectionId, other.PscConnectionId = "plc2", "50079288774361603"
+	for _, tc := range []struct {
+		name string
+		next []privatelink.ServicePrivatelinkGoogleConnectionListOut
+	}{
+		{name: "second endpoint appears", next: []privatelink.ServicePrivatelinkGoogleConnectionListOut{pending, other}},
+		{name: "only a different endpoint remains", next: []privatelink.ServicePrivatelinkGoogleConnectionListOut{other}},
+		{name: "same PSC ID under a different connection", next: []privatelink.ServicePrivatelinkGoogleConnectionListOut{
+			{PrivatelinkConnectionId: "plc2", PscConnectionId: testPSC, State: privatelink.ConnectionStateTypePendingUserApproval},
+		}},
+		{name: "different PSC ID under the same connection", next: []privatelink.ServicePrivatelinkGoogleConnectionListOut{
+			{PrivatelinkConnectionId: "plc1", PscConnectionId: other.PscConnectionId, State: privatelink.ConnectionStateTypePendingUserApproval},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := avngen.NewMockClient(t)
+				client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, testProject, testService).Return(nil).Once()
+				client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).
+					Return([]privatelink.ServicePrivatelinkGoogleConnectionListOut{pending}, nil).Once()
+				client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).Return(tc.next, nil)
+				ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+				defer cancel()
+				d := newPlan(t)
+				require.ErrorContains(t, gcpprivatelinkconnectionapproval.Resource.Create(ctx, client, d), "set psc_connection_id")
+				require.Empty(t, d.ID())
+				client.AssertNumberOfCalls(t, "ServicePrivatelinkGoogleConnectionCreate", 0)
+			})
+		})
+	}
+
+	t.Run("timeout before confirming an empty selector", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			client := avngen.NewMockClient(t)
+			client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, testProject, testService).Return(nil).Once()
+			client.EXPECT().ServicePrivatelinkGoogleConnectionList(mock.Anything, testProject, testService).
+				Return([]privatelink.ServicePrivatelinkGoogleConnectionListOut{pending}, nil)
+			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+			defer cancel()
+			require.ErrorIs(t, gcpprivatelinkconnectionapproval.Resource.Create(ctx, client, newPlan(t, "")), context.DeadlineExceeded)
+		})
+	})
+
 	t.Run("refresh throttling", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			client := avngen.NewMockClient(t)
@@ -445,9 +537,11 @@ func TestUpdateApproval(t *testing.T) {
 			"id": testProject + "/" + testService, "project": testProject, "service_name": testService,
 			"privatelink_connection_id": "plc1", "psc_connection_id": testPSC, "user_ip_address": "",
 		}
-		d, err := protocore.NewData(gcpprivatelinkconnectionapproval.Resource.Schema, gcpprivatelinkconnectionapproval.Resource.IdentityFields, protocore.WithState(prior), protocore.WithPlan(map[string]any{
-			"project": testProject, "service_name": testService, "user_ip_address": testIP,
-		}))
+		cfg := map[string]any{
+			"project": testProject, "service_name": testService, "user_ip_address": testIP, "psc_connection_id": testPSC,
+		}
+		d, err := gcpprivatelinkconnectionapproval.Resource.NewData(protocore.WithState(prior),
+			protocore.WithConfig(cfg, cfg), protocore.WithPlan(cfg))
 		require.NoError(t, err)
 		client := avngen.NewMockClient(t)
 		client.EXPECT().ServicePrivatelinkGoogleRefresh(mock.Anything, testProject, testService).Return(nil).Once()

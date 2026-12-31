@@ -36,7 +36,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 			"psc_connection_id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Google Private Service Connect connection ID for this connection. An empty string keeps the currently managed connection. Can't be changed to another nonempty ID after creation. A change forces recreation of the resource.",
+				MarkdownDescription: "Google Private Service Connect connection ID from the consumer forwarding rule. An empty string has the same effect on selection as omitting the ID. Changing to a different nonempty ID forces recreation of the resource.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
@@ -56,7 +56,7 @@ func resourceSchema(ctx context.Context) schema.Schema {
 			},
 		},
 		Blocks:              map[string]schema.Block{"timeouts": legacytimeouts.BlockAll(ctx)},
-		MarkdownDescription: "Approve a new Google Private Service Connect connection.\n\nDestroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.\n\nDestroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
+		MarkdownDescription: "Approve a new Google Private Service Connect connection.\n\nWe recommend setting `psc_connection_id` from the consumer forwarding rule. A new endpoint can take time to appear. The only visible connection might belong to another consumer. The IP address cannot identify the endpoint.\n\nWithout an explicit ID, the provider warns you and checks the list for at least 10 seconds before approval. It approves only if the same connection remains the sole entry. This delay cannot guarantee that all endpoints are visible.\n\nYou can also select a pending connection by importing it with `PROJECT/SERVICE_NAME/PSC_CONNECTION_ID`. If you imported it before upgrading and the service has multiple connections, set `psc_connection_id` in your configuration before approval.\n\nDestroying this resource does not revoke approval or delete the endpoint. To remove one connection, delete its consumer forwarding rule. Deleting the parent `aiven_gcp_privatelink` resource removes service-level PrivateLink and can disrupt other PSC connections for the service.\n\nDestroying this resource removes it from Terraform state only. If a refresh can't find this resource, it's removed from the state and a new create plan is generated.",
 	}
 }
 
