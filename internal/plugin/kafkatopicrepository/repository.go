@@ -6,7 +6,7 @@
 // It uses two endpoints:
 //   - v1List (ServiceKafkaTopicList): every topic name of a service in one cheap call. It lags:
 //     a new topic shows up late, and a deleted one stays listed for a while.
-//   - V2List (ServiceKafkaTopicListV2): the configuration of up to 100 named topics in one heavy call.
+//   - V2List (ServiceKafkaTopicListV2): the configuration of up to 100 named topics in one slow call.
 //     One missing name fails the whole call with 404, and a stale cache may leave some topics out.
 //
 // Read checks the cached v1List names first: a topic the list lacks is not found, with no V2List call.
@@ -16,11 +16,15 @@
 //
 // Create reserves the name, because v1List doesn't return a new topic yet.
 // Delete records the topic, because v1List may still return it.
+// To reuse the name, Create waits for v1List to drop it before posting.
+// After a conflict, the name reappearing confirms a successful create.
 //
 // When changing it:
 //   - Count the calls for a service that lost every topic: Kafka loses them on a power cycle without backup.
-//     That refresh costs one v1List call and no V2List calls. Don't add per-topic V2List or Get calls,
-//     e.g., to confirm a topic the list lacks.
+//     That refresh costs one v1List call and no V2List calls.
+//   - The repository accepts the v1List lag to save calls. Don't add per-topic Get (ServiceKafkaTopicGet)
+//     or V2List calls to work around it, e.g., to confirm that a deleted topic is gone:
+//     Get is slow, and Terraform would make one call per topic.
 //   - v1List decides whether a topic exists, V2List returns its configuration.
 //   - The repository is a process singleton (see New), shared by every topic in a Terraform run.
 package kafkatopicrepository
@@ -28,6 +32,7 @@ package kafkatopicrepository
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"strings"
 	"sync"
@@ -55,8 +60,9 @@ const (
 	// defaultV2ListRetryDelay V2List caches results, so we retry it by this delay
 	defaultV2ListRetryDelay = 5 * time.Second
 
-	// defaultUpdateRetryDelay the delay between updates of a topic that isn't available yet
-	defaultUpdateRetryDelay = 5 * time.Second
+	// defaultConflictRetryDelay the delay between attempts of an update that got a 409,
+	// or of a recreate that got "already exists" or waits for v1List to drop the old name
+	defaultConflictRetryDelay = 5 * time.Second
 
 	// defaultWorkerCallInterval how often worker should run
 	defaultWorkerCallInterval = time.Second
@@ -100,12 +106,12 @@ func newRepository(client topicsClient) *repository {
 		client:             client,
 		listed:             make(map[string]listing),
 		created:            make(map[string]time.Time),
-		deleted:            make(map[string]time.Time),
+		deleted:            make(map[string]deletion),
 		serviceLocks:       make(map[string]*sync.Mutex),
 		now:                time.Now,
 		v2ListBatchSize:    defaultV2ListBatchSize,
 		v2ListRetryDelay:   defaultV2ListRetryDelay,
-		updateRetryDelay:   defaultUpdateRetryDelay,
+		conflictRetryDelay: defaultConflictRetryDelay,
 		workerCallInterval: defaultWorkerCallInterval,
 		listMaxAge:         defaultListMaxAge,
 		listLag:            defaultListLag,
@@ -120,7 +126,7 @@ type repository struct {
 	queue              []*request
 	v2ListBatchSize    int
 	v2ListRetryDelay   time.Duration
-	updateRetryDelay   time.Duration
+	conflictRetryDelay time.Duration
 	workerCallInterval time.Duration
 	listMaxAge         time.Duration
 	listLag            time.Duration
@@ -128,13 +134,16 @@ type repository struct {
 	// listed stores what v1List returned by service key. A missing service hasn't been listed yet.
 	listed map[string]listing
 
-	// created stores when Create() reserved a topic, then when it created it: v1List doesn't return fresh topics right away.
+	// created holds a zero time while Create is pending, then the time it succeeded.
+	// v1List doesn't return fresh topics right away.
 	// Ends when v1List returns it, or on a V2 404 when a list taken listLag after it doesn't.
 	created map[string]time.Time
 
-	// deleted stores when Delete() ran: v1List may still return a deleted topic, so a list skips it.
-	// Ends when a list started after it doesn't return the topic, or one started listLag after it does.
-	deleted map[string]time.Time
+	// deleted stores Delete() calls: v1List may still return a deleted topic, so a list skips it.
+	// Kept after a list misses the name, so Create still waits for the old topic.
+	// Ends when a list returns the name after missing it, or after listLag if no list misses it
+	// and Create doesn't hold the name.
+	deleted map[string]deletion
 
 	// serviceLocks by service key: v1List runs under it, not under the repository lock.
 	// Lock order: service lock, then repository lock.
@@ -187,13 +196,13 @@ func (rep *repository) forgetService(project, service string) {
 	serviceKey := newKey(project, service)
 	delete(rep.listed, serviceKey)
 	keyPrefix := serviceKey + "/"
-	for _, m := range []map[string]time.Time{rep.created, rep.deleted} {
-		for k := range m {
-			if strings.HasPrefix(k, keyPrefix) {
-				delete(m, k)
-			}
-		}
-	}
+	maps.DeleteFunc(rep.created, func(k string, _ time.Time) bool { return strings.HasPrefix(k, keyPrefix) })
+	maps.DeleteFunc(rep.deleted, func(k string, _ deletion) bool { return strings.HasPrefix(k, keyPrefix) })
+}
+
+type deletion struct {
+	at       time.Time
+	unlisted bool // a list started after Delete no longer included the name
 }
 
 // listing is the topic names v1List returned for a service.

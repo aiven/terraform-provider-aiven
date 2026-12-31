@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	avngen "github.com/aiven/go-client-codegen"
 	"github.com/aiven/go-client-codegen/handler/kafkatopic"
@@ -46,15 +47,19 @@ func (rep *repository) Read(ctx context.Context, project, service, topic string)
 // Exists omits service not found.
 // Relists a list older than listMaxAge: topics might be created or deleted outside Terraform.
 func (rep *repository) Exists(ctx context.Context, project, service, topic string) (bool, error) {
-	mu := rep.serviceLock(project, service)
-	mu.Lock()
-	defer mu.Unlock()
-	if err := rep.relist(ctx, project, service); err != nil {
+	if err := rep.refreshList(ctx, project, service); err != nil {
 		return false, err
 	}
 	rep.Lock()
 	defer rep.Unlock()
 	return rep.has(project, service, topic), nil
+}
+
+func (rep *repository) refreshList(ctx context.Context, project, service string) error {
+	mu := rep.serviceLock(project, service)
+	mu.Lock()
+	defer mu.Unlock()
+	return rep.relist(ctx, project, service)
 }
 
 // exists returns nil if the topic exists, or errNotFound if it doesn't.
@@ -82,7 +87,7 @@ func (rep *repository) exists(ctx context.Context, project, service, topic strin
 	// Create functions run in parallel need to lock the name before create
 	// Otherwise they may run into conflict
 	if acquire {
-		rep.created[newKey(project, service, topic)] = rep.now()
+		rep.created[newKey(project, service, topic)] = time.Time{} // Create is still in progress
 	}
 	return errNotFound
 }
@@ -108,7 +113,7 @@ func (rep *repository) dropMissing(ctx context.Context, project, service string,
 	listedAt := rep.listed[newKey(project, service)].started
 	for _, r := range reqs {
 		key := newKey(r.project, r.service, r.topic)
-		if created, ok := rep.created[key]; ok && listedAt.Sub(created) > rep.listLag {
+		if created := rep.created[key]; !created.IsZero() && listedAt.Sub(created) > rep.listLag {
 			delete(rep.created, key)
 		}
 	}
@@ -148,10 +153,22 @@ func (rep *repository) relist(ctx context.Context, project, service string) erro
 		got[t.TopicName] = true
 	}
 	keyPrefix := serviceKey + "/"
-	for key, deletedAt := range rep.deleted {
+	for key, d := range rep.deleted {
 		topic, ok := strings.CutPrefix(key, keyPrefix)
-		if ok && !started.Before(deletedAt) && (!got[topic] || started.Sub(deletedAt) >= rep.listLag) {
+		if !ok || started.Before(d.at) {
+			continue
+		}
+		// Expiring a deletion while Create waits would look like a confirmed removal.
+		// An unlisted deletion hides nothing and lasts until the name is listed again:
+		// Kafka can still hold the old topic, so a later Create must retry "already exists".
+		_, recreating := rep.created[key]
+		expired := !d.unlisted && !recreating && started.Sub(d.at) >= rep.listLag
+		switch {
+		case expired || (d.unlisted && got[topic]):
 			delete(rep.deleted, key)
+		case !got[topic] && !d.unlisted:
+			d.unlisted = true
+			rep.deleted[key] = d
 		}
 	}
 	names := make(map[string]bool, len(got))
