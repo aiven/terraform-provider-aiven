@@ -1,7 +1,9 @@
 # yaml-language-server: $schema=.schema.yml
 beta: true
 resource:
-  alreadyExists: adopt
+  # A conflicting POST cannot confirm which IAM role was applied.
+  alreadyExists: upsert
+  modifyPlan: true
   description: |
     Provisions a BYOC custom cloud environment by handing Aiven the IAM role
     ARN created in the customer AWS account. Transitions the environment from
@@ -9,9 +11,19 @@ resource:
 
     Create this resource after the customer-side AWS infrastructure
     (IAM role, VPC, subnets, security groups, buckets) has been defined.
+
+    Destroying this resource deletes the environment. A replacement requires a
+    different environment ID. Create the target environment in a separate apply
+    first. Provisioning can start from `draft` or `creation_failed`.
+
+    If provisioning times out, keep the original IAM role available and check
+    the environment status before retrying or destroying anything. If the
+    environment becomes `active`, verify the original role and import this resource
+    using `ORGANIZATION_ID/CUSTOM_CLOUD_ENVIRONMENT_ID`.
   stateAttribute: state
   refreshState:
     desired: [active]
+    failed: [creation_failed, deletion_failed, disconnected, deleting]
   deleteState:
     desired: [deleted]
 clientHandler: byoc

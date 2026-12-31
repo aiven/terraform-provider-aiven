@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// checksExisting reports whether Create checks and claims the identity, see AlreadyExistsConflict.
+// checksExisting reports whether Create checks and claims the identity.
 func (r *Resource) checksExisting() bool {
-	return r.AlreadyExists == AlreadyExistsConflict
+	return r.AlreadyExists == AlreadyExistsConflict || r.CheckConflict != nil
 }
 
 func (r *Resource) conflictKey(d ResourceData) string {
