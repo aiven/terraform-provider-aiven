@@ -18,7 +18,7 @@ resource "aiven_organization_vpc" "example" {
   network_cidr    = "10.0.0.0/24"                      // Force new
 
   // OPTIONAL FIELDS
-  display_name = "My organization VPC"
+  organization_vpc_name = "My organization VPC"
 
   /* COMPUTED FIELDS
   organization_vpc_id = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d"
@@ -43,7 +43,8 @@ data "aiven_organization" "example" {
 
 ### Optional
 
-- `display_name` (String) User defined display name for this VPC. Maximum length: `64`.
+- `display_name` (String, Deprecated) This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.
+- `organization_vpc_name` (String) User defined name for this organization VPC. Length must be between `1` and `64`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
 ### Read-Only

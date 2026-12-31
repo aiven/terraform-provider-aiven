@@ -29,7 +29,8 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			},
 			"display_name": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "User defined display name for this VPC.",
+				DeprecationMessage:  "Use `organization_vpc_name`.",
+				MarkdownDescription: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.",
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -48,6 +49,10 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "The ID of the Aiven Organization VPC.",
 				Required:            true,
 				Validators:          []validator.String{validators.UUID()},
+			},
+			"organization_vpc_name": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "User defined name for this organization VPC.",
 			},
 			"state": schema.StringAttribute{
 				Computed:            true,

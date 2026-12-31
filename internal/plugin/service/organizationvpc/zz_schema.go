@@ -21,7 +21,7 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"display_name": &protocore.Schema{
 				Computed:    true,
-				Description: "User defined display name for this VPC.",
+				Description: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. **Deprecated**: Use `organization_vpc_name`.",
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
@@ -40,6 +40,11 @@ func datasourceSchemaInternal() *protocore.Schema {
 			},
 			"organization_vpc_id": &protocore.Schema{
 				Description: "The ID of the Aiven Organization VPC.",
+				Type:        protocore.SchemaTypeString,
+			},
+			"organization_vpc_name": &protocore.Schema{
+				Computed:    true,
+				Description: "User defined name for this organization VPC.",
 				Type:        protocore.SchemaTypeString,
 			},
 			"state": &protocore.Schema{
@@ -77,7 +82,7 @@ func resourceSchemaInternal() *protocore.Schema {
 			},
 			"display_name": &protocore.Schema{
 				Computed:    true,
-				Description: "User defined display name for this VPC. Maximum length: `64`.",
+				Description: "This field is deprecated and always an empty string. Use `organization_vpc_name` instead. Maximum length: `64`. **Deprecated**: Use `organization_vpc_name`.",
 				Type:        protocore.SchemaTypeString,
 			},
 			"id": &protocore.Schema{
@@ -100,6 +105,11 @@ func resourceSchemaInternal() *protocore.Schema {
 				Computed:       true,
 				Description:    "The ID of the Aiven Organization VPC.",
 				ReadOnly:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
+			},
+			"organization_vpc_name": &protocore.Schema{
+				Description:    "User defined name for this organization VPC. Length must be between `1` and `64`.",
 				Type:           protocore.SchemaTypeString,
 				ZeroNotAllowed: true,
 			},
