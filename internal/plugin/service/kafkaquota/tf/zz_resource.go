@@ -19,6 +19,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaquota"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -45,9 +46,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.Int64{int64validator.AtMost(1073741824), int64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"project": schema.StringAttribute{
-				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Project name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"request_percentage": schema.Float64Attribute{
 				MarkdownDescription: "Sets the maximum percentage of CPU time that a client group can use on request handler I/O and network threads per broker within a quota window. Exceeding this limit triggers throttling. The quota, expressed as a percentage, also indicates the total allowable CPU usage for the client groups sharing the quota. At least one of the fields must be specified: `consumer_byte_rate`, `producer_byte_rate` or `request_percentage`. Maximum value: `100`.",
@@ -55,9 +57,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.Float64{float64validator.AtLeastOneOf(path.MatchRelative().AtParent().AtName("consumer_byte_rate"), path.MatchRelative().AtParent().AtName("producer_byte_rate"), path.MatchRelative().AtParent().AtName("request_percentage"))},
 			},
 			"service_name": schema.StringAttribute{
-				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Service name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"user": schema.StringAttribute{
 				MarkdownDescription: "Represents a logical group of clients, assigned a unique name by the client application. Quotas can be applied based on user, client-id, or both. The most relevant quota is chosen for each connection. All connections within a quota group share the same quota. At least one of the fields must be specified: `client_id` or `user`. Maximum length: `64`. Must match pattern: `^(\\*$|[a-zA-Z0-9_?][a-zA-Z0-9-_?*.].{0,62})$`. Changing this property forces recreation of the resource.",

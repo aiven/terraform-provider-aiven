@@ -16,6 +16,7 @@ import (
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/legacytimeouts"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschema"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func resourceSchema(ctx context.Context) schema.Schema {
@@ -34,9 +35,10 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"project": schema.StringAttribute{
-				MarkdownDescription: "Project name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Project name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"schema": schema.StringAttribute{
 				MarkdownDescription: "Kafka Schema configuration. Should be a valid Avro, JSON, or Protobuf schema, depending on the schema type. Maximum length: `1048576`.",
@@ -51,14 +53,16 @@ func resourceSchema(ctx context.Context) schema.Schema {
 				Validators:          []validator.String{stringvalidator.OneOf("AVRO", "JSON", "PROTOBUF")},
 			},
 			"service_name": schema.StringAttribute{
-				MarkdownDescription: "Service name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Service name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"subject_name": schema.StringAttribute{
-				MarkdownDescription: "Subject name. Changing this property forces recreation of the resource.",
+				MarkdownDescription: "Subject name. Minimum length: `1`. Changing this property forces recreation of the resource.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"version": schema.Int64Attribute{
 				Computed:            true,

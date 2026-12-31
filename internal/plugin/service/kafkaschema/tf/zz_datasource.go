@@ -7,10 +7,13 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	"github.com/aiven/terraform-provider-aiven/internal/adapters/terraform"
 	"github.com/aiven/terraform-provider-aiven/internal/plugin/service/kafkaschema"
+	"github.com/aiven/terraform-provider-aiven/internal/plugin/validators"
 )
 
 func datasourceSchema(ctx context.Context) schema.Schema {
@@ -27,6 +30,7 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"project": schema.StringAttribute{
 				MarkdownDescription: "Project name.",
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"schema": schema.StringAttribute{
 				Computed:            true,
@@ -39,10 +43,12 @@ func datasourceSchema(ctx context.Context) schema.Schema {
 			"service_name": schema.StringAttribute{
 				MarkdownDescription: "Service name.",
 				Required:            true,
+				Validators:          []validator.String{validators.AivenName()},
 			},
 			"subject_name": schema.StringAttribute{
 				MarkdownDescription: "Subject name.",
 				Required:            true,
+				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"version": schema.Int64Attribute{
 				Computed:            true,

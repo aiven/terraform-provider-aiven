@@ -96,7 +96,7 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"project": &protocore.Schema{
-				Description: "Project name. Can't be changed after creation.",
+				Description: "Project name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
@@ -137,14 +137,15 @@ func resourceSchemaInternal() *protocore.Schema {
 				Type:        protocore.SchemaTypeString,
 			},
 			"service_name": &protocore.Schema{
-				Description: "Service name. Can't be changed after creation.",
+				Description: "Service name. Must be non-empty and contain only ASCII letters, digits, hyphens and underscores. Can't be changed after creation.",
 				Required:    true,
 				Type:        protocore.SchemaTypeString,
 			},
 			"subject_name": &protocore.Schema{
-				Description: "Subject name. Can't be changed after creation.",
-				Required:    true,
-				Type:        protocore.SchemaTypeString,
+				Description:    "Subject name. Minimum length: `1`. Can't be changed after creation.",
+				Required:       true,
+				Type:           protocore.SchemaTypeString,
+				ZeroNotAllowed: true,
 			},
 			"timeouts": &protocore.Schema{
 				Properties: map[string]*protocore.Schema{

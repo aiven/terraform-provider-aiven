@@ -164,7 +164,7 @@ func descriptionBuilder(def *Definition, entity entityType, item *Item, terrafor
 
 		// Length hints apply to strings only. Guard by type so a scalar field
 		// overridden to an array/set does not inherit a stray "length" hint.
-		if item.Type == SchemaTypeString && !hasStringFormat(item) {
+		if useStringLength(item) {
 			if item.MinLength > 0 {
 				b.MinLen(item.MinLength)
 			}
