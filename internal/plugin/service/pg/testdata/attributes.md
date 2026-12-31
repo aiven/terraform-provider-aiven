@@ -2,6 +2,7 @@
 
 Attributes outside the user config: a change of the timeouts, a value unknown until apply and a
 change outside Terraform. Then the service leaves the state and comes back with an `import` block.
+Finally, set `cmk_id` on the imported service.
 The ids in the titles are the rows of `internal/protocore/PLAN.md`.
 
 1. [Create](#1-create)
@@ -12,7 +13,8 @@ The ids in the titles are the rows of `internal/protocore/PLAN.md`.
 6. [R11: restore the maintenance window](#6-r11-restore-the-maintenance-window)
 7. [Forget the service](#7-forget-the-service)
 8. [C2: import the service with a user config](#8-c2-import-the-service-with-a-user-config)
-9. [Destroy](#9-destroy)
+9. [Set `cmk_id` to the zero UUID](#9-set-cmk_id-to-the-zero-uuid)
+10. [Destroy](#10-destroy)
 
 ## 1. Create
 
@@ -716,7 +718,55 @@ state: data.aiven_pg.foo
 
 </details>
 
-## 9. Destroy
+## 9. Set `cmk_id` to the zero UUID
+
+The zero UUID tells Aiven to detach the customer-managed key. Since this service has none,
+the provider records the UUID in Terraform state without updating the service.
+
+```console
+$ terraform apply
+```
+
+```diff
+ resource "terraform_data" "cloud" {
+   input = "google-europe-west1"
+ }
+
+ import {
+   to = aiven_pg.foo
+   id = "${project}/${pg}"
+ }
+
+ resource "aiven_pg" "foo" {
+   project                 = "${project}"
+   cloud_name              = "google-europe-west1"
+   plan                    = "startup-4"
+   service_name            = "${pg}"
+   maintenance_window_dow  = "monday"
+   maintenance_window_time = "11:00:00"
++  cmk_id                  = "00000000-0000-0000-0000-000000000000"
+
+   pg_user_config {
+     work_mem = 4
+   }
+ }
+
+ data "aiven_pg" "foo" {
+   project      = aiven_pg.foo.project
+   service_name = aiven_pg.foo.service_name
+ }
+```
+
+```diff output
+plan: <= read data.aiven_pg.foo
+plan: ~ update aiven_pg.foo
+  cmk_id: null -> "00000000-0000-0000-0000-000000000000"
+  state: <set> -> (known after apply)
+state: aiven_pg.foo
++ cmk_id = "00000000-0000-0000-0000-000000000000"
+```
+
+## 10. Destroy
 
 ```console
 $ terraform destroy
